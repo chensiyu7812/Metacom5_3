@@ -42,7 +42,10 @@ PRERUN_PROTOCOL = 'naa-system-prerun-receipt-v1'
 LOCK = '/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock'
 # Must be invisible inside the run sandbox (evaluation, gold, supervision, raw private histories, other homes).
 FORBIDDEN = ('/opt/tokkio-data0/naa/20261128/a_response', '/opt/tokkio-data0/naa/20261127',
-             '/opt/tokkio-data0/naa/20261128/a_v11', '/opt/tokkio-data0/tokkio_runs', '/home')
+             '/opt/tokkio-data0/naa/20261128/a_v11', '/opt/tokkio-data0/tokkio_runs', '/home',
+             '/opt/tokkio-data0/naa/20261129/a_system/system_release/evaluation',
+             '/opt/tokkio-data0/naa/20261129/a_system/supervision_repair',
+             '/opt/tokkio-data0/naa/20261129/a_system/isolation')
 # Text scan of bundle bytes: concrete private roots (a user's message may legitimately mention some /home/x path)
 FORBIDDEN_TEXT = tuple(p for p in FORBIDDEN if p != '/home') + ('/home/tokkio',)
 # Evaluation-side JSON keys / file names (natural words such as "gold" in a dialogue are not keys)
