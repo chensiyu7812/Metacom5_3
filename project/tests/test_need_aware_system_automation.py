@@ -35,15 +35,17 @@ def test_recorded_launcher_is_parsed_without_executing(tmp_path):
 
 
 def fixture_approval(tmp_path):
-    m=module('watch_system_seal');manifest=dict(executor_checkout_head='code',counts=dict(terminals=408,control_calls=96))
+    m=module('watch_system_seal');caps=dict(max_physical_calls=544,max_gpu_seconds=9859,per_model_gpu_seconds=9859,
+        max_model_loads_per_model=1,max_retries_total=40)
+    manifest=dict(executor_checkout_head='code',counts=dict(terminals=408,control_calls=96),caps=caps)
     a=dict(side='A',executor=dict(head='code'),data=dict(bundle_sha256='bundle'),
-        execution=dict(manifest_sha256=digest(manifest),runtime_sha256='runtime',g_id='G'),evaluation=dict(policy_sha256='policy'))
+        execution=dict(manifest_sha256=digest(manifest),runtime_sha256='runtime',g_id='G',caps_in_manifest=caps),evaluation=dict(policy_sha256='policy'))
     ap=tmp_path/'A.json';write_json(ap,a)
     b=dict(side='B',executor=a['executor'],data=a['data'],execution=a['execution'],A_receipt_sha256=sha_file(ap))
     bp=tmp_path/'B.json';write_json(bp,b)
     approval=dict(protocol='naa-system-approval-v1',authorized=True,manifest_sha256=digest(manifest),bundle_sha256='bundle',
-        executor_checkout_head='code',runtime_sha256='runtime',g_id='G',models=['Qwen35'],max_physical_calls=550,
-        max_gpu_seconds=10000,max_model_loads=2,prerun_receipts=dict(a=dict(path=str(ap),sha256=sha_file(ap)),b=dict(path=str(bp),sha256=sha_file(bp))))
+        executor_checkout_head='code',runtime_sha256='runtime',g_id='G',models=['Qwen35'],max_physical_calls=544,
+        max_gpu_seconds=9859,max_model_loads=1,prerun_receipts=dict(a=dict(path=str(ap),sha256=sha_file(ap)),b=dict(path=str(bp),sha256=sha_file(bp))))
     return m,a,b,approval,manifest,ap,bp
 
 
@@ -60,8 +62,56 @@ def test_larger_GPU_budget_and_wrong_model_rejected(tmp_path):
     m,a,b,approval,manifest,ap,bp=fixture_approval(tmp_path)
     approval['max_gpu_seconds']=10001
     with pytest.raises(ValueError,match='cap'):m.check_prerun(approval,a,manifest,sha_file(ap))
-    approval['max_gpu_seconds']=10000;approval['models']=['Gemma4']
+    approval['max_gpu_seconds']=9859;approval['models']=['Gemma4']
     with pytest.raises(ValueError,match='approved package'):m.check_prerun(approval,a,manifest,sha_file(ap))
+
+
+@pytest.mark.parametrize('key,old_value',[('max_gpu_seconds',10000),('max_physical_calls',550),
+    ('max_model_loads',2),('max_retries_total',46),('per_model_gpu_seconds',10000)])
+def test_old_envelope_never_transfers_to_relaunch(tmp_path,key,old_value):
+    m,a,b,approval,manifest,ap,bp=fixture_approval(tmp_path)
+    approval[key]=old_value
+    with pytest.raises(ValueError,match='remaining scope'):m.check_prerun(approval,a,manifest,sha_file(ap))
+
+
+def test_old_stopped_event_cannot_be_received_by_new_package(tmp_path):
+    m=module('watch_system_seal');manifest={'new':'manifest'}
+    config=dict(manifest=str(tmp_path/'new'),bundle=str(tmp_path/'bundle'))
+    marker=dict(manifest=str(tmp_path/'old'),bundle=config['bundle'],export=str(tmp_path/'export'))
+    with pytest.raises(ValueError,match='manifest path'):m.check_event(config,marker,manifest)
+    marker['manifest']=config['manifest']
+    write_json(tmp_path/'export/EXPORT_SUMMARY.json',dict(manifest_sha256='old-manifest'))
+    with pytest.raises(ValueError,match='another manifest'):m.check_event(config,marker,manifest)
+
+
+def test_campaign_cost_retains_failure_without_combining_replies(tmp_path):
+    m=module('watch_system_seal');prior=tmp_path/'prior.json'
+    old=dict(physical_attempts=6,gpu_wall_including_load_teardown=140.6139477728866,model_loads=1)
+    write_json(prior,dict(cost=old,include_in_scientific_comparisons=False,source_files_sha256={}))
+    config=dict(prior_technical_run=dict(path=str(prior),sha256=sha_file(prior)),original_campaign_caps=dict(
+        physical_attempts=550,gpu_wall_including_load_teardown=10000,model_loads=2))
+    current=dict(physical_attempts=504,gpu_wall_including_load_teardown=5000,model_loads=1)
+    m.campaign_cost(config,current,tmp_path)
+    r=json.loads((tmp_path/'CAMPAIGN_COST.json').read_text())
+    assert r['total']['physical_attempts']==510 and r['total']['gpu_wall_including_load_teardown']==pytest.approx(5140.6139477728866)
+    assert not r['first_launch_scientific_comparison'] and not r['budget_violations']
+
+
+def test_relaunch_comparison_allows_only_identity_and_remaining_caps():
+    m=module('verify_system_relaunch')
+    old=dict(utc='old',executor_checkout_head='old',caps=dict(max_physical_calls=550,max_gpu_seconds=10000,
+        per_model_gpu_seconds=10000,max_model_loads_per_model=2,max_retries_total=46,input_cap=12000),
+        positions=[dict(position=str(i),model_input_sha256='original') for i in range(504)],positions_sha256='positions',
+        model_order=['Qwen35'],versions={},decode=dict(control=8,reply=384),scope_sha256='old')
+    new=copy.deepcopy(old);new.update(utc='new',executor_checkout_head=m.FIX,caps=dict(old['caps'],**m.REMAINING))
+    new['scope_sha256']=digest({k:new[k] for k in ('positions_sha256','model_order','caps','versions')})
+    assert m.compare_manifests(old,new)['positions']==504
+    for change in ('input','decode','cap'):
+        bad=copy.deepcopy(new)
+        if change=='input':bad['positions'][0]['model_input_sha256']='changed'
+        elif change=='decode':bad['decode']['reply']=128
+        else:bad['caps']['input_cap']=16000
+        with pytest.raises(ValueError):m.compare_manifests(old,bad)
 
 
 def test_analysis_preserves_unknown_and_does_not_invent_reviews(tmp_path):

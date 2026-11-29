@@ -14,6 +14,12 @@ def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def read(path):return json.loads(Path(path).read_text())
 
 
+def bound_caps(receipt,manifest):
+    caps=receipt['execution']['caps_in_manifest']
+    if caps!=manifest['caps']:raise ValueError('manifest caps differ from A pre-run receipt')
+    return caps
+
+
 def validate_scope(config):
     receipt=read(config['A_receipt'])
     if sha_file(config['A_receipt'])!=config['A_receipt_sha256']:raise ValueError('A pre-run receipt changed')
@@ -23,8 +29,10 @@ def validate_scope(config):
         raise ValueError('different frozen manifest/executor')
     if manifest['counts']['terminals']!=408 or manifest['counts']['control_calls']!=96:
         raise ValueError('task counts changed')
-    if manifest['caps']['max_gpu_seconds']!=10000 or manifest['caps']['max_physical_calls']!=550 or manifest['caps']['max_model_loads_per_model']!=2:
-        raise ValueError('approved bound changed')
+    caps=bound_caps(receipt,manifest)
+    if caps!=config['approved_caps']:raise ValueError('approved bound changed')
+    if sha_file(Path(config['manifest'])/manifest['positions_file'])!=manifest['positions_sha256']:
+        raise ValueError('position file changed')
     bundle=Path(config['bundle']);bm=read(bundle/'BUNDLE.json')
     if sha_file(bundle/'BUNDLE.json')!=data['bundle_sha256']:raise ValueError('bundle identity changed')
     for name,h in bm['files_sha256'].items():
@@ -43,6 +51,7 @@ def validate_scope(config):
         if sha_file(code/name)!=h:raise ValueError('frozen scorer file changed')
     for name,h in config['automation_files_sha256'].items():
         if sha_file(name)!=h:raise ValueError('automation code changed')
+    if config.get('prior_technical_run'):prior_technical_cost(config)
     return receipt,manifest
 
 
@@ -71,15 +80,22 @@ def check_prerun(approval,receipt,manifest,A_receipt_sha):
             or approval.get('runtime_sha256')!=receipt['execution']['runtime_sha256']
             or approval.get('g_id')!=receipt['execution']['g_id'] or approval.get('models')!=['Qwen35']):
         raise ValueError('B actual approval does not match this conditionally approved package')
-    for key,cap in [('max_physical_calls',550),('max_gpu_seconds',10000),('max_model_loads',2)]:
-        v=approval.get(key,cap)
-        if not isinstance(v,(int,float)) or not 0<v<=cap:raise ValueError('approval cap outside approved scope')
+    caps=bound_caps(receipt,manifest)
+    for key,capkey in [('max_physical_calls','max_physical_calls'),('max_gpu_seconds','max_gpu_seconds'),
+                       ('max_model_loads','max_model_loads_per_model'),('max_retries_total','max_retries_total'),
+                       ('per_model_gpu_seconds','per_model_gpu_seconds')]:
+        # Retry and per-model caps are enforced by the hash-bound manifest even if the
+        # executor's approval schema omits them. Explicit conflicting values are refused.
+        v=approval.get(key,caps[capkey] if key in ('max_retries_total','per_model_gpu_seconds') else None)
+        if type(v) not in (int,float) or v!=caps[capkey]:raise ValueError('approval cap differs from frozen remaining scope')
     refs=approval['prerun_receipts'];rr={}
     for side in ('a','b'):
         ref=refs[side]
         if sha_file(ref['path'])!=ref['sha256']:raise ValueError('pre-run receipt hash changed')
         rr[side]=read(ref['path'])
     if refs['a']['sha256']!=A_receipt_sha:raise ValueError('approval reused different A receipt')
+    if receipt.get('B_receipt') and refs['b']['sha256']!=receipt['B_receipt']['sha256']:
+        raise ValueError('approval used a different B receipt')
     b=rr['b']
     if (b.get('side')!='B' or b.get('executor',{}).get('head')!=receipt['executor']['head']
             or b.get('execution',{}).get('manifest_sha256')!=digest(manifest)
@@ -89,6 +105,50 @@ def check_prerun(approval,receipt,manifest,A_receipt_sha):
     if not {receipt['evaluation']['policy_sha256'],A_receipt_sha}&set(values(b)):
         raise ValueError('B receipt has not bound the frozen A evaluation')
     return rr
+
+
+def prior_technical_cost(config):
+    ref=config['prior_technical_run']
+    if sha_file(ref['path'])!=ref['sha256']:raise ValueError('first-launch exclusion receipt changed')
+    prior=read(ref['path'])
+    if prior['include_in_scientific_comparisons'] is not False:raise ValueError('technical launch cannot enter scientific comparisons')
+    for path,h in prior['source_files_sha256'].items():
+        if sha_file(path)!=h:raise ValueError('first-launch technical evidence changed')
+    return prior
+
+
+def check_event(config,marker,manifest):
+    # Separate event path plus full identity checks: a copied old STOPPED event is
+    # rejected before its raw outputs can be adapted or scored.
+    if marker.get('manifest_sha256') not in (None,digest(manifest)):
+        raise ValueError('event manifest identity differs')
+    if Path(marker['manifest']).resolve()!=Path(config['manifest']).resolve():raise ValueError('event manifest path differs')
+    if Path(marker['bundle']).resolve()!=Path(config['bundle']).resolve():raise ValueError('event bundle path differs')
+    export=Path(marker['export']).resolve();raw=read(export/'EXPORT_SUMMARY.json')
+    if raw['manifest_sha256']!=digest(manifest):raise ValueError('event export belongs to another manifest')
+    if config.get('prior_technical_run'):
+        prior=prior_technical_cost(config)
+        if export==Path(prior['export']).resolve():raise ValueError('first-launch export is technical-only')
+    return export,raw
+
+
+def campaign_cost(config,current,out):
+    if not config.get('prior_technical_run'):return
+    prior=prior_technical_cost(config);old=prior['cost']
+    totals={k:old[k]+current[k] for k in ('physical_attempts','gpu_wall_including_load_teardown','model_loads')}
+    bounds=config['original_campaign_caps']
+    violations=[k for k in totals if totals[k]>bounds[k]]
+    write_json(out/'CAMPAIGN_COST.json',dict(first_failed_launch=old,corrected_launch=current,total=totals,
+        original_campaign_caps=bounds,budget_violations=violations,first_launch_scientific_comparison=False,
+        scientific_results_scope='corrected launch only; never concatenate the first 3 replies',
+        first_launch_receipt_sha256=config['prior_technical_run']['sha256']))
+    (out/'CAMPAIGN_COST_ZH.md').write_text('\n'.join([
+        '# 两次执行成本（科学比较仅使用修正包）','',
+        '| 执行 | GPU秒（含加载/退出） | 物理尝试 | 加载 |', '|---|---:|---:|---:|',
+        *[f'| {name} | {v["gpu_wall_including_load_teardown"]:.6f} | {v["physical_attempts"]} | {v["model_loads"]} |'
+          for name,v in [('首次技术停止',old),('修正后执行',current),('总计',totals)]],
+        '', '首次3条回复仅作技术停止证据，既有自动报告保留但不作为主要科学结果；两次回复不合并。',
+        f'原批准总预算超限项：{violations}。'])+'\n')
 
 
 def check_model_ledger(run_root,raw,manifest,approval,receipts):
@@ -122,7 +182,14 @@ def check_model_ledger(run_root,raw,manifest,approval,receipts):
         expected='naasys:'+digest(dict(version='naa-system-run-v1',position=e['logical_id'],model_input=mid))
         if e['request_sha256']!=expected:raise ValueError('physical request identity changed')
         seen.add(e['logical_id'])
+    retries=sum(max(0,n-1) for n in ledger.attempts().values())
+    violations=[];caps=manifest['caps']
+    for key,value in [('max_retries_total',retries),('max_physical_calls',len(starts)),
+                      ('max_gpu_seconds',ledger.gpu_seconds()),('max_model_loads_per_model',sum(ledger.model_loads().values()))]:
+        if value>caps[key]:violations.append(key)
+    # Preserve the actual failures/costs for the frozen scorer; flag, never hide an overrun.
     return dict(pre_admission_failure=False,physical_attempts=len(starts),logical_positions_attempted=len(seen),
+        retries=retries,budget_violations=violations,
         ledger_head=ledger.prev,model_inventory_records=len(verified),model_files=len(verified[0]['files']),
         model_files_rehashed_by_B=True,A_rehashed_weights_again=False,
         dynamic_input_scope='own-arm provenance/actual persisted bytes checked by frozen adapter/scorer; full dynamic wire not independently replayed')
@@ -131,8 +198,8 @@ def check_model_ledger(run_root,raw,manifest,approval,receipts):
 def execute(config,out):
     receipt,manifest=validate_scope(config);marker=read(config['sealed_event'])
     if marker.get('export_rc',0)!=0:raise ValueError('B final export failed; preserve B failure and do not read unfinished output')
-    export=Path(marker['export']).resolve();run_root=Path(marker.get('run_root',export.parent)).resolve()
-    raw=read(export/'EXPORT_SUMMARY.json')
+    export,raw=check_event(config,marker,manifest)
+    run_root=Path(marker.get('run_root',export.parent)).resolve()
     if not raw['final'] or raw['result_kind']!='model':raise ValueError('final real-model event required')
     if raw['manifest_sha256']!=digest(manifest) or raw['bundle_sha256']!=receipt['data']['bundle_sha256']:
         raise ValueError('sealed run differs from approved common package')
@@ -144,6 +211,7 @@ def execute(config,out):
         write_json(out/'PRE_ADMISSION_FAILURE.json',dict(planned_terminal=408,planned_control=96,physical_attempts=0,
             semantic_success='unknown',model_capability_results=False,raw_export_sha256=sha_file(export/'EXPORT_SUMMARY.json'),
             note='Execution stopped before model admission; no automatic restart and no conversion to wrong answers.'))
+        campaign_cost(config,dict(physical_attempts=0,gpu_wall_including_load_teardown=0,model_loads=0),out)
         return 'pre_admission_failure_retained'
     code=Path(config['scorer_root']);py=config['python'];env={**os.environ,'CUDA_VISIBLE_DEVICES':'','PYTHONDONTWRITEBYTECODE':'1',
         'PYTHONNOUSERSITE':'1','PYTHONPATH':str(code/'project/src'),'HF_HUB_OFFLINE':'1','TRANSFORMERS_OFFLINE':'1'}
@@ -159,6 +227,7 @@ def execute(config,out):
         '--sealed',str(normalized),'--out',str(scored)])
     call('analysis',[config['analysis_script'],'--material',config['material'],'--sealed',str(normalized),
         '--score',str(scored),'--out',str(analysis)])
+    campaign_cost(config,read(scored/'SUMMARY.json')['cost'],out)
     write_json(out/'EVALUATION_DONE.json',dict(utc=now(),result_kind='model',status='sealed_scored_semantic_review_pending',
         scope='Frozen deterministic source/scoring/cost report complete; actual help remains unknown where not reviewed.',
         raw_export_sha256=sha_file(export/'EXPORT_SUMMARY.json'),normalized_seal_sha256=sha_file(normalized/'EXPORT_SUMMARY.json'),
