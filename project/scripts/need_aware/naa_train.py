@@ -422,35 +422,70 @@ def cmd_plumbing_reply(a):
     print(len(out), 'PLUMBING reply rows')
 
 
+def reply_admission(ap, cand, *, method, head, clean, candidate_sha, train_sha, runtime_sha, inventory_sha,
+                    planned_steps, config_sha):
+    """Every binding a WP4 reply-training approval must carry (audit 2026-11-29 F2). Pure: testable on CPU."""
+    return dict(protocol=ap.get('protocol') == REPLY_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
+                head=ap.get('executor_checkout_head') == head, clean=bool(clean), method=ap.get('method') == method,
+                candidate=ap.get('candidate_sha256') == candidate_sha,
+                data=train_sha == cand['train_sha256'] == ap.get('train_sha256'),
+                # exact approved optimizer steps == the steps this data and config actually produce
+                steps=isinstance(ap.get('approved_steps'), int) and ap['approved_steps'] == planned_steps > 0
+                      and planned_steps <= cand['max_optimizer_steps'],
+                config=ap.get('train_config_sha256') == config_sha,
+                runtime=ap.get('runtime_sha256') == runtime_sha,
+                base_model=ap.get('base_inventory_sha256') == inventory_sha,
+                seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                lora=ap.get('lora') == dict(LORA.WP4_LORA, suffixes=list(LORA.WP4_LORA['suffixes'])),
+                evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+
+
+def train_config(cand, method):
+    return dict(method=method, learning_rate=cand['learning_rate'], weight_decay=cand['weight_decay'],
+                warmup_steps=cand['warmup_steps'], gradient_accumulation=cand['gradient_accumulation'],
+                rank_weight=cand['rank_weight'], rank_margin=cand['rank_margin'], seed=cand['seed'])
+
+
+def train_config_sha(cfg, planned_steps):
+    lora_cfg = dict(LORA.WP4_LORA, suffixes=list(LORA.WP4_LORA['suffixes']))
+    return digest(dict({k: v for k, v in cfg.items() if k != 'method'}, lora=lora_cfg, steps=planned_steps,
+                       trainer=T.REPLY_TRAINER_VERSION))
+
+
 def cmd_train_reply(a):
     """Bounded U2/U3 reply training. Every admission check happens before any lock or device access."""
     import fcntl
+    import math
+    from metacom_pm.need_aware.runtime.authorization import executor_clean, runtime_identity
     if not a.approval or not Path(a.approval).is_file():
         raise SystemExit('no WP4 reply-training approval file: training refused (CPU preparation only)')
     ap = json.loads(Path(a.approval).read_text()); cand = json.loads(Path(a.candidate).read_text())
-    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], text=True)
+    root = Path(__file__).resolve().parents[3]
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+    clean = executor_clean(root)
     train_sha = NA.file_sha(cand['train_file'])
-    checks = dict(protocol=ap.get('protocol') == REPLY_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
-                  head=ap.get('executor_checkout_head') == head, clean=not dirty, method=ap.get('method') == a.method,
-                  candidate=ap.get('candidate_sha256') == NA.file_sha(a.candidate),
-                  data=train_sha == cand['train_sha256'] == ap.get('train_sha256'),
-                  steps=isinstance(ap.get('max_steps'), int) and 0 < ap['max_steps'] <= cand['max_optimizer_steps'],
-                  seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
-                  lora=ap.get('lora') == dict(LORA.WP4_LORA, suffixes=list(LORA.WP4_LORA['suffixes'])),
-                  evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    rows, how = reply_rows(cand['train_file'], a.store_root)
+    T.validate_reply(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
+    ordered = T.group_order(rows, cand['seed'])                     # identical order for U2 and U3
+    fit = [r for r in ordered if r['split'] == 'fit']
+    planned = min(cand['max_optimizer_steps'], math.ceil(len(fit) / cand['gradient_accumulation']))
+    cfg = train_config(cand, a.method)
+    config_sha = train_config_sha(cfg, planned)
+    rt = runtime_identity()
+    checks = reply_admission(ap, cand, method=a.method, head=head, clean=clean['clean'],
+                             candidate_sha=NA.file_sha(a.candidate), train_sha=train_sha, runtime_sha=digest(rt),
+                             inventory_sha=digest(b.files_sha256), planned_steps=planned, config_sha=config_sha)
     if not all(checks.values()):
         raise SystemExit('WP4 reply-training approval does not bind this run: refused ' + json.dumps(checks))
     out = Path(a.out)
     if out.exists():
         raise SystemExit('training output exists; no silent restart')
     out.mkdir(parents=True)
-    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
-    rows, how = reply_rows(cand['train_file'], a.store_root)
-    T.validate_reply(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
-    ordered = T.group_order(rows, cand['seed'])                     # identical order for U2 and U3
-    enc, align = T.encode_reply([r for r in ordered if r['split'] == 'fit'],
-                                T.native_encoder(native, T.TURN_END['Qwen35'], M.COMMON_INPUT_CAP),
+    t_bytes = time.monotonic()                                      # base model bytes re-hashed, not trusted (F2)
+    base_files = NA.verify_model_bytes(dict(label=b.label, path=b.path, files_sha256=b.files_sha256), t_bytes + 1800)
+    NA.jdump(out / 'BASE_BYTES_VERIFIED.json', dict(files=base_files, seconds=round(time.monotonic() - t_bytes, 1)))
+    enc, align = T.encode_reply(fit, T.native_encoder(native, T.TURN_END['Qwen35'], M.COMMON_INPUT_CAP),
                                 eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])
     from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
     safe_storage_guard(out)
@@ -471,10 +506,7 @@ def cmd_train_reply(a):
     model.enable_input_require_grads()
     names = LORA.apply(model, **LORA.WP4_LORA, seed=cand['seed'])   # seed fixed BEFORE adapter creation
     init_sha = LORA.adapter_digest(model)
-    cfg = dict(method=a.method, learning_rate=cand['learning_rate'], weight_decay=cand['weight_decay'],
-               warmup_steps=cand['warmup_steps'], gradient_accumulation=cand['gradient_accumulation'],
-               rank_weight=cand['rank_weight'], rank_margin=cand['rank_margin'], seed=cand['seed'])
-    receipt = T.train_reply(model, enc, cfg, guard=guard, device='cuda:0', max_steps=ap['max_steps'],
+    receipt = T.train_reply(model, enc, cfg, guard=guard, device='cuda:0', max_steps=ap['approved_steps'],
                             log_path=out / 'steps.jsonl', peak=torch.cuda.max_memory_reserved)
     s0 = time.monotonic()
     meta = LORA.save(out / 'adapter', model, dict(suffixes=list(LORA.WP4_LORA['suffixes']), r=LORA.WP4_LORA['r'],
@@ -485,7 +517,8 @@ def cmd_train_reply(a):
                adapter=meta, adapter_config_sha256=digest(meta['config']), trainer=receipt,
                load_s=round(load_s, 1), save_s=round(time.monotonic() - s0, 1),
                peak_reserved_bytes=torch.cuda.max_memory_reserved(), gpu_wall_seconds=round(time.monotonic() - t_lock, 1),
-               executor_checkout_head=head)
+               executor_checkout_head=head, approved_steps=ap['approved_steps'], complete=receipt['complete'],
+               train_config_sha256=config_sha, runtime=rt, command=list(sys.argv), base_files_sha256=base_files)
     NA.jdump(out / 'TRAIN_RECEIPT.json', rec)
     NA.jdump(out / 'ADAPTER_IDENTITY.json', dict(
         method=a.method, adapter_sha256=meta['adapter_sha256'], adapter_config_sha256=rec['adapter_config_sha256'],

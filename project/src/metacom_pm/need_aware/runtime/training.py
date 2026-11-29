@@ -321,6 +321,19 @@ def validate_reply_comparison(receipts):
         raise ContractError('unequal or zero realized optimizer steps')
     if any(r['stop'] not in ('epoch_done','max_steps') for r in trainers):
         raise ContractError('training incomplete; do not claim a fair training effect')
+    # audit F2: the realised steps must be exactly the approved steps (an early stop is never a full training)
+    if any('approved_steps' in r and (r['steps']!=r['approved_steps'] or not r.get('complete')) for r in trainers):
+        raise ContractError('realized steps differ from the approved steps; training incomplete')
+    if len({r.get('approved_steps') for r in trainers})!=1:
+        raise ContractError('U2/U3 approved different step counts')
+    if any(r.get('realised') and not r['realised']['all_finite'] for r in trainers):
+        raise ContractError('non-finite training step')
+    if all(r.get('realised') for r in trainers) and [x['lr'] for x in trainers[0]['log'] if x.get('applied')]!=[
+            x['lr'] for x in trainers[1]['log'] if x.get('applied')]:
+        raise ContractError('U2/U3 realised learning-rate schedules differ')
+    shas=[r.get('adapter',{}).get('adapter_sha256') for r in receipts]
+    if all(shas) and shas[0]==shas[1]:
+        raise ContractError('U2 and U3 receipts point to the same adapter bytes (would reuse one model)')
     cfg=[{k:v for k,v in r['cfg'].items() if k!='method'} for r in trainers]
     if cfg[0]!=cfg[1]:
         raise ContractError('U2/U3 optimizer/order/weight configuration differs')
@@ -490,6 +503,8 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
         raise ValueError('only adapter parameters may be trainable')
     opt = torch.optim.AdamW(params, lr=cfg['learning_rate'], betas=(.9, .999), eps=1e-8, weight_decay=cfg['weight_decay'])
     acc, step, log, stop, smoke = cfg['gradient_accumulation'], 0, [], None, None
+    import math as _math
+    prev = [p.detach().clone() for p in params]              # realised adapter update per step (audit F2)
     tokens = dict(processed=0, chosen_target=0)
     sink = open(log_path, 'a') if log_path else None
     model.train()
@@ -518,10 +533,20 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
                 tokens['processed'] += len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected'])
                 tokens['chosen_target'] += e['chosen'].target_tokens
             gn = float(torch.nn.utils.clip_grad_norm_(params, 1.0))
+            finite = _math.isfinite(total) and _math.isfinite(gn)
+            lr_used = float(opt.param_groups[0]['lr'])                # the rate this optimizer step actually uses
+            if not finite:
+                stop = 'non-finite loss or gradient'
+                log.append(dict(step=step + 1, loss=total, grad_norm=gn, grad_finite=False, lr=lr_used, applied=False))
+                break
             opt.step()
+            with torch.no_grad():
+                upd = _math.sqrt(sum(float((p.detach() - q).float().pow(2).sum()) for p, q in zip(params, prev)))
+                for p, q in zip(params, prev):
+                    q.copy_(p.detach())
             step += 1
-            entry = dict(step=step, loss=total, grad_norm=gn, lr=opt.param_groups[0]['lr'], seconds=clock() - s0,
-                         elapsed=guard.elapsed())
+            entry = dict(step=step, loss=total, grad_norm=gn, grad_finite=True, lr=lr_used, adapter_update_l2=upd,
+                         applied=True, seconds=clock() - s0, elapsed=guard.elapsed())
             log.append(entry)
             if sink:
                 sink.write(_json.dumps(entry) + '\n'); sink.flush()
@@ -536,5 +561,10 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
     finally:
         if sink:
             sink.close()
-    return dict(version=REPLY_TRAINER_VERSION, method=cfg['method'], steps=step, stop=stop or 'epoch_done',
-                seconds=round(guard.elapsed(), 3), tokens=tokens, smoke=smoke, log=log, cfg=cfg)
+    stop = stop or 'epoch_done'
+    applied = [e for e in log if e.get('applied')]
+    complete = stop in ('epoch_done', 'max_steps') and step == max_steps
+    return dict(version=REPLY_TRAINER_VERSION, method=cfg['method'], steps=step, approved_steps=max_steps,
+                complete=complete, stop=stop, seconds=round(guard.elapsed(), 3), tokens=tokens, smoke=smoke, log=log,
+                cfg=cfg, realised=dict(lr=[e['lr'] for e in applied], zero_update_steps=sum(
+                    e['adapter_update_l2'] == 0. for e in applied), all_finite=all(e.get('grad_finite') for e in log)))

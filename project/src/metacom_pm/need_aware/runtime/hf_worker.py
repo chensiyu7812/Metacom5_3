@@ -52,7 +52,10 @@ def _load(command, clock):
     if adapter:
         from .lora import merge
         require(spec['adapter']['adapter_sha256'] == adapter['sha256'], 'adapter identity differs from binding')
-        loading = dict(loading, adapter=merge(model, adapter['path'], expected_sha256=adapter['sha256']))
+        require(spec['adapter']['adapter_config_sha256'] == adapter.get('config_sha256'),
+                'adapter config identity differs from binding')
+        loading = dict(loading, adapter=merge(model, adapter['path'], expected_sha256=adapter['sha256'],
+                                              expected_config_sha256=spec['adapter']['adapter_config_sha256']))
     model = model.to('cuda:0').eval(); torch.cuda.synchronize()
     finished = clock.stamp()
     gc_base = (GenerationConfig.from_pretrained(spec['path'], local_files_only=True)

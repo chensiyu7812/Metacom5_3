@@ -49,8 +49,12 @@ def check_adapter_load(spec, adapter, result):
         return
     L.require(bool(adapter) and bool(bound), 'adapter bound in only one of binding / checkpoint')
     L.require(bound['adapter_sha256'] == adapter['sha256'], 'binding and checkpoint adapter differ')
+    L.require(bound.get('adapter_config_sha256') and bound['adapter_config_sha256'] == adapter.get('config_sha256'),
+              'binding and checkpoint adapter config differ')
     merged = (result.get('loading') or {}).get('adapter') or {}
     L.require(merged.get('adapter_sha256') == adapter['sha256'], 'worker merged a different adapter')
+    L.require(merged.get('adapter_config_sha256') == bound['adapter_config_sha256'],
+              'worker merged an adapter with a different actual config')
     L.require(merged.get('merged_modules', 0) > 0, 'adapter merged no module')
 
 

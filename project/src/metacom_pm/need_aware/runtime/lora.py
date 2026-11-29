@@ -109,8 +109,16 @@ def save(path, model, config):
     return meta
 
 
-def merge(model, path, *, expected_sha256):
-    """Inference: verify the adapter bytes, then fold B@A into the base weights in place."""
+def config_digest(config):
+    """Canonical digest of the ACTUAL adapter.json config (== training receipt adapter_config_sha256)."""
+    from ..data.contracts import digest
+    return digest(config)
+
+
+def merge(model, path, *, expected_sha256, expected_config_sha256):
+    """Inference: verify the adapter bytes AND the actual adapter.json config against the bound identity, then fold
+    (alpha/r) * B@A into the base weights in place. A changed alpha/r/suffixes without new weights is refused
+    (audit 2026-11-29 F1: the config used to be read without comparison)."""
     torch = _torch()
     from safetensors.torch import load_file
     path = Path(path)
@@ -118,14 +126,25 @@ def merge(model, path, *, expected_sha256):
     if sha != expected_sha256:
         raise ValueError('adapter bytes differ from the bound identity')
     meta = json.loads((path / 'adapter.json').read_text())
-    cfg = meta['config']; scale = cfg['alpha'] / cfg['r']
+    if meta.get('adapter_sha256') != sha:
+        raise ValueError('adapter.json describes different weights')
+    cfg = meta['config']
+    cfg_sha = config_digest(cfg)
+    if not expected_config_sha256 or cfg_sha != expected_config_sha256:
+        raise ValueError('adapter config differs from the bound identity')
+    if not (isinstance(cfg.get('r'), int) and cfg['r'] > 0 and isinstance(cfg.get('alpha'), (int, float))):
+        raise ValueError('invalid adapter rank/alpha')
+    scale = cfg['alpha'] / cfg['r']
     state = load_file(str(path / 'adapter.safetensors'))
     names = sorted({k.rsplit('.lora_', 1)[0] for k in state})   # wrapped module names == base linear names
     if names != sorted(target_names(model, cfg['suffixes'])):
         raise ValueError('adapter targets do not match this architecture')
+    if any(state[n + '.lora_A'].shape[0] != cfg['r'] or state[n + '.lora_B'].shape[1] != cfg['r'] for n in names):
+        raise ValueError('adapter tensors disagree with the configured rank')
     with torch.no_grad():
         for n in names:
             lin = model.get_submodule(n)
             a, b = state[n + '.lora_A'], state[n + '.lora_B']
             lin.weight += (scale * (b.float() @ a.float())).to(lin.weight.dtype).to(lin.weight.device)
-    return dict(adapter_sha256=sha, merged_modules=len(names), lora_version=meta['version'])
+    return dict(adapter_sha256=sha, adapter_config_sha256=cfg_sha, merged_modules=len(names), scale=scale,
+                lora_version=meta['version'])

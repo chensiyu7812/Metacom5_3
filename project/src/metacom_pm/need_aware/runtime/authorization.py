@@ -48,9 +48,38 @@ def authorize(manifest, approval, *, root):
             'researcher signature/evidence missing')
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     require(approval.get('executor_checkout_head') == head, 'approval must pin actual checkout HEAD')
-    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, text=True)
-    require(not dirty, 'dirty tracked checkout')
+    clean = executor_clean(root)
+    require(clean['clean'], 'dirty checkout (tracked, untracked or ignored executable files): ' + json.dumps(clean))
     return approval
+
+
+EXECUTABLE_SUFFIXES = ('.py', '.pth', '.so', '.sh', '.pyc')
+
+
+def executor_clean(root):
+    """Clean = no tracked change, no untracked file and no ignored executable dependency under project/
+    (audit 2026-11-29 F2: `--untracked-files=no` let an untracked module enter a frozen execution path)."""
+    status = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=root, text=True)
+    ignored = subprocess.check_output(['git', 'ls-files', '--others', '--ignored', '--exclude-standard', '--', 'project'],
+                                      cwd=root, text=True).split()
+    risky = [p for p in ignored if p.endswith(EXECUTABLE_SUFFIXES) or '/__pycache__/' in p]
+    return dict(clean=not status.strip() and not risky, status=status.strip().splitlines()[:20],
+                ignored_executable=risky[:20])
+
+
+def runtime_identity():
+    """Actual interpreter and installed distributions (bound by approvals; any change is a new identity)."""
+    import hashlib
+    import importlib.metadata as md
+    import platform
+    import sys
+    py = Path(sys.executable).resolve()
+    freeze = sorted(f'{d.metadata["Name"]}=={d.version}' for d in md.distributions())
+    return dict(python=platform.python_version(), python_executable=sys.executable, python_resolved=str(py),
+                python_sha256=hashlib.sha256(py.read_bytes()).hexdigest(), base_prefix=sys.base_prefix,
+                packages={k: md.version(k) for k in ('torch', 'transformers', 'tokenizers', 'safetensors')},
+                distributions_sha256=digest(freeze), distributions=len(freeze),
+                worker_module='metacom_pm.need_aware.runtime.hf_worker')
 
 
 def refuse_without(approval_path):
