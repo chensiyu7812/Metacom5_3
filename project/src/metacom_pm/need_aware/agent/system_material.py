@@ -29,7 +29,7 @@ import json
 from ..data.contracts import EvidenceRecord, digest, text_hash
 from ..memory.writer import MemoryWriter
 
-MATERIAL_VERSION = 'naa-system-material-v1'
+MATERIAL_VERSION = 'naa-system-material-v2-isolated'
 PLAN_VERSION = 'naa-system-plan-v1'
 J06_DATASET = 'es_memeval_evoemo_public_v1'      # identity: supporter author not established (semcap U)
 J06_SITUATION_TAG = 'es_memeval_historical_session'

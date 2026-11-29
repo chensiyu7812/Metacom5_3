@@ -130,6 +130,9 @@ def cmd_bundle(a):
             raise SystemExit('skill availability/approval flags changed')
         if sha(a.tip35) != s['source_sha256']:
             raise SystemExit('RS procedure source bytes differ from its bound TIP35 document')
+    catalog = {s['candidate_id'] for s in skills}
+    if any(set(r['available_skill_ids']) != catalog for r in rows):
+        raise SystemExit('all 84 contracts must share the same legal skill catalog; applicability is decided later')
     # ---- PM60: the WP2 legal stores, proven equal by a deterministic rebuild from A's runtime copy
     wp2 = Path(a.wp2_store_root)
     tmap = {json.loads(x)['task_id']: json.loads(x)['store_id'] for x in NA.store_map(wp2).read_text().splitlines()}
@@ -143,16 +146,23 @@ def cmd_bundle(a):
             continue
         t = RuntimeTask.from_dict(SM.as_obj(r['task']))
         rebuilt = write_for_task(resolver, writer, t)
-        if rebuilt.store_id != tmap[t.task_id]:
-            raise SystemExit('PM store differs from the WP2 legal store: ' + t.task_id)
-        store = cache.get(tmap[t.task_id])
-        vec = emb.load(store)
+        previous = cache.get(tmap[t.task_id])
+        # F3 changes file/store identity when the hidden-system exclusion hash is
+        # removed. Reuse vectors only after exact equality of all legal units.
+        if ([u.to_dict() for u in rebuilt.units] != [u.to_dict() for u in previous.units]
+                or any(getattr(rebuilt,k)!=getattr(previous,k)
+                       for k in ('owner_id','source_family','cutoff','situation'))):
+            raise SystemExit('legal PM records differ from frozen WP2 supply: ' + t.task_id)
+        store = rebuilt
+        vec = emb.load(previous)
         if vec is None:
             raise SystemExit('no cached B1 vectors for ' + t.task_id)
         if t.current_messages:
             raise SystemExit('PM60 contract with current-session messages: recent-window rule must be revisited')
         stores[store.store_id], vectors[store.store_id] = store, vec
         hist = json.loads((Path(a.pm_runtime_root) / t.history_ref).read_text())
+        if hist.get('schema_version') != 'naa-legal-history-v2':
+            raise SystemExit('new system bundle requires F3 isolated legal history')
         persona_texts += [m['content'] for m in hist['messages'] if m['role'] == 'system']
         pm.append(dict(task_id=t.task_id, owner=t.persona_group, store_ref=store.store_id, query=t.user_query,
                        available_skill_ids=list(r['available_skill_ids']), cutoff_coordinate=t.cutoff,
@@ -169,14 +179,29 @@ def cmd_bundle(a):
             raise SystemExit('A contract bound to different envelopes')
         e = envelopes[r['task_id']]
         prefix_d = SM.as_obj(r['availability_prefix']); cur = SM.as_obj(r['current'])
-        if prefix_d != e['actual_prefix'] or cur != e['visible_task']:
+        # A's isolated runtime keeps the AsOf metadata, omitting natural-current
+        # anchor text. The original envelope remains a CPU legality source only.
+        if (any(e['actual_prefix'].get(k)!=v for k,v in prefix_d.items())
+                or cur['query'] != e['visible_task']['query']
+                or cur['task_id'] != e['visible_task']['task_id']):
             raise SystemExit('A contract differs from the original envelope: ' + r['task_id'])
         if cur['query'] != '\n'.join(x['text'] for x in cur['turns']):
             raise SystemExit('J06 query is not its visible turns')
-        prefix = decode_contract(K.PrefixSpec, canonical_json(prefix_d))
+        prefix = decode_contract(K.PrefixSpec, canonical_json(e['actual_prefix']))
         if prefix.runtime_sha256 != e['asof_runtime_sha256']:
             raise SystemExit('AsOf prefix runtime identity differs')
         store, side_rows, pool = SM.j06_store(registry, prefix, r['owner'])
+        legal_file = Path(r['legal_history']['path'])
+        if sha(legal_file) != r['legal_history']['sha256']:
+            raise SystemExit('A legal J06 pool changed')
+        legal = jl(legal_file) if legal_file.suffix == '.jsonl' else json.loads(legal_file.read_text())['records']
+        expected = {(x['session'],x['coordinates']['source_turn_index']):x for x in legal}
+        if len(expected) != len(store.units):raise SystemExit('J06 legal pool size differs')
+        for u,source in zip(store.units,side_rows):
+            record=expected[(source['session_id'],source['turn_index'])]
+            if (record['original_text'] != u.original_text or record['original_text_sha256'] != u.original_text_sha256
+                    or record['speaker'] != u.speaker or record['coordinates']['original_turn_index'] != source['original_turn_index']):
+                raise SystemExit('J06 original text/coordinates differ')
         if store.store_id not in vectors:
             vecs = enc.encode([u.original_text for u in store.units])
             vectors[store.store_id] = {u.unit_id: v for u, v in zip(store.units, vecs)}
