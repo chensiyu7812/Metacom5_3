@@ -1,0 +1,83 @@
+{
+  "basis": {
+    "cpu_overhead_s_per_position": 0.5,
+    "decode_tok_s": 21.17,
+    "every_reply_at_cap": 384,
+    "load_s": 43.0,
+    "prefill_tok_s": 5298.0,
+    "retries_at_max": 46,
+    "teardown_s": 10.0
+  },
+  "by_unit_family": {
+    "P4": {
+      "candidates": 4,
+      "dynamic": 24,
+      "static": 8
+    },
+    "one-shot": {
+      "candidates": 84,
+      "static": 384
+    }
+  },
+  "caps": {
+    "backend_cap": 16384,
+    "consecutive_failure_stop": 3,
+    "input_cap": 12000,
+    "load_seconds": 900,
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 12000,
+    "max_model_loads_per_model": 2,
+    "max_physical_calls": 550,
+    "max_retries_total": 46,
+    "per_model_gpu_seconds": 12000,
+    "request_seconds": 120,
+    "smoke_calls": 16,
+    "smoke_max_length_stops": 16,
+    "teardown_seconds": 10
+  },
+  "counts": {
+    "by_family": {
+      "J06": 144,
+      "P4": 24,
+      "PM60": 240
+    },
+    "by_policy": {
+      "J06|base_self_select": 24,
+      "J06|fixed_MS": 24,
+      "J06|fixed_MS_RS": 24,
+      "J06|fixed_RS": 24,
+      "J06|fixed_STOP": 24,
+      "J06|visible_rule": 24,
+      "P4|base_self_select": 4,
+      "P4|fixed_MS_RS": 4,
+      "PM60|base_self_select": 60,
+      "PM60|fixed_MS": 60,
+      "PM60|fixed_STOP": 60,
+      "PM60|visible_rule": 60
+    },
+    "control_calls": 96,
+    "logical_positions": 504,
+    "positions_candidates": 88,
+    "positions_dynamic": 24,
+    "positions_static": 392,
+    "terminals": 408,
+    "units": 392
+  },
+  "cpu_seconds": 29.1,
+  "input_tokens": {
+    "control": {
+      "max": 350,
+      "p50": 152,
+      "p95": 300
+    },
+    "dynamic_control_bound": 1630,
+    "dynamic_reply_bound": 9833,
+    "reply": {
+      "max": 8553,
+      "p50": 1595,
+      "p95": 8427
+    }
+  },
+  "manifest_sha256": "4a7acfe63db0e6458a3de8398321b115a432e41c798ca4d3ed42b9f5881d9bed",
+  "worst_case_gpu_s": 9002
+}

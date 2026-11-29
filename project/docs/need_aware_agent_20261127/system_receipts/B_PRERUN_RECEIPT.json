@@ -1,0 +1,172 @@
+{
+  "b_commitments": [
+    "B never reads gold or evaluation sidecars",
+    "no task, arm, prompt or decode change after any output",
+    "no stop or selection by intermediate quality; only machine guards stop the run",
+    "all outputs, failures, sources and costs sealed for A"
+  ],
+  "b_verified": [
+    "84 contracts consumed from A runtime side only; evaluation files never opened",
+    "PM60 stores rebuilt from A runtime copy == WP2 legal stores (60/60); system profile excluded (hash only)",
+    "J06 legal MS pool from the historical AsOf registry + original envelopes; prefix runtime identity checked",
+    "RS procedure source bytes == TIP35 document hash; availability/approval flags unchanged",
+    "bundle bytes: 0 system-role units, 0 persona markers, 0/60 profile texts, 0 evaluation keys, 0 private roots",
+    "sandbox: canary + every evaluation/gold/supervision root unreadable; bundle/model readable; guards work inside",
+    "full 504-position plumbing run inside the sandbox from the frozen executor: 392/392 units, 0 failures"
+  ],
+  "common_code_start": "a0242b85bf96eb5093a0deb200c48c959f91e1ea (+ authority b4b2fd15, merge 95dbd0ac)",
+  "cpu_acceptance": {
+    "export_summary_sha256": "cc8b93ad0b0ed208afc83c4ff15d5b24a42666a319a2f4c308a3da59c4a1978f",
+    "sandboxed_plumbing": "/opt/tokkio-data0/naa/20261129/agent_b/system/plumbing-sys-v1",
+    "statuses": {
+      "completed": 408
+    },
+    "tests": "145 NAA tests pass (tests/test_need_aware_*.py)"
+  },
+  "data": {
+    "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/system/bundle-sys-v1",
+    "bundle_files_sha256": {
+      "plan.jsonl": "19e71e38c105f26627f13d9e86ca4672cb19649d00d87347559080b191029304",
+      "query_vectors.jsonl": "56059354517a8f435fda34c0f9bab7a61966735e8e878829feee6b7012e12ba3",
+      "skills.jsonl": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3",
+      "stores.jsonl": "efe9446f34d847510d84de4ad4c0be93626507078e115eed45095cfd629714dc",
+      "vectors.jsonl": "ec2dd54983f36f48206f523635594bbaecdc040825e722ca337b69ef2ee3ba87"
+    },
+    "bundle_sha256": "b07f3dd02afe785d0c8c4b8e637939160d65754d1149f57d5c3b4b60d4a9b714",
+    "inputs": {
+      "contracts": {
+        "path": "/opt/tokkio-data0/naa/20261128/a_response/agent_system/runtime/tasks.private.jsonl",
+        "sha256": "9e5410a462403e641ab95c41391039f28fc4152b56fd4ff08b045848eca10c57"
+      },
+      "envelopes": {
+        "path": "/opt/tokkio-data0/tokkio_runs/pmrl1-j-terminal-20261125/joint/source-bundle-v1/TASK_ENVELOPES.private.jsonl",
+        "sha256": "e70df3e8b27b972227494947226edccf4ac8a71474467597fef840fac4e72a11"
+      },
+      "registry_meta": {
+        "path": "/home/tokkio/Metacom5_3-integration/project/outputs/pm_rl1/v3/A1_preparation/final/registry/registry.json",
+        "sha256": "e1e9849ce0ceb9654dae25f000983001f2bbf350461f0dd4e15df5207e751540"
+      },
+      "registry_sources": {
+        "path": "/home/tokkio/Metacom5_3-integration/project/outputs/pm_rl1/v3/A1_preparation/final/registry/sources.jsonl",
+        "sha256": "c3bc25cfdfb6591bdbf19b5a4d7694784ab85c9a15e2414aaa99ac133b631fa9"
+      },
+      "skills": {
+        "path": "/opt/tokkio-data0/naa/20261128/a_response/agent_system/runtime/skills.private.jsonl",
+        "sha256": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3"
+      },
+      "tip35": {
+        "path": "/opt/tokkio-data0/tokkio_runs/pmrl1-j-20261125/sources/TIP35_ch6_sites.html",
+        "sha256": "f2ee19ac9a3f1d884ba7354c56d5edb5b1cb352d44021306f041f8cf3ee430ed"
+      }
+    },
+    "sidecar_sha256": "ffa28b6b691d01c6fa3fe1ea1e31ddc68bda4beb10062881114d1fa1644c2f4b"
+  },
+  "decision": {
+    "commit": "b4b2fd15a6f06043c4c3f7d1f7d1613afa66b115",
+    "path": "project/docs/need_aware_agent_20261127/SYSTEM_EXECUTION_DECISION_20261129_ZH.md"
+  },
+  "execution": {
+    "caps_in_manifest": {
+      "backend_cap": 16384,
+      "consecutive_failure_stop": 3,
+      "input_cap": 12000,
+      "load_seconds": 900,
+      "max_attempts_per_request": 2,
+      "max_gpu_seconds": 12000,
+      "max_model_loads_per_model": 2,
+      "max_physical_calls": 550,
+      "max_retries_total": 46,
+      "per_model_gpu_seconds": 12000,
+      "request_seconds": 120,
+      "smoke_calls": 16,
+      "smoke_max_length_stops": 16,
+      "teardown_seconds": 10
+    },
+    "counts": {
+      "by_family": {
+        "J06": 144,
+        "P4": 24,
+        "PM60": 240
+      },
+      "by_policy": {
+        "J06|base_self_select": 24,
+        "J06|fixed_MS": 24,
+        "J06|fixed_MS_RS": 24,
+        "J06|fixed_RS": 24,
+        "J06|fixed_STOP": 24,
+        "J06|visible_rule": 24,
+        "P4|base_self_select": 4,
+        "P4|fixed_MS_RS": 4,
+        "PM60|base_self_select": 60,
+        "PM60|fixed_MS": 60,
+        "PM60|fixed_STOP": 60,
+        "PM60|visible_rule": 60
+      },
+      "control_calls": 96,
+      "logical_positions": 504,
+      "positions_candidates": 88,
+      "positions_dynamic": 24,
+      "positions_static": 392,
+      "terminals": 408,
+      "units": 392
+    },
+    "decode": {
+      "control": {
+        "do_sample": false,
+        "enable_thinking": false,
+        "eos_token_id": [
+          248044,
+          248046
+        ],
+        "max_new_tokens": 8,
+        "num_beams": 1,
+        "pad_token_id": 248044,
+        "repetition_penalty": 1.0,
+        "seed": 0,
+        "suppress_tokens": []
+      },
+      "reply": {
+        "do_sample": false,
+        "enable_thinking": false,
+        "eos_token_id": [
+          248044,
+          248046
+        ],
+        "max_new_tokens": 384,
+        "num_beams": 1,
+        "pad_token_id": 248044,
+        "repetition_penalty": 1.0,
+        "seed": 0,
+        "suppress_tokens": []
+      }
+    },
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/system/manifest-sys-v1",
+    "manifest_sha256": "4a7acfe63db0e6458a3de8398321b115a432e41c798ca4d3ed42b9f5881d9bed",
+    "model_inventory_sha256": "b89fdae5fe0f349f4bdd65ba486fc150d7e66d5c688aac5405fb0fddd73b6b3a",
+    "positions_sha256": "e7b9e97e6702524a276922fed1f17d022f57d402ed313973fb0e97958545f744",
+    "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b"
+  },
+  "executor": {
+    "clean": true,
+    "head": "98c48e03264e3ec3ff0e56a848606d9eedccf39b",
+    "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-sys"
+  },
+  "isolation": {
+    "bundle_leak_scan": true,
+    "guards_inside_sandbox": true,
+    "passed": true,
+    "sandbox_canary_sha256": "d6bceea67fbc9491061417aaaed2a20787b058e8f4ef3e274d66e932142c9b8a"
+  },
+  "needs_a_before_run": [
+    "gold/reference canary scan of the bundle bytes (only A may read gold)",
+    "J06 strata of the 24 contracts and legal prefixes as frozen (A)",
+    "frozen evaluation contract: metrics, ~30 primary pairs (18 PM + 12 J06) from review60, P4 criteria",
+    "scorer adapted to the per-cell export (format in B_SYSTEM_20261129_ZH.md section 5)",
+    "A pre-run receipt with its own SHA-bound acceptance and time"
+  ],
+  "prepared_by": "Claude Code (NAA work line B); not a researcher signature, not an approval",
+  "protocol": "naa-system-prerun-receipt-v1",
+  "side": "B",
+  "utc": "2026-11-29T05:57:57Z"
+}

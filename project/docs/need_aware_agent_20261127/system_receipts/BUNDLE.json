@@ -1,0 +1,133 @@
+{
+  "b1_identity_note": "same B1 ranking/packing spec as WP3/W4-0 over the same legal pool (one-shot tasks have no current-session messages, so the recent window excludes nothing); evidence tokens are counted with the Qwen native tokenizer only (W4-0 used max(Qwen, Gemma)), so deliveries can differ slightly: a new identity, not the W4-0 input",
+  "budget": 8192,
+  "counts": {
+    "by_family": {
+      "J06": 144,
+      "P4": 24,
+      "PM60": 240
+    },
+    "by_policy": {
+      "J06|base_self_select": 24,
+      "J06|fixed_MS": 24,
+      "J06|fixed_MS_RS": 24,
+      "J06|fixed_RS": 24,
+      "J06|fixed_STOP": 24,
+      "J06|visible_rule": 24,
+      "P4|base_self_select": 4,
+      "P4|fixed_MS_RS": 4,
+      "PM60|base_self_select": 60,
+      "PM60|fixed_MS": 60,
+      "PM60|fixed_STOP": 60,
+      "PM60|visible_rule": 60
+    },
+    "control_calls": 96,
+    "logical_positions": 504,
+    "terminals": 408,
+    "units": 392
+  },
+  "cpu_seconds": 41.0,
+  "encoder": {
+    "files_sha256": {
+      ".gitattributes": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+      "README.md": "ddb964361a55c6e5dfca6361615854b260c9c960205d04c7520151aaa1d75837",
+      "config.json": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750",
+      "config_sentence_transformers.json": "940d5f50db195fa6e5e6a4f122c095f77880de259d74b14a65779ed48bdd7c56",
+      "model.safetensors": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+      "modules.json": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+      "pytorch_model.bin": "84868a67d847f7f37d1df745b73a4c20b5bc0a797c87a23b265f8a0131728b88",
+      "sentence_bert_config.json": "84e39fda68ccbff05bfa723ae9c0e70e23e2ec373b76e0f8c6e71af72a693cbf",
+      "special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+      "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "tokenizer_config.json": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3",
+      "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+    },
+    "model": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "path": "/opt/tokkio-data0/tokkio_models/huggingface/hub/models--BAAI--bge-small-en-v1.5/snapshots/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+  },
+  "files_sha256": {
+    "plan.jsonl": "19e71e38c105f26627f13d9e86ca4672cb19649d00d87347559080b191029304",
+    "query_vectors.jsonl": "56059354517a8f435fda34c0f9bab7a61966735e8e878829feee6b7012e12ba3",
+    "skills.jsonl": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3",
+    "stores.jsonl": "efe9446f34d847510d84de4ad4c0be93626507078e115eed45095cfd629714dc",
+    "vectors.jsonl": "ec2dd54983f36f48206f523635594bbaecdc040825e722ca337b69ef2ee3ba87"
+  },
+  "gold_read": false,
+  "inputs": {
+    "contracts": {
+      "path": "/opt/tokkio-data0/naa/20261128/a_response/agent_system/runtime/tasks.private.jsonl",
+      "sha256": "9e5410a462403e641ab95c41391039f28fc4152b56fd4ff08b045848eca10c57"
+    },
+    "envelopes": {
+      "path": "/opt/tokkio-data0/tokkio_runs/pmrl1-j-terminal-20261125/joint/source-bundle-v1/TASK_ENVELOPES.private.jsonl",
+      "sha256": "e70df3e8b27b972227494947226edccf4ac8a71474467597fef840fac4e72a11"
+    },
+    "registry_meta": {
+      "path": "/home/tokkio/Metacom5_3-integration/project/outputs/pm_rl1/v3/A1_preparation/final/registry/registry.json",
+      "sha256": "e1e9849ce0ceb9654dae25f000983001f2bbf350461f0dd4e15df5207e751540"
+    },
+    "registry_sources": {
+      "path": "/home/tokkio/Metacom5_3-integration/project/outputs/pm_rl1/v3/A1_preparation/final/registry/sources.jsonl",
+      "sha256": "c3bc25cfdfb6591bdbf19b5a4d7694784ab85c9a15e2414aaa99ac133b631fa9"
+    },
+    "skills": {
+      "path": "/opt/tokkio-data0/naa/20261128/a_response/agent_system/runtime/skills.private.jsonl",
+      "sha256": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3"
+    },
+    "tip35": {
+      "path": "/opt/tokkio-data0/tokkio_runs/pmrl1-j-20261125/sources/TIP35_ch6_sites.html",
+      "sha256": "f2ee19ac9a3f1d884ba7354c56d5edb5b1cb352d44021306f041f8cf3ee430ed"
+    }
+  },
+  "j06_pools": {
+    "1": 12,
+    "2": 12
+  },
+  "leak_scan": {
+    "evaluation_keys": {
+      "\"correct_answer\"": 0,
+      "\"gold\"": 0,
+      "\"gold_": 0,
+      "\"needs_stratum": 0,
+      "\"official_reference": 0,
+      "\"personal_fact_references\"": 0,
+      "\"reference_answer\"": 0,
+      "\"stratum\": \"": 0,
+      "DEMAND_STRATA": 0,
+      "EVALSPEC": 0
+    },
+    "forbidden_paths": {
+      "/home/tokkio": 0,
+      "/opt/tokkio-data0/naa/20261127": 0,
+      "/opt/tokkio-data0/naa/20261128/a_response": 0,
+      "/opt/tokkio-data0/naa/20261128/a_v11": 0,
+      "/opt/tokkio-data0/tokkio_runs": 0
+    },
+    "passed": true,
+    "persona_markers": {
+      "\"persona\"": 0,
+      "You are an AI assistant helping a user with the following persona": 0,
+      "expanded_persona": 0,
+      "short_persona": 0
+    },
+    "system_profile_text_hits": 0,
+    "system_profile_texts_checked": 60,
+    "system_role_units": 0
+  },
+  "material": "naa-system-material-v1",
+  "plan": "naa-system-plan-v1",
+  "pm_excluded": {
+    "system_profile_not_deployable": 60
+  },
+  "recent_turns": 2,
+  "registry_version": "sources:c6ad9b15ba65341f2e5cab26e5451943c9539844f1043964c516b82171286c02",
+  "retrieval": "naaret:39068c0054ddb962c148c1004a792346667ac4e2a3e41dbd937695627a54fd22",
+  "stores": {
+    "j06": 6,
+    "pm": 60,
+    "total": 66
+  },
+  "utc": "2026-11-29T05:53:47Z",
+  "version": "naa-system-bundle-v1",
+  "wp2_store_root": "/opt/tokkio-data0/naa/20261127/agent_b"
+}
