@@ -197,7 +197,7 @@ def material(tmp_path):
                                original_text=u.original_text, original_text_sha256=u.original_text_sha256) for u in store.units}
     users = [r for r in records.values() if r['speaker'] == 'user']
     bank = dict(bank_id='bank0', owner=OWNER, history_family='fam', cutoff=store.cutoff, chunks=1)
-    winit = [dict(request_blueprint_id='w-init', bank_id='bank0', index=0, cutoff=store.cutoff,
+    winit = [dict(request_blueprint_id='w-init', bank_id='bank0', index=0, cutoff=store.cutoff, phase='initial_history_construction',
                   legal_user_records=[dict(source_id=r['source_id'], source_sha256=r['original_text_sha256'],
                                            order=r['order'], text=r['original_text']) for r in users])]
     tasks = [dict(unit_id='state-regression:x', owner=OWNER, history_family='fam', bank_id='bank0', cutoff=store.cutoff,
@@ -205,6 +205,7 @@ def material(tmp_path):
              dict(unit_id='state:main', owner=OWNER, history_family='fam', bank_id='bank0', cutoff=store.cutoff,
                   user_turns=['Any dinner idea?'], recent_turns=2, available_skill_ids=['jrs:1'])]
     wupd = [dict(request_blueprint_id=f'w-{t["unit_id"]}-{k}', unit_id=t['unit_id'], turn=k, source_order=store.cutoff + 2 * k,
+                 phase='post_reply_user_state_update',
                  user_sha256=text_hash(q)) for t in tasks for k, q in enumerate(t['user_turns'])]
     plan = []
     for t in tasks:
@@ -217,7 +218,7 @@ def material(tmp_path):
     return units, counts, JointBundle(store, records, bank, winit, wupd)
 
 
-def joint_run(tmp_path, backend_cls=None, tamper=None):
+def joint_run(tmp_path, backend_cls=None, tamper=None, physical_cap=None):
     import sys
     from test_need_aware_system import SCRIPTS
     sys.path.insert(0, str(SCRIPTS))
@@ -236,7 +237,7 @@ def joint_run(tmp_path, backend_cls=None, tamper=None):
     ledger = Ledger(tmp_path / 'ledger', manifest_sha256=digest(manifest))
     cls = backend_cls or NS.ScriptedWriterPlumbing
     factory = lambda label, **kw: cls(binding, decodes=declared_decodes(manifest), kinds=kind_decodes(manifest))
-    approval = dict(models=['Qwen35'], max_physical_calls=caps['max_physical_calls'], max_gpu_seconds=100)
+    approval = dict(models=['Qwen35'], max_physical_calls=physical_cap or caps['max_physical_calls'], max_gpu_seconds=100)
     real = VS.save_snapshot
     if tamper:
         def save(path, state):  # noqa: E306
@@ -347,3 +348,34 @@ def test_every_writer_failing_still_completes_every_cell_with_visible_unknown_ra
     shown = json.loads(last['trace']['state']['rendered'])
     assert len(shown['unknown_coverage']) == 3 and all(set(g) == {'reason', 'first_order', 'last_order', 'semantic_coverage', 'messages'}
                                                       for g in shown['unknown_coverage'])
+
+
+def test_a_stopped_run_exports_unexecuted_writers_exactly_as_a_replays_them(tmp_path):
+    """Hard stop after a few calls: B's exported snapshots for never-run writers equal A's replay."""
+    import sys
+    from test_need_aware_system import SCRIPTS
+    sys.path.insert(0, str(SCRIPTS))
+    import naa_system as NS
+    from metacom_pm.need_aware.evaluation.state_joint_replay import replay
+    units, counts, bundle = material(tmp_path)
+    task_rows = [dict(unit_id=u.unit_id, owner=u.owner, bank_id='bank0', cutoff=u.cutoff_coordinate, user_turns=u.turns,
+                      history_family='fam') for u in units if u.policy == SM.STATE_GROUP]
+    bundle._winit, bundle._wupd, bundle.a_tasks = bundle.wi, bundle.wu, task_rows
+    s, ledger, *_ , writers = joint_run(tmp_path / 'run', physical_cap=6)
+    assert s['status'] == 'STOPPED' and 'physical call cap' in s['stop']['reason']
+    done = {w['blueprint_id']: w for w in writers}
+    missing = NS._unexecuted_writer_snapshots(bundle, done)
+    assert missing and set(missing).isdisjoint(done)
+    mat = tmp_path / 'mat' / 'runtime'
+    (mat / 'histories').mkdir(parents=True)
+    (mat / 'histories' / 'h.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in bundle.r.values()))
+    (mat / 'banks.private.jsonl').write_text(json.dumps(dict(bundle.b, history_file='histories/h.jsonl')) + '\n')
+    (mat / 'writer_initial.private.jsonl').write_text(''.join(json.dumps(w) + '\n' for w in bundle.wi))
+    (mat / 'writer_updates.private.jsonl').write_text(''.join(json.dumps(w) + '\n' for w in bundle.wu))
+    rows = {}
+    for w in bundle.wi + bundle.wu:
+        bid = w['request_blueprint_id']
+        rows[bid] = done[bid] if bid in done else dict(status='not_executed', snapshot=missing[bid], messages=None)
+    _, _, checks, _ = replay(tmp_path / 'mat', {t['unit_id']: t for t in task_rows}, rows,
+                             messages_builder=SO.semantic_writer_messages, decoder=SO.bounded_decoder(FakeNative().count))
+    assert {c['technical_state'] for c in checks} >= {'not_executed_budget'}
