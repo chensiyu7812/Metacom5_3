@@ -5,12 +5,13 @@ import random
 from ..data.contracts import digest, text_hash
 from .agent_system import check_trace, check_reply
 
-VERSION = 'naa-system-evaluation-v2'
+VERSION = 'naa-system-evaluation-v2.1'
 PM_ARMS = ('STOP','fixed_B1','visible_rule','base_self_select')
 J06_ARMS = ('STOP','fixed_MS','fixed_RS','fixed_MS_RS','visible_rule','base_self_select')
 EPISODE_ARMS = ('fixed_B1_support','base_self_select')
 DIMENSIONS = ('task_completion','fact_correctness','constraint_adherence','memory_misuse',
               'necessary_clarification','skill_execution_quality','help_quality')
+RESOURCE_ITEMS = ('memory_needed','skill_needed','missed_needed_resource','unnecessary_resource')
 POLICY = dict(protocol=VERSION, result_kind='prospective_development',
     primary_comparisons={'PM60':['fixed_B1','base_self_select'],
                          'J06_24':['fixed_MS_RS','base_self_select']},
@@ -20,6 +21,8 @@ POLICY = dict(protocol=VERSION, result_kind='prospective_development',
     semantic_denominator='report planned/completed/reviewed/resolved separately; unknown never counted as success',
     technical_missing='failed, timeout, not_executed separate; failure-inclusive success sensitivity uses planned denominator',
     resource_necessity='unknown until same-task counterfactual plus sufficiency review; no task stratum as truth',
+    resource_review=dict(items=list(RESOURCE_ITEMS),values=['yes','no','unknown'],
+        evidence='Resolved resource-necessity judgments require same-task counterfactual cell IDs and source/reply evidence; invocation alone is not success'),
     inference='development estimates only; owner/family cluster bootstrap 2000, seed 20261129; paired complete tasks only; unknown bounds',
     quality_noninferiority_candidate=-0.05, latency_reduction_candidate=0.10,
     claim='No equivalence/noninferiority claim from nonsignificance or this small selectively reviewed set',
@@ -27,7 +30,7 @@ POLICY = dict(protocol=VERSION, result_kind='prospective_development',
            'end_to_end_s','first_visible_s'], timing='include selection, indexing/query, skills and generation; missing timings unknown',
     manual='30 predetermined pairs: 18 PM +12 J06, 60 replies; source/stratum balanced; unknown retained; no independent-human claim',
     blinded_pair='fixed_B1 vs base_self_select for PM; fixed_MS_RS vs base_self_select for J06',
-    multiround='4 declared constructed episodes x 3 turns x 2 arms; fresh reload required, recent window 0, own-arm history only',
+    multiround='4 declared constructed episodes x 3 turns x 2 arms; fresh reload required, recent window 2 messages, own-arm history only; turn-1 content is outside the turn-3 recent window',
     gpu_authorized=False, training_authorized=False, formal_answers_open=False)
 
 
@@ -52,9 +55,17 @@ def validate_rating(rating, reply, required_items=()):
     items=rating.get('items',{})
     if set(items)!=set(required_items):
         raise ValueError('each frozen fact/requirement/prohibition needs a judgment, including unknown')
-    for v in items.values():
+    for key,v in items.items():
         if v['status'] not in POLICY['semantic_values'] or (v['status']!='unknown' and not v.get('evidence')):
             raise ValueError('unsubstantiated item judgment')
+        if key.startswith(('personal_fact_references:','requirements:')) and v['status']=='not_applicable':
+            raise ValueError('a frozen required fact/goal cannot be waived')
+    resources=rating.get('resource_review',{})
+    if not set(resources)<=set(RESOURCE_ITEMS):raise ValueError('unknown resource review item')
+    for v in resources.values():
+        if v['status'] not in ('yes','no','unknown'):raise ValueError('invalid resource review status')
+        if v['status']!='unknown' and (not v.get('evidence') or not v.get('counterfactual_cell_ids')):
+            raise ValueError('resource judgment needs counterfactual plus evidence')
     # For misuse, pass means no demonstrated misuse; a fact's absence alone is not a violation.
     statuses=[v['status'] for v in rating['dimensions'].values()]+[v['status'] for v in items.values()]
     if 'fail' in statuses:return 'fail'
@@ -73,11 +84,19 @@ def outcome(task, spec, row, rating=None):
             raise ValueError('completed output requires full reply and request identity')
         result.update(mechanical=check_trace(task,row['trace']['events'],row['output']),
                       reply_checks=check_reply(row['output'],spec),truncated=row.get('truncated'))
+        events=row['trace']['events']
+        result['resource_execution']=dict(decision=row['trace'].get('decision'),
+            history_reads=[dict(owner=e.get('owner'),cutoff=e.get('cutoff'),source_ids=e.get('source_ids'))
+                           for e in events if e['event']=='history_read'],
+            skill_reads=[dict(skill_id=e.get('skill_id'),applicability_basis=e.get('applicability_basis'))
+                         for e in events if e['event']=='skill_read'],
+            skill_semantic_execution='unknown_without_actual_reply_review')
         if rating:
             items=[f'{kind}:{v["id"]}' for kind in ('personal_fact_references','requirements','prohibitions') for v in spec.get(kind,[])]
             result.update(semantic_success=validate_rating(rating,row['output'],items),reviewed=True,
-                          review_method=rating['method'])
+                          review_method=rating['method'],dimensions=rating['dimensions'],items=rating.get('items',{}))
     elif rating:raise ValueError('no rating of missing actual reply')
+    result['resource_review']={k:(rating or {}).get('resource_review',{}).get(k,dict(status='unknown')) for k in RESOURCE_ITEMS}
     for k in ('end_to_end_s','first_visible_s','input_tokens','output_tokens'):
         v=row.get(k)
         if v is not None and (not isinstance(v,(int,float)) or not math.isfinite(v) or v<0):
@@ -110,6 +129,10 @@ def aggregate(rows):
                 planned_success_lower=counts['pass']/len(rr),
                 planned_success_upper=(counts['pass']+sum(r['status']=='completed' and r['semantic_success']=='unknown' for r in rr))/len(rr),
                 mechanical_complete=sum(r.get('mechanical',{}).get('lifecycle_complete',False) for r in rr),
+                dimensions={k:dict(Counter(r.get('dimensions',{}).get(k,{}).get('status','unknown') for r in rr)) for k in DIMENSIONS},
+                resource_review={k:dict(Counter(r.get('resource_review',{}).get(k,{}).get('status','unknown') for r in rr)) for k in RESOURCE_ITEMS},
+                actual_decisions=dict(Counter((r.get('resource_execution',{}).get('decision') or {}).get('arm','unknown') for r in rr)),
+                truncated=sum(r.get('truncated') is True for r in rr),
                 end_to_end_s=quantiles([r['end_to_end_s'] for r in rr if r['end_to_end_s'] is not None]),
                 first_visible_s=quantiles([r['first_visible_s'] for r in rr if r['first_visible_s'] is not None]))
     return out

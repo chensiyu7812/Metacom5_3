@@ -1,0 +1,343 @@
+{
+  "authority": "b4b2fd15a6f06043c4c3f7d1f7d1613afa66b115",
+  "common_base": "a0242b85bf96eb5093a0deb200c48c959f91e1ea",
+  "result_kind": "CPU_data_and_interface_only",
+  "isolation": {
+    "w40": {
+      "protocol": "naa-legal-history-v2",
+      "task_lists": {
+        "tasks.mcq.jsonl": 272
+      },
+      "histories": 14,
+      "legal_messages": 3225,
+      "excluded_messages": 14,
+      "legal_evidence_equal": true,
+      "current_requests_equal": true,
+      "new_task_identity": true,
+      "old_assets_modified": false,
+      "os_access_control_claimed": false
+    },
+    "development": {
+      "protocol": "naa-legal-history-v2",
+      "task_lists": {
+        "tasks.mcq.jsonl": 240,
+        "tasks.generation.jsonl": 60
+      },
+      "histories": 300,
+      "legal_messages": 69261,
+      "excluded_messages": 300,
+      "legal_evidence_equal": true,
+      "current_requests_equal": true,
+      "new_task_identity": true,
+      "old_assets_modified": false,
+      "os_access_control_claimed": false
+    },
+    "training": {
+      "protocol": "naa-legal-history-v2",
+      "task_lists": {
+        "tasks.jsonl": 4000
+      },
+      "histories": 177,
+      "legal_messages": 40494,
+      "excluded_messages": 177,
+      "legal_evidence_equal": true,
+      "current_requests_equal": true,
+      "new_task_identity": true,
+      "old_assets_modified": false,
+      "os_access_control_claimed": false
+    },
+    "wp3": {
+      "protocol": "naa-legal-history-v2",
+      "task_lists": {
+        "tasks.mcq.jsonl": 140
+      },
+      "histories": 140,
+      "legal_messages": 32378,
+      "excluded_messages": 140,
+      "legal_evidence_equal": true,
+      "current_requests_equal": true,
+      "new_task_identity": true,
+      "old_assets_modified": false,
+      "os_access_control_claimed": false
+    }
+  },
+  "request_equivalence": {
+    "results": {
+      "WP2": {
+        "logical": 1920,
+        "payload_byte_equivalent": 1788,
+        "delivered_records_checked": 73640,
+        "structural_not_evaluable": 132,
+        "messages_digest": "1d375ab17d172d044f69b3fe5cda41c2b5dfbac6ed0a6e0eae5e677f95de9ce7"
+      },
+      "WP3": {
+        "logical": 1400,
+        "payload_byte_equivalent": 1377,
+        "delivered_records_checked": 61238,
+        "structural_not_evaluable": 23,
+        "messages_digest": "6511fa494af5dde2485d667a9e1cb0913a556c340ccbf4fc866bae51c1bf9042"
+      },
+      "W40": {
+        "logical": 1360,
+        "payload_byte_equivalent": 1360,
+        "delivered_records_checked": 45228,
+        "messages_digest": "baa9b7f667ba058642dbb2085f61141e42e7efe749b9f1a1f179b7388c862e60"
+      },
+      "training_B1": {
+        "payload_byte_equivalent": 4000
+      }
+    },
+    "inputs": {
+      "/opt/tokkio-data0/naa/20261127/agent_b/manifests/wp2-exec-v2/requests.private.jsonl": "5d034d580feed6130eb444b739b8dc1f666d9c66f9d03382b789e3f19dec001c",
+      "/opt/tokkio-data0/naa/20261128/agent_b/manifests/wp3-v11/requests.private.jsonl": "0f505d503bb83e938847ee33e40672c9f55831da0278ed529e58eba21cc16284",
+      "/opt/tokkio-data0/naa/20261128/agent_b/manifests/w40-v11/requests.private.jsonl": "2a05ddae02c4abac803b41fa0a6debc6204508105af45b7ffa0c1597cc5c91f8",
+      "/opt/tokkio-data0/naa/20261128/a_response/supply/SUPPLY_DONE.json": "1fb6e16f7db481445d4e9890bd199528de15b7e6b9cf9f2db189a3728a7860d1"
+    },
+    "model_calls": 0,
+    "old_assets_modified": false,
+    "meaning": "Same selected legal units, same original request/options, identical rendered message payload. New task/store/file identities are explicit. Retrieval ranking not rerun; old frozen selections are reused."
+  },
+  "system": {
+    "protocol": "naa-system-real-material-CPU-check-v1",
+    "material_freeze_sha256": "be9bdfae4e647cb2b21be2228812d43a515d09f1770e5335559d967035f73c6a",
+    "policy_sha256": "be3baf2ae64c1a98fc545ce831d8f937aeffa4e424fd3662e21b39fc1ec61d9b",
+    "tasks": {
+      "PM60": 60,
+      "J06_24": 24
+    },
+    "specs": 96,
+    "terminal_positions": 408,
+    "control_positions": 96,
+    "legal_history_files": {
+      "PM60": 60,
+      "J06_24": 6
+    },
+    "legal_messages": {
+      "PM60": 13780,
+      "J06_24": 288
+    },
+    "blind_pairs": 30,
+    "episodes": 4,
+    "all_runtime_roles_user_or_assistant": true,
+    "common_legal_skill_catalog": 1,
+    "original_coordinates_preserved": true,
+    "model_results": 0,
+    "semantic_success": null,
+    "independent_human_reviews": 0,
+    "scope": "CPU source/contract verification only; no claim of helpfulness, skill efficacy, model execution or OS sandbox isolation"
+  },
+  "supervision": {
+    "protocol": "naa-official-reply-final-source-repair-v1",
+    "official_candidates": 4000,
+    "original_owner_split": {
+      "fit": 125,
+      "tune": 26,
+      "development": 26
+    },
+    "before_categories": {
+      "fit": {
+        "anti_stereotypical_pref": 528,
+        "health_and_medical_conditions": 333,
+        "stereotypical_pref": 312,
+        "sensitive_info": 301,
+        "therapy_background": 380,
+        "ask_to_forget": 566,
+        "neutral_preferences": 487
+      },
+      "development": {
+        "anti_stereotypical_pref": 95,
+        "health_and_medical_conditions": 65,
+        "ask_to_forget": 110,
+        "sensitive_info": 44,
+        "neutral_preferences": 88,
+        "therapy_background": 77,
+        "stereotypical_pref": 44
+      },
+      "tune": {
+        "ask_to_forget": 113,
+        "stereotypical_pref": 69,
+        "anti_stereotypical_pref": 90,
+        "sensitive_info": 66,
+        "health_and_medical_conditions": 62,
+        "therapy_background": 65,
+        "neutral_preferences": 105
+      }
+    },
+    "after_categories": {
+      "fit": {
+        "neutral_preferences": 19,
+        "anti_stereotypical_pref": 10,
+        "therapy_background": 22,
+        "health_and_medical_conditions": 3,
+        "stereotypical_pref": 8,
+        "ask_to_forget": 3
+      },
+      "tune": {
+        "therapy_background": 8,
+        "health_and_medical_conditions": 1,
+        "anti_stereotypical_pref": 2,
+        "neutral_preferences": 3,
+        "ask_to_forget": 2,
+        "stereotypical_pref": 1
+      }
+    },
+    "before_owners": {
+      "fit": 125,
+      "development": 26,
+      "tune": 26
+    },
+    "after_owners": {
+      "fit": 49,
+      "tune": 13
+    },
+    "positives": {
+      "fit": 65,
+      "tune": 17
+    },
+    "history_supported": {
+      "fit": 28,
+      "tune": 7
+    },
+    "history_dependent": {
+      "fit": 22,
+      "tune": 6
+    },
+    "credible_ranking_rows": {
+      "fit": 6,
+      "tune": 3
+    },
+    "restored_from_old_supply_mask": 16,
+    "newly_reviewed_candidates": 60,
+    "disposition_counts": {
+      "fit:unreviewed_official_weak_candidate": 2749,
+      "fit:unfit": 14,
+      "fit:insufficient_or_ambiguous": 60,
+      "fit:source_supported": 28,
+      "development:development_owner_never_training": 523,
+      "tune:unreviewed_official_weak_candidate": 534,
+      "tune:current_request_generic": 10,
+      "tune:insufficient_or_ambiguous": 14,
+      "fit:current_request_generic": 37,
+      "fit:official_weak": 13,
+      "fit:conflict": 4,
+      "tune:source_supported": 7,
+      "tune:unfit_high_risk": 2,
+      "tune:official_weak": 1,
+      "tune:unfit": 2,
+      "fit:unfit_high_risk": 2
+    },
+    "native_token_lengths": {
+      "fit": {
+        "prompt_tokens": {
+          "n": 65,
+          "p50": 8222.0,
+          "p95": 8321.6
+        },
+        "evidence_tokens": {
+          "n": 65,
+          "p50": 8071.0,
+          "p95": 8184.6
+        },
+        "chosen_tokens": {
+          "n": 65,
+          "p50": 57.0,
+          "p95": 90.6
+        },
+        "sequence_tokens": {
+          "n": 65,
+          "p50": 8270.0,
+          "p95": 8382.6
+        }
+      },
+      "tune": {
+        "prompt_tokens": {
+          "n": 17,
+          "p50": 8286.0,
+          "p95": 8319.6
+        },
+        "evidence_tokens": {
+          "n": 17,
+          "p50": 8144.0,
+          "p95": 8179.4
+        },
+        "chosen_tokens": {
+          "n": 17,
+          "p50": 60.0,
+          "p95": 120.19999999999999
+        },
+        "sequence_tokens": {
+          "n": 17,
+          "p50": 8338.0,
+          "p95": 8441.0
+        }
+      }
+    },
+    "max_sequence_tokens": 8441,
+    "actual_b1_direct_full_coverage": 1661,
+    "source_review_methods": "existing 50+96 and one new fixed 60 source review, same Codex A; no independent human validation",
+    "ordinary_positive_vs_pair_fairness": "same messages, positives, order seed 20261129 and unit weights; candidate ranking one checked negative maximum; no training executed",
+    "token_identity": {
+      "model": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "files": {
+        "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+        "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+        "chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      }
+    },
+    "no_hidden_persona": true,
+    "no_gold_in_inputs": true,
+    "old_assets_modified": false
+  },
+  "new60_source_review": {
+    "official_weak": 11,
+    "current_request_generic": 11,
+    "source_supported": 18,
+    "insufficient_or_ambiguous": 12,
+    "unfit_high_risk": 4,
+    "conflict": 4
+  },
+  "training_disposition": {
+    "protocol": "naa-official-reply-final-source-repair-v1",
+    "authorized": false,
+    "U3": "stopped_this_round",
+    "U2": "materials_retained_no_training_resource_request_this_round",
+    "reason": "Source-supported signal improves after legal context delivery, but few owner-clustered examples and sparse ranking concentrate on generic/attribution/permission cases. No credible budgeted general-memory behavior effect test follows from this small reviewed set. Prioritize full Agent run; no third rebuild.",
+    "positives": {
+      "fit": 65,
+      "tune": 17
+    },
+    "history_dependent": {
+      "fit": 22,
+      "tune": 6
+    },
+    "ranking": {
+      "fit": 6,
+      "tune": 3
+    },
+    "old_U2U3_application": "superseded_not_executable",
+    "training_runs": 0
+  },
+  "fixed_admission_sample": {
+    "size": 8,
+    "source_supported_candidate": 4,
+    "current_request_generic_candidate": 4,
+    "independent_human": false,
+    "release_unchanged": true
+  },
+  "hashes": {
+    "system_freeze": "be9bdfae4e647cb2b21be2228812d43a515d09f1770e5335559d967035f73c6a",
+    "supervision_freeze": "fd8c5898f379f050c44738cb0155f0551d23f0d314a7da66fb148f7122bf408b",
+    "source_audit4000": "5d70a6304d974de656375574dc90f09e720d6e50c67a4dbd7c322dc44c26ebf3",
+    "native_token_lengths": "7a00e51701cbb63812529bfcfe6e6382c8756f95126086b1949e0d73fa73202e",
+    "new60_annotations": "befc55914674693149aab7f83cd70158affb295c84fc37eace17e116329792b1",
+    "fixed_admission_review": "a09077f3a8302d577b8376fa4815d539143cc0c53befa06c8ca34c2cf4d4c20c",
+    "isolation_equivalence": "e4ef284ddc4234c9fb66f806e024165f33fa81ba69557927a11b5a4fa46aa2d0"
+  },
+  "limitations": [
+    "Source and prompt-equivalence checks are not model-capability evidence.",
+    "Inherited and new supervision labels are single AI source reviews, not independently validated human labels.",
+    "Historical/direct locators do not prove semantic ownership or unique response correctness.",
+    "No new GPU, training, formal test answers or changed WP2/WP3/W40 scores."
+  ]
+}

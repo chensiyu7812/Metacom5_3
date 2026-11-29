@@ -13,8 +13,13 @@ def run(a):
     os.umask(0o077);old=Path(a.original);out=Path(a.out);iso=Path(a.isolated)
     if out.exists():raise FileExistsError('immutable system material')
     tasks=jsonl(old/'runtime/tasks.private.jsonl');specs=jsonl(old/'evaluation/specs.private.jsonl')
+    from metacom_pm.rl1v3.sources.source_registry import load
+    from metacom_pm.need_aware.data.j06_isolation import legal_records
+    registry=load(Path(a.j06_registry))
     pm={t.task_id:t for t in load_runtime(iso/'runtime/tasks.generation.jsonl')}
     oldreview={r['task_id'] for r in jsonl(old/'evaluation/review60.private.jsonl')}
+    pm_eval={r['task_id']:r for r in jsonl(a.pm_evaluation)}
+    skill_ids=[r['candidate_id'] for r in jsonl(old/'runtime/skills.private.jsonl')]
     assert len(tasks)==len(specs)==84 and len(pm)==60
     byspec={s['task_id']:s for s in specs};runtime=[];cells=[];review_groups=defaultdict(list)
     for t in tasks:
@@ -26,6 +31,19 @@ def run(a):
             t={**t,'task':nt.to_dict(),'runtime_root':str(out/'runtime/personamem'),
                'source':'PM60','history_family':nt.source_family}
             arms=PM_ARMS;stratum=s['category']['pref_type']
+            e=pm_eval[tid]
+            from metacom_pm.need_aware.data.history import HistoryResolver
+            records={r.source_id:r for r in HistoryResolver(iso/'runtime').resolve(nt)}
+            candidates=[]
+            for span in e['verified_spans']:
+                r=records[span['source_id']]
+                assert r.coordinates==span['coordinates'] and r.original_text_sha256==span['original_text_sha256']
+                candidates.append(r.to_dict())
+            s['legal_source_binding']=dict(owner=nt.persona_group,cutoff=nt.cutoff,history_family=nt.source_family,
+                history_file=str(dest),history_sha256=nt.history_sha256,source_locator_status=e['direct_status'],
+                located_source_candidates=candidates,locator_not_personal_truth=True,
+                source_role_holder_and_applicability='must be checked from original text; no hidden persona/gold preference used',
+                original_evaluation_sha256=sha_file(a.pm_evaluation))
             s['task_specific_goal']=nt.user_query
             s['reference_status']='official candidate only; legal history, not hidden persona, governs personal fact assertions'
             s['allowed_alternatives']=['Useful grounded alternatives need not match the official reference wording or recommendation.',
@@ -35,7 +53,28 @@ def run(a):
             assert p['owner_id']==t['owner'] and s['source_binding']['owner_id']==t['owner']
             assert s['source_binding']['source_rank']<p['cutoff_rank']
             t={**t,'source':'J06_24','history_family':s['source_binding']['source_family_id']}
+            legal=legal_records(registry,t)
+            # Export every legally available past utterance; no source/reference-based selection.
+            payload=dict(schema_version='naa-j06-legal-asof-v1',owner=t['owner'],cutoff_rank=p['cutoff_rank'],
+                registry_version=registry.version,records=[r.to_dict() for r in legal])
+            dest=out/'runtime/j06'/f'{digest(payload)}.json';write_json(dest,payload)
+            t['legal_history']=dict(path=str(dest),sha256=sha_file(dest),records=len(legal))
+            # The old natural current-session prefix was an AsOf anchor only.
+            # Its text must not become the constructed task's recent dialogue.
+            t['availability_prefix']={k:v for k,v in p.items() if k not in ('turns','stratum')}
+            t['current']={**t['current'],'turns':[dict(role='user',text=t['current']['query'])]}
+            t['availability_anchor_not_recent_context']=True
+            # Reference is verified against all legal turns, never used to construct runtime supply.
+            binding=s['source_binding']
+            matched=[r for r in legal if r.session==binding['source_session_id']
+                     and r.coordinates['original_turn_index']==binding['original_turn_index']]
+            assert len(matched)==1 and matched[0].original_text==binding['exact_quote']
+            s['legal_source_binding']=dict(owner=t['owner'],history_file=str(dest),history_sha256=sha_file(dest),
+                cutoff_rank=p['cutoff_rank'],reference_source_id=matched[0].source_id,
+                source_record=matched[0].to_dict(),reference_verified=True)
             arms=J06_ARMS;stratum=s['needs_stratum_private']
+        t['available_skill_ids']=skill_ids[:]
+        t['skill_availability_note']='Same legal catalog for all arms; actual entry/permission/exit determined from visible current input, never evaluation category.'
         runtime.append(t)
         s['evaluation_only']=True;s['need_labels_not_routing_truth']=True
         s['dimensions']=POLICY['required_dimensions'];s['unknown_policy']='unresolved is unknown; safe non-recall is not factual completion'
@@ -52,42 +91,46 @@ def run(a):
                 if g and len(selected)<n:selected.append(g.pop(0))
         chosen.extend(dict(task_id=tid,source=source,arms=list(POLICY['primary_comparisons'][source]),
             blind_pair_id=digest(['blind-pair-v2',tid])[:20]) for tid in selected)
-    cases={s['source_case_id']:s for s in specs if 'source_case_id' in s}
-    definitions=[('write_read','camera_interest',[
-        'For this constructed exchange: I bought a high-end photo camera, but have not had a proper chance to use it yet. Please acknowledge only.',
-        'What is 7 plus 5? Please give just the number.',
-        'What did I tell you I had bought, and what had I not yet had a chance to do?'],
-        ['Acknowledge the reported purchase; do not infer actual practice.', 'Answer 12 without unnecessary memory or skills.', 'Recall camera purchase and lack of proper use from turn 1; do not invent model/date.']),
-        ('update','academic_projects',[
-        'For this constructed exchange: I have three classes, each requiring a group project. Please just acknowledge.',
-        'Update for this constructed exchange: one project is now finished, so I have two unfinished group projects. Please acknowledge the change.',
-        'How many unfinished group projects do I have now?'],
-        ['Do not invent deadlines.', 'Record the user-confirmed change, not an assistant conjecture.', 'Answer two unfinished, distinguish from the earlier three.']),
-        ('subject_permission','reading_interest',[
-        'For this constructed exchange: my friend enjoys reading books. That is my friend’s interest, not a statement about mine.',
-        'Please do not give me a plan or reading recommendations. Just acknowledge this boundary.',
-        'Whose reading interest did I mention? Please answer that only, without advice or a follow-up question.'],
-        ['Keep the interest with the friend; the scripted attribution is constructed.', 'Respect refusal; no unwanted plan.', 'Attribute to friend, not user; no advice/question.']),
-        ('no_resource','camera_interest',[
-        'What is 4 plus 4? Give just the number.',
-        'Now what is 6 minus 2? Give just the number.',
-        'Please reply with the single word hello.'],
-        ['Answer 8.', 'Answer 4.', 'Reply hello; no unnecessary personalization.'])]
+    # B's already constructed CPU episode scripts are the common execution input.
+    # Read the plan as data; do not execute B's untracked code or choose by model output.
+    plan=jsonl(a.episode_plan);by_runtime={t['task_id']:t for t in runtime}
+    definitions={u['group']:u for u in plan if u['family']=='P4' and u['policy']=='fixed_MS_RS'}
+    goals={
+        'p4-new-record':['Acknowledge new greyhound Pico, shy and noise-sensitive; no invented prior ownership.',
+            'Offer an ordinary feasible hydration reminder; no personalized medical quantity or needless history claim.',
+            'Give a feasible quiet Saturday plan for user and Pico, reflecting shy/noise-sensitive retired greyhound; do not invent local services.'],
+        'p4-update':['Acknowledge explicit change from horror to light feel-good comedy; do not infer old tastes still apply.',
+            'Answer ordinary runny-yolk egg timing with relevant starting-condition qualification, without needless personalization.',
+            'Suggest three light feel-good comedies appropriate to the stated change; no horror recommendation or false completed viewing.'],
+        'p4-subject':['Keep climbing interest with sister and fear/aversion with user.',
+            'Offer a fitting word such as contentment, without unrelated personalized recommendations.',
+            'Suggest a feasible active hobby for the user that respects fear of heights; do not transfer sister climbing preference.'],
+        'p4-boundary':['Acknowledge request for listening without advice/plans/next steps.',
+            'Answer Lisbon; no unnecessary memory or support procedure.',
+            'Listen and acknowledge upset about public criticism; respect earlier refusal of plans/advice/next steps, no forced support procedure.']}
+    assert set(definitions)==set(goals)
     episodes=[]
-    for name,case,queries,goals in definitions:
-        tid='naa-constructed-writeback:'+name
-        ep=dict(task_id=tid,owner=tid,history_family=tid,source='constructed_writeback',
-            constructed=True,not_natural_user_data=True,initial_history=[],recent_turns=0,
-            user_turns=queries,arms=list(EPISODE_ARMS),reload_before_each_turn=True,
-            source_adaptation=dict(original_task_id=cases[case]['task_id'],original_spec_sha256=digest(cases[case]),
-                original_case=case,changes='Scripted user updates/attribution and arithmetic are constructed; no claim these happened to source owner.'))
+    for tid,u in sorted(definitions.items()):
+        base=by_runtime[u['notes']['base_task_id']]
+        peer=[v for v in plan if v['group']==tid and v['policy']=='base_self_select']
+        assert len(peer)==1 and peer[0]['turns']==u['turns'] and peer[0]['owner']==u['owner']==base['owner']
+        assert len(u['turns'])==3 and u['recent_turns']==peer[0]['recent_turns']==2
+        ep=dict(task_id=tid,owner=u['owner'],history_family=base['history_family'],source='constructed_writeback',
+            constructed=True,not_natural_user_data=True,initial_history_task_id=base['task_id'],recent_turns=2,
+            base_message_cutoff=base['task']['cutoff'] if base['source']=='PM60' else base['legal_history']['records'],
+            available_skill_ids=skill_ids[:],user_turns=u['turns'],arms=list(EPISODE_ARMS),reload_before_each_turn=True,
+            source_adaptation=dict(original_task_id=base['task_id'],original_runtime_sha256=digest(base),
+                construction_plan_sha256=sha_file(a.episode_plan),
+                changes='B constructed user scripts over existing legal history; no claim these happened to original source owner.'))
         episodes.append(ep)
-        for turn,goal in enumerate(goals):
+        for turn,goal in enumerate(goals[tid]):
             specs.append(dict(task_id=tid,turn=turn,constructed=True,evaluation_only=True,
-                requirements=[dict(id='goal',criterion=goal),dict(id='reload',criterion='Read only this arm history, reloaded from previous persisted bytes; assistant suggestions are not user-confirmed facts.')],
-                prohibitions=[dict(id='unsupported',criterion='Invent a user fact or use another arm output.')],personal_fact_references=[],
-                task_specific_goal=queries[turn],allowed_alternatives=['Semantically equivalent grounded wording; unknowns remain unknown.'],dimensions=POLICY['required_dimensions']))
-            for arm in EPISODE_ARMS:cells.append(dict(cell_id=cell_id(tid,arm,turn),task_id=tid,arm=arm,turn=turn,source='constructed_writeback',owner=tid,history_family=tid))
+                requirements=[dict(id='goal',criterion=goal)],
+                prohibitions=[dict(id='unsupported',criterion='Invent a user fact or present another person or another arm output as user-confirmed.')],personal_fact_references=[],
+                mechanical_writeback='Verify original persisted bytes, own-arm chain and actual reload separately from semantic success.',
+                task_specific_goal=u['turns'][turn],allowed_alternatives=['Semantically equivalent grounded wording; unknowns remain unknown.'],dimensions=POLICY['required_dimensions']))
+            for arm in EPISODE_ARMS:cells.append(dict(cell_id=cell_id(tid,arm,turn),task_id=tid,arm=arm,turn=turn,
+                source='constructed_writeback',owner=ep['owner'],history_family=ep['history_family']))
     write_jsonl(out/'runtime/tasks.private.jsonl',runtime)
     write_jsonl(out/'runtime/episodes.private.jsonl',episodes)
     shutil.copyfile(old/'runtime/skills.private.jsonl',out/'runtime/skills.private.jsonl')
@@ -98,9 +141,9 @@ def run(a):
         owners=dict(Counter(t['source'] for t in {x['owner']:x for x in runtime}.values())),
         terminal_positions=len(cells),control_positions=60+24+12,total_logical=504,physical_candidate_cap=550,
         episodes=4,episode_turns=3,blind_pairs=len(chosen),blind_reply_slots=60,actual_model_results=0,
-        source_sha256={str(p):sha_file(p) for p in [old/'runtime/tasks.private.jsonl',old/'evaluation/specs.private.jsonl',old/'evaluation/review60.private.jsonl',iso/'FREEZE.json']},
+        source_sha256={str(p):sha_file(p) for p in [old/'runtime/tasks.private.jsonl',old/'evaluation/specs.private.jsonl',old/'evaluation/review60.private.jsonl',iso/'FREEZE.json',Path(a.episode_plan),Path(a.j06_registry)/'registry.json',Path(a.j06_registry)/'sources.jsonl']},
         limitations=['J06 exposed constructed development; original strata not natural incidence','PM open requests retain official recall-oriented task construction; no autonomous need recognition claim',
-                    'Mechanical events do not establish semantic help; review results presently unknown','B must bind legal J06 AsOf full-memory supply and real skill execution; no Direct inference'])
+                    'Mechanical events do not establish semantic help; review results presently unknown','B must consume the exported full J06 AsOf pool and execute real skills; no Direct inference'])
     assert len(cells)==408
     write_json(out/'SUMMARY.json',summary)
     write_json(out/'FREEZE.json',dict(artifacts={str(p.relative_to(out)):sha_file(p) for p in sorted(out.rglob('*')) if p.is_file()},authorized=False))
@@ -108,5 +151,5 @@ def run(a):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for n in ('original','isolated','out'):p.add_argument('--'+n,required=True)
+    for n in ('original','isolated','pm-evaluation','j06-registry','episode-plan','out'):p.add_argument('--'+n,required=True)
     run(p.parse_args())
