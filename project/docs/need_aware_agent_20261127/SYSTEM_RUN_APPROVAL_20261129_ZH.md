@@ -82,3 +82,42 @@
 - **监控**：确认程序已独立运行后，AI 结束交互，之后最多每小时主动检查一次。
 - **结束后**：自动导出、封存并改为只读，写 `handoff/B_SYSTEM_SEALED_FOR_A.json`，由 A 评分。
 - **不在范围内**：训练、正式测试、付费 API、追加实验，以及 U2/U3。
+
+## 6. 第一次启动：技术停止（2026-11-29 08:44:54Z–08:48:05Z）
+
+**结果**：按第 5 节在沙箱内启动一次。机器 guard 在第一次控制调用时停止，不是实验结果。
+
+| 项 | 值 |
+|---|---|
+| 完成的终局 | 3 / 408（PM 第一题的 STOP、固定 B1、visible_rule） |
+| 物理调用 | 6 次，其中 3 次失败 |
+| GPU 时间 | 140.6 秒 |
+| 加载 | 1 次 |
+| 未执行单元 | 389 个，作为完整组保留 |
+| 停止原因 | 连续 3 次失败 |
+
+全部输出已自动导出、封存并改为只读（`runs/system-joint-1/export`），另附 `handoff/B_SYSTEM_STOPPED_NOTE_FOR_A.json`，请 A 不要把它当作系统实验结果评分。
+
+**原因**：B 运行器的缺陷，与回复质量无关，也没有阅读回复内容。
+
+- HF worker 只接受与模型绑定完全相同的 decode 设置，也就是 `max_new_tokens=384` 的回复设置。
+- 控制调用使用 manifest 中冻结的 `max_new_tokens=8`，被拒绝（`decode differs from binding`），worker 随即退出；接下来两次尝试分别报 worker 已退出和 BrokenPipe。
+- CPU plumbing 的替身后端不做这项检查，所以 CPU 验收没有发现。
+
+**修复**：提交 `535d00e0`，运行路径上只改了 3 个文件。
+
+- worker 额外接受 manifest 声明的 decode 变体，但该变体只能在 `max_new_tokens` 上与绑定不同且不能更大；贪心解码、EOS、padding、惩罚、seed 和 thinking 仍按绑定强制一致。
+- plumbing 替身采用同一规则，并且和真实 worker 一样，拒绝一次后即视为退出。
+- 新增 6 个回归测试，其中一个按 GPU 上的过程复现了这次停止。NAA 测试共 159 个，全部通过。
+
+**修正后的执行包**：
+
+- **执行树和 manifest**：冻结执行树 `Metacom5_3-naa-exec-system-joint2` @`535d00e0`；manifest `b2512092…`。504 个位置的模型输入 hash、模型绑定、decode、运行时和 bundle 与已批准的 `b268c049` 完全相同。
+- **上限**：取已批准额度扣除第一次实际消耗后的剩余部分——544 次物理尝试、9,859 GPU 秒、1 次加载、40 次重试；最坏情况估计 8,840 秒。
+- **B 的核对**：严格 plumbing 504/504 通过（96 次控制调用都按 worker 规则放行，0 失败）；沙箱 canary、泄漏扫描和 persona canary 均通过。
+- **B 回执**：`B_PRERUN_RECEIPT.joint2.json`（`7da22994…`）。
+
+**重新启动前还需要**：
+
+1. A 针对 `535d00e0` 和 `b2512092` 出具回执（`handoff/B_SYSTEM_FIX_FOR_A.json`）。
+2. 研究者明确同意修正后的执行包。原批准绑定的是旧 HEAD 和旧 manifest，不能直接沿用。
