@@ -77,15 +77,16 @@ def verify_attempts(results,cost,attempts,cells,run_id):
         elif successful:raise ValueError('completed attempt hidden by terminal failure')
         if r['status']=='not_executed' and terminals:raise ValueError('executed terminal called not_executed')
     if len(used)!=len(set(used)) or set(used)!=set(aid):raise ValueError('unclaimed/reused physical attempt')
-    violations=[]
-    if len(aid)>550:violations.append('physical_attempts_over_candidate_550')
-    if any(v>2 for v in counts.values()):violations.append('per_request_attempts_over_candidate_2')
-    for field,cap in [('gpu_wall_including_load_teardown',12000),('model_loads',2)]:
+    violations=[];caps=cost.get('effective_caps',dict(max_physical_calls=550,max_gpu_seconds=12000,
+        max_model_loads_per_model=2,max_attempts_per_request=2))
+    if len(aid)>caps['max_physical_calls']:violations.append('physical_attempts_over_effective_cap')
+    if any(v>caps['max_attempts_per_request'] for v in counts.values()):violations.append('per_request_attempts_over_effective_cap')
+    for field,cap in [('gpu_wall_including_load_teardown',caps['max_gpu_seconds']),('model_loads',caps['max_model_loads_per_model'])]:
         value=cost.get(field)
         if not isinstance(value,(int,float)) or value<0:raise ValueError('missing/invalid actual cost '+field)
-        if value>cap:violations.append(field+'_over_candidate_cap')
+        if value>cap:violations.append(field+'_over_effective_cap')
     # An overrun remains a scored, disclosed result; never trim the ledger to hide it.
-    return dict(candidate_budget_violations=violations,attempt_kinds=dict(Counter(x['kind'] for x in attempts)),
+    return dict(budget_violations=violations,effective_caps=caps,attempt_kinds=dict(Counter(x['kind'] for x in attempts)),
         cost_identity_checked=True,authorization_proved_by_this_check=False)
 
 

@@ -79,13 +79,15 @@ PM 四臂 240 终局；J06 六臂 144；4 个三轮 episode 两臂 24，共 **40
 
 ## 验证、失败和尚未完成
 
-135 项 NAA 回归测试通过，覆盖新 canary/坐标/未来截断、真实写回字节绑定、尝试复用/来源篡改拒绝、unknown、全对100%/全错0%和封存端到端。合成测试全都只是 scorer 测试。
+153 项整合后的 NAA 回归测试通过，覆盖新 canary/坐标/未来截断、真实写回字节绑定、尝试复用/来源篡改拒绝、unknown、全对100%/全错0%和封存端到端。合成测试全都只是 scorer 测试。
 
-B `plumbing-dev1` 实际 CPU 导出经新 adapter 转换：408 终局、504 次 plumbing，完整来源池和持久化前缀 SHA 一致。当前 B `bundle-v1` 有244个单元的技能目录与共同合同不一致（240 PM单轮单元+4 PM来源P4条件单元）；已交接修复，model 路径会拒绝此差异。未把 plumbing 成功报告为模型能力。
+B `plumbing-dev1` 实际 CPU 导出经新 adapter 转换：408 终局、504 次 plumbing，完整来源池和持久化前缀 SHA 一致。旧 B `bundle-v1` 有244个单元的技能目录与共同合同不一致（240 PM单轮单元+4 PM来源P4条件单元）。现已在独立集成分支修复并生成新 `joint/bundle`，差异为0；旧包保留，model 路径会拒绝旧差异。未把 plumbing 成功报告为模型能力。
 
 工程失败保留日志：等价核查初版 bridge 路径错误后修正至实际 `wp3/bridge/runtime`；B 开发 export 未标 final，标准 adapter 正确拒绝，另用仅允许 plumbing 的参数验证格式，未放宽 model 封存要求。早期 CPU 合同保留且标为被替代版本。没有修改旧实验来消除错误。
 
-B 在 `/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-system`、HEAD 95dbd0ac 基础上仍有实际未提交运行器修改；A 只读核对并写共享交接，未替 B 提交或覆盖。当前共同申请见 [JOINT_SYSTEM_REQUEST_20261129_ZH.md](JOINT_SYSTEM_REQUEST_20261129_ZH.md)。**A 材料/评分已冻结；B 最终已跟踪代码、修订 runtime bundle/manifest 和事前回执尚待交付，不能称双方已签收或已获研究者 GPU 批准。** 真实输出、成本和语义结论须在该次批准执行后由本评分程序封存。
+B 的 `98c48e03` 运行器和 `f6f06f63` 交付已安全合入 A 独立分支；未改 B 工作树。另提交必要的数据接口修复，冻结执行工作树 `Metacom5_3-naa-exec-system-joint`，HEAD `72b2100842ac46c57e79a35050f5f5a1569dfb1d`。新包 `joint/bundle`、`joint/manifest-final` 已实际生成；共同目录差异0，完整60份隐藏profile/60份官方参考回复扫描0命中，新评价/监督目录沙箱拒读通过。采用B较低的10,000秒请求，manifest同值绑定，估算满cap+重试9,014秒（估计，不是实测GPU结果）。唯一共同申请见 [SYSTEM_RUN_REQUEST_20261129_ZH.md](SYSTEM_RUN_REQUEST_20261129_ZH.md)。
+
+最终CPU接线程序 `joint/CPU_JOB.py` 独立执行 sandbox plumbing→导出→适配；`CPU_CLOSE.py` 只在全部检查通过时自动写A事前回执和交接，失败则写问题，不改材料。交付时若 `joint/A_PRERUN_RECEIPT.json` 尚未出现，以 `CPU_DONE.json`/`CPU_CLOSURE.json` 为实际状态；无须AI持续等待或轮询。B旧回执对应旧包，仍需针对新共同SHA更新，不能代签。研究者GPU批准尚未取得。本轮新真实回复、成本和语义结论均为未取得，等待批准后的单次运行。
 
 ## 可复算命令
 
@@ -133,7 +135,7 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$NATIVE" -B \
 "$CPU" -B project/scripts/need_aware/adapt_system_export.py \
   --material "$NEW/system_release" --bundle "$B_FINAL_BUNDLE" \
   --manifest-dir "$B_FINAL_MANIFEST" --run-root "$B_FINAL_RUN" \
-  --export "$B_FINAL_RUN/export" --out "$A_NEW_SEALED_DIR"
+  --export "$B_FINAL_RUN/export" --approval "$B_ACTUAL_APPROVAL" --out "$A_NEW_SEALED_DIR"
 "$CPU" -B project/scripts/need_aware/score_system_v2.py \
   --material "$NEW/system_release" --sealed "$A_NEW_SEALED_DIR" \
   --out "$A_NEW_SCORE_DIR"

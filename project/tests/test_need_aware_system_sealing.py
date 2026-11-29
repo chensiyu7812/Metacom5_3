@@ -27,7 +27,9 @@ def test_physical_attempt_binding_and_cost_overrun_are_disclosed():
     rows={cid:dict(attempt_ids=['a'],status='completed',request_sha256=request,output=reply)}
     cost=dict(run_id='test',result_kind='model',physical_attempts=1,gpu_wall_including_load_teardown=12000.1,model_loads=1)
     report=mod.verify_attempts(rows,cost,attempts,cells,'test')
-    assert report['candidate_budget_violations']==['gpu_wall_including_load_teardown_over_candidate_cap']
+    assert report['budget_violations']==['gpu_wall_including_load_teardown_over_effective_cap']
+    lower={**cost,'gpu_wall_including_load_teardown':10000.1,'effective_caps':dict(max_physical_calls=550,max_gpu_seconds=10000,max_model_loads_per_model=2,max_attempts_per_request=2)}
+    assert mod.verify_attempts(rows,lower,attempts,cells,'test')['budget_violations']
     bad=copy.deepcopy(attempts);bad[0]['reply_sha256']='wrong'
     with pytest.raises(ValueError,match='successful physical attempt'):mod.verify_attempts(rows,cost,bad,cells,'test')
     bad=copy.deepcopy(attempts);bad[0]['result_kind']='plumbing'

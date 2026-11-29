@@ -47,6 +47,16 @@ def run(a):
     ledger=Ledger(ledger_root,manifest_sha256=digest(manifest)) # read/verify only, never add
     if ledger.prev!=summary['ledger_head_sha256'] or ledger.torn_tail_seen:raise ValueError('unsealed or torn ledger')
     if kind=='model' and any(e.get('plumbing') for e in ledger.events):raise ValueError('plumbing in model ledger')
+    approval=None
+    if kind=='model':
+        if not a.approval:raise ValueError('model scoring requires the actual approval already used by B')
+        approval=json.loads(Path(a.approval).read_text())
+        admission=next((e for e in ledger.events if e['event']=='ADMISSION'),{})
+        if (approval.get('authorized') is not True or digest(approval)!=admission.get('approval_sha256')
+                or approval.get('manifest_sha256')!=digest(manifest)
+                or approval.get('bundle_sha256')!=summary['bundle_sha256']
+                or approval.get('executor_checkout_head')!=admission.get('executor_head')):
+            raise ValueError('approval not bound to the actual admitted run')
     tasks={r['task_id']:r for r in jsonl(material/'runtime/tasks.private.jsonl')}
     episodes={r['task_id']:r for r in jsonl(material/'runtime/episodes.private.jsonl')}
     cells={r['cell_id']:r for r in jsonl(material/'evaluation/cells.private.jsonl')}
@@ -142,6 +152,10 @@ def run(a):
         raise ValueError('raw cost receipt differs from ledger')
     cost=dict(run_id=run_id,result_kind=kind,physical_attempts=len(attempts),gpu_wall_including_load_teardown=ledger.gpu_seconds(),
         model_loads=sum(ledger.model_loads().values()),original_cost_receipt=cost0,
+        effective_caps=dict(max_physical_calls=min(manifest['caps']['max_physical_calls'],(approval or {}).get('max_physical_calls',manifest['caps']['max_physical_calls'])),
+            max_gpu_seconds=min(manifest['caps']['max_gpu_seconds'],(approval or {}).get('max_gpu_seconds',manifest['caps']['max_gpu_seconds'])),
+            max_model_loads_per_model=min(manifest['caps']['max_model_loads_per_model'],(approval or {}).get('max_model_loads',manifest['caps']['max_model_loads_per_model'])),
+            max_attempts_per_request=manifest['caps']['max_attempts_per_request']),
         cost_scope='GPU ledger session including load/teardown; end-to-end is supervisor scope, not client network delay')
     write_jsonl(out/'results.private.jsonl',rows);put('results',out/'results.private.jsonl')
     write_jsonl(out/'attempts.private.jsonl',attempts);put('attempts',out/'attempts.private.jsonl')
@@ -151,6 +165,8 @@ def run(a):
     originals=[raw/'EXPORT_SUMMARY.json',raw/'COST_RECEIPT.json',raw/summary['episodes']['path'],bundle/'BUNDLE.json',bundle/'plan.jsonl',*sorted(ledger_root.glob('LEDGER.*.jsonl'))]
     for n,p in enumerate(originals):
         dest=out/'raw'/f'{n}-{p.name}';dest.parent.mkdir(exist_ok=True);shutil.copyfile(p,dest);put('raw:'+str(n),dest)
+    if approval is not None:
+        shutil.copyfile(a.approval,out/'raw/APPROVAL.json');put('actual_approval',out/'raw/APPROVAL.json')
     admission=next((e for e in ledger.events if e['event']=='ADMISSION'),{})
     write_json(out/'EXPORT_SUMMARY.json',dict(protocol='naa-system-normalized-export-v1',final=summary['final'],result_kind=kind,run_id=run_id,
         files=files,material_freeze_sha256=sha_file(material/'FREEZE.json'),policy_sha256=digest(POLICY),
@@ -164,4 +180,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for n in ('material','bundle','manifest-dir','run-root','export','out'):p.add_argument('--'+n,required=True)
     p.add_argument('--allow-provisional-plumbing',action='store_true',help='CPU format check only; cannot admit model output or score semantics')
+    p.add_argument('--approval',help='Actual researcher approval file consumed by B; required only for model results')
     run(p.parse_args())

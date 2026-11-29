@@ -14,6 +14,8 @@
 
 终局导出接口见本机 `handoff/A_SYSTEM_RESULT_INTERFACE.json`。每个 terminal 以 `digest([task_id,arm,turn])` 为 cell_id，必须显式报告 completed/failed/timeout/not_executed。封存需要 results、attempts、cost 文件 SHA；核对 material freeze、policy、运行代码和 manifest。多轮核对 reloaded_head 与同臂前一轮 history_head。语义评分支持带真实 reviewer/method、回复 SHA 和逐项证据的输入；不能只凭完成 trace 算帮助成功。
 
-当前 CPU NAA 回归 135 项通过。全对/全错仅评分器合成测试，没有模型能力结果。最后一次监督修复已完成，详见 [实际交付](A_SYSTEM_DELIVERY_20261129_ZH.md)。最终执行身份、原生 token/成本、安全约束及双方事前回执须与 B 实际 manifest 合并，候选 550 尝试/12,000 GPU 秒不构成授权。
+当前 CPU NAA 整合回归 153 项通过。全对/全错仅评分器合成测试，没有模型能力结果。最后一次监督修复已完成，详见 [实际交付](A_SYSTEM_DELIVERY_20261129_ZH.md)。最终执行身份、原生 token/成本、安全约束及双方事前回执须与 B 实际 manifest 合并，候选 550 尝试/12,000 GPU 秒不构成授权。
 
 实际B导出通过 `adapt_system_export.py` 与原始账本/持久化文件核对后进入A评分接口；保留model/plumbing类型。当前规范版本为 naa-system-evaluation-v2.1。`system_v2` 等旧CPU草案保留但不作为当前运行输入。最新交接为 `handoff/A_SYSTEM_EXPORT_ADAPTER_READY.json`，最终双方事前签收尚未完成。
+
+B f6f06f63 已安全整合，执行冻结HEAD 72b21008；最终bundle/manifest及唯一申请见 [SYSTEM_RUN_REQUEST](SYSTEM_RUN_REQUEST_20261129_ZH.md)。model适配要求 `--approval` 绑定B实际已使用的批准文件，以实际批准/manifest较小上限核对成本，不只核对12,000秒候选上限。B旧回执仍不可用于新包。
