@@ -38,6 +38,24 @@ def read(p):
     return json.loads(Path(p).read_text())
 
 
+def ledger_events(run_root):
+    """Events of a ledger that is still being appended: a partially written (unparseable) line is skipped, never
+    raised -- the launcher only observes the run, it must not die on a half-written line."""
+    import glob
+    out = []
+    for f in sorted(glob.glob(str(Path(run_root) / 'model/LEDGER.*.jsonl'))):
+        try:
+            text = Path(f).read_text()
+        except OSError:
+            continue
+        for line in text.splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+    return out
+
+
 def write_atomic(path, obj, mode=0o644):
     path = Path(path); tmp = path.with_name('.' + path.name + '.tmp')
     tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=False) + '\n'); os.chmod(tmp, mode); os.replace(tmp, path)
@@ -202,7 +220,7 @@ class Launcher:
         """Joint state run: the first smoke window must contain the initial writer, a control call, a reply, a
         post-reply update writer and a reply at a later turn (executed by objects rebuilt from disk)."""
         import glob
-        ev = [json.loads(l) for f in sorted(glob.glob(str(run_root / 'model/LEDGER.*.jsonl'))) for l in open(f)]
+        ev = ledger_events(run_root)
         ends = [e for e in ev if e['event'] in ('ATTEMPT_RESULT', 'ATTEMPT_FAILED')][:m['caps']['smoke_calls']]
         starts = {(e['logical_id'], e['attempt']): e for e in ev if e['event'] == 'ATTEMPT_START'}
         ok = [e for e in ends if e['event'] == 'ATTEMPT_RESULT']
@@ -223,7 +241,7 @@ class Launcher:
         import glob
         if m.get('decode_by_kind'):
             return self.smoke_coverage_state(run_root, m)
-        ev = [json.loads(l) for f in sorted(glob.glob(str(run_root / 'model/LEDGER.*.jsonl'))) for l in open(f)]
+        ev = ledger_events(run_root)
         rows = {json.loads(l)['position']: json.loads(l) for l in open(Path(self.cfg['manifest_dir']) / m['positions_file'])}
         ends = [e for e in ev if e['event'] in ('ATTEMPT_RESULT', 'ATTEMPT_FAILED')][:m['caps']['smoke_calls']]
         starts = {(e['logical_id'], e['attempt']): e for e in ev if e['event'] == 'ATTEMPT_START'}
@@ -306,41 +324,68 @@ class Launcher:
             job_pid=p.pid, job_sha256=sha(run_root / 'JOB.sh'), run_sha256=sha(run_root / 'RUN.sh'),
             approval=dict(path=c['approval_out'], sha256=ap_sha), method='B conditional launcher; never relaunches'))
         self.status('launched', job_pid=p.pid, run_root=str(run_root), approval_sha256=ap_sha)
-        smoke = None
+        return self.watch_and_seal(p, run_root, m, ap, ap_sha, raw_marker)
+
+    def watch_and_seal(self, p, run_root, m, ap, ap_sha, raw_marker, poll_seconds=30):
+        """Observe the job until it exits, then ALWAYS write the seal event. Smoke statistics and reading the ledger
+        while it is being appended are best effort: any error there is recorded and can never lose the final seal."""
+        c, smoke, notes = self.cfg, None, []
+
+        def record_smoke():
+            try:
+                out = self.smoke_coverage(run_root, m)
+                self.status('running_smoke_recorded', smoke_event=out['smoke_event'], covered=out['covered'])
+                return out
+            except Exception as exc:
+                notes.append('smoke coverage not recorded: ' + type(exc).__name__ + ': ' + str(exc)[:300])
+                return None
+
         while p.poll() is None:
-            if smoke is None:
-                led = list(run_root.glob('model/LEDGER.*.jsonl'))
-                if led and any(('"SMOKE_PASSED"' in t or '"SMOKE_FAILED"' in t) for t in (x.read_text() for x in led)):
-                    smoke = self.smoke_coverage(run_root, m)
-                    self.status('running_smoke_recorded', smoke_event=smoke['smoke_event'], covered=smoke['covered'])
-            time.sleep(30)
+            try:
+                if smoke is None and any(e.get('event') in ('SMOKE_PASSED', 'SMOKE_FAILED') for e in ledger_events(run_root)):
+                    smoke = record_smoke()
+            except Exception as exc:
+                notes.append('ledger observation error: ' + type(exc).__name__ + ': ' + str(exc)[:300])
+            time.sleep(poll_seconds)
         if smoke is None and list(run_root.glob('model/LEDGER.*.jsonl')):
-            smoke = self.smoke_coverage(run_root, m)
-        raw = read(raw_marker) if raw_marker.is_file() else {}
+            smoke = record_smoke()
+        event = dict(protocol=c.get('sealed_protocol', 'naa-system-sealed-for-a-v2'), utc=now(), job_rc=p.returncode,
+                     run_root=str(run_root), approval=c['approval_out'], approval_sha256=ap_sha)
+        try:
+            raw = read(raw_marker) if raw_marker.is_file() else {}
+        except Exception as exc:
+            raw = {}; notes.append('raw seal marker unreadable: ' + type(exc).__name__)
         exp = run_root / 'export'
         es = exp / 'EXPORT_SUMMARY.json'
-        event = dict(protocol=c.get('sealed_protocol', 'naa-system-sealed-for-a-v2'), utc=now(), gpu_rc=raw.get('gpu_rc'), export_rc=raw.get('export_rc', 1),
-                     job_rc=p.returncode, export=str(exp), run_root=str(run_root), manifest=c['manifest_dir'],
-                     manifest_sha256=c['manifest_sha256'], bundle=c['bundle'], bundle_sha256=c['bundle_sha256'],
-                     export_summary_sha256=sha(es) if es.is_file() else None,
-                     export_summary_manifest_sha256=(read(es).get('manifest_sha256') if es.is_file() else None),
-                     approval=c['approval_out'], approval_sha256=ap_sha, prerun_receipts=ap['prerun_receipts'],
-                     smoke_coverage=(dict(path=str(run_root / 'SMOKE_COVERAGE.json'), sha256=sha(run_root / 'SMOKE_COVERAGE.json'))
-                                     if smoke else None),
-                     first_launch_excluded=(c.get('first_launch') or {}).get('run_root'),
-                     **({k: c[k] for k in ('manifest_file_sha256', 'material_freeze_sha256', 'execution_code_sha',
-                                           'policy_sha256') if k in c} if c.get('export_command') == 'joint-state-export' else {}),
-                     a_action="score under A's frozen evaluation; B has not read any gold or reply content")
-        if c.get('sealed_protocol') == 'naa-state-joint-sealed-v1':      # A state_delivery.validate_seal_event keys
+        try:
             head = read(es) if es.is_file() else {}
-            event.update(final=bool(es.is_file() and p.returncode == 0 and raw.get('export_rc') == 0),
-                         result_kind=head.get('result_kind'), execution_head=c['executor_head'],
-                         manifest_sha256=c['manifest_file_sha256'], manifest_canonical_sha256=c['manifest_sha256'],
-                         material_freeze_sha256=c['material_freeze_sha256'], evaluation_overlay_sha256=c['evaluation_overlay_sha256'],
-                         policy_sha256=c['policy_sha256'], run_id=head.get('run_id'),
-                         export_summary=dict(path=str(es.resolve()), sha256=sha(es)) if es.is_file() else None)
+        except Exception as exc:
+            head = {}; notes.append('export summary unreadable: ' + type(exc).__name__)
+        try:
+            event.update(gpu_rc=raw.get('gpu_rc'), export_rc=raw.get('export_rc', 1), export=str(exp), manifest=c['manifest_dir'],
+                         manifest_sha256=c['manifest_sha256'], bundle=c['bundle'], bundle_sha256=c['bundle_sha256'],
+                         export_summary_sha256=sha(es) if es.is_file() else None,
+                         export_summary_manifest_sha256=head.get('manifest_sha256'),
+                         prerun_receipts=ap['prerun_receipts'],
+                         smoke_coverage=(dict(path=str(run_root / 'SMOKE_COVERAGE.json'), sha256=sha(run_root / 'SMOKE_COVERAGE.json'))
+                                         if smoke and (run_root / 'SMOKE_COVERAGE.json').is_file() else None),
+                         first_launch_excluded=(c.get('first_launch') or {}).get('run_root'),
+                         **({k: c[k] for k in ('manifest_file_sha256', 'material_freeze_sha256', 'execution_code_sha',
+                                               'policy_sha256') if k in c} if c.get('export_command') == 'joint-state-export' else {}),
+                         a_action="score under A's frozen evaluation; B has not read any gold or reply content")
+            if c.get('sealed_protocol') == 'naa-state-joint-sealed-v1':      # A state_delivery.validate_seal_event keys
+                event.update(final=bool(es.is_file() and p.returncode == 0 and raw.get('export_rc') == 0),
+                             result_kind=head.get('result_kind'), execution_head=c['executor_head'],
+                             manifest_sha256=c['manifest_file_sha256'], manifest_canonical_sha256=c['manifest_sha256'],
+                             material_freeze_sha256=c['material_freeze_sha256'], evaluation_overlay_sha256=c['evaluation_overlay_sha256'],
+                             policy_sha256=c['policy_sha256'], run_id=head.get('run_id'),
+                             export_summary=dict(path=str(es.resolve()), sha256=sha(es)) if es.is_file() else None)
+        except Exception as exc:                       # never lose the notification: seal what is known
+            notes.append('seal field error: ' + type(exc).__name__ + ': ' + str(exc)[:300])
+            event.setdefault('final', False)
+        event['observer_notes'] = notes
         write_atomic(c['sealed_event'], event)
-        self.status('sealed_handed_to_A', sealed_event=c['sealed_event'], sealed_sha256=sha(c['sealed_event']))
+        self.status('sealed_handed_to_A', sealed_event=c['sealed_event'], sealed_sha256=sha(c['sealed_event']), notes=notes)
         return 0
 
 

@@ -1067,7 +1067,9 @@ def cmd_joint_state_manifest(a):
         g = ('writer/' + p['phase']) if p['kind'] == 'writer' else f"{p['arm']}/{p['kind']}"
         x = groups[g]; x[0] += 1; x[1] += exp[p['position']]; x[2] += wst[p['position']]
         x[3] += min(p['input_tokens'] or p['input_tokens_bound'], M.COMMON_INPUT_CAP); x[4] += decodes[p['kind']]['max_new_tokens']
-    gpu_cap = float(min(a.a_max_gpu_seconds, math.ceil(worst_total / 100) * 100))
+    gpu_cap = float(a.gpu_cap_seconds if a.gpu_cap_seconds else min(a.a_max_gpu_seconds, math.ceil(worst_total / 100) * 100))
+    if gpu_cap > a.a_max_gpu_seconds:
+        raise SystemExit('GPU cap above the A candidate cap')
     caps = dict(max_physical_calls=len(positions) + retries, max_gpu_seconds=gpu_cap, per_model_gpu_seconds=gpu_cap,
                 max_attempts_per_request=2, max_retries_total=retries, max_model_loads_per_model=a.a_max_loads,
                 load_seconds=900, request_seconds=150, consecutive_failure_stop=3, smoke_calls=16, smoke_max_length_stops=16,
@@ -1411,6 +1413,7 @@ def main():
     sm.add_argument('--a-max-physical', type=int, default=360); sm.add_argument('--a-max-gpu-seconds', type=float, default=14000)
     sm.add_argument('--a-max-loads', type=int, default=2); sm.add_argument('--a-max-retries', type=int, default=40)
     sm.add_argument('--evaluation-overlay-sha256', required=True, help='A overlay FREEZE sha as handed over by A (B never opens it)')
+    sm.add_argument('--gpu-cap-seconds', type=float, help='researcher-kept hard GPU cap (never above the A candidate cap)')
     se = s.add_parser('joint-state-export')
     for k in ('manifest-dir', 'bundle', 'run-root', 'out'):
         se.add_argument('--' + k, required=True)

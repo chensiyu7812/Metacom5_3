@@ -379,3 +379,78 @@ def test_a_stopped_run_exports_unexecuted_writers_exactly_as_a_replays_them(tmp_
     _, _, checks, _ = replay(tmp_path / 'mat', {t['unit_id']: t for t in task_rows}, rows,
                              messages_builder=SO.semantic_writer_messages, decoder=SO.bounded_decoder(FakeNative().count))
     assert {c['technical_state'] for c in checks} >= {'not_executed_budget'}
+
+
+# ------------------------------------------------------------------ joint fixes 2026-11-30 (researcher on PR #40)
+def test_malformed_model_json_is_always_an_ordinary_model_failure():
+    a = rec(1, 'I prefer quiet mornings.')
+    s0 = VS.empty_state(OWNER, 'f')
+    good = entry(1, 1, 'quiet mornings')['entry']
+    shapes = ['[]', '"x"', '{"operations": {}}', '{"operations": [1]}', '{"operations": ["upsert"]}',
+              '{"operations": [{"op": 3}]}', '{"operations": [{"op": "upsert", "entry": "x"}]}',
+              '{"operations": [{"op": "upsert", "entry": []}]}', '[' * 5000 + ']' * 5000,
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, subject='self'))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, subject=['self']))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, evidence='m1'))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, evidence=[1]))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, supersedes=[{'a': 1}]))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, kind=['goal']))])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, valid_until='soon'))])),
+              json.dumps(dict(operations=[dict(op='retract', entry_id='T', subject='self', slot='s', evidence=[dict(source_order=1)])])),
+              json.dumps(dict(operations=[dict(op='retract', entry_id=['T'], subject={'type': 'self', 'entity': 'self'}, slot='s',
+                                               evidence=[dict(source_order=1)])])),
+              json.dumps(dict(operations=[dict(op='archive', entry_id={'x': 1}, reason='r')])),
+              json.dumps(dict(operations=[dict(op='upsert', entry=dict(good, entry_id={'nested': [[[1]]]}))]))]
+    dec = SO.bounded_decoder(len)
+    for raw in shapes:
+        try:
+            d = dec(raw, s0, 20, 'req', [a])
+            VS.apply_delta(s0, d, {'r1': a})
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            assert SF.classify_failure(exc) in ('model_parse_error', 'model_operation_invalid'), raw[:60]
+        else:
+            raise AssertionError('accepted malformed output: ' + raw[:60])
+
+
+def test_writer_input_carries_compact_gaps_and_one_currency_note():
+    rs = [rec(i, f'message number {i}') for i in range(1, 40)]
+    s, _ = step(VS.empty_state(OWNER, 'f'), [entry(1, 1)], rs[:1])
+    for k in range(3):                                  # three failed chunks of 13 messages each
+        s = SF.failure_snapshot(s, rs[13 * k:13 * k + 13], 60 + k, f'req{k}', 'model_parse_error')
+    e = s['entries'][0]
+    assert e['status'] == 'unknown' and e['unknown_reason'].count(SF.CURRENCY_NOTE.strip()) == 1
+    payload = json.loads(SO.semantic_writer_messages(s, [rec(70, 'next')])[1]['content'])
+    assert [set(g) for g in payload['unknown_coverage']] == [{'reason', 'first_order', 'last_order', 'semantic_coverage', 'messages'}] * 3
+    assert 'r5' not in json.dumps(payload['unknown_coverage']) and payload['unknown_coverage'][0]['messages'] == 13
+    assert len(s['coverage_gaps'][0]['source_ids']) == 13                            # audit detail kept in the snapshot
+
+
+def test_launcher_always_seals_even_if_ledger_reading_and_smoke_statistics_fail(tmp_path):
+    import sys
+    from test_need_aware_system import SCRIPTS
+    sys.path.insert(0, str(SCRIPTS))
+    import b_conditional_launch as BL
+    run = tmp_path / 'run'; (run / 'model').mkdir(parents=True); (run / 'export').mkdir()
+    (run / 'model/LEDGER.001.jsonl').write_text('{"event": "SMOKE_PASSED"}\n{"event": "ATTEMPT_ST')   # half-written line
+    (run / 'RAW_SEAL_MARKER.json').write_text('{"gpu_rc": 0, "export_rc": 0}')
+    (run / 'export/EXPORT_SUMMARY.json').write_text('{"result_kind": "model", "run_id": "r1", "manifest_sha256": "m"}')
+    assert [e['event'] for e in BL.ledger_events(run)] == ['SMOKE_PASSED']
+    L = BL.Launcher.__new__(BL.Launcher)
+    L.cfg = dict(sealed_protocol='naa-state-joint-sealed-v1', approval_out=str(tmp_path / 'AP.json'), manifest_dir='m',
+                 manifest_sha256='c', bundle='b', bundle_sha256='bs', export_command='joint-state-export', executor_head='h',
+                 manifest_file_sha256='mf', material_freeze_sha256='mat', evaluation_overlay_sha256='ov', policy_sha256='pol',
+                 execution_code_sha='h', sealed_event=str(tmp_path / 'SEALED.json'))
+    seen = []
+    L.status = lambda state, **kw: seen.append(state)
+    L.smoke_coverage = lambda run_root, m: (_ for _ in ()).throw(KeyError('broken smoke statistics'))
+
+    class Job:
+        n, returncode = 0, 0
+        def poll(self):
+            self.n += 1
+            return None if self.n < 3 else 0
+
+    assert L.watch_and_seal(Job(), run, {}, dict(prerun_receipts={}), 'ap', run / 'RAW_SEAL_MARKER.json', poll_seconds=0) == 0
+    ev = json.loads((tmp_path / 'SEALED.json').read_text())
+    assert ev['final'] is True and ev['run_id'] == 'r1' and ev['protocol'] == 'naa-state-joint-sealed-v1'
+    assert any('smoke coverage not recorded' in n for n in ev['observer_notes']) and seen[-1] == 'sealed_handed_to_A'
