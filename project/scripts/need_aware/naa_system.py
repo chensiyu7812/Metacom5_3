@@ -789,7 +789,8 @@ A_FORBIDDEN_FIELDS = {'correct_answer', 'incorrect_answers', 'persona', 'who', '
                       'personal_fact_references', 'task_specific_goal', 'requirements', 'prohibitions', 'category',
                       'expected_review'}                      # A check_state_cpu.py: never in the runtime side
 JOINT_DECODE_TOKENS = dict(control=C.CONTROL_MAX_NEW_TOKENS, reply=SM.OPEN_MAX_NEW_TOKENS, writer=1536)
-WRITER_VIEW_TOKENS_BOUND = 2048        # previous usable entries + tombstones shown to the writer (<= rendered budget + ids)
+WRITER_VIEW_TOKENS_PER_PRIOR_WRITER = int(1.3 * 1536)   # A's writer view lists EVERY earlier entry; it can only grow by
+#                                                        what earlier writer outputs (<= 1536 tokens each) introduced
 STATE_BLOCK_TOKENS_BOUND = SO.VISIBLE_BUDGET + 128                 # rendered state incl. unknown coverage (budget enforced) + header
 
 
@@ -1000,7 +1001,8 @@ def cmd_joint_state_manifest(a):
                     row.update(mode='static', model_input_sha256=Q.physical_identity(binding['g_id'], msgs, ids,
                                decodes['writer']), input_tokens=len(ids))
                 else:
-                    row.update(mode='dynamic', input_tokens=None, input_tokens_bound=len(ids) + WRITER_VIEW_TOKENS_BOUND)
+                    row.update(mode='dynamic', input_tokens=None, prior_writers=k,
+                               input_tokens_bound=len(ids) + k * WRITER_VIEW_TOKENS_PER_PRIOR_WRITER)
                 positions.append(row)
             continue
         twin = SM.Unit(**{**u.__dict__, 'unit_id': u.unit_id + '|probe', 'policy': 'base_self_select'})
@@ -1027,18 +1029,22 @@ def cmd_joint_state_manifest(a):
             rec = dict(source_id=f'{u.unit_id}:u{t}', owner_id=u.owner, speaker='user', order=u.cutoff_coordinate + 2 * t,
                        original_text=u.turns[t], original_text_sha256=text_hash(u.turns[t]))
             n = len(native.chat_ids(SO.semantic_writer_messages(VS.empty_state(bank['owner'], bank['history_family']), [rec])))
+            prior = bank['chunks'] + t
             positions.append(dict(position=SM.writer_position(bid), unit_id=u.unit_id, turn=t, kind='writer', blueprint_id=bid,
-                                  phase='post_reply_user_state_update', mode='dynamic', input_tokens=None,
-                                  empty_state_input_tokens=n, input_tokens_bound=n + WRITER_VIEW_TOKENS_BOUND))
+                                  phase='post_reply_user_state_update', mode='dynamic', input_tokens=None, prior_writers=prior,
+                                  empty_state_input_tokens=n, input_tokens_bound=n + prior * WRITER_VIEW_TOKENS_PER_PRIOR_WRITER))
     if {p['position'] for p in positions} != {p for u in bundle.plan for p in u.positions()} or \
             len({p['position'] for p in positions}) != len(positions):
         raise SystemExit('positions differ from the plan')
-    over = [p['position'] for p in positions if (p['input_tokens'] or p['input_tokens_bound']) > M.COMMON_INPUT_CAP]
+    over = [p['position'] for p in positions if p['kind'] != 'writer' and (p['input_tokens'] or p['input_tokens_bound']) > M.COMMON_INPUT_CAP]
+    writer_may_hit_cap = [p['position'] for p in positions if p['kind'] == 'writer' and (p['input_tokens'] or p['input_tokens_bound']) > M.COMMON_INPUT_CAP]
+    if over:
+        raise SystemExit('non-writer positions over the common input cap: ' + json.dumps(over[:5]))
     rates = throughput(a.throughput_ledger)
     med = rates['output_tokens_median']
 
     def cost(p, worst):
-        n_in = p['input_tokens'] or p['input_tokens_bound']
+        n_in = min(p['input_tokens'] or p['input_tokens_bound'], M.COMMON_INPUT_CAP)   # beyond the cap a call never runs
         cap = decodes[p['kind']]['max_new_tokens']
         if worst or p['kind'] == 'writer':
             n_out = cap                                   # writer output length: no measurement exists -> its cap
@@ -1060,7 +1066,7 @@ def cmd_joint_state_manifest(a):
     for p in positions:
         g = ('writer/' + p['phase']) if p['kind'] == 'writer' else f"{p['arm']}/{p['kind']}"
         x = groups[g]; x[0] += 1; x[1] += exp[p['position']]; x[2] += wst[p['position']]
-        x[3] += p['input_tokens'] or p['input_tokens_bound']; x[4] += decodes[p['kind']]['max_new_tokens']
+        x[3] += min(p['input_tokens'] or p['input_tokens_bound'], M.COMMON_INPUT_CAP); x[4] += decodes[p['kind']]['max_new_tokens']
     gpu_cap = float(min(a.a_max_gpu_seconds, math.ceil(worst_total / 100) * 100))
     caps = dict(max_physical_calls=len(positions) + retries, max_gpu_seconds=gpu_cap, per_model_gpu_seconds=gpu_cap,
                 max_attempts_per_request=2, max_retries_total=retries, max_model_loads_per_model=a.a_max_loads,
@@ -1094,14 +1100,17 @@ def cmd_joint_state_manifest(a):
     manifest['scope_sha256'] = digest({k: manifest[k] for k in ('positions_sha256', 'model_order', 'caps', 'versions')})
     NA.jdump(out / 'MANIFEST.json', manifest)
     est = dict(manifest_sha256=digest(manifest), manifest_file_sha256=sha(out / 'MANIFEST.json'), counts=counts, caps=caps,
-               over_input_cap=over, throughput=rates, expected_gpu_s=round(expected_total), worst_case_gpu_s=round(worst_total),
+               over_input_cap=over, writer_positions_that_may_hit_input_cap=writer_may_hit_cap, throughput=rates, expected_gpu_s=round(expected_total), worst_case_gpu_s=round(worst_total),
                a_candidate=dict(max_physical=a.a_max_physical, max_gpu_seconds=a.a_max_gpu_seconds, max_loads=a.a_max_loads,
                                 max_retries=a.a_max_retries),
                by_group={k: dict(positions=v[0], planning_s=round(v[1]), worst_s=round(v[2]), input_tokens_bound=v[3],
                                  output_token_cap=v[4]) for k, v in sorted(groups.items())},
-               input_bounds=dict(max=max(p['input_tokens'] or p['input_tokens_bound'] for p in positions),
+               input_bounds=dict(max_non_writer=max(p['input_tokens'] or p['input_tokens_bound'] for p in positions if p['kind'] != 'writer'),
                                  writer_max_empty_state=max(p['empty_state_input_tokens'] for p in positions if p['kind'] == 'writer'),
-                                 writer_view_bound=WRITER_VIEW_TOKENS_BOUND, state_block_bound=STATE_BLOCK_TOKENS_BOUND),
+                                 writer_view_tokens_per_prior_writer=WRITER_VIEW_TOKENS_PER_PRIOR_WRITER,
+                                 writer_bound_rule=('empty-state request + prior writers x 1.3 x 1536: an over-cap request is '
+                                                    'never sent; it is the frozen input_capacity failure (gap), later positions continue'),
+                                 state_block_bound=STATE_BLOCK_TOKENS_BOUND),
                basis=dict(planning=('B joint2 ledger rates; reply/control outputs at the joint2 median of the same family and '
                                     'kind; EVERY writer call at its 1536 cap (no measurement exists); state block at half '
                                     'its bound in replies'),
@@ -1109,8 +1118,9 @@ def cmd_joint_state_manifest(a):
                                  'position; every allowed load + teardown + 10 s')),
                cpu_seconds=round(time.monotonic() - t0, 1))
     NA.jdump(out / 'MATERIALIZE_SUMMARY.json', est)
-    print(json.dumps({k: est[k] for k in ('manifest_sha256', 'manifest_file_sha256', 'counts', 'expected_gpu_s',
-                                           'worst_case_gpu_s', 'over_input_cap', 'caps', 'input_bounds')}, indent=1))
+    print(json.dumps(dict({k: est[k] for k in ('manifest_sha256', 'manifest_file_sha256', 'counts', 'expected_gpu_s',
+                                                'worst_case_gpu_s', 'over_input_cap', 'caps', 'input_bounds')},
+                          writer_positions_that_may_hit_input_cap=len(writer_may_hit_cap)), indent=1))
 
 
 def cmd_joint_state_export(a):
