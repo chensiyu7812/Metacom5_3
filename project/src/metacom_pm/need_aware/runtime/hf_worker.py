@@ -23,8 +23,25 @@ from ...rl1v3.journal.pomdp_latency import FirstOutputObserver, MonotonicClock, 
 from .requests import physical_identity
 
 
+def decode_admitted(request_decode, binding_decode, declared=()):
+    """The bound decode, or a manifest-declared variant that differs from it ONLY by a smaller max_new_tokens
+    (the 8-token control call of the system run). Greedy/EOS/padding/penalties/seed/thinking stay bound."""
+    if request_decode == binding_decode:
+        return True
+    return any(d == request_decode for d in declared if decode_variant_ok(d, binding_decode))
+
+
+def decode_variant_ok(variant, binding_decode):
+    return (isinstance(variant, dict) and set(variant) == set(binding_decode)
+            and all(variant[k] == binding_decode[k] for k in variant if k != 'max_new_tokens')
+            and type(variant['max_new_tokens']) is int and 0 < variant['max_new_tokens'] <= binding_decode['max_new_tokens'])
+
+
 def _load(command, clock):
     spec = command['spec']; runtime = command['runtime']
+    declared = command.get('decodes') or []
+    require(all(decode_variant_ok(d, spec['decode']) for d in declared),
+            'declared decode variant differs from binding beyond max_new_tokens')
     require(command['boot_id'] == clock.boot_id, 'cross-process boot mismatch')
     require(platform.python_version() == runtime['python'], 'Python version')
     for name, version in runtime['packages'].items():
@@ -60,7 +77,7 @@ def _load(command, clock):
     finished = clock.stamp()
     gc_base = (GenerationConfig.from_pretrained(spec['path'], local_files_only=True)
                if spec['generation_config_file'] else GenerationConfig())
-    state = dict(torch=torch, tok=tok, model=model, gc_base=gc_base, spec=spec, inferences=0)
+    state = dict(torch=torch, tok=tok, model=model, gc_base=gc_base, spec=spec, decodes=declared, inferences=0)
     result = dict(load_ns=duration_ns(started, finished), started=started, finished=finished, loading=loading,
                   architecture=type(model).__name__, model_loads=1, warmup_calls=0,
                   peak_allocated_bytes=torch.cuda.max_memory_allocated(),
@@ -75,7 +92,7 @@ def _generate(state, command, clock):
     require(request['g_id'] == spec['g_id'], 'generator binding differs')
     require(request['request_sha256'] == physical_identity(request['g_id'], request['messages'],
             request['input_ids'], request['decode']), 'request identity')
-    require(request['decode'] == spec['decode'], 'decode differs from binding')
+    require(decode_admitted(request['decode'], spec['decode'], state.get('decodes') or ()), 'decode differs from binding')
     v0 = clock.stamp()
     ids = [int(x) for x in tok.apply_chat_template(request['messages'], tokenize=True, add_generation_prompt=True,
                                                    enable_thinking=False, return_dict=False)]

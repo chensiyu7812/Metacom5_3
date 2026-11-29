@@ -21,6 +21,7 @@ from ...rl1v3.generator import limited_run as L
 from ...rl1v3.journal.ge2_worker import SubprocessGE2HF
 from ...rl1v3.journal.pomdp_latency import MonotonicClock, duration_ns
 from .budget import SafetyStop
+from .hf_worker import decode_admitted, decode_variant_ok   # torch-free import
 
 PLUMBING_TEXT = 'PLUMBING-DRY-RUN: no model was called.'
 _DEVICE_GUARD = L.device_guard          # the historical A6000 guard, captured before any patching
@@ -56,6 +57,14 @@ def check_adapter_load(spec, adapter, result):
     L.require(merged.get('adapter_config_sha256') == bound['adapter_config_sha256'],
               'worker merged an adapter with a different actual config')
     L.require(merged.get('merged_modules', 0) > 0, 'adapter merged no module')
+
+
+def declared_decodes(manifest):
+    """Decode variants frozen in a system manifest ({'reply': {...}, 'control': {...}}); [] for single-decode manifests."""
+    d = manifest.get('decode')
+    if isinstance(d, dict) and d and all(isinstance(v, dict) for v in d.values()):
+        return [d[k] for k in sorted(d)]
+    return []
 
 
 class NAAHFBackend(SubprocessGE2HF):
@@ -103,6 +112,7 @@ class NAAHFBackend(SubprocessGE2HF):
                        allowed_unused=self.manifest['checkpoints'][self.spec['label']].get('allowed_unused', []),
                        # WP4 adapted generators: {path, sha256} bound in the manifest; absent for base G
                        adapter=self.manifest['checkpoints'][self.spec['label']].get('adapter'),
+                       decodes=declared_decodes(self.manifest),
                        boot_id=clock.boot_id, deadline_ns=int(min(self.deadline, time.monotonic() + seconds) * 1e9))
         result = self._exchange(command, seconds)
         done = clock.stamp()
@@ -125,8 +135,12 @@ class PlumbingBackend:
     """Deterministic CPU stand-in. Exercises ledger/budget/resume/export only."""
     kind = 'plumbing_cpu'
 
-    def __init__(self, spec, *, fail_on=()):
+    def __init__(self, spec, *, fail_on=(), decodes=()):
         self.spec = spec; self.loaded = False; self.calls = 0; self.fail_on = set(fail_on)
+        self.decodes = list(decodes); self.dead = False
+        if 'decode' in spec:   # same load-time rule as the real worker
+            L.require(all(decode_variant_ok(d, spec['decode']) for d in self.decodes),
+                      'declared decode variant differs from binding beyond max_new_tokens')
 
     def load(self, seconds):
         L.require(not self.loaded, 'one load per session'); self.loaded = True
@@ -134,6 +148,11 @@ class PlumbingBackend:
 
     def generate(self, request, seconds):
         L.require(self.loaded, 'load required'); self.calls += 1
+        L.require(not self.dead, 'worker exited without complete response')
+        if 'decode' in self.spec and not decode_admitted(request['decode'], self.spec['decode'], self.decodes):
+            # the real worker's admission rule, and like the real worker a refusal ends the worker process
+            self.dead = True
+            raise L.AdmissionError('worker error: AdmissionError: decode differs from binding')
         if request['request_sha256'] in self.fail_on:
             raise L.AdmissionError('injected plumbing failure')
         return dict(token_ids=[request['decode']['eos_token_id'][0]], text=PLUMBING_TEXT, finish_reason='eos', input_tokens=len(request['input_ids']),
