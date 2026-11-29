@@ -90,3 +90,34 @@ def test_old_reference_reused_without_physical_regeneration(tmp_path):
     summary,checks,_,_=score(m,s,b)
     assert summary['reused_old_replies']==1 and summary['new_reply_positions']==3
     assert len(checks)==4 and summary['physical_attempt_kinds']['terminal']==3
+
+def test_cpu_seal_validation_never_becomes_quality_result(tmp_path):
+    from metacom_pm.need_aware.evaluation.state_seal import jl
+    m,s,b,_=fixture(tmp_path)
+    for name in ('results','writers','attempts'):
+        rr=jl(s/(name+'.jsonl'))
+        for row in rr:row['result_kind']='plumbing'
+        lines(s/(name+'.jsonl'),rr)
+    head=json.loads((s/'EXPORT_SUMMARY.json').read_text());head['result_kind']='plumbing'
+    for v in head['files'].values():v['sha256']=sha_file(s/v['path'])
+    dump(s/'EXPORT_SUMMARY.json',head)
+    with pytest.raises(ValueError,match='result-kind'):score(m,s,b)
+    summary,checks,_,_=score(m,s,b,expected_kind='plumbing')
+    assert summary['real_results'] is False and summary['primary_and_secondary']==[]
+    assert all(c['semantic_success']=='unknown' and c['quality_scoring_disabled'] for c in checks)
+
+def test_resilient_semantic_replay_runs_after_initial_model_parse_failure(tmp_path):
+    from metacom_pm.need_aware.evaluation.state_seal import jl
+    from metacom_pm.need_aware.evaluation.state_joint_replay import replay
+    from metacom_pm.need_aware.data.semantic_state_ops import semantic_writer_messages,bind_semantic_delta
+    from metacom_pm.need_aware.data.state_failure import failure_snapshot
+    m,s,_,_=fixture(tmp_path);units={r['unit_id']:r for r in jl(m/'runtime/tasks.private.jsonl')};ww={r['blueprint_id']:r for r in jl(s/'writers.jsonl')}
+    source=jl(m/'runtime/histories/b.jsonl')[0];state=empty_state(source['owner_id'],'synthetic-family')
+    w=ww['writer0'];w['messages']=semantic_writer_messages(state,[source]);w['messages_sha256']=digest(w['messages']);w['output']='bad JSON'
+    failed=failure_snapshot(state,[source],1,w['request_sha256'],'model_parse_error');w['snapshot']=failed
+    u=dict(source_id='synthetic:u0',owner_id=source['owner_id'],order=1,speaker='user',original_text='Hello.',original_text_sha256=text_hash('Hello.'))
+    w=ww['writer1'];w['messages']=semantic_writer_messages(failed,[u]);w['messages_sha256']=digest(w['messages'])
+    w['snapshot']=apply_delta(failed,bind_semantic_delta(w['output'],failed,2,w['request_sha256'],[u]),{u['source_id']:u})
+    _,prior,checks,_=replay(m,units,ww,messages_builder=semantic_writer_messages,decoder=bind_semantic_delta)
+    assert prior[('synthetic',0)]==failed and checks[0]['technical_state']=='model_parse_error'
+    assert checks[1]['technical_state']=='validated_coordinates_only' and checks[1]['coverage_gaps']==1

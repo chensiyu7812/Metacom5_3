@@ -81,13 +81,19 @@ def replay_writers(material, units, writers):
     return snapshots,prior_for_turn,checks,records
 
 
-def score(material, sealed, binding, ratings=(), state_reviews=(), target_reviews=()):
+def score(material, sealed, binding, ratings=(), state_reviews=(), target_reviews=(), *,
+          evaluation_policy=None,spec_loader=None,writer_replayer=None,expected_kind='model',delivery_check=None):
     material=Path(material);sealed=Path(sealed);units,cells,specs=read_material(material)
+    selected_policy=evaluation_policy or POLICY
+    if expected_kind not in ('model','plumbing'):raise ValueError('unsupported result boundary')
+    if expected_kind=='plumbing' and (ratings or state_reviews or target_reviews):raise ValueError('no semantic ratings in a plumbing check')
+    if spec_loader is not None:units,cells,specs=spec_loader(material)
     head=json.loads((sealed/'EXPORT_SUMMARY.json').read_text())
-    if head.get('result_kind')!='model' or head.get('final') is not True:raise ValueError('final real-model seal required')
-    if head['material_freeze_sha256']!=sha_file(material/'FREEZE.json') or head['policy_sha256']!=digest(POLICY):raise ValueError('material/policy identity')
+    if head.get('result_kind')!=expected_kind or head.get('final') is not True:raise ValueError('final seal result-kind mismatch')
+    if head['material_freeze_sha256']!=sha_file(material/'FREEZE.json') or head['policy_sha256']!=digest(selected_policy):raise ValueError('material/policy identity')
     for k in ('manifest_sha256','execution_code_sha','material_freeze_sha256','policy_sha256'):
         if not binding.get(k) or binding[k]!=head[k]:raise ValueError('expected execution binding '+k)
+    if evaluation_policy is not None and (not binding.get('evaluation_overlay_sha256') or head.get('evaluation_overlay_sha256')!=binding['evaluation_overlay_sha256']):raise ValueError('evaluation overlay binding')
     # Approval is a separate researcher record; matching these bytes does not grant it.
     checked_files(sealed,{x['path']:x['sha256'] for x in head['files'].values()})
     if head['files']['manifest']['sha256']!=head['manifest_sha256']:raise ValueError('manifest bytes')
@@ -99,9 +105,9 @@ def score(material, sealed, binding, ratings=(), state_reviews=(), target_review
     cost=json.loads((sealed/head['files']['cost']['path']).read_text())
     if cost['physical_attempts']!=len(attempts) or cost['run_id']!=head['run_id']:raise ValueError('cost ledger identity')
     for aid,a in attempts.items():
-        if a['result_kind']!='model' or a['run_id']!=head['run_id'] or a['kind'] not in ('terminal','control','state_writer') or a['status'] not in ('completed','failed','timeout') or not a.get('request_sha256'):raise ValueError('foreign/plumbing/unbound attempt')
+        if a['result_kind']!=expected_kind or a['run_id']!=head['run_id'] or a['kind'] not in ('terminal','control','state_writer') or a['status'] not in ('completed','failed','timeout') or not a.get('request_sha256'):raise ValueError('foreign/plumbing/unbound attempt')
     for key,row in list(results.items())+list(writers.items()):
-        if row['result_kind']!='model' or row['run_id']!=head['run_id'] or row['status'] not in ('completed','failed','timeout','not_executed'):raise ValueError('foreign/plumbing result')
+        if row['result_kind']!=expected_kind or row['run_id']!=head['run_id'] or row['status'] not in ('completed','failed','timeout','not_executed'):raise ValueError('foreign/plumbing result')
         ids=row.get('attempt_ids',[]);used+=ids
         if any(i not in attempts or attempts[i]['logical_id']!=key for i in ids):raise ValueError('foreign attempt ownership')
         kind='state_writer' if key in writers else 'terminal'
@@ -110,7 +116,7 @@ def score(material, sealed, binding, ratings=(), state_reviews=(), target_review
             if len(aa)!=1 or aa[0]['request_sha256']!=row['request_sha256'] or aa[0]['reply_sha256']!=text_hash(row['output']):raise ValueError('reply not bound to a real completed attempt')
         elif aa:raise ValueError('successful attempt hidden as failure')
     if len(used)!=len(set(used)) or set(used)!=set(attempts):raise ValueError('unclaimed/reused attempt')
-    snapshots,prior,writer_checks,records=replay_writers(material,units,writers)
+    snapshots,prior,writer_checks,records=(writer_replayer or replay_writers)(material,units,writers)
     reuse_path=material/'evaluation/reused_original_results.private.jsonl'
     reused=index(jl(reuse_path) if reuse_path.exists() else [],lambda r:r['cell_id'])
     if set(reused)!=set(cells)-set(new_cells):raise ValueError('prior reuse positions mismatch')
@@ -147,7 +153,11 @@ def score(material, sealed, binding, ratings=(), state_reviews=(), target_review
             for read in trace['history_read']:
                 if read['source_id'] not in legal or legal[read['source_id']]['original_text_sha256']!=read['source_sha256']:raise ValueError('illegal raw-history read')
             if any(s['skill_id'] not in unit['available_skill_ids'] for s in trace['skill_read']):raise ValueError('unavailable skill')
-        r=evaluate_response(cell,row,specs[(cell['task_id'],cell['turn'])],rating_map.get(cid))
+            if delivery_check is not None:delivery_check(unit,cell,row,expected,legal,attempts)
+        if expected_kind=='model':r=evaluate_response(cell,row,specs[(cell['task_id'],cell['turn'])],rating_map.get(cid))
+        else:
+            r=dict(cell,status=row['status'],semantic_success='unknown',reviewed=False,result_kind='plumbing',quality_scoring_disabled=True,
+                **{k:row.get(k) for k in ('end_to_end_s','first_visible_s','input_tokens','output_tokens')})
         review=rating_map.get(cid,{})
         for item in review.get('resource_review',{}).values():
             for other in item.get('counterfactual_cell_ids',[]):
@@ -172,9 +182,9 @@ def score(material, sealed, binding, ratings=(), state_reviews=(), target_review
         if value>caps[cap]:violations.append(field)
     groups=Counter((x['logical_id'],x['kind']) for x in attempts.values());retries=sum(n-1 for n in groups.values())
     if retries>caps['max_retries']:violations.append('retries')
-    pairs=[paired(checks,'state_main',a,b) for a,b in POLICY['primary']+POLICY['secondary']]
+    pairs=[paired(checks,'state_main',a,b) for a,b in selected_policy['primary']+selected_policy['secondary']] if expected_kind=='model' else []
     final_regression=[x for x in checks if x['source']=='state_regression' and x['turn']==2]
-    summary=dict(protocol=POLICY['protocol'],real_results=True,cells=aggregate(checks),primary_and_secondary=pairs,
+    summary=dict(protocol=selected_policy['protocol'],result_kind=expected_kind,real_results=expected_kind=='model',cells=aggregate(checks),primary_and_secondary=pairs,
         regression_final=aggregate(final_regression),writer_checks=dict(Counter(x['technical_state'] for x in writer_checks)),
         state_fidelity=dict(Counter(x['semantic_fidelity'] for x in entry_checks)),cost=cost,budget_violations=violations,
         physical_attempt_kinds=dict(Counter(x['kind'] for x in attempts.values())),retries=retries,reused_old_replies=len(reused),new_reply_positions=len(new_cells),

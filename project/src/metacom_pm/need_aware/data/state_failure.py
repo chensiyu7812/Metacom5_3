@@ -43,3 +43,14 @@ def classify_failure(error):
     if isinstance(error,JSONDecodeError):return 'model_parse_error'
     if isinstance(error,(ValueError,KeyError,TypeError,IndexError)):return 'model_operation_invalid'
     raise error
+
+
+def render_with_gaps(state,*,count_tokens,budget=1536):
+    """Visible unknown coverage, including when no usable entry ever existed."""
+    import json
+    from .valid_state import render_state
+    obj=json.loads(render_state(state,count_tokens=lambda _:0,budget=budget))
+    obj['unknown_coverage']=[{k:g[k] for k in ('reason','source_ids','first_order','last_order','semantic_coverage')} for g in state.get('coverage_gaps',[])]
+    text=json.dumps(obj,ensure_ascii=False,sort_keys=True)
+    if count_tokens(text)>budget:raise ValueError('visible state plus unknown coverage exceeds budget')
+    return text

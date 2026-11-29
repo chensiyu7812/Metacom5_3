@@ -40,3 +40,20 @@ READY 必须绑定实际 A 回执、B 回执/接口、执行 HEAD、manifest、b
 保留原12组人评任务身份及原来源材料。修订只更新对应任务的有效评价合同，不重选配对；没有实际独立人工审查时继续如实标记，不能阻塞 CPU 开发。
 
 B 的唯一新执行包尚待交接。本文件不是“已验收 B 包”的替代，最终资源申请将使用实际 CPU 端到端封存和评分适配结果填入双边身份；不会根据尚不存在的执行产物写 READY。
+
+
+## 可直接复用的实现与已完成的检查
+
+`data/semantic_state_ops.py` 提供一个具体、可重放的紧凑模型接口：模型只写语义操作与 `source_order`（可选精确引文），宿主从实际已供给的合法用户消息确定 source_id、SHA、字符坐标、speaker 和 valid_from。`self` 实体绑定当前 owner，不允许模型提供陌生 owner 或猜测 hash。使用 `semantic_writer_messages` 及 `bind_semantic_delta`；保留原模型文本，不能把宿主补全的 JSON 当成模型原始输出。
+
+`evaluation/state_joint_replay.py` 以原始输出重放状态；失败时调用 `failure_snapshot`，随后继续预定位置。`render_with_gaps` 明确展示缺口，包含“首次初始化即失败、没有任何已知条目”的情况。B 可直接采用这些函数，或在最终接口中提供相同语义的唯一确定性适配；不能同时把两套 writer 当作两个方法运行。
+
+`evaluation/state_delivery.py` 核验实际 messages、native token IDs、g_id、decode 与物理请求身份，并检查状态文本真实存在及三个增强臂的共享状态、预算和 RS 机制。`state_seal.score` 新增显式 overlay/replayer/delivery 钩子和独立 plumbing 模式，默认旧评分路径不变。plumbing 模式拒绝语义评分、禁用科学配对结果，不能成为模型能力结果。
+
+相关新增/既有接口测试共 **35 项通过**，覆盖状态失败后继续、旧快照保持、unknown 缺口不可静默抹去、真实请求未带状态时拒收、token 不一致拒收、不同 RS 机制拒收、旧 manifest 封存事件拒收、模型来源引用的确定性补全、plumbing 与真实评分隔离。
+
+实际合法来源检查：52 个初始化蓝图、1182 条用户消息均经紧凑 writer 格式和本机 Qwen tokenizer 编码；空前态请求前缀最大 **2746 tokens**。该数是 CPU 接口检查，既不是最终动态请求最大值，也不是状态模型能力。没有调用模型。原 material_v4 的数据和 hash 不变。
+
+原12组人评身份保持，3份入选材料更新了对应合同；实际独立人评仍为0。另外定位了28个同题旧固定系统回复作为可选历史参照，仅在私有目录留存，不增加主方法臂或调用。
+
+最终 B_STATE_INTERFACE_FOR_A.json 尚未到达时，这些结果不构成 B 包的端到端验收，也不能据此生成 A READY。最终共同申请所需的执行 HEAD、manifest、bundle、三种 decode、预算和双边回执须来自实际唯一 B 包。

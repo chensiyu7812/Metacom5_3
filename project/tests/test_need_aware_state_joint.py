@@ -39,3 +39,51 @@ def test_derived_current_goal_does_not_require_old_extra_recital(tid):
     old=deepcopy(sp);new=corrected(sp);assert sp==old
     assert new['requirements'][1]['criterion']==DERIVED[tid]['help']
     if 'drop_fact_ids' in DERIVED[tid]:assert [x['id'] for x in new['personal_fact_references']]==['f1']
+
+def test_actual_wire_must_deliver_state_not_only_hash():
+    from metacom_pm.need_aware.evaluation.state_delivery import verify_wire,verify_visible_state
+    from metacom_pm.need_aware.runtime.requests import physical_identity
+    msgs=[dict(role='system',content='base'),dict(role='user',content='STATE UNKNOWN\nCurrent question')]
+    decode=dict(max_new_tokens=8,do_sample=False)
+    ids=lambda m:[ord(x) for x in json.dumps(m,sort_keys=True)]
+    wire=dict(g_id='synthetic',messages=msgs,input_ids=ids(msgs),decode=decode,request_sha256=physical_identity('synthetic',msgs,ids(msgs),decode))
+    verify_wire(wire,msgs,g_id='synthetic',decode=decode,chat_ids=ids)
+    verify_visible_state(msgs,'STATE UNKNOWN',kind='terminal',state_enhanced=True)
+    bad=deepcopy(wire);bad['input_ids']=[]
+    with pytest.raises(ValueError,match='token IDs'):verify_wire(bad,msgs,g_id='synthetic',decode=decode,chat_ids=ids)
+    with pytest.raises(ValueError,match='missing'):verify_visible_state(msgs,'STATE NOT DELIVERED',kind='terminal',state_enhanced=True)
+
+def test_all_state_arms_share_real_render_and_rs_budget():
+    from metacom_pm.need_aware.evaluation.state_delivery import verify_common_state
+    rr=[dict(task_id='synthetic',turn=0,arm=a,status='completed',state_snapshot_sha256='s',rendered_state_sha256='text',state_budget=1536,state_production_policy_sha256='p',rs_mechanism_sha256='rs',legal_skill_catalog_sha256='catalog') for a in ('state_only','state_fixed','state_adaptive')]
+    assert verify_common_state(rr)['all_three_completed_groups']==1
+    rr[0]['rs_mechanism_sha256']='RS-disabled'
+    with pytest.raises(ValueError,match='rs_mechanism'):verify_common_state(rr)
+
+def test_old_system_seal_never_matches_new_state_config(tmp_path):
+    from metacom_pm.need_aware.evaluation.state_delivery import validate_seal_event,file_ref,SEAL_PROTOCOL
+    f=tmp_path/'export.json';f.write_text('{}')
+    config=dict(result_kind='plumbing',sealed_root=str(tmp_path),execution_head='synthetic',manifest_sha256='m',bundle_sha256='b',material_freeze_sha256='material',evaluation_overlay_sha256='overlay',policy_sha256='policy',run_id='synthetic-run')
+    event=dict(config,protocol=SEAL_PROTOCOL,final=True,export_summary=file_ref(f))
+    assert validate_seal_event(event,config)==f
+    event['manifest_sha256']='old-manifest'
+    with pytest.raises(ValueError,match='manifest'):validate_seal_event(event,config)
+
+def test_first_writer_failure_renders_unknown_without_fake_facts():
+    from metacom_pm.need_aware.data.state_failure import render_with_gaps
+    s=empty_state('synthetic','synthetic-family')
+    r=dict(source_id='u0',owner_id='synthetic',speaker='user',order=0,original_text='Unprocessed request',original_text_sha256=text_hash('Unprocessed request'))
+    failed=failure_snapshot(s,[r],1,'request','call_timeout')
+    view=json.loads(render_with_gaps(failed,count_tokens=len,budget=5000))
+    assert view['entries']==[] and view['unknown_coverage'][0]['semantic_coverage']=='unknown'
+
+def test_model_semantics_host_hashes_replay_deterministically():
+    from metacom_pm.need_aware.data.semantic_state_ops import bind_semantic_delta,semantic_writer_messages
+    r=dict(source_id='real-format-synthetic:0',owner_id='synthetic',speaker='user',order=0,original_text='My friend likes watercolours.',original_text_sha256=text_hash('My friend likes watercolours.'))
+    s=empty_state('synthetic','family');e=dict(entry_id='S1',subject=dict(type='other',entity='reported friend'),kind='preference',slot='art',value='watercolours',assertion_scope='reported_third_party',status='active',valid_until=None,evidence=[dict(source_order=0)],supersedes=[],unknown_reason='')
+    raw=json.dumps(dict(operations=[dict(op='upsert',entry=e)]))
+    d=bind_semantic_delta(raw,s,1,'request',[r]);d2=bind_semantic_delta(raw,s,1,'request',[r]);assert d==d2
+    state=apply_delta(s,d,{r['source_id']:r});assert state['entries'][0]['evidence'][0]['source_sha256']==r['original_text_sha256']
+    msgs=semantic_writer_messages(s,[r]);assert r['original_text_sha256'] not in json.dumps(msgs)
+    e['evidence']=[dict(source_order=9)]
+    with pytest.raises(ValueError,match='undelivered'):bind_semantic_delta(json.dumps(dict(operations=[dict(op='upsert',entry=e)])),s,1,'request',[r])
