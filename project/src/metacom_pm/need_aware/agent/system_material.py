@@ -128,13 +128,37 @@ class Unit:
     notes: dict = field(default_factory=dict)
 
     def positions(self):
-        """Logical model positions of this unit: control (self-select only) + reply per turn."""
+        """Logical model positions of this unit: control (self-select only) + reply per turn; state arms add one
+        live state update after every turn that another scripted turn follows; a state-init unit is one producer
+        call per chunk of the base history."""
+        if self.policy == STATE_BANK:                  # one writer position per chunk of the legal user history
+            return [writer_position(b) for b in self.turns]
+        if self.policy == STATE_GROUP:                 # per turn: every new arm (control + reply), then the update
+            out = []
+            for k in range(len(self.turns)):
+                for arm in self.notes['arms']:
+                    out += [arm_position(self.unit_id, arm, k, 'control'), arm_position(self.unit_id, arm, k, 'reply')]
+                out.append(writer_position(self.notes['updates'][k]))
+            return out
         out = []
         for k in range(len(self.turns)):
             if self.policy == 'base_self_select':
                 out.append(position_id(self.unit_id, k, 'control'))
             out.append(position_id(self.unit_id, k, 'reply'))
         return out
+
+
+STATE_BANK, STATE_GROUP = 'state_bank', 'state_group'
+
+
+def writer_position(blueprint_id):
+    return f'{blueprint_id}|writer'
+
+
+def arm_position(unit_id, arm, turn, kind):
+    if kind not in ('control', 'reply'):
+        raise ValueError('position kind')
+    return f'{unit_id}|{arm}|t{turn}|{kind}'
 
 
 def position_id(unit_id, turn, kind):
@@ -202,6 +226,14 @@ class Bundle:
         self._qv = {r['text']: r['vector'] for r in jl(self.root / 'query_vectors.jsonl')}
         self._skills = jl(self.root / 'skills.jsonl')
         self.plan = [Unit(**r) for r in jl(self.root / 'plan.jsonl')]
+        a = self.root / 'a_runtime'                     # joint state run: copies of A's runtime material (hash-bound)
+        if a.exists():
+            self._banks = {b['bank_id']: b for b in jl(a / 'banks.private.jsonl')}
+            self._records = {k: {r['source_id']: r for r in jl(a / b['history_file'])} for k, b in self._banks.items()}
+            self._winit = jl(a / 'writer_initial.private.jsonl')
+            self._wupd = jl(a / 'writer_updates.private.jsonl')
+            self.a_tasks = jl(a / 'tasks.private.jsonl')
+            self.a_plan = jl(a / 'execution_plan.private.jsonl')
 
     def store(self, ref):
         return self._stores[ref]
@@ -214,3 +246,83 @@ class Bundle:
 
     def skills(self):
         return self._skills
+
+    def a_bank(self, bank_id):
+        return self._banks[bank_id]
+
+    def a_records(self, bank_id):
+        return dict(self._records[bank_id])
+
+    def a_writer_initial(self, bank_id):
+        return sorted((w for w in self._winit if w['bank_id'] == bank_id), key=lambda w: w['index'])
+
+    def a_writer_updates(self, unit_id):
+        return sorted((w for w in self._wupd if w['unit_id'] == unit_id), key=lambda w: w['turn'])
+
+
+
+# ------------------------------------------------------------------ joint state experiment (A material_v4, 2026-11-30)
+JOINT_PLAN_VERSION = 'naa-joint-state-plan-v1'
+ARM_POLICY = {'original_adaptive': 'base_self_select', 'state_only': 'state_only', 'state_fixed': 'state_fixed',
+              'state_adaptive': 'state_adaptive'}
+
+
+def build_joint_state_plan(tasks, banks, writer_initial, writer_updates, execution_plan):
+    """B execution plan for A's frozen material: one bank unit per legal history (its initial writer chunks), one
+    group unit per A unit (every NEW cell of its arms, turn by turn, then the shared post-reply update). Reused
+    cells are never executed. Regression units come first (smallest bank first) so the technical smoke covers the
+    initial writer, control, reply, update and a turn executed after reload; then main units in digest order."""
+    banks = {b['bank_id']: b for b in banks}
+    init = {}
+    for w in writer_initial:
+        init.setdefault(w['bank_id'], []).append(w)
+    upd = {(w['unit_id'], w['turn']): w for w in writer_updates}
+    new = {}
+    for c in execution_plan:
+        if c['execution'] == 'new_request':
+            new.setdefault(c['task_id'], {}).setdefault(c['arm'], {})[c['turn']] = c['cell_id']
+        elif c['execution'] != 'reuse_prior_sealed':
+            raise ValueError('unknown execution mode')
+    order = sorted(tasks, key=lambda t: (not t['unit_id'].startswith('state-regression:'),
+                                         banks[t['bank_id']]['chunks'] if t['unit_id'].startswith('state-regression:') else 0,
+                                         digest(dict(plan=JOINT_PLAN_VERSION, unit=t['unit_id']))))
+    units, seen = [], set()
+    for i, t in enumerate(order):
+        b = banks[t['bank_id']]
+        if t['bank_id'] not in seen:
+            seen.add(t['bank_id'])
+            ws = sorted(init[t['bank_id']], key=lambda w: w['index'])
+            if [w['index'] for w in ws] != list(range(b['chunks'])):
+                raise ValueError('bank chunks differ from its writer blueprints')
+            units.append(Unit(unit_id='bank|' + t['bank_id'], family='STATE_BANK', group=t['bank_id'], policy=STATE_BANK,
+                              owner=b['owner'], store_ref=t['bank_id'], turns=[w['request_blueprint_id'] for w in ws],
+                              task_ids=[w['request_blueprint_id'] for w in ws], available_skill_ids=[],
+                              cutoff_coordinate=b['cutoff'], recent_turns=0,
+                              notes=dict(history_family=b['history_family'], cutoffs=[w['cutoff'] for w in ws])))
+        arms = new.get(t['unit_id'], {})
+        turns = len(t['user_turns'])
+        if not arms or any(sorted(v) != list(range(turns)) for v in arms.values()):
+            raise ValueError('every new arm of a unit must cover all of its turns: ' + t['unit_id'])
+        ordered = rotate([a for a in ARM_POLICY if a in arms], i)
+        updates = [upd[(t['unit_id'], k)]['request_blueprint_id'] for k in range(turns)]
+        for a in ordered:
+            for k in range(turns):
+                if digest([t['unit_id'], a, k]) != arms[a][k]:
+                    raise ValueError('cell identity differs from A digest([task, arm, turn])')
+        units.append(Unit(unit_id=t['unit_id'], family='STATE_REG' if t['unit_id'].startswith('state-regression:')
+                          else 'STATE_MAIN', group=t['unit_id'], policy=STATE_GROUP, owner=t['owner'],
+                          store_ref=t['bank_id'], turns=list(t['user_turns']),
+                          task_ids=[t['unit_id']] * turns, available_skill_ids=list(t['available_skill_ids']),
+                          cutoff_coordinate=t['cutoff'], recent_turns=t['recent_turns'],
+                          constructed=t['unit_id'].startswith('state-regression:'),
+                          notes=dict(arms=ordered, cells={a: [arms[a][k] for k in range(turns)] for a in ordered},
+                                     updates=updates, history_family=t['history_family'])))
+    groups = [u for u in units if u.policy == STATE_GROUP]
+    counts = dict(units=len(units), banks=len(units) - len(groups), groups=len(groups),
+                  new_terminals=sum(len(u.notes['arms']) * len(u.turns) for u in groups),
+                  control_calls=sum(len(u.notes['arms']) * len(u.turns) for u in groups),
+                  initial_writer_calls=sum(len(u.turns) for u in units if u.policy == STATE_BANK),
+                  update_writer_calls=sum(len(u.turns) for u in groups),
+                  by_arm=dict(Counter(a for u in groups for a in u.notes['arms'] for _ in u.turns)))
+    counts['logical_positions'] = sum(len(u.positions()) for u in units)
+    return units, counts

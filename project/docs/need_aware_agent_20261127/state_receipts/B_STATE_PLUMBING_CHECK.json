@@ -1,0 +1,122 @@
+{
+ "passed": true,
+ "failed": [],
+ "checks": {
+  "inherited_files_identical": {
+   "ok": true
+  },
+  "all_positions_executed_once": {
+   "ok": true,
+   "detail": {
+    "RUN_START": 1,
+    "UNIT_START": 330,
+    "LOAD_START": 1,
+    "LOAD_OK": 1,
+    "ATTEMPT_START": 524,
+    "ATTEMPT_RETURNED": 524,
+    "ATTEMPT_RESULT": 524,
+    "STATE_INIT_DONE": 66,
+    "UNIT_DONE": 330,
+    "TURN_DONE": 288,
+    "SMOKE_PASSED": 1,
+    "TEARDOWN_START": 1,
+    "MODEL_SESSION_END": 1,
+    "RUN_SUMMARY": 1
+   }
+  },
+  "static_init_inputs_admitted": {
+   "ok": true,
+   "detail": {
+    "static": 66,
+    "init_done": 66
+   }
+  },
+  "smoke_window_covers_all_kinds": {
+   "ok": true,
+   "detail": {
+    "kinds": {
+     "init:state": 2,
+     "reply": 7,
+     "live:state": 5,
+     "control": 2
+    },
+    "reply_after_reload": 4,
+    "smoke": [
+     "SMOKE_PASSED"
+    ]
+   }
+  },
+  "every_turn_executed_by_reloaded_objects": {
+   "ok": true,
+   "detail": 288
+  },
+  "turn_state_is_previous_update_and_head": {
+   "ok": true,
+   "detail": 24
+  },
+  "turn0_reads_shared_init_state": {
+   "ok": true,
+   "detail": 264
+  },
+  "delivered_state_equals_loaded_state": {
+   "ok": true
+  },
+  "arm_reading_rules": {
+   "ok": true,
+   "detail": {
+    "J06|state_adaptive|MS": 24,
+    "J06|state_fixed_MS_RS|MS_RS": 24,
+    "J06|state_only|STOP": 24,
+    "P4|state_adaptive|MS": 12,
+    "P4|state_fixed_MS_RS|MS_RS": 12,
+    "P4|state_only|STOP": 12,
+    "PM60|state_adaptive|MS": 60,
+    "PM60|state_fixed_MS|MS": 60,
+    "PM60|state_only|STOP": 60
+   }
+  },
+  "p4_fixed_reads_live_records_after_reload": {
+   "ok": true,
+   "detail": [
+    1,
+    1,
+    2,
+    2
+   ]
+  },
+  "export_complete": {
+   "ok": true,
+   "detail": {
+    "completed": 288
+   }
+  },
+  "state_costs_recorded": {
+   "ok": true,
+   "detail": {
+    "init_calls": 116,
+    "live_update_calls": 24,
+    "recovery_s": {
+     "max": 0.001,
+     "n": 288,
+     "p50": 0.001,
+     "p95": 0.001,
+     "total": 0.216
+    },
+    "live_persist_s": {
+     "max": 0.001,
+     "n": 24,
+     "p50": 0.001,
+     "p95": 0.001,
+     "total": 0.021
+    },
+    "rendered_chars": {
+     "max": 534,
+     "n": 288,
+     "p50": 378.0,
+     "p95": 451,
+     "total": 102186
+    }
+   }
+  }
+ }
+}

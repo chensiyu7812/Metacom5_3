@@ -1,0 +1,164 @@
+{
+  "a_candidate": {
+    "max_gpu_seconds": 14000,
+    "max_loads": 2,
+    "max_physical": 360,
+    "max_retries": 40
+  },
+  "basis": {
+    "planning": "B joint2 ledger rates; reply/control outputs at the joint2 median of the same family and kind; EVERY writer call at its 1536 cap (no measurement exists); state block at half its bound in replies",
+    "worst": "every call at its output cap and input bound; all retries at the most expensive position; every allowed load + teardown + 10 s"
+  },
+  "by_group": {
+    "original_adaptive/control": {
+      "input_tokens_bound": 1990,
+      "output_token_cap": 64,
+      "planning_s": 4,
+      "positions": 8,
+      "worst_s": 6
+    },
+    "original_adaptive/reply": {
+      "input_tokens_bound": 43146,
+      "output_token_cap": 3072,
+      "planning_s": 95,
+      "positions": 8,
+      "worst_s": 154
+    },
+    "state_adaptive/control": {
+      "input_tokens_bound": 83051,
+      "output_token_cap": 288,
+      "planning_s": 31,
+      "positions": 36,
+      "worst_s": 41
+    },
+    "state_adaptive/reply": {
+      "input_tokens_bound": 265171,
+      "output_token_cap": 13824,
+      "planning_s": 397,
+      "positions": 36,
+      "worst_s": 707
+    },
+    "state_fixed/control": {
+      "input_tokens_bound": 83051,
+      "output_token_cap": 288,
+      "planning_s": 31,
+      "positions": 36,
+      "worst_s": 41
+    },
+    "state_fixed/reply": {
+      "input_tokens_bound": 265171,
+      "output_token_cap": 13824,
+      "planning_s": 397,
+      "positions": 36,
+      "worst_s": 707
+    },
+    "state_only/control": {
+      "input_tokens_bound": 83051,
+      "output_token_cap": 288,
+      "planning_s": 31,
+      "positions": 36,
+      "worst_s": 41
+    },
+    "state_only/reply": {
+      "input_tokens_bound": 265171,
+      "output_token_cap": 13824,
+      "planning_s": 397,
+      "positions": 36,
+      "worst_s": 707
+    },
+    "writer/initial_history_construction": {
+      "input_tokens_bound": 287340,
+      "output_token_cap": 79872,
+      "planning_s": 3800,
+      "positions": 52,
+      "worst_s": 3800
+    },
+    "writer/post_reply_user_state_update": {
+      "input_tokens_bound": 257107,
+      "output_token_cap": 55296,
+      "planning_s": 2642,
+      "positions": 36,
+      "worst_s": 2642
+    }
+  },
+  "caps": {
+    "backend_cap": 16384,
+    "consecutive_failure_stop": 3,
+    "input_cap": 12000,
+    "load_seconds": 900,
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 12000.0,
+    "max_model_loads_per_model": 2,
+    "max_physical_calls": 360,
+    "max_retries_total": 40,
+    "per_model_gpu_seconds": 12000.0,
+    "request_seconds": 150,
+    "smoke_calls": 16,
+    "smoke_max_length_stops": 16,
+    "teardown_seconds": 10
+  },
+  "counts": {
+    "banks": 14,
+    "by_arm": {
+      "original_adaptive": 8,
+      "state_adaptive": 36,
+      "state_fixed": 36,
+      "state_only": 36
+    },
+    "by_kind": {
+      "control": 116,
+      "reply": 116,
+      "writer": 88
+    },
+    "by_mode": {
+      "candidates": 8,
+      "dynamic": 290,
+      "static": 22
+    },
+    "control_calls": 116,
+    "groups": 28,
+    "initial_writer_calls": 52,
+    "logical_positions": 320,
+    "new_terminals": 116,
+    "positions": 320,
+    "units": 42,
+    "update_writer_calls": 36
+  },
+  "cpu_seconds": 12.5,
+  "expected_gpu_s": 7866,
+  "input_bounds": {
+    "max_non_writer": 11828,
+    "state_block_bound": 1664,
+    "writer_bound_rule": "empty-state request + prior writers x 1.3 x 1536: an over-cap request is never sent; it is the frozen input_capacity failure (gap), later positions continue",
+    "writer_max_empty_state": 2746,
+    "writer_view_tokens_per_prior_writer": 1996
+  },
+  "manifest_file_sha256": "da9d4f3004c5e315a06ffce0011e81ae514db00f104ef88d8085cf082c6b0f61",
+  "manifest_sha256": "2e728991e45f87a926a816e08e71ad4518af27764010f274123365652bf333d5",
+  "over_input_cap": [],
+  "throughput": {
+    "decode_tok_s": 21.425,
+    "load_s": 32.2,
+    "output_tokens_median": {
+      "J06|control": 2.0,
+      "J06|reply": 64.5,
+      "P4|control": 2.0,
+      "P4|reply": 159.0,
+      "PM60|control": 2.0,
+      "PM60|reply": 384.0
+    },
+    "overhead_s_per_call": 0.323,
+    "prefill_tok_s": 5244.6,
+    "results": 504,
+    "source": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint2-1/model",
+    "teardown_s": 1.48
+  },
+  "worst_case_gpu_s": 11906,
+  "writer_positions_that_may_hit_input_cap": [
+    "d5ddfe0a106f11458fd8905e0a94fa6a491d63575ebabd3fd0bd2606a38a0e9e|writer",
+    "1b4a73adf9a7129a0bf1964f72ded4dc88e5fb26b188834b862be32b111283f4|writer",
+    "01c4defe4f5488dd043010d811e7d29c68f76398044d9feae904868bcbf29e4e|writer",
+    "73bee9c2171c0384495b76042cbe02c50358d8c2330c0344f00ef35f6dc25dc9|writer",
+    "212609175218d2e495593f5640861ace55b46d2380a2bd2ff7b9fde16e176b01|writer"
+  ]
+}

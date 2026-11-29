@@ -1,0 +1,118 @@
+{
+  "basis": {
+    "expected": "joint2 measured prefill/decode rates and per-call overhead; reply/control outputs at the joint2 median of the same family and kind; every state call at its 384 cap (no measurement exists); state blocks at half their token bound",
+    "worst": "every call at its output cap and input bound, all retries at the most expensive position, load + teardown + 10 s reserve per load"
+  },
+  "by_group": {
+    "J06|control": {
+      "expected_s": 16,
+      "positions": 24,
+      "worst_s": 26
+    },
+    "J06|reply": {
+      "expected_s": 275,
+      "positions": 72,
+      "worst_s": 1362
+    },
+    "P4|control": {
+      "expected_s": 10,
+      "positions": 12,
+      "worst_s": 15
+    },
+    "P4|reply": {
+      "expected_s": 315,
+      "positions": 36,
+      "worst_s": 700
+    },
+    "P4|state": {
+      "expected_s": 443,
+      "positions": 24,
+      "worst_s": 447
+    },
+    "PM60|control": {
+      "expected_s": 38,
+      "positions": 60,
+      "worst_s": 66
+    },
+    "PM60|reply": {
+      "expected_s": 3515,
+      "positions": 180,
+      "worst_s": 3546
+    },
+    "STATE-init": {
+      "expected_s": 2202,
+      "positions": 116,
+      "worst_s": 2210
+    }
+  },
+  "caps": {
+    "backend_cap": 16384,
+    "consecutive_failure_stop": 3,
+    "input_cap": 12000,
+    "load_seconds": 900,
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 9000.0,
+    "max_model_loads_per_model": 1,
+    "max_physical_calls": 551,
+    "max_retries_total": 27,
+    "per_model_gpu_seconds": 9000.0,
+    "request_seconds": 120,
+    "smoke_calls": 16,
+    "smoke_max_length_stops": 16,
+    "teardown_seconds": 10
+  },
+  "counts": {
+    "by_family": {
+      "J06": 72,
+      "P4": 36,
+      "PM60": 180
+    },
+    "by_kind": {
+      "control": 96,
+      "reply": 288,
+      "state": 140
+    },
+    "by_policy": {
+      "J06|state_adaptive": 24,
+      "J06|state_fixed_MS_RS": 24,
+      "J06|state_only": 24,
+      "P4|state_adaptive": 4,
+      "P4|state_fixed_MS_RS": 4,
+      "P4|state_only": 4,
+      "PM60|state_adaptive": 60,
+      "PM60|state_fixed_MS": 60,
+      "PM60|state_only": 60
+    },
+    "control_calls": 96,
+    "init_state_calls": 116,
+    "init_units": 66,
+    "live_state_updates": 24,
+    "logical_positions": 524,
+    "positions_dynamic": 458,
+    "positions_static": 66,
+    "terminals": 288,
+    "units": 330
+  },
+  "cpu_seconds": 35.2,
+  "expected_gpu_s": 6849,
+  "manifest_sha256": "ae59d89608db1614468ca51fb3dda82f81546d5ac3c258a3f847011d5491d7a0",
+  "over_input_cap": [],
+  "throughput": {
+    "decode_tok_s": 21.425,
+    "load_s": 32.2,
+    "output_tokens_median": {
+      "J06|control": 2.0,
+      "J06|reply": 64.5,
+      "P4|control": 2.0,
+      "P4|reply": 159.0,
+      "PM60|control": 2.0,
+      "PM60|reply": 384.0
+    },
+    "overhead_s_per_call": 0.323,
+    "prefill_tok_s": 5244.6,
+    "results": 504,
+    "source": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint2-1/model",
+    "teardown_s": 1.48
+  },
+  "worst_case_gpu_s": 8969
+}
