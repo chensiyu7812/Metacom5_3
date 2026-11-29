@@ -1,0 +1,792 @@
+{
+  "by_kind": {
+    "control": {
+      "calls": 96,
+      "first_token_s": null,
+      "generation_s": null,
+      "input_tokens": {
+        "max": 350,
+        "n": 96,
+        "p50": 155.0,
+        "p95": 300,
+        "total": 18850
+      },
+      "length_stops": 0,
+      "output_tokens": {
+        "max": 1,
+        "n": 96,
+        "p50": 1.0,
+        "p95": 1,
+        "total": 96
+      }
+    },
+    "reply": {
+      "calls": 408,
+      "first_token_s": null,
+      "generation_s": null,
+      "input_tokens": {
+        "max": 8553,
+        "n": 408,
+        "p50": 1574.0,
+        "p95": 8435,
+        "total": 1405844
+      },
+      "length_stops": 0,
+      "output_tokens": {
+        "max": 1,
+        "n": 408,
+        "p50": 1.0,
+        "p95": 1,
+        "total": 408
+      }
+    }
+  },
+  "end_to_end_s_by_cell": {
+    "J06|base_self_select": {
+      "decision": {
+        "max": 0.192,
+        "n": 24,
+        "p50": 0.084,
+        "p95": 0.117,
+        "total": 2.249
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.175,
+        "n": 24,
+        "p50": 0.101,
+        "p95": 0.119,
+        "total": 2.46
+      },
+      "memory": {
+        "max": 0.032,
+        "n": 24,
+        "p50": 0.023,
+        "p95": 0.032,
+        "total": 0.524
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.026
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.008
+      },
+      "terminal_total": {
+        "max": 0.328,
+        "n": 24,
+        "p50": 0.211,
+        "p95": 0.278,
+        "total": 5.279
+      },
+      "to_reply": {
+        "max": 0.326,
+        "n": 24,
+        "p50": 0.209,
+        "p95": 0.276,
+        "total": 5.24
+      },
+      "write": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.013
+      }
+    },
+    "J06|fixed_MS": {
+      "decision": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.002
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.104,
+        "n": 24,
+        "p50": 0.093,
+        "p95": 0.104,
+        "total": 2.251
+      },
+      "memory": {
+        "max": 0.041,
+        "n": 24,
+        "p50": 0.021,
+        "p95": 0.032,
+        "total": 0.523
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.025
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.007
+      },
+      "terminal_total": {
+        "max": 0.136,
+        "n": 24,
+        "p50": 0.119,
+        "p95": 0.135,
+        "total": 2.821
+      },
+      "to_reply": {
+        "max": 0.134,
+        "n": 24,
+        "p50": 0.117,
+        "p95": 0.134,
+        "total": 2.783
+      },
+      "write": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.013
+      }
+    },
+    "J06|fixed_MS_RS": {
+      "decision": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.002
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.206,
+        "n": 24,
+        "p50": 0.101,
+        "p95": 0.116,
+        "total": 2.497
+      },
+      "memory": {
+        "max": 0.032,
+        "n": 24,
+        "p50": 0.02,
+        "p95": 0.031,
+        "total": 0.503
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.025
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.007
+      },
+      "terminal_total": {
+        "max": 0.239,
+        "n": 24,
+        "p50": 0.127,
+        "p95": 0.149,
+        "total": 3.047
+      },
+      "to_reply": {
+        "max": 0.237,
+        "n": 24,
+        "p50": 0.125,
+        "p95": 0.147,
+        "total": 3.009
+      },
+      "write": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.013
+      }
+    },
+    "J06|fixed_RS": {
+      "decision": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.002
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.292,
+        "n": 24,
+        "p50": 0.084,
+        "p95": 0.1,
+        "total": 2.306
+      },
+      "memory": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "reload": {
+        "max": 0.002,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.025
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.001
+      },
+      "terminal_total": {
+        "max": 0.294,
+        "n": 24,
+        "p50": 0.086,
+        "p95": 0.102,
+        "total": 2.347
+      },
+      "to_reply": {
+        "max": 0.293,
+        "n": 24,
+        "p50": 0.084,
+        "p95": 0.1,
+        "total": 2.309
+      },
+      "write": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.013
+      }
+    },
+    "J06|fixed_STOP": {
+      "decision": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.002
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.184,
+        "n": 24,
+        "p50": 0.088,
+        "p95": 0.167,
+        "total": 2.293
+      },
+      "memory": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.026
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.001
+      },
+      "terminal_total": {
+        "max": 0.185,
+        "n": 24,
+        "p50": 0.089,
+        "p95": 0.169,
+        "total": 2.334
+      },
+      "to_reply": {
+        "max": 0.184,
+        "n": 24,
+        "p50": 0.088,
+        "p95": 0.167,
+        "total": 2.296
+      },
+      "write": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.013
+      }
+    },
+    "J06|visible_rule": {
+      "decision": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.006
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.268,
+        "n": 24,
+        "p50": 0.093,
+        "p95": 0.195,
+        "total": 2.553
+      },
+      "memory": {
+        "max": 0.033,
+        "n": 24,
+        "p50": 0.02,
+        "p95": 0.031,
+        "total": 0.509
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.026
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 24,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.007
+      },
+      "terminal_total": {
+        "max": 0.301,
+        "n": 24,
+        "p50": 0.119,
+        "p95": 0.228,
+        "total": 3.114
+      },
+      "to_reply": {
+        "max": 0.299,
+        "n": 24,
+        "p50": 0.117,
+        "p95": 0.226,
+        "total": 3.075
+      },
+      "write": {
+        "max": 0.002,
+        "n": 24,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.014
+      }
+    },
+    "P4|base_self_select": {
+      "decision": {
+        "max": 0.209,
+        "n": 12,
+        "p50": 0.084,
+        "p95": 0.209,
+        "total": 1.171
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.11,
+        "n": 12,
+        "p50": 0.097,
+        "p95": 0.11,
+        "total": 1.175
+      },
+      "memory": {
+        "max": 0.194,
+        "n": 12,
+        "p50": 0.114,
+        "p95": 0.194,
+        "total": 1.232
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.009
+      },
+      "skill_and_compose": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.005
+      },
+      "terminal_total": {
+        "max": 0.511,
+        "n": 12,
+        "p50": 0.314,
+        "p95": 0.511,
+        "total": 3.595
+      },
+      "to_reply": {
+        "max": 0.509,
+        "n": 12,
+        "p50": 0.313,
+        "p95": 0.509,
+        "total": 3.582
+      },
+      "write": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.004
+      }
+    },
+    "P4|fixed_MS_RS": {
+      "decision": {
+        "max": 0.0,
+        "n": 12,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.001
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.103,
+        "n": 12,
+        "p50": 0.096,
+        "p95": 0.103,
+        "total": 1.165
+      },
+      "memory": {
+        "max": 4.151,
+        "n": 12,
+        "p50": 0.138,
+        "p95": 4.151,
+        "total": 5.218
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.009
+      },
+      "skill_and_compose": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.005
+      },
+      "terminal_total": {
+        "max": 4.244,
+        "n": 12,
+        "p50": 0.239,
+        "p95": 4.244,
+        "total": 6.402
+      },
+      "to_reply": {
+        "max": 4.242,
+        "n": 12,
+        "p50": 0.238,
+        "p95": 4.242,
+        "total": 6.388
+      },
+      "write": {
+        "max": 0.001,
+        "n": 12,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.004
+      }
+    },
+    "PM60|base_self_select": {
+      "decision": {
+        "max": 0.201,
+        "n": 60,
+        "p50": 0.084,
+        "p95": 0.109,
+        "total": 5.336
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.186,
+        "n": 60,
+        "p50": 0.099,
+        "p95": 0.122,
+        "total": 6.093
+      },
+      "memory": {
+        "max": 0.182,
+        "n": 60,
+        "p50": 0.17,
+        "p95": 0.177,
+        "total": 9.846
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.027
+      },
+      "skill_and_compose": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.037
+      },
+      "terminal_total": {
+        "max": 0.5,
+        "n": 60,
+        "p50": 0.351,
+        "p95": 0.444,
+        "total": 21.355
+      },
+      "to_reply": {
+        "max": 0.499,
+        "n": 60,
+        "p50": 0.351,
+        "p95": 0.443,
+        "total": 21.311
+      },
+      "write": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.017
+      }
+    },
+    "PM60|fixed_MS": {
+      "decision": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.003
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.221,
+        "n": 60,
+        "p50": 0.099,
+        "p95": 0.122,
+        "total": 6.182
+      },
+      "memory": {
+        "max": 0.189,
+        "n": 60,
+        "p50": 0.17,
+        "p95": 0.175,
+        "total": 9.896
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.026
+      },
+      "skill_and_compose": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.037
+      },
+      "terminal_total": {
+        "max": 0.359,
+        "n": 60,
+        "p50": 0.268,
+        "p95": 0.293,
+        "total": 16.159
+      },
+      "to_reply": {
+        "max": 0.359,
+        "n": 60,
+        "p50": 0.267,
+        "p95": 0.292,
+        "total": 16.117
+      },
+      "write": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.016
+      }
+    },
+    "PM60|fixed_STOP": {
+      "decision": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.003
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.192,
+        "n": 60,
+        "p50": 0.084,
+        "p95": 0.109,
+        "total": 5.292
+      },
+      "memory": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.052
+      },
+      "skill_and_compose": {
+        "max": 0.0,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.002
+      },
+      "terminal_total": {
+        "max": 0.193,
+        "n": 60,
+        "p50": 0.085,
+        "p95": 0.11,
+        "total": 5.379
+      },
+      "to_reply": {
+        "max": 0.192,
+        "n": 60,
+        "p50": 0.084,
+        "p95": 0.109,
+        "total": 5.297
+      },
+      "write": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.03
+      }
+    },
+    "PM60|visible_rule": {
+      "decision": {
+        "max": 0.002,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.0,
+        "total": 0.009
+      },
+      "first_visible": null,
+      "generation_wall": {
+        "max": 0.108,
+        "n": 60,
+        "p50": 0.084,
+        "p95": 0.104,
+        "total": 5.142
+      },
+      "memory": {
+        "max": 0.169,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.104,
+        "total": 0.44
+      },
+      "reload": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.051
+      },
+      "skill_and_compose": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.0,
+        "p95": 0.001,
+        "total": 0.003
+      },
+      "terminal_total": {
+        "max": 0.276,
+        "n": 60,
+        "p50": 0.085,
+        "p95": 0.209,
+        "total": 5.676
+      },
+      "to_reply": {
+        "max": 0.275,
+        "n": 60,
+        "p50": 0.084,
+        "p95": 0.209,
+        "total": 5.595
+      },
+      "write": {
+        "max": 0.001,
+        "n": 60,
+        "p50": 0.001,
+        "p95": 0.001,
+        "total": 0.03
+      }
+    }
+  },
+  "exhausted": 0,
+  "failures": 0,
+  "gpu_seconds_total": 110.4,
+  "loads": {
+    "Qwen35": 1
+  },
+  "manifest_sha256": "4a7acfe63db0e6458a3de8398321b115a432e41c798ca4d3ed42b9f5881d9bed",
+  "physical_calls": 504,
+  "protocol": "naa-system-cost-receipt-v1",
+  "self_select_parse": {
+    "J06|base_self_select|unparseable": 24,
+    "P4|base_self_select|unparseable": 12,
+    "PM60|base_self_select|unparseable": 60
+  },
+  "smoke": [
+    {
+      "calls": 16,
+      "empty_outputs": 0,
+      "event": "SMOKE_PASSED",
+      "event_sha256": "69898c564af85a76c93bb9afc4804c954e697de6b79d5633e154b5278f1baed1",
+      "failures": [],
+      "generation_s_median": null,
+      "length_stops": 0,
+      "manifest_sha256": "4a7acfe63db0e6458a3de8398321b115a432e41c798ca4d3ed42b9f5881d9bed",
+      "model_label": "Qwen35",
+      "output_tokens_per_s_median": null,
+      "peak_reserved_bytes_max": 0,
+      "previous_event_sha256": "6c3b96357348c82e84cdc7d79f5647b46fe7794a6e173b67f8b54d3a1372dadd",
+      "results": 16,
+      "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected",
+      "seq": 88,
+      "utc": "2026-11-29T05:55:01.496082+00:00",
+      "version": "naa-ledger-v1"
+    }
+  ],
+  "stops": [],
+  "timing_scope": "worker generation + internal first-token observation; terminal_total = need decision (incl. control call) + memory read/index + skill + compose + generation + write + reload inside the supervisor; not a client network round trip",
+  "turn_failed": 0
+}

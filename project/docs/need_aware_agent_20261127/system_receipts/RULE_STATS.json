@@ -1,0 +1,45 @@
+{
+  "distribution": {
+    "J06": {
+      "MS": 18,
+      "MS_RS": 6
+    },
+    "PM60": {
+      "MS": 3,
+      "RS": 9,
+      "STOP": 48
+    },
+    "dev272": {
+      "MS": 5,
+      "RS": 27,
+      "STOP": 240
+    }
+  },
+  "gold_read": false,
+  "inputs": {
+    "contracts": {
+      "n": 84,
+      "path": "/opt/tokkio-data0/naa/20261128/a_response/agent_system/runtime/tasks.private.jsonl",
+      "sha256": "9e5410a462403e641ab95c41391039f28fc4152b56fd4ff08b045848eca10c57"
+    },
+    "dev_tasks": {
+      "n": 272,
+      "path": "/opt/tokkio-data0/naa/20261128/a_response/development_frozen/runtime/tasks.mcq.jsonl",
+      "sha256": "1835928b6f51cd98f27cbfb4f05751a4dc4fb22dfacdc73f25c527f8512591be"
+    }
+  },
+  "memory_requested": {
+    "J06": 24,
+    "PM60": 3,
+    "dev272": 5
+  },
+  "missed_retrieval_candidates": {
+    "definition": "rule did not request Memory on a PersonaMem development task (every one is posed against the owner's history; W4-0: U0 110/272 vs No-memory 67/272). A candidate, not an error: whether history was needed per task is judged by A with the counterfactual results",
+    "dev272": 267
+  },
+  "note": "Choice frequencies are behaviour, not accuracy. J06 rows are cross-tabulated with the frozen strata by A only; B never reads the strata.",
+  "protocol": "naa-visible-rule-stats-v1",
+  "rs_requested_without_available_skill": 9,
+  "rule": "rl1v3.journal.joint_policies.visible_rule (unchanged)",
+  "utc": "2026-11-29T05:59:26Z"
+}
