@@ -128,17 +128,26 @@ class Unit:
     notes: dict = field(default_factory=dict)
 
     def positions(self):
-        """Logical model positions of this unit: control (self-select only) + reply per turn."""
+        """Logical model positions of this unit: control (self-select only) + reply per turn; state arms add one
+        live state update after every turn that another scripted turn follows; a state-init unit is one producer
+        call per chunk of the base history."""
+        if self.policy == STATE_INIT:
+            return [position_id(self.unit_id, k, 'state') for k in range(len(self.turns))]
         out = []
         for k in range(len(self.turns)):
-            if self.policy == 'base_self_select':
+            if self.policy in ('base_self_select', 'state_adaptive'):
                 out.append(position_id(self.unit_id, k, 'control'))
             out.append(position_id(self.unit_id, k, 'reply'))
+            if self.policy.startswith('state_') and k < len(self.turns) - 1:
+                out.append(position_id(self.unit_id, k, 'state'))
         return out
 
 
+STATE_INIT = 'state_init'
+
+
 def position_id(unit_id, turn, kind):
-    if kind not in ('control', 'reply'):
+    if kind not in ('control', 'reply', 'state'):
         raise ValueError('position kind')
     return f'{unit_id}|t{turn}|{kind}'
 
@@ -214,3 +223,70 @@ class Bundle:
 
     def skills(self):
         return self._skills
+
+
+# ------------------------------------------------------------------ state-aware candidate plan (2026-11-29, on fb7aee61)
+STATE_PLAN_VERSION = 'naa-state-plan-v1'
+STATE_ARMS = {'PM60': ('state_only', 'state_fixed_MS', 'state_adaptive'),
+              'J06': ('state_only', 'state_fixed_MS_RS', 'state_adaptive'),
+              'P4': ('state_only', 'state_fixed_MS_RS', 'state_adaptive')}
+# the frozen joint2 cell each new arm is paired with (same tasks, model, decode, B1, skill); joint2 is not re-run
+JOINT2_PAIRS = {'state_only': {'PM60': 'fixed_STOP', 'J06': 'fixed_STOP', 'P4': None},
+                'state_fixed_MS': {'PM60': 'fixed_MS'},
+                'state_fixed_MS_RS': {'J06': 'fixed_MS_RS', 'P4': 'fixed_MS_RS'},
+                'state_adaptive': {'PM60': 'base_self_select', 'J06': 'base_self_select', 'P4': 'base_self_select'}}
+
+
+def build_state_plan(joint_units, stores, *, chunk_chars=None, pm_tasks=None, j06_tasks=None):
+    """New plan over the SAME tasks / turns / stores / skills as the joint2 plan. `chunk_chars` fixes the producer's deterministic chunking (recorded in the init unit). pm_tasks / j06_tasks: optional frozen subsets of task ids
+    (None = all). P4 episodes come first so the technical smoke covers init, control, reply, live update and a
+    reloaded next turn; the other groups follow in digest order. One state-init unit per base store precedes its
+    first use and is shared by the three state arms (one production process, recorded once)."""
+    from . import user_state as US
+    chunk_chars = chunk_chars or US.CHUNK_CHARS
+    groups = {}
+    for u in joint_units:
+        if u.family not in STATE_ARMS:
+            raise ValueError('unknown family in the joint plan')
+        if u.family == 'PM60' and pm_tasks is not None and u.group not in pm_tasks:
+            continue
+        if u.family == 'J06' and j06_tasks is not None and u.group not in j06_tasks:
+            continue
+        groups.setdefault((u.family, u.group), u)
+    for name, wanted in (('PM60', pm_tasks), ('J06', j06_tasks)):
+        if wanted is not None and {g for f, g in groups if f == name} != set(wanted):
+            raise ValueError('subset names tasks that are not in the joint plan: ' + name)
+    p4_order = [s['episode_id'] for s in P4_SCRIPTS]
+    keys = sorted(groups, key=lambda k: (k[0] != 'P4', p4_order.index(k[1]) if k[0] == 'P4' else 0,
+                                         digest(dict(plan=STATE_PLAN_VERSION, group=k[1]))))
+    units, initialised = [], set()
+    for i, key in enumerate(keys):
+        g = groups[key]
+        if g.store_ref not in initialised:
+            initialised.add(g.store_ref)
+            chunks = US.chunk_units(US.user_units(stores[g.store_ref]), chunk_chars)
+            iid = f'state-init|{g.store_ref}'
+            units.append(Unit(unit_id=iid, family='STATE', group=iid, policy=STATE_INIT, owner=g.owner,
+                              store_ref=g.store_ref, turns=[f'chunk {k}' for k in range(len(chunks))],
+                              task_ids=[f'{iid}:c{k}' for k in range(len(chunks))], available_skill_ids=[],
+                              cutoff_coordinate=None, recent_turns=0,
+                              notes=dict(user_messages=sum(len(c) for c in chunks), chunk_chars=chunk_chars,
+                                         chunk_orders=[[c[0].order, c[-1].order] for c in chunks])))
+        for a in rotate(STATE_ARMS[g.family], i):
+            units.append(Unit(unit_id=f'{g.group}|{a}', family=g.family, group=g.group, policy=a, owner=g.owner,
+                              store_ref=g.store_ref, turns=list(g.turns),
+                              task_ids=([f'{g.group}|{a}:t{k}' for k in range(len(g.turns))] if g.family == 'P4'
+                                        else list(g.task_ids)),
+                              available_skill_ids=list(g.available_skill_ids), cutoff_coordinate=g.cutoff_coordinate,
+                              recent_turns=g.recent_turns, constructed=g.constructed,
+                              notes=dict(g.notes, joint2_pair=JOINT2_PAIRS[a].get(g.family))))
+    arms = [u for u in units if u.policy != STATE_INIT]
+    counts = dict(units=len(units), init_units=len(units) - len(arms),
+                  terminals=sum(len(u.turns) for u in arms),
+                  control_calls=sum(len(u.turns) for u in arms if u.policy == 'state_adaptive'),
+                  live_state_updates=sum(max(len(u.turns) - 1, 0) for u in arms),
+                  init_state_calls=sum(len(u.turns) for u in units if u.policy == STATE_INIT),
+                  by_family={f: sum(len(u.turns) for u in arms if u.family == f) for f in STATE_ARMS},
+                  by_policy=dict(Counter(f'{u.family}|{u.policy}' for u in arms)))
+    counts['logical_positions'] = sum(len(u.positions()) for u in units)
+    return units, counts
