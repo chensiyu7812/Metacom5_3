@@ -142,7 +142,9 @@ check('arm_routes_exercised', all(any(a == arm for a, _ in routes) for arm in SM
 win = [a for a in attempts.values() if a['kind'] == 'state_writer']
 upd = [w for w in writers.values() if w.get('phase') == 'post_reply_user_state_update']
 check('writer_actual_input_tokens_within_cap', max(a['input_tokens'] for a in win) <= 12000,
-      dict(max_actual=max(a['input_tokens'] for a in win), max_update=max(attempts[w['attempt_ids'][0]]['input_tokens'] for w in upd),
+      dict(max_actual=max(a['input_tokens'] for a in win),
+           max_update=max(attempts[w['attempt_ids'][0]]['input_tokens'] for w in upd if w['attempt_ids']),
+           never_sent_input_capacity=sum(w.get('failure_reason') == 'input_capacity' for w in writers.values()),
            transitions=dict(Counter(w['transition'] for w in writers.values())),
            max_usable_entries=max(sum(e['status'] in ('active', 'unknown') for e in w['snapshot']['entries']) for w in writers.values())))
 reg = [x for x in results if x['task_id'].startswith('state-regression:') and x['turn'] == 2 and x['status'] == 'completed']
