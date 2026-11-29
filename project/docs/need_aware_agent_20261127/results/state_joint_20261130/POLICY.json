@@ -1,0 +1,79 @@
+{
+  "arms": [
+    "original_adaptive",
+    "state_only",
+    "state_fixed",
+    "state_adaptive"
+  ],
+  "candidate_latency_reduction": 0.1,
+  "contract_patch": "Four J06-derived NEW task contracts only, before any new model output. Runtime questions/owners/histories and old comparison contracts unchanged.",
+  "delivery": "Verify actual controller and Generator messages/token IDs against rendered state and legal records, not merely a trace hash. Verify shared state content, input budget and RS mechanism across the three state arms.",
+  "dimensions": [
+    "task_completion",
+    "fact_correctness",
+    "constraint_adherence",
+    "memory_misuse",
+    "necessary_clarification",
+    "skill_execution_quality",
+    "help_quality"
+  ],
+  "failure_policy": {
+    "currency": "Preserve old snapshot for audit. An unprocessed user update may revoke/update old facts: mark pre-gap usable entries as uncertain after the gap and do not present their old values as current truths. Already known withdrawal tombstones remain. Later independently supported entries can be usable; a later successful NONE does not erase the gap.",
+    "denominators": "Keep all144 comparison positions and all116 new terminal positions. Writer failure, degraded-but-completed reply, terminal technical failure, unreviewed/unknown and semantic error remain separate.",
+    "input_capacity": "No silent source dropping. A scheduled writer whose exact request cannot fit records capacity failure and unknown coverage; it need not block terminal generation.",
+    "integrity": "Foreign owner/cutoff, changed legal source bytes, corrupted persisted snapshot, inconsistent model/request/ledger identity are fatal integrity errors, never relabeled as ordinary model failure.",
+    "later_positions": "A writer failure does not structurally invalidate the owner. Later scheduled writers and terminal positions continue, unless the global budget/integrity guard stops them. First failure falls back to a real genesis plus unknown coverage.",
+    "model_failure": "Malformed/unsupported model operations or source citations are an atomic failed delta. Keep last validated snapshot; record the unprocessed user-source range as unknown. Do not inject a reference state.",
+    "protocol": "naa-state-writer-failure-v1",
+    "recovery_claim": "A disk reload or new object is not proof of cross-process model recovery. Export actual process identity and load spans; claim only observed behavior.",
+    "retry": "Only transport/worker technical failures can retry within frozen per-position/total caps with the same request. No retry for semantics, incorrect facts, malformed model JSON or invalid model citations; no quality-based selection."
+  },
+  "gpu_authorized": false,
+  "historical_fixed": "Existing fixed_B1/fixed_MS_RS outputs may be reported only for exactly matching old tasks, as historical secondary references; no regeneration, no mixing denominators.",
+  "human_review": "preselected 12 main pairs, 24 replies, state_adaptive vs original_adaptive; real independent reviewers pending, identity recorded privately",
+  "inference": "owner/history-family cluster bootstrap 2000 seed 20261129; complete paired tasks, resolved subset and unknown bounds",
+  "main_units": 24,
+  "meaningful_difference_pp": 5,
+  "missing": "all planned positions retained; technical missing distinct from wrong/unknown; no unreviewed success",
+  "multiplicity": "two ordered primary contrasts; second interpreted confirmatorily only if first is supported; all estimates always reported",
+  "necessity": "same-task counterfactual and reviewed sufficiency, not category/action oracle",
+  "no_formal_answers": true,
+  "no_training": true,
+  "parent_material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+  "parent_policy_sha256": "2b2f69ab44467e5c53a282a42daa4fbcd4bf8a438759ca6fbc021bd996b4a3ff",
+  "primary": [
+    [
+      "original_adaptive",
+      "state_adaptive"
+    ],
+    [
+      "state_fixed",
+      "state_adaptive"
+    ]
+  ],
+  "primary_population": "24 preselected development units; original/constructed and owner/family separate",
+  "protocol": "naa-state-joint-evaluation-v1",
+  "qualification": "24 units have inadequate power for a 5pp equivalence/superiority claim; developmental effect and failure patterns only",
+  "quality_noninferiority_pp": -5,
+  "regression_episodes": 4,
+  "regression_population": "4 previously exposed P4 cases, never independent generalization",
+  "regression_turns": 3,
+  "reuse": "Original adaptive: reuse 16 unchanged main queries and 12 old regression turns from joint2; run only 8 new controlled queries. 144 comparison positions, 116 new replies. Never rerun the old408.",
+  "secondary": [
+    [
+      "original_adaptive",
+      "state_only"
+    ],
+    [
+      "state_only",
+      "state_fixed"
+    ],
+    [
+      "state_only",
+      "state_adaptive"
+    ]
+  ],
+  "semantic_rule": "same 7 dimensions and item pass/fail/unknown/not_applicable semantics as frozen system_v2; no trace-to-quality conversion",
+  "state_cost": "initial history construction + every update + I/O/reload + selector + retrieval + reply; cold total and observed amortization only",
+  "state_fidelity": "model-generated entries individually source-reviewed; source hash validity is not semantic entailment"
+}
