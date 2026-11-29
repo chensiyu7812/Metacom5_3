@@ -1,0 +1,187 @@
+{
+ "protocol": "naa-system-prerun-receipt-v1",
+ "side": "B",
+ "utc": "2026-11-29T09:03:16.506988+00:00",
+ "prepared_by": "Claude Code (NAA work line B): independent CPU verification; not a researcher or human signature; not a GPU authorization",
+ "accepted_common_package": true,
+ "gpu_authorized_by_this_receipt": false,
+ "training_authorized": false,
+ "gold_read": false,
+ "supersedes_for_relaunch": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/system/joint-check/B_PRERUN_RECEIPT.joint.json",
+  "sha256": "1820122555661f937ea8d7ce575d3213f21a02cdc1a65e6244aac6fe2c716588",
+  "note": "kept; it bound exec 72b21008 / manifest b268c049, whose launch stopped on a B runner defect"
+ },
+ "decision": {
+  "commit": "b4b2fd15a6f06043c4c3f7d1f7d1613afa66b115"
+ },
+ "first_launch": {
+  "run_root": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint-1",
+  "launch_sha256": "570c0f60867f237521bfa5184dfc845dcbe49b3b804a37fbc56353fe1d7067de",
+  "cost_receipt_sha256": "b5550b3d64efe3320555927fca062f38cbd2780fd401ee76f6f615b37fad40df",
+  "status": "STOPPED: 3 consecutive failures at the first control call (decode differs from binding)",
+  "used": {
+   "physical_attempts": 6,
+   "failed_attempts": 3,
+   "completed_terminals": 3,
+   "gpu_seconds": 140.61,
+   "loads": 1
+  },
+  "stop_note": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/B_SYSTEM_STOPPED_NOTE_FOR_A.json",
+   "sha256": "575f1c42ccba7e901585aab37fb6f946bcdb7234ab2396262608b0bfb0a40647"
+  }
+ },
+ "fix": {
+  "commit": "535d00e08931ef92759bd537c1bf8440a09739d4",
+  "run_path_files": {
+   "run_path": [
+    "project/scripts/need_aware/naa_system.py",
+    "project/src/metacom_pm/need_aware/runtime/backend.py",
+    "project/src/metacom_pm/need_aware/runtime/hf_worker.py"
+   ],
+   "off_path_A_scorer_b8837be6_and_B_checker": [
+    "project/scripts/need_aware/adapt_system_export.py",
+    "project/scripts/need_aware/b_joint_verify.py",
+    "project/scripts/need_aware/check_system_bundle.py",
+    "project/scripts/need_aware/close_system_cpu.py",
+    "project/scripts/need_aware/score_system_v2.py"
+   ]
+  },
+  "rule": "worker admits the bound decode or a load-time declared manifest variant differing only by a smaller max_new_tokens; plumbing enforces the same rule and ends on a refusal like the worker",
+  "tests": "159 NAA tests pass (153 + 6 new regression tests)"
+ },
+ "executor": {
+  "head": "535d00e08931ef92759bd537c1bf8440a09739d4",
+  "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-system-joint2",
+  "clean": {
+   "clean": true,
+   "status": [],
+   "ignored_executable": []
+  }
+ },
+ "data": {
+  "bundle": "/opt/tokkio-data0/naa/20261129/a_system/joint/bundle",
+  "bundle_sha256": "3e6ac3921318072364ff843b97734502c2d77338d066e192825d41ea8b9d712d",
+  "unchanged": true,
+  "material_freeze_sha256": "be9bdfae4e647cb2b21be2228812d43a515d09f1770e5335559d967035f73c6a"
+ },
+ "execution": {
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/system/manifest-joint2",
+  "manifest_sha256": "b25120928c7323792849250e84cde5717d706107330e521a547c3e9102f777e2",
+  "manifest_file_sha256": "078b67c3be81a3a0bf3c7b1c696c43031fd0595c57cd6f5d9a296feb762c2e92",
+  "positions_sha256": "74d782e5a06982fb65f95ce569acfb2da0f3d585fc2059441f8f01df5026d8b0",
+  "identical_to_approved": [
+   "positions (all 504 model-input hashes)",
+   "bindings/g_id",
+   "decode",
+   "runtime",
+   "bundle",
+   "checkpoints",
+   "tokenizer files",
+   "versions"
+  ],
+  "caps": {
+   "backend_cap": 16384,
+   "consecutive_failure_stop": 3,
+   "input_cap": 12000,
+   "load_seconds": 900,
+   "max_attempts_per_request": 2,
+   "max_gpu_seconds": 9859.0,
+   "max_model_loads_per_model": 1,
+   "max_physical_calls": 544,
+   "max_retries_total": 40,
+   "per_model_gpu_seconds": 9859.0,
+   "request_seconds": 120,
+   "smoke_calls": 16,
+   "smoke_max_length_stops": 16,
+   "teardown_seconds": 10
+  },
+  "caps_basis": "approved 550 attempts / 10,000 s / 2 loads minus the first launch (6 / 140.6 s / 1), floor",
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "model": {
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "model_id": "Qwen/Qwen3.5-9B",
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "worst_case_gpu_s": 8840
+ },
+ "evaluation": {
+  "policy_sha256": "be3baf2ae64c1a98fc545ce831d8f937aeffa4e424fd3662e21b39fc1ec61d9b",
+  "scorer_head": "b8837be693f62aa33287b1e8e45bb68d7b77b237",
+  "unchanged": true
+ },
+ "b_verified": {
+  "joint_check": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/system/joint-check/B_JOINT2_CHECK.json",
+   "sha256": "db6b827fa48b4c017b4aab17c271e098cd1c39e35f2edf8417e9bf1501a17e9f",
+   "script_sha256": "f5e7775f75e1f5d94762004f03be58f728c9b7609ea769b9d08e4e3ff9a455f8",
+   "passed": true
+  },
+  "sandbox_canary": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/system/joint-check/SANDBOX_CANARY.joint2.json",
+   "sha256": "459c1c6701cba4cf3aeddf392e919ff642cfa9f2069a7881b936c05b53cd00fe",
+   "passed": true,
+   "device": {
+    "free_mib": 48551,
+    "gpu_uuid": "GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+    "other_pids": []
+   }
+  },
+  "strict_plumbing": {
+   "manifest_sha_in_ledger": [
+    "b25120928c7323792849250e84cde5717d706107330e521a547c3e9102f777e2"
+   ],
+   "events": {
+    "RUN_START": 1,
+    "UNIT_START": 392,
+    "LOAD_START": 1,
+    "LOAD_OK": 1,
+    "ATTEMPT_START": 504,
+    "ATTEMPT_RETURNED": 504,
+    "ATTEMPT_RESULT": 504,
+    "TURN_DONE": 408,
+    "UNIT_DONE": 392,
+    "SMOKE_PASSED": 1,
+    "TEARDOWN_START": 1,
+    "MODEL_SESSION_END": 1,
+    "RUN_SUMMARY": 1
+   },
+   "statuses": {
+    "completed": 408
+   }
+  },
+  "p4_persistence": {
+   "rows": 24,
+   "third_turn": 8,
+   "third_turn_live_records_read": [
+    2,
+    2,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "leak_scan_data_files": "all 0",
+  "persona_canary": {
+   "pm_tasks": 60,
+   "system_texts": 60,
+   "sentences_ge40": 1677,
+   "full_hits": 0,
+   "sentence_hits": 0,
+   "sentence_hit_examples": []
+  }
+ },
+ "needs_before_relaunch": [
+  "A receipt bound to exec 535d00e0 / manifest b2512092 (same bundle, policy, runtime)",
+  "researcher explicit OK for the corrected package within the remaining envelope"
+ ],
+ "b_commitments": [
+  "one launch from the frozen executor inside the bwrap sandbox; never relaunch",
+  "no change of tasks, arms, prompts, model, decoding or evaluation; no stop on reply quality",
+  "first-launch outputs kept sealed; not merged into the relaunch"
+ ]
+}

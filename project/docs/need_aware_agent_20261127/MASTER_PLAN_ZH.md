@@ -1,5 +1,8 @@
 # 长期陪伴 Agent：需求感知与自适应记忆利用 — 现行研究主方案 v1.1
 
+> **2026-11-29 后续执行入口：** [期刊系统推进与科研完整性收口决定](SYSTEM_EXECUTION_DECISION_20261129_ZH.md)。保留 NAA v1.1 及三个 RQ；WP3/W4-0 已结束，旧模板及234条候选不直接训练，完整文本 Agent 优先。本文下方原计划作为历史依据，涉及后续执行顺序/监督方式以补充决定为准；新资源授权仍须明确批准。
+
+
 更新：2026-11-28（JST）。依据研究者要求、WP2真实结果、ChatGPT/Claude 多轮交叉分析及历史资产回查，更新**实施路线，不另立研究课题**。NAA（Need-Aware Agent）沿用。v1.0原文保留于[222a184d固定提交](https://github.com/chensiyu7812/Metacom5_3/blob/222a184da24b4397c5024978e4c236847f266046/project/docs/need_aware_agent_20261127/MASTER_PLAN_ZH.md)；旧工作单及历史实验同样保留原身份。本文取代v1.0的后续执行顺序，不覆盖任何既有结果、模型身份、授权或封存测试。本文不是新GPU/训练/付费/正式test授权，不把研究方向认可当资源许可。现行工作入口：[WORK_ORDERS_ZH.md](WORK_ORDERS_ZH.md)。
 
 ## 1. 稳定的研究层级与原RQ（不重新命名）

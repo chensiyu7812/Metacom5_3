@@ -104,10 +104,11 @@ def test_adapter_identity_enters_g_id_and_request_hash_base_unchanged():
 
 def test_adapter_load_is_strictly_checked():
     spec = M.adapted_binding(M.QWEN35, ident('U2'), M.QWEN35.decode(64))
-    ok = dict(loading=dict(adapter=dict(adapter_sha256='a' * 64, merged_modules=40)))
-    check_adapter_load(spec, dict(path='p', sha256='a' * 64), ok)
-    for bad_spec, bad_ad, bad_res in ((spec, dict(path='p', sha256='b' * 64), ok),
-                                      (spec, dict(path='p', sha256='a' * 64), dict(loading={})),
+    cfg = spec['adapter']['adapter_config_sha256']
+    ok = dict(loading=dict(adapter=dict(adapter_sha256='a' * 64, adapter_config_sha256=cfg, merged_modules=40)))
+    check_adapter_load(spec, dict(path='p', sha256='a' * 64, config_sha256=cfg), ok)
+    for bad_spec, bad_ad, bad_res in ((spec, dict(path='p', sha256='b' * 64, config_sha256=cfg), ok),
+                                      (spec, dict(path='p', sha256='a' * 64, config_sha256=cfg), dict(loading={})),
                                       (spec, None, ok), ({'label': 'Qwen35'}, None, ok)):
         with pytest.raises(AdmissionError):
             check_adapter_load(bad_spec, bad_ad, bad_res)
@@ -227,11 +228,17 @@ SKILLS = [dict(skill_id='skill:plan', objective='Help the user plan one small pr
 def test_need_decision_and_skill_gate():
     assert C.need_decision('visible_rule', 'What did I tell you earlier about dinner?')['arm'] == 'MS'
     assert C.need_decision('never_memory', 'earlier')['memory'] is False
-    assert C.need_decision('base_self_select', 'x', self_select=lambda q: 'MS_RS')['arm'] == 'MS_RS'
-    assert C.need_decision('base_self_select', 'x', self_select=lambda q: 'no idea')['arm'] == 'STOP'
+    assert C.need_decision('base_self_select', 'x', self_select=lambda q: 'MS', memory_count=3)['arm'] == 'MS'
+    # companion v3 (2026-11-29 decision): an unparseable self-selection falls back to fixed Memory, never a silent STOP
+    d = C.need_decision('base_self_select', 'x', self_select=lambda q: 'no idea', memory_count=3)
+    assert d['arm'] == 'MS' and d['fallback_used'] and d['parse_failure'] == 'unparseable'
     lib = C.SupportSkills(SKILLS)
-    assert lib.select('Can you help me plan a small next step?')['skill_id'] == 'skill:plan'
-    assert lib.select('I do not want advice, just listen.') is None and lib.select('How are you?') is None
+    # v3: legal availability, not lexical overlap, admits a skill; its own conditions decide applicability in the reply
+    skill, rec = lib.for_action(True, ['skill:plan'])
+    assert skill['skill_id'] == 'skill:plan' and rec['delivered']
+    assert lib.for_action(True, [])[0] is None and lib.for_action(False, ['skill:plan']) == (None, None)
+    with pytest.raises(ValueError, match='several'):
+        lib.for_action(True, ['skill:plan', 'skill:both'])
 
 
 def test_companion_chain_end_to_end_on_cpu(tmp_path):
@@ -244,11 +251,13 @@ def test_companion_chain_end_to_end_on_cpu(tmp_path):
     def gen(messages):
         seen.append(messages)
         return dict(text='PLUMBING reply %d' % len(seen), g_id='plumbing')
-    agent = C.CompanionAgent(h, gen, C.Memory(lambda s: len(s.split()), 200), skills=C.SupportSkills(SKILLS), recent_turns=0)
+    agent = C.CompanionAgent(h, gen, C.Memory(lambda s: len(s.split()), 200), skills=C.SupportSkills(SKILLS),
+                             available_skill_ids=['skill:plan'], recent_turns=0)
     log = C.run_episode(agent, ['Hi there.', 'What food did I say earlier that I love?', 'Can you help me plan a small next step?'])
     assert [x['trace']['decision']['arm'] for x in log] == ['STOP', 'MS', 'RS']
-    assert log[0]['trace']['memory_ids'] == [] and log[1]['trace']['memory_ids'] and log[1]['trace']['applicability'] == 'U1+'
-    assert 'spicy ramen' in seen[1][-1]['content'] and B.U1_PLUS_RULES in seen[1][-1]['content']
+    # v3: U0 raw evidence is the default view (W4-0 established no overall gain of the rule layers)
+    assert log[0]['trace']['memory_ids'] == [] and log[1]['trace']['memory_ids'] and log[1]['trace']['view'] == 'U0'
+    assert 'spicy ramen' in seen[1][-1]['content'] and B.U1_PLUS_RULES not in seen[1][-1]['content']
     assert log[2]['trace']['skill_id'] == 'skill:plan' and 'PLAN METHOD' in seen[2][-1]['content']
     assert len(h.turns) == 10 and h.turns[-1]['text'] == 'PLUMBING reply 3'
     assert json.loads((tmp_path / 'h.jsonl').read_text().splitlines()[-1])['turn_sha256'] == h.head()

@@ -139,10 +139,12 @@ def test_paired_mode_raises_margin_same_steps_and_merge_matches(tmp_path):
     ids = torch.tensor([[2, 11, 12, 13, 4, 3]])
     model.eval(); want = model(input_ids=ids).logits
     fresh = tiny_model()
-    info = LORA.merge(fresh, tmp_path / 'ad', expected_sha256=meta['adapter_sha256'])
+    info = LORA.merge(fresh, tmp_path / 'ad', expected_sha256=meta['adapter_sha256'],
+                      expected_config_sha256=LORA.config_digest(meta['config']))
     assert info['merged_modules'] == 4 and torch.allclose(fresh(input_ids=ids).logits, want, atol=1e-4)
     with pytest.raises(ValueError, match='bound identity'):
-        LORA.merge(tiny_model(), tmp_path / 'ad', expected_sha256='0' * 64)
+        LORA.merge(tiny_model(), tmp_path / 'ad', expected_sha256='0' * 64,
+                   expected_config_sha256=LORA.config_digest(meta['config']))
 
 
 class FakeNative:

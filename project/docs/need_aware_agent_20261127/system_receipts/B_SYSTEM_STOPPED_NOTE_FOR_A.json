@@ -1,0 +1,22 @@
+{
+ "protocol": "naa-system-stopped-note-v1",
+ "utc": "2026-11-29T08:50:02.622239+00:00",
+ "refers_to": {
+  "handoff": "/opt/tokkio-data0/naa/20261129/handoff/B_SYSTEM_SEALED_FOR_A.json",
+  "handoff_sha256": "05e91fb31a085442725920c964d5bbd77ae3542e7ae440b2d33c0e929da67681",
+  "export": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint-1/export",
+  "export_summary_sha256": "7daeb18343277073d79c6197b19ff1d0f6e5daa462c39e063a2142d5f54496e2",
+  "cost_receipt_sha256": "b5550b3d64efe3320555927fca062f38cbd2780fd401ee76f6f615b37fad40df"
+ },
+ "status": "STOPPED by machine guard (3 consecutive failures) after 3/408 terminals; NOT the system experiment result",
+ "cause": "B runner defect: the HF worker admits only the binding decode (reply, max_new_tokens 384); the first control call (manifest decode.control, max_new_tokens 8) was refused \"decode differs from binding\", the worker exited, and the next two attempts failed (worker exited / broken pipe). The CPU plumbing backend did not enforce this worker admission rule.",
+ "not_caused_by": "reply quality or any score; no output was read for content",
+ "used": {
+  "physical_attempts": 6,
+  "completed_terminals": 3,
+  "failed_attempts": 3,
+  "gpu_seconds": 140.6,
+  "loads": 1
+ },
+ "a_action": "preserve; do not score as the system experiment. B prepares a fix + new package; relaunch needs new A/B receipts and researcher OK."
+}

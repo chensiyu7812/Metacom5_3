@@ -39,6 +39,7 @@ from metacom_pm.need_aware.memory import reader as R  # noqa: E402
 from metacom_pm.need_aware.memory.writer import StoreCache, WRITER_VERSION  # noqa: E402
 from metacom_pm.need_aware.runtime import models as M  # noqa: E402
 from metacom_pm.need_aware.runtime import requests as Q  # noqa: E402
+from metacom_pm.need_aware.runtime import lora as LORA  # noqa: E402
 
 OPEN_PROTOCOL = 'naa-wp4-open-v1'
 OPEN_MAX_NEW_TOKENS = 384          # B proposal (A policy sets no cap); JSON {action, response}
@@ -256,7 +257,11 @@ def cmd_manifest_adapted(a):
         bnd = M.adapted_binding(spec, i, decode)
         lab = bnd['label']
         bindings[lab] = bnd
-        checkpoints[lab] = dict(base['checkpoints']['Qwen35'], adapter=dict(path=i['adapter_path'], sha256=i['adapter_sha256']))
+        cfg = json.loads((Path(i['adapter_path']) / 'adapter.json').read_text())['config']
+        if LORA.config_digest(cfg) != i['adapter_config_sha256']:
+            raise SystemExit('actual adapter.json config differs from identity ' + i['method'])
+        checkpoints[lab] = dict(base['checkpoints']['Qwen35'], adapter=dict(path=i['adapter_path'], sha256=i['adapter_sha256'],
+                                                                            config_sha256=i['adapter_config_sha256']))
         for r in rows:
             if r['arm'] not in inputs:
                 continue

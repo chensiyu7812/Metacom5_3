@@ -80,10 +80,19 @@ class EvidenceRecord:
             raise ValueError("unverified identity/validity")
         if text_hash(self.original_text) != self.original_text_sha256:
             raise ValueError("text hash mismatch")
-        if set(self.coordinates) != {"message_index", "char_start", "char_end"}:
+        if set(self.coordinates) == {"message_index", "char_start", "char_end"}:
+            if self.coordinates != {"message_index": self.order, "char_start": 0, "char_end": len(self.original_text)}:
+                raise ValueError("v1 records are complete source messages")
+        elif set(self.coordinates) == {"source_session_id", "source_rank", "source_turn_index",
+                                       "original_turn_index", "char_start", "char_end"}:
+            c = self.coordinates
+            if c['source_session_id'] != self.session or any(type(c[k]) is not int or c[k] < 0
+                    for k in ('source_rank','source_turn_index','original_turn_index')):
+                raise ValueError('invalid J06 original coordinates')
+            if c['char_start'] != 0 or c['char_end'] != len(self.original_text):
+                raise ValueError('J06 records are complete source turns')
+        else:
             raise ValueError("invalid coordinates")
-        if self.coordinates != {"message_index": self.order, "char_start": 0, "char_end": len(self.original_text)}:
-            raise ValueError("v1 records are complete source messages")
 
     def to_dict(self):
         return asdict(self)
