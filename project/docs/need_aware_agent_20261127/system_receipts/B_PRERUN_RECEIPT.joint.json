@@ -1,0 +1,245 @@
+{
+ "protocol": "naa-system-prerun-receipt-v1",
+ "side": "B",
+ "utc": "2026-11-29T08:42:54.550353+00:00",
+ "prepared_by": "Claude Code (NAA work line B): independent CPU verification of the common package with B code and checks; not a researcher or human signature; a receipt is not a GPU authorization",
+ "accepted_common_package": true,
+ "gpu_authorized_by_this_receipt": false,
+ "training_authorized": false,
+ "gold_read": false,
+ "decision": {
+  "commit": "b4b2fd15a6f06043c4c3f7d1f7d1613afa66b115"
+ },
+ "request": {
+  "commit": "b8837be693f62aa33287b1e8e45bb68d7b77b237",
+  "path": "project/docs/need_aware_agent_20261127/SYSTEM_RUN_REQUEST_20261129_ZH.md",
+  "sha256": "1ca3042e1e3da92959e982000bcb5e6ccb9354fbc20b83963834b86dd81626b6"
+ },
+ "executor": {
+  "head": "72b2100842ac46c57e79a35050f5f5a1569dfb1d",
+  "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-system-joint",
+  "clean": {
+   "clean": true,
+   "status": [],
+   "ignored_executable": []
+  },
+  "b_agent_driver_runtime_unchanged_since": "98c48e03264e3ec3ff0e56a848606d9eedccf39b",
+  "a_changes_on_run_path": [
+   "PM legal history v2 (isolated, dialogue-only) + vector reuse only after exact unit equality",
+   "J06 legal pool checked record-by-record against A legal history file",
+   "one common legal skill catalog for all 84 contracts",
+   "sandbox denial list extended with A system_release/evaluation, supervision_repair, isolation"
+  ]
+ },
+ "data": {
+  "bundle": "/opt/tokkio-data0/naa/20261129/a_system/joint/bundle",
+  "bundle_sha256": "3e6ac3921318072364ff843b97734502c2d77338d066e192825d41ea8b9d712d",
+  "bundle_files_sha256": {
+   "plan.jsonl": "9fabdaee244de6d39617c5f475980f0fdc97c3051c96c3ee571ac2ba88174521",
+   "query_vectors.jsonl": "56059354517a8f435fda34c0f9bab7a61966735e8e878829feee6b7012e12ba3",
+   "skills.jsonl": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3",
+   "stores.jsonl": "b28c932ad68e24bf192c3f9d47fa7d1df4034c2b5fbb220cd86a5bd8daa204a5",
+   "vectors.jsonl": "b031b4b5300c220a250170d4a2b213d1a78996664318abcf367787d7396f6a15"
+  },
+  "material_freeze_sha256": "be9bdfae4e647cb2b21be2228812d43a515d09f1770e5335559d967035f73c6a"
+ },
+ "execution": {
+  "manifest": "/opt/tokkio-data0/naa/20261129/a_system/joint/manifest-final",
+  "manifest_sha256": "b268c0490bd6c7b9f79b2a5388a1fb428381431045eaa79d419986383b68550e",
+  "manifest_file_sha256": "312a1c45eeca2bbeea250a2904135e88938937c451363446e9a789e229476921",
+  "positions_sha256": "74d782e5a06982fb65f95ce569acfb2da0f3d585fc2059441f8f01df5026d8b0",
+  "counts": {
+   "kinds": {
+    "reply": 408,
+    "control": 96
+   },
+   "modes": {
+    "static": 392,
+    "candidates": 88,
+    "dynamic": 24
+   },
+   "by_policy": {
+    "J06|base_self_select": 24,
+    "J06|fixed_MS": 24,
+    "J06|fixed_MS_RS": 24,
+    "J06|fixed_RS": 24,
+    "J06|fixed_STOP": 24,
+    "J06|visible_rule": 24,
+    "P4|base_self_select": 4,
+    "P4|fixed_MS_RS": 4,
+    "PM60|base_self_select": 60,
+    "PM60|fixed_MS": 60,
+    "PM60|fixed_STOP": 60,
+    "PM60|visible_rule": 60
+   }
+  },
+  "caps": {
+   "backend_cap": 16384,
+   "consecutive_failure_stop": 3,
+   "input_cap": 12000,
+   "load_seconds": 900,
+   "max_attempts_per_request": 2,
+   "max_gpu_seconds": 10000.0,
+   "max_model_loads_per_model": 2,
+   "max_physical_calls": 550,
+   "max_retries_total": 46,
+   "per_model_gpu_seconds": 10000.0,
+   "request_seconds": 120,
+   "smoke_calls": 16,
+   "smoke_max_length_stops": 16,
+   "teardown_seconds": 10
+  },
+  "decode": {
+   "control": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 8,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "reply": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 384,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   }
+  },
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "model": {
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "model_id": "Qwen/Qwen3.5-9B",
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "input_tokens": {
+   "reply_max": 8957,
+   "reply_p50": 1595,
+   "reply_p95": 8823,
+   "control_max": 371,
+   "dynamic_reply_bound": 10237,
+   "dynamic_control_bound": 1651,
+   "input_cap": 12000,
+   "backend_cap": 16384
+  },
+  "worst_case_gpu_s": 9014
+ },
+ "evaluation": {
+  "policy_sha256": "be3baf2ae64c1a98fc545ce831d8f937aeffa4e424fd3662e21b39fc1ec61d9b",
+  "policy_recomputed_by_B_from_scorer_code": true,
+  "scorer_head": "b8837be693f62aa33287b1e8e45bb68d7b77b237",
+  "scorer_files_sha256_match_A_receipt": true,
+  "evaluation_files_opened_by_B": false
+ },
+ "a_side": {
+  "receipt": {
+   "path": "/opt/tokkio-data0/naa/20261129/a_system/joint/A_PRERUN_RECEIPT.json",
+   "sha256": "010061807d195ffb102ed9cce3d723a3ec45a301b2d1b8de09affc416cfa4a47"
+  },
+  "cpu_closure": {
+   "path": "/opt/tokkio-data0/naa/20261129/a_system/joint/CPU_CLOSURE.json",
+   "sha256": "f836093f4d9fb453ee29a5fc86532092297f2a9f70015a92ebaf5176e6771940",
+   "status": "passed"
+  },
+  "cpu_done": {
+   "path": "/opt/tokkio-data0/naa/20261129/a_system/joint/CPU_DONE.json",
+   "sha256": "6862c133bcafdaebe47c92b1f8db3c766dff1b6fbd599e18328952b703b875c6"
+  },
+  "handoff": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/A_SYSTEM_FINAL_FOR_B.json",
+   "sha256": "5572e890bdbf5a13bd7bb32bf33f93a7c44a053748b08d9e70e13abee147820b"
+  }
+ },
+ "b_verified": {
+  "joint_check": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/system/joint-check/B_JOINT_CHECK.json",
+   "sha256": "36109b76bcada6b5ea6dd3d4b54e89329913ec3a99ca711b94cc506ec46ec0e6",
+   "script_sha256": "2ea5bafbaa170cd4c4dc9d7149273250e24cbccc5a9a002ff94509fe2e7c9849",
+   "passed": true
+  },
+  "sandbox_canary": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/system/joint-check/SANDBOX_CANARY.joint.json",
+   "sha256": "75f82eca6de08c34c9bc8523aff2bbd9e67dd7639a364a5c21178cbae0d4f3bb",
+   "passed": true,
+   "device": {
+    "free_mib": 48551,
+    "gpu_uuid": "GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+    "other_pids": []
+   }
+  },
+  "leak_scan_data_files": "all 0",
+  "persona_canary": {
+   "pm_tasks": 60,
+   "system_texts": 60,
+   "sentences_ge40": 1677,
+   "full_hits": 0,
+   "sentence_hits": 0,
+   "sentence_hit_examples": []
+  },
+  "store_roles": "user/assistant only",
+  "a_plumbing": {
+   "manifest_sha_in_ledger": [
+    "b268c0490bd6c7b9f79b2a5388a1fb428381431045eaa79d419986383b68550e"
+   ],
+   "events": {
+    "RUN_START": 1,
+    "UNIT_START": 392,
+    "LOAD_START": 1,
+    "LOAD_OK": 1,
+    "ATTEMPT_START": 504,
+    "ATTEMPT_RETURNED": 504,
+    "ATTEMPT_RESULT": 504,
+    "TURN_DONE": 408,
+    "UNIT_DONE": 392,
+    "SMOKE_PASSED": 1,
+    "TEARDOWN_START": 1,
+    "MODEL_SESSION_END": 1,
+    "RUN_SUMMARY": 1
+   },
+   "statuses": {
+    "completed": 408
+   }
+  },
+  "p4_persistence": {
+   "rows": 24,
+   "third_turn": 8,
+   "third_turn_live_records_read": [
+    2,
+    2,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "differences_vs_B_sys_v1_accepted": {
+  "j06_all_inputs": "byte-identical (144 terminals + J06 control/candidates)",
+  "pm60_STOP_and_fixed_B1": "byte-identical (legal units equal to WP2; only store identity changed by isolation)",
+  "common_skill_catalog": "jrs-procedure legal in all 392 units (old PM contracts listed none). Effects: PM60 base_self_select legal actions STOP/MS -> STOP/MS/RS/MS_RS (60 control + 60 candidate positions); 9 PM60 visible_rule RS positions now receive the procedure; 2 PM-based P4 scripts: fixed_MS_RS turn 0 now includes it. Accepted: availability no longer depends on task-type labels (decision item 4); applicability stays the agent's runtime choice",
+  "gpu_cap": "10,000 s now written in manifest caps (B sys-v1 manifest still carried the 12,000 s candidate)"
+ },
+ "recent_window_vs_WP3": "PM60/J06 one-shot contracts have no current-session messages, so the 2-message recent window excludes nothing and the B1 pool equals the WP3 legal pool; evidence is packed with the Qwen-native count only (W4-0/WP3 used max(Qwen,Gemma)), so deliveries may differ slightly: a new identity, not the WP3/W4-0 input. In P4 the recent window holds the previous live turn (2 messages, given verbatim) and is excluded from the memory store; older live records stay retrievable.",
+ "b_commitments": [
+  "launch once from the frozen executor inside the bwrap sandbox via JOB.sh; never relaunch",
+  "no change of tasks, arms, prompts, model, decoding or evaluation after any output; no stop on reply quality",
+  "stops only by machine guards (caps, smoke, device/storage safety, scope integrity); unexecuted groups reported whole",
+  "AI checks at most once per hour after confirming autonomous operation",
+  "export sealed read-only and handed to A; B never reads gold or evaluation files"
+ ]
+}

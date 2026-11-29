@@ -1,0 +1,247 @@
+{
+ "passed": true,
+ "failed": [],
+ "checks": {
+  "executor_head": {
+   "ok": true,
+   "detail": "72b2100842ac46c57e79a35050f5f5a1569dfb1d"
+  },
+  "executor_clean": {
+   "ok": true,
+   "detail": {
+    "clean": true,
+    "status": [],
+    "ignored_executable": []
+   }
+  },
+  "b_agent_driver_runtime_unchanged_since_98c48e03": {
+   "ok": true
+  },
+  "manifest_digest": {
+   "ok": true,
+   "detail": "b268c0490bd6c7b9f79b2a5388a1fb428381431045eaa79d419986383b68550e"
+  },
+  "bundle_sha": {
+   "ok": true,
+   "detail": "3e6ac3921318072364ff843b97734502c2d77338d066e192825d41ea8b9d712d"
+  },
+  "bundle_files_rehashed": {
+   "ok": true,
+   "detail": {
+    "plan.jsonl": "9fabdaee244de6d39617c5f475980f0fdc97c3051c96c3ee571ac2ba88174521",
+    "query_vectors.jsonl": "56059354517a8f435fda34c0f9bab7a61966735e8e878829feee6b7012e12ba3",
+    "skills.jsonl": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3",
+    "stores.jsonl": "b28c932ad68e24bf192c3f9d47fa7d1df4034c2b5fbb220cd86a5bd8daa204a5",
+    "vectors.jsonl": "b031b4b5300c220a250170d4a2b213d1a78996664318abcf367787d7396f6a15"
+   }
+  },
+  "plan_equals_positions": {
+   "ok": true,
+   "detail": 504
+  },
+  "positions_file_matches_manifest": {
+   "ok": true
+  },
+  "counts": {
+   "ok": true,
+   "detail": {
+    "kinds": {
+     "reply": 408,
+     "control": 96
+    },
+    "modes": {
+     "static": 392,
+     "candidates": 88,
+     "dynamic": 24
+    },
+    "by_policy": {
+     "J06|base_self_select": 24,
+     "J06|fixed_MS": 24,
+     "J06|fixed_MS_RS": 24,
+     "J06|fixed_RS": 24,
+     "J06|fixed_STOP": 24,
+     "J06|visible_rule": 24,
+     "P4|base_self_select": 4,
+     "P4|fixed_MS_RS": 4,
+     "PM60|base_self_select": 60,
+     "PM60|fixed_MS": 60,
+     "PM60|fixed_STOP": 60,
+     "PM60|visible_rule": 60
+    }
+   }
+  },
+  "executor_bound": {
+   "ok": true
+  },
+  "runtime_identity": {
+   "ok": true,
+   "detail": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b"
+  },
+  "model_identity": {
+   "ok": true,
+   "detail": {
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+   }
+  },
+  "caps": {
+   "ok": true,
+   "detail": {
+    "backend_cap": 16384,
+    "consecutive_failure_stop": 3,
+    "input_cap": 12000,
+    "load_seconds": 900,
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 10000.0,
+    "max_model_loads_per_model": 2,
+    "max_physical_calls": 550,
+    "max_retries_total": 46,
+    "per_model_gpu_seconds": 10000.0,
+    "request_seconds": 120,
+    "smoke_calls": 16,
+    "smoke_max_length_stops": 16,
+    "teardown_seconds": 10
+   }
+  },
+  "decode": {
+   "ok": true,
+   "detail": {
+    "control": {
+     "do_sample": false,
+     "enable_thinking": false,
+     "eos_token_id": [
+      248044,
+      248046
+     ],
+     "max_new_tokens": 8,
+     "num_beams": 1,
+     "pad_token_id": 248044,
+     "repetition_penalty": 1.0,
+     "seed": 0,
+     "suppress_tokens": []
+    },
+    "reply": {
+     "do_sample": false,
+     "enable_thinking": false,
+     "eos_token_id": [
+      248044,
+      248046
+     ],
+     "max_new_tokens": 384,
+     "num_beams": 1,
+     "pad_token_id": 248044,
+     "repetition_penalty": 1.0,
+     "seed": 0,
+     "suppress_tokens": []
+    }
+   }
+  },
+  "input_within_cap": {
+   "ok": true,
+   "detail": {
+    "max_counted": 8957,
+    "n_counted": 480,
+    "dynamic": 24,
+    "dynamic_example": {
+     "input_tokens": null,
+     "kind": "reply",
+     "mode": "dynamic",
+     "turn": 1,
+     "unit_id": "p4-subject|fixed_MS_RS"
+    }
+   }
+  },
+  "leak_scan_newest_roots_data_files": {
+   "ok": true,
+   "detail": "all 0"
+  },
+  "bundle_meta_provenance_fields": {
+   "ok": true,
+   "detail": {
+    "fields": [
+     "inputs",
+     "leak_scan",
+     "wp2_store_root",
+     "gold_read"
+    ],
+    "wp2_store_root": "/opt/tokkio-data0/naa/20261127/agent_b",
+    "gold_read": false,
+    "note": "provenance only; these paths are not mounted in the run sandbox"
+   }
+  },
+  "bundle_meta_clean_outside_provenance": {
+   "ok": true,
+   "detail": "BUNDLE.json outside inputs/leak_scan: all 0"
+  },
+  "persona_canary": {
+   "ok": true,
+   "detail": {
+    "pm_tasks": 60,
+    "system_texts": 60,
+    "sentences_ge40": 1677,
+    "full_hits": 0,
+    "sentence_hits": 0,
+    "sentence_hit_examples": []
+   }
+  },
+  "store_roles_dialogue_only": {
+   "ok": true,
+   "detail": {}
+  },
+  "common_skill_catalog": {
+   "ok": true,
+   "detail": {
+    "skills": [
+     "jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363"
+    ],
+    "units_by_catalog": {
+     "('jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363',)": 392
+    }
+   }
+  },
+  "a_plumbing_bound_and_complete": {
+   "ok": true,
+   "detail": {
+    "manifest_sha_in_ledger": [
+     "b268c0490bd6c7b9f79b2a5388a1fb428381431045eaa79d419986383b68550e"
+    ],
+    "events": {
+     "RUN_START": 1,
+     "UNIT_START": 392,
+     "LOAD_START": 1,
+     "LOAD_OK": 1,
+     "ATTEMPT_START": 504,
+     "ATTEMPT_RETURNED": 504,
+     "ATTEMPT_RESULT": 504,
+     "TURN_DONE": 408,
+     "UNIT_DONE": 392,
+     "SMOKE_PASSED": 1,
+     "TEARDOWN_START": 1,
+     "MODEL_SESSION_END": 1,
+     "RUN_SUMMARY": 1
+    },
+    "statuses": {
+     "completed": 408
+    }
+   }
+  },
+  "a_plumbing_p4_persistence": {
+   "ok": true,
+   "detail": {
+    "rows": 24,
+    "third_turn": 8,
+    "third_turn_live_records_read": [
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  }
+ }
+}
