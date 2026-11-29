@@ -10,6 +10,13 @@ from .contracts import digest,text_hash
 from .valid_state import verify_snapshot
 
 FAILURES={'model_parse_error','model_operation_invalid','call_failed','call_timeout','input_capacity','not_executed_budget'}
+UNCERTAIN_PREFIX='Currency not established after unprocessed user messages; do not assert the old value. '
+
+
+def compact_coverage_gaps(state):
+    """Model-visible ranges only; full source identity stays in immutable snapshots."""
+    return [dict({k:g[k] for k in ('reason','first_order','last_order','semantic_coverage')},
+                 messages=len(g['source_ids'])) for g in state.get('coverage_gaps',[])]
 
 
 def failure_snapshot(previous, delivered, cutoff, request_sha256, reason):
@@ -23,7 +30,10 @@ def failure_snapshot(previous, delivered, cutoff, request_sha256, reason):
     for e in state['entries']:
         if e['status'] in ('active','unknown'):
             e['status']='unknown'
-            e['unknown_reason']='Currency not established after unprocessed user messages; do not assert the old value. '+e.get('unknown_reason','')
+            reason_before=e.get('unknown_reason','')
+            while reason_before.startswith(UNCERTAIN_PREFIX):
+                reason_before=reason_before[len(UNCERTAIN_PREFIX):]
+            e['unknown_reason']=UNCERTAIN_PREFIX+reason_before
     gap=dict(request_sha256=request_sha256,reason=reason,
              source_ids=[r['source_id'] for r in delivered],source_hashes=[r['original_text_sha256'] for r in delivered],
              first_order=min((r['order'] for r in delivered),default=None),last_order=max((r['order'] for r in delivered),default=None),
@@ -53,7 +63,7 @@ def render_with_gaps(state,*,count_tokens,budget=1536):
     # Joint integration (B, 2026-11-30): render each gap as its message range and count. Listing every source ID
     # of a long history chunk made the visible block overflow after a few failed writers (CPU plumbing finding);
     # the full source IDs/hashes stay in the snapshot for audit.
-    obj['unknown_coverage']=[dict({k:g[k] for k in ('reason','first_order','last_order','semantic_coverage')},messages=len(g['source_ids'])) for g in state.get('coverage_gaps',[])]
+    obj['unknown_coverage']=compact_coverage_gaps(state)
     text=json.dumps(obj,ensure_ascii=False,sort_keys=True)
     if count_tokens(text)>budget:raise ValueError('visible state plus unknown coverage exceeds budget')
     return text

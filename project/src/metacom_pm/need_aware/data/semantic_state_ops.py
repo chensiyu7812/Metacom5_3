@@ -8,12 +8,28 @@ import json
 from copy import deepcopy
 from .contracts import text_hash
 from .valid_state import WRITER_PROMPT,parse_writer_delta,verify_snapshot
+from .state_failure import compact_coverage_gaps
 
 VERSION='naa-semantic-state-operations-v1'
 
 
+def verify_writer_sources(previous, delivered, cutoff=None):
+    """Trusted data errors must escape the model-operation failure handler."""
+    try:
+        verify_snapshot(previous)
+        orders=[r['order'] for r in delivered]
+        if len(set(orders))!=len(orders):raise ValueError('ambiguous source order')
+        for r in delivered:
+            if (type(r['order']) is not int or r['owner_id']!=previous['owner'] or r['speaker']!='user'
+                or (cutoff is not None and r['order']>=cutoff)
+                or text_hash(r['original_text'])!=r['original_text_sha256']):
+                raise ValueError('trusted source binding integrity')
+    except (ValueError,KeyError,TypeError) as exc:
+        raise RuntimeError('trusted writer source/snapshot integrity') from exc
+
+
 def semantic_writer_messages(previous,delivered):
-    verify_snapshot(previous)
+    verify_writer_sources(previous,delivered)
     if previous['origin']!='model_proposal':raise ValueError('CPU reference cannot enter a model writer')
     if any(r['owner_id']!=previous['owner'] or r['speaker']!='user' for r in delivered):raise ValueError('foreign/non-user writer input')
     view=[]
@@ -26,7 +42,7 @@ def semantic_writer_messages(previous,delivered):
         kind='goal|preference|constraint|reported_fact',slot='neutral topic key',value='brief supported content',
         assertion_scope='explicit_user_statement|reported_third_party|quoted_draft|implicit_inference|unknown',status='active|unknown',
         valid_until=None,evidence=[{'source_order':'integer message order; optional exact quote'}],supersedes=[],unknown_reason='reason if unknown')
-    payload=dict(protocol=VERSION,previous_entries=view,unknown_coverage=previous.get('coverage_gaps',[]),
+    payload=dict(protocol=VERSION,previous_entries=view,unknown_coverage=compact_coverage_gaps(previous),
         new_legal_user_messages=[dict(source_order=r['order'],text=r['original_text']) for r in delivered],
         output_shape={'operations':[{'op':'upsert','entry':schema},{'op':'retract','entry_id':'new tombstone ID','subject':schema['subject'],'slot':'topic','evidence':schema['evidence']},{'op':'archive','entry_id':'existing usable ID','reason':'capacity, not withdrawal'}]},
         instructions='Return JSON operations only. Cite a delivered source_order. Do not emit source SHA, character offsets, speaker, owner, valid_from or request hashes; the host computes them. Self entity may be "self". At most12 usable entries and1536 visible tokens; archive explicitly when needed, never archive withdrawal tombstones. No future query is supplied. Do not reactivate uncertain old entries merely because a later unrelated message parses successfully.')
@@ -36,14 +52,14 @@ def semantic_writer_messages(previous,delivered):
 
 
 def bind_semantic_delta(raw,previous,cutoff,request_sha256,delivered):
-    verify_snapshot(previous)
+    verify_writer_sources(previous,delivered,cutoff)
     body=json.loads(raw)
     if not isinstance(body,dict) or set(body)!={'operations'} or not isinstance(body['operations'],list):raise ValueError('semantic operation envelope')
     records={r['order']:r for r in delivered}
-    if len(records)!=len(delivered):raise ValueError('ambiguous source order')
-    for r in delivered:
-        if r['owner_id']!=previous['owner'] or r['speaker']!='user' or r['order']>=cutoff or text_hash(r['original_text'])!=r['original_text_sha256']:raise ValueError('trusted source binding integrity')
     def subject(x):
+        if (not isinstance(x,dict) or set(x)!={'type','entity'} or
+            not isinstance(x['type'],str) or x['type'] not in ('self','other','unknown') or
+            not isinstance(x['entity'],str) or not x['entity']):raise ValueError('semantic subject shape')
         x=deepcopy(x)
         if x.get('type')=='self':
             if x.get('entity') not in ('self',previous['owner']):raise ValueError('wrong self attribution')
@@ -61,14 +77,23 @@ def bind_semantic_delta(raw,previous,cutoff,request_sha256,delivered):
         return bound,max(orders)
     ops=[]
     for op in body['operations']:
+        if not isinstance(op,dict) or not isinstance(op.get('op'),str):raise ValueError('semantic operation object required')
         x=deepcopy(op)
         if x.get('op')=='upsert':
             if set(x)!={'op','entry'}:raise ValueError('semantic upsert')
             e=x['entry']
+            if not isinstance(e,dict):raise ValueError('semantic entry object required')
+            for key in ('entry_id','kind','slot','value','assertion_scope','status','unknown_reason'):
+                if not isinstance(e[key],str):raise ValueError('semantic entry string required: '+key)
+            if not isinstance(e['supersedes'],list) or any(not isinstance(p,str) for p in e['supersedes']):raise ValueError('semantic supersedes string list required')
             if any(k in e for k in ('speaker','valid_from','owner','source_sha256')):raise ValueError('host-only source fields')
             e['evidence'],e['valid_from']=evidence(e['evidence']);e['speaker']='user';e['subject']=subject(e['subject'])
-        elif x.get('op')=='retract':x['evidence'],_=evidence(x['evidence']);x['subject']=subject(x['subject'])
-        elif x.get('op')!='archive':raise ValueError('unsupported semantic operation')
+        elif x.get('op')=='retract':
+            if not all(isinstance(x[k],str) and x[k] for k in ('entry_id','slot')):raise ValueError('semantic retract keys')
+            x['evidence'],_=evidence(x['evidence']);x['subject']=subject(x['subject'])
+        elif x.get('op')=='archive':
+            if not all(isinstance(x[k],str) and x[k] for k in ('entry_id','reason')):raise ValueError('semantic archive keys')
+        else:raise ValueError('unsupported semantic operation')
         ops.append(x)
     return parse_writer_delta(json.dumps(dict(operations=ops),ensure_ascii=False),previous,cutoff,request_sha256)
 
