@@ -396,10 +396,10 @@ def cmd_manifest(a):
         per.append(cost(n, decodes[p['kind']]['max_new_tokens']))
     caps = dict(max_physical_calls=a.max_physical_calls, max_gpu_seconds=a.gpu_seconds, per_model_gpu_seconds=a.gpu_seconds,
                 max_attempts_per_request=2, max_retries_total=a.max_physical_calls - len(positions),
-                max_model_loads_per_model=2, load_seconds=900, request_seconds=120, consecutive_failure_stop=3,
+                max_model_loads_per_model=a.max_loads, load_seconds=900, request_seconds=120, consecutive_failure_stop=3,
                 smoke_calls=16, smoke_max_length_stops=16, teardown_seconds=10,
                 input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
-    worst = (sum(per) + caps['max_retries_total'] * max(per) + 2 * RATES['load_s'] + 2 * RATES['teardown_s']
+    worst = (sum(per) + caps['max_retries_total'] * max(per) + a.max_loads * (RATES['load_s'] + RATES['teardown_s'])
              + len(positions) * a.cpu_overhead_s)
     out.mkdir(parents=True)
     NA.jsonl(out / 'positions.jsonl', positions)
@@ -628,7 +628,9 @@ def cmd_run(a):
         native = M.NativeTokenizer(b)
         ledger = Ledger(run_root / 'plumbing', manifest_sha256=msha)
         fails = set(a.inject_failure or [])
-        factory = lambda label, **kw: PlumbingBackend(manifest['bindings'][label], fail_on=fails)
+        from metacom_pm.need_aware.runtime.backend import declared_decodes
+        factory = lambda label, **kw: PlumbingBackend(manifest['bindings'][label], fail_on=fails,
+                                                      decodes=declared_decodes(manifest))
         enc = _encoder(bundle) if not a.no_encoder else None
         summary = SR.run(manifest, approval, ledger, factory, units=units, bundle=bundle, out=run_root / 'plumbing_out',
                          native=native, encoder=enc, result_kind='plumbing')
@@ -827,6 +829,7 @@ def main():
     m.add_argument('--inventory', default='/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json')
     m.add_argument('--gpu-seconds', type=float, default=12000); m.add_argument('--max-physical-calls', type=int, default=550)
     m.add_argument('--cpu-overhead-s', type=float, default=0.5)
+    m.add_argument('--max-loads', type=int, default=2, choices=(1, 2))
     c = s.add_parser('sandbox-check')
     for k in ('bundle', 'manifest-dir', 'run-root', 'canary-dir', 'out'):
         c.add_argument('--' + k, required=True)
