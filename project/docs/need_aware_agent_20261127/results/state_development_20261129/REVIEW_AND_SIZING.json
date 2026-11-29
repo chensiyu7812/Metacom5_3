@@ -1,0 +1,90 @@
+{
+  "material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+  "policy_sha256": "2b2f69ab44467e5c53a282a42daa4fbcd4bf8a438759ca6fbc021bd996b4a3ff",
+  "main_tasks": 24,
+  "main_owner_families": 12,
+  "old_stop_vs_adaptive_resolved_pairs": 11,
+  "old_stop_vs_adaptive_repairs": 0,
+  "old_stop_vs_adaptive_regressions": 0,
+  "note": "Zero observed discordance on 11 resolved exposed tasks does not establish zero population variance or equivalence. The 24 targeted units are developmental, not independent confirmation.",
+  "source_dossiers": 12,
+  "planned_human_replies": 24,
+  "actual_human_reviews": 0,
+  "sizing_scenarios": [
+    {
+      "discordance_assumption": 0.1,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 307,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0,
+      "approximate_cluster_adjusted_tasks": 307,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    },
+    {
+      "discordance_assumption": 0.1,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 307,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0.25,
+      "approximate_cluster_adjusted_tasks": 384,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    },
+    {
+      "discordance_assumption": 0.2,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 621,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0,
+      "approximate_cluster_adjusted_tasks": 621,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    },
+    {
+      "discordance_assumption": 0.2,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 621,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0.25,
+      "approximate_cluster_adjusted_tasks": 777,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    },
+    {
+      "discordance_assumption": 0.3,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 935,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0,
+      "approximate_cluster_adjusted_tasks": 935,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    },
+    {
+      "discordance_assumption": 0.3,
+      "absolute_effect": 0.05,
+      "power": 0.8,
+      "alpha_two_sided": 0.05,
+      "independent_pairs": 935,
+      "assumed_mean_tasks_per_family": 2,
+      "assumed_icc": 0.25,
+      "approximate_cluster_adjusted_tasks": 1169,
+      "formula": "ceil((z.975+z.8)^2*(q-delta^2)/delta^2); then design effect 1+(m-1)*ICC",
+      "approximation_not_final_power_analysis": true
+    }
+  ],
+  "future_rule": "Use new independent owner/history-family groups, exclude all development and constructed-source families. Lock inclusion and primary contrast before outputs. Recompute paired/cluster power using observed new-state discordance and unknown rate, account for multiplicity/attrition, then request a bounded independent evaluation. No formal answers opened now.",
+  "formal_test_opened": false,
+  "training_proposed": false
+}
