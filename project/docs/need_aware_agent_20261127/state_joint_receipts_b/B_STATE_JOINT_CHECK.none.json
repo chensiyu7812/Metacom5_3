@@ -1,8 +1,6 @@
 {
- "passed": false,
- "failed": [
-  "all_positions_once_no_failure"
- ],
+ "passed": true,
+ "failed": [],
  "checks": {
   "bundle_files": {
    "ok": true,
@@ -16,21 +14,20 @@
    }
   },
   "all_positions_once_no_failure": {
-   "ok": false,
+   "ok": true,
    "detail": {
     "RUN_START": 1,
     "UNIT_START": 42,
     "LOAD_START": 1,
     "LOAD_OK": 1,
-    "ATTEMPT_START": 314,
-    "ATTEMPT_RETURNED": 314,
-    "ATTEMPT_RESULT": 314,
+    "ATTEMPT_START": 320,
+    "ATTEMPT_RETURNED": 320,
+    "ATTEMPT_RESULT": 320,
     "STATE_WRITER_DONE": 88,
     "STATE_BANK_DONE": 14,
     "UNIT_DONE": 42,
     "TURN_DONE": 116,
     "SMOKE_PASSED": 1,
-    "NOT_EVALUABLE": 6,
     "TEARDOWN_START": 1,
     "MODEL_SESSION_END": 1,
     "RUN_SUMMARY": 1
@@ -67,31 +64,29 @@
   "seal_files_and_manifest_binding": {
    "ok": true,
    "detail": {
-    "manifest_sha256": "23460f329b835d86a5514372baf460b0ed1ecbe20699695c3027a19880de01a2",
+    "manifest_sha256": "da9d4f3004c5e315a06ffce0011e81ae514db00f104ef88d8085cf082c6b0f61",
     "material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
     "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
     "evaluation_overlay_sha256": "d7e82e747cfbe6e5b1626b37aaafc5257e8c4a7093c619d2444362b392c4f089",
-    "execution_code_sha": "9275cc6f166e35d1118713e39896aa08516e4cf6",
+    "execution_code_sha": "0d27da5e5d6a5210d6b1de5fa61e224864bf70ab",
     "statuses": {
      "results": {
       "completed": 116
      },
      "writers": {
-      "completed": 82,
-      "failed": 6
+      "completed": 88
      }
     }
    }
   },
   "every_attempt_claimed_once": {
    "ok": true,
-   "detail": 314
+   "detail": 320
   },
   "a_replay_reconstructs_every_exported_snapshot": {
    "ok": true,
    "detail": {
-    "model_parse_error": 82,
-    "input_capacity": 6
+    "model_parse_error": 88
    }
   },
   "results_controller_route_state_delivery_reads_recovery": {
@@ -122,12 +117,11 @@
   "writer_actual_input_tokens_within_cap": {
    "ok": true,
    "detail": {
-    "max_actual": 11938,
-    "max_update": 11938,
-    "never_sent_input_capacity": 6,
+    "max_actual": 2820,
+    "max_update": 1049,
+    "never_sent_input_capacity": 0,
     "transitions": {
-     "model_parse_error": 82,
-     "input_capacity": 6
+     "model_parse_error": 88
     },
     "max_usable_entries": 0
    }

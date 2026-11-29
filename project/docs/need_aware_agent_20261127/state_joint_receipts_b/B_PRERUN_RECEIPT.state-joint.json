@@ -1,7 +1,7 @@
 {
  "protocol": "naa-system-prerun-receipt-v1",
  "side": "B",
- "utc": "2026-11-29T15:56:19.387607+00:00",
+ "utc": "2026-11-29T16:38:06.724343+00:00",
  "prepared_by": "Claude Code (NAA work line B): independent CPU verification; not a researcher or human signature; not a GPU authorization",
  "accepted_common_package": true,
  "gpu_authorized_by_this_receipt": false,
@@ -42,7 +42,8 @@
    "55b5f008 / ae59d896 (old candidate; never run)",
    "5e9a885a / 74e9da71 (first integration with a B codec; superseded by adopting the A codec; never run)",
    "8f75ab63 / ae510cfb (writer input bound revised; never run)",
-   "e062c37c / b9a38cb3 (failure-path defect found by all-writers-fail plumbing; never run)"
+   "e062c37c / b9a38cb3 (failure-path defect found by all-writers-fail plumbing; never run)",
+   "9275cc6f / faa7ee7f (before the two bounded fixes requested on PR #40; never run)"
   ],
   "a_handoffs_read": [
    "A_STATE_SCOPE_RESPONSE_FOR_B",
@@ -54,7 +55,7 @@
   ]
  },
  "executor": {
-  "head": "9275cc6f166e35d1118713e39896aa08516e4cf6",
+  "head": "0d27da5e5d6a5210d6b1de5fa61e224864bf70ab",
   "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-joint-v2",
   "clean": {
    "clean": true,
@@ -63,8 +64,8 @@
   }
  },
  "data": {
-  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
-  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/bundle",
+  "bundle_sha256": "d5beebcc8065707aab32cc15295d47f46c23683aecf286fbb62d02df6cac9743",
   "counts": {
    "banks": 14,
    "by_arm": {
@@ -171,9 +172,9 @@
   "new_query_vectors": 8
  },
  "execution": {
-  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/manifest",
-  "manifest_sha256": "faa7ee7f87ebc7ea91097829dc465fdae79635e2bb0131f4a1a4f63fcd6147e5",
-  "manifest_file_sha256": "23460f329b835d86a5514372baf460b0ed1ecbe20699695c3027a19880de01a2",
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/manifest",
+  "manifest_sha256": "2e728991e45f87a926a816e08e71ad4518af27764010f274123365652bf333d5",
+  "manifest_file_sha256": "da9d4f3004c5e315a06ffce0011e81ae514db00f104ef88d8085cf082c6b0f61",
   "positions_sha256": "389b4d679c05a187ff27284378ebcff494dba205bb57eb2238ebe0f9e0595abc",
   "caps_in_manifest": {
    "backend_cap": 16384,
@@ -362,15 +363,16 @@
  },
  "b_verified": {
   "check": {
-   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_STATE_JOINT_CHECK.json",
-   "sha256": "e767286dea68d97661f72b65123ce9137fe0992756bef3ae9e1ff24f5d48a288"
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/B_STATE_JOINT_CHECK.json",
+   "sha256": "f8fd6a3c5d2852575ed2accb9bfb7a37037cdd0ae1a68c94158c59badbf88a9b"
   },
   "check_all_writers_failed": {
-   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_STATE_JOINT_CHECK.none.json",
-   "sha256": "1c6b9cb1a7aa7e7f676c162c1d7b2253e594972e63619f2c6ddc0aa158753f1b",
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/B_STATE_JOINT_CHECK.none.json",
+   "sha256": "80fc980dd9c21c16e10317785bf9208db78c2f5886246dac314225eb6ee1587f",
    "passed_checks": [
     "bundle_files",
     "a_runtime_copies_equal_a_freeze",
+    "all_positions_once_no_failure",
     "decode_cap_per_call_kind",
     "smoke_window_covers_init_control_reply_update_and_reloaded_turn",
     "seal_files_and_manifest_binding",
@@ -383,18 +385,16 @@
     "writer_actual_input_tokens_within_cap",
     "regression_turn3_state_reflects_written_back_turn1"
    ],
-   "failed_checks": [
-    "all_positions_once_no_failure"
-   ]
+   "failed_checks": []
   },
   "sandbox_canary": {
-   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/SANDBOX_CANARY.state-joint.json",
-   "sha256": "1f4595aaada373634aea936c34af2dde00ceaf9ed493e915dad59685e12fed72"
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/SANDBOX_CANARY.state-joint.json",
+   "sha256": "87c06d1d3da008bde10d78b3c8b40786894b3e9f4b6b92f3a951ee202fdbbbb3"
   },
   "plumbing_seals": {
    "echo": {
-    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-echo/seal",
-    "export_summary_sha256": "8fd049071719963bbc9d61ad6b1e93d317769be577f9323653b83d37bd7becf4",
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/plumbing-echo/seal",
+    "export_summary_sha256": "e85a73c8045fb0be8ab82057b9927549f7fedc39dfd9898869f6146564850833",
     "statuses": {
      "results": {
       "completed": 116
@@ -405,22 +405,20 @@
     }
    },
    "none": {
-    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-none/seal",
-    "export_summary_sha256": "a0982c74a3318ae00e67b455382a69d03b550906fedcc6e9ff420333467f3719",
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v5/plumbing-none/seal",
+    "export_summary_sha256": "ae66d8c0376e2d52606cbdce701750d67344065b3409f403dccdd22caaa541b8",
     "statuses": {
      "results": {
       "completed": 116
      },
      "writers": {
-      "completed": 82,
-      "failed": 6
+      "completed": 88
      }
     }
    }
   },
-  "tests": "218 need_aware CPU tests pass (incl. A state/seal/joint tests)",
-  "verifier_commit": "03706bef (b_state_verify.py only; the exec tree stays at the package HEAD)",
-  "all_writers_fail_expected_deviation": "all_positions_once_no_failure is false by design there: 6 never-sent writers (input_capacity)"
+  "tests": "221 need_aware CPU tests pass (incl. A state/seal/joint tests)",
+  "launcher": "seal event always written after the job exits; ledger read tolerant of a half-written line; smoke statistics best effort (test)"
  },
  "b_commitments": [
   "one launch from the frozen executor inside the bwrap sandbox; never relaunch",
