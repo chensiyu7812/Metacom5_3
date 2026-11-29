@@ -146,10 +146,15 @@ check('writer_actual_input_tokens_within_cap', max(a['input_tokens'] for a in wi
            transitions=dict(Counter(w['transition'] for w in writers.values())),
            max_usable_entries=max(sum(e['status'] in ('active', 'unknown') for e in w['snapshot']['entries']) for w in writers.values())))
 reg = [x for x in results if x['task_id'].startswith('state-regression:') and x['turn'] == 2 and x['status'] == 'completed']
-srcs = [{s for e in json.loads(x['state_text'])['entries'] for s in e['source_ids']} |
-        {s for g in json.loads(x['state_text']).get('unknown_coverage', []) for s in g['source_ids']} for x in reg]
-check('regression_turn3_state_reflects_written_back_turns', len(reg) == 12 and all(
-      f"{x['task_id']}:u0" in s for x, s in zip(reg, srcs)), [sorted(t for t in s if ':u' in t) for s in srcs][:3])
+def reflected(x):
+    t = tasks[x['task_id']]; shown = json.loads(x['state_text'])
+    u0 = t['cutoff']                                 # order of the turn-1 user message
+    return (f"{x['task_id']}:u0" in {s for e in shown['entries'] for s in e['source_ids']}
+            or any(g['first_order'] <= u0 <= g['last_order'] for g in shown.get('unknown_coverage', [])))
+
+
+check('regression_turn3_state_reflects_written_back_turn1', len(reg) == 12 and all(reflected(x) for x in reg),
+      'turn-1 user message is either a cited entry source or an explicit unknown range in all 12 turn-3 states')
 out.write_text(json.dumps(dict(passed=not fail, failed=fail, checks=r, scope=(
     'engineering/interface only; plumbing states are mechanical placeholders (subject/status unknown), not model '
     'states; A evaluation side never opened by B')), indent=1, default=str))

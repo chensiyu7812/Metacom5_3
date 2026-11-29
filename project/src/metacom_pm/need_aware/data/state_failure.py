@@ -50,7 +50,10 @@ def render_with_gaps(state,*,count_tokens,budget=1536):
     import json
     from .valid_state import render_state
     obj=json.loads(render_state(state,count_tokens=lambda _:0,budget=budget))
-    obj['unknown_coverage']=[{k:g[k] for k in ('reason','source_ids','first_order','last_order','semantic_coverage')} for g in state.get('coverage_gaps',[])]
+    # Joint integration (B, 2026-11-30): render each gap as its message range and count. Listing every source ID
+    # of a long history chunk made the visible block overflow after a few failed writers (CPU plumbing finding);
+    # the full source IDs/hashes stay in the snapshot for audit.
+    obj['unknown_coverage']=[dict({k:g[k] for k in ('reason','first_order','last_order','semantic_coverage')},messages=len(g['source_ids'])) for g in state.get('coverage_gaps',[])]
     text=json.dumps(obj,ensure_ascii=False,sort_keys=True)
     if count_tokens(text)>budget:raise ValueError('visible state plus unknown coverage exceeds budget')
     return text

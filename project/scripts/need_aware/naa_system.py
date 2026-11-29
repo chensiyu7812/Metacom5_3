@@ -1123,6 +1123,37 @@ def cmd_joint_state_manifest(a):
                           writer_positions_that_may_hit_input_cap=len(writer_may_hit_cap)), indent=1))
 
 
+def _unexecuted_writer_snapshots(bundle, wrows):
+    """Deterministic snapshots of writer positions that never ran (run stopped): the frozen not_executed_budget
+    failure transition chained in A's replay order (all initial blueprints, then all updates, file order)."""
+    from metacom_pm.need_aware.data.state_failure import failure_snapshot
+    banks, out = {}, {}
+    branch = {}
+    tasks = {t['unit_id']: t for t in bundle.a_tasks}
+    for w in bundle._winit:
+        bid = w['request_blueprint_id']
+        prev = banks.get(w['bank_id']) or VS.empty_state(bundle.a_bank(w['bank_id'])['owner'], bundle.a_bank(w['bank_id'])['history_family'])
+        if bid in wrows:
+            banks[w['bank_id']] = wrows[bid]['snapshot']
+        else:
+            recs = bundle.a_records(w['bank_id'])
+            st = failure_snapshot(prev, [recs[r['source_id']] for r in w['legal_user_records']], w['cutoff'],
+                                  'unexecuted:' + bid, 'not_executed_budget')
+            banks[w['bank_id']] = out[bid] = st
+    for w in bundle._wupd:
+        bid, u = w['request_blueprint_id'], tasks[w['unit_id']]
+        prev = branch.get(u['unit_id']) or banks[u['bank_id']]
+        if bid in wrows:
+            branch[u['unit_id']] = wrows[bid]['snapshot']
+        else:
+            q = u['user_turns'][w['turn']]
+            rec = dict(source_id=f"{u['unit_id']}:u{w['turn']}", owner_id=u['owner'], speaker='user', order=u['cutoff'] + 2 * w['turn'],
+                       original_text=q, original_text_sha256=text_hash(q))
+            st = failure_snapshot(prev, [rec], w['source_order'] + 1, 'unexecuted:' + bid, 'not_executed_budget')
+            branch[u['unit_id']] = out[bid] = st
+    return out
+
+
 def cmd_joint_state_export(a):
     """A seal format (evaluation/state_seal.py): results / writers / attempts / cost / manifest + EXPORT_SUMMARY."""
     import shutil
@@ -1214,6 +1245,7 @@ def cmd_joint_state_export(a):
                                           recovery=tr['recovery'], timing_ns=tn))
                 results.append(row)
     writers = []
+    unexecuted = _unexecuted_writer_snapshots(bundle, wrows)       # A replay: never-run writers are failure transitions
     blueprints = [bid for u in bundle.plan if u.policy == SM.STATE_BANK for bid in u.turns] + \
                  [bid for u in bundle.plan if u.policy == SM.STATE_GROUP for bid in u.notes['updates']]
     for bid in blueprints:
@@ -1221,7 +1253,8 @@ def cmd_joint_state_export(a):
         ids = by_logical.get(bid, [])
         if w is None:
             writers.append(dict(blueprint_id=bid, result_kind=kind, run_id=run_id, status='not_executed', output=None,
-                                request_sha256=None, messages=None, messages_sha256=None, snapshot=None, attempt_ids=ids))
+                                request_sha256=None, messages=None, messages_sha256=None, snapshot=unexecuted[bid],
+                                transition='not_executed_budget', attempt_ids=ids))
         else:
             writers.append(dict(blueprint_id=bid, phase=w['phase'], result_kind=kind, run_id=run_id, status=w['status'],
                                 output=w['output'], finish_reason=w['finish_reason'],

@@ -507,6 +507,12 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
                     text = SF.render_with_gaps(state, count_tokens=native.count, budget=SO.VISIBLE_BUDGET)
                 except ValueError as exc:            # cannot happen after advance's capacity rule; recorded if it does
                     failure = 'state render: ' + str(exc)
+            if failure:                              # the state cannot be delivered within its budget: recorded cell failure
+                alive[arm], ok = False, False
+                ledger.add('TURN_FAILED', unit_id=unit.unit_id, arm=arm, cell_id=cid, turn=t, reason=failure,
+                           not_executed_turns=list(range(t + 1, len(unit.turns))), **sess.stamp())
+                del history, state
+                continue
             memory = C.Memory(native.count, C.B1_BUDGET, vectors=bundle.vectors(unit.store_ref), encoder=encoder,
                               query_vectors=bundle.query_vectors())
             agent = C.CompanionAgent(history, reply, memory, skills=skills, available_skill_ids=unit.available_skill_ids,
@@ -521,8 +527,6 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
                             timing_ns=dict(history_reload=t1 - t0, state_load=t2 - t1, render_memory_agent_build=t3 - t2,
                                            total=t3 - t0))
             try:
-                if failure:
-                    raise CallExhausted(failure)
                 r = agent.step(query, task_id=cid)
             except (CallExhausted, CapacityExceeded) as exc:
                 alive[arm], ok = False, False

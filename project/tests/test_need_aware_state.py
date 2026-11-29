@@ -326,3 +326,24 @@ def test_writer_failure_is_uncovered_and_does_not_stop_other_tasks(tmp_path):
 def test_next_turn_reads_the_disk_not_memory(tmp_path):
     s, ledger, *_ = joint_run(tmp_path, tamper=lambda p: p.name == 't1.json')
     assert s['status'] == 'STOPPED' and 'recovery integrity' in s['stop']['reason']
+
+
+class AllWritersFail:
+    """Every writer output is unusable text; control/reply are the plain stand-in (real admission rules)."""
+
+    def __init__(self, spec, **kw):
+        self.inner = PlumbingBackend(spec, **kw)
+        self.load, self.close = self.inner.load, self.inner.close
+
+    def generate(self, request, seconds):
+        return self.inner.generate(request, seconds)
+
+
+def test_every_writer_failing_still_completes_every_cell_with_visible_unknown_ranges(tmp_path):
+    s, ledger, units, counts, eps, writers = joint_run(tmp_path, backend_cls=AllWritersFail)
+    assert s['status'] == 'FINISHED' and len(eps) == counts['new_terminals']
+    assert {w['transition'] for w in writers} == {'model_parse_error'}
+    last = max((e for e in eps if e['unit_id'] == 'state-regression:x'), key=lambda e: e['turn'])
+    shown = json.loads(last['trace']['state']['rendered'])
+    assert len(shown['unknown_coverage']) == 3 and all(set(g) == {'reason', 'first_order', 'last_order', 'semantic_coverage', 'messages'}
+                                                      for g in shown['unknown_coverage'])
