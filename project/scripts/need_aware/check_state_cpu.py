@@ -6,7 +6,7 @@ from pathlib import Path
 from collections import Counter
 from metacom_pm.need_aware.data.contracts import digest,text_hash
 from metacom_pm.need_aware.data.personamem import sha_file
-from metacom_pm.need_aware.data.valid_state import VERSION,empty_state,writer_messages,apply_delta,render_state,save_snapshot
+from metacom_pm.need_aware.data.valid_state import empty_state,writer_messages,parse_writer_delta,apply_delta,render_state,save_snapshot
 from metacom_pm.need_aware.evaluation.state_seal import read_material,jl
 from metacom_pm.need_aware.evaluation.state_v1 import POLICY,route_contract
 
@@ -58,7 +58,7 @@ def run(a):
     r=target['source_record'];b=banks[target['bank_id']]
     s=empty_state(b['owner'],b['history_family'],origin='cpu_contract_probe')
     op=dict(op='retract',entry_id='cpu-source-transport-only',subject=dict(type='self',entity=b['owner']),slot='withdrawn-topic',evidence=[dict(source_id=r['source_id'],source_sha256=r['original_text_sha256'],char_start=0,char_end=len(r['original_text']),quote=r['original_text'])])
-    d=dict(protocol=VERSION,owner=s['owner'],history_family=s['history_family'],previous_sha256=s['snapshot_sha256'],cutoff=b['cutoff'],origin=s['origin'],request_sha256='cpu-contract-probe-not-model',operations=[op])
+    d=parse_writer_delta(json.dumps(dict(operations=[op])),s,b['cutoff'],'cpu-contract-probe-not-model')
     s=apply_delta(s,d,{r['source_id']:r});visible=render_state(s,count_tokens=count,allow_cpu_probe=True)
     assert r['original_text'] not in visible and 'withdrawn' in visible
     out.mkdir(parents=True);save_snapshot(out/'cpu_probe_snapshot.private.json',s)

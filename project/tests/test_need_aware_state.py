@@ -26,84 +26,70 @@ def rec(order, text, *, sid=None, role='user'):
                 original_text_sha256=text_hash(text))
 
 
-def adv(prev, raw, delivered, records=None, *, status='completed', finish='eos', cutoff=20, budget=VS.VISIBLE_BUDGET):
-    return VS.advance(prev, status=status, raw=raw, finish_reason=finish, delivered=delivered,
-                      records=records or {r['source_id']: r for r in delivered}, cutoff=cutoff, request_sha256='req',
-                      count_tokens=lambda s: len(s.split()), budget=budget)
+from metacom_pm.need_aware.data import semantic_state_ops as SO
+from metacom_pm.need_aware.data import state_failure as SF
 
 
-def add(i, src, quote, **kw):
-    op = dict(op='add', id=f'e{i}', subject='self', kind='preference', slot=f'slot{i}', value=f'value {i}',
-              scope='explicit_user_statement', status='active', quotes=[dict(source=src, quote=quote)])
-    op.update(kw)
-    return op
+def entry(i, order, quote=None, **kw):
+    e = dict(entry_id=f'S{i}', subject=dict(type='self', entity='self'), kind='preference', slot=f'slot{i}', value=f'value {i}',
+             assertion_scope='explicit_user_statement', status='active', valid_until=None,
+             evidence=[dict(source_order=order, **({'quote': quote} if quote else {}))], supersedes=[], unknown_reason='')
+    e.update(kw)
+    return dict(op='upsert', entry=e)
 
 
-# ------------------------------------------------------------------ compact wire -> source-bound state
-def test_host_locates_exact_unique_quotes_and_binds_coordinates():
+def step(prev, ops, delivered, cutoff=20, count=lambda s: len(s.split()), budget=SO.VISIBLE_BUDGET):
+    """Exactly the B runtime transition (system_run._writer) for a completed call."""
+    raw = json.dumps(dict(operations=ops))
+    try:
+        d = SO.bounded_decoder(count, budget=budget)(raw, prev, cutoff, 'req', delivered)
+        return VS.apply_delta(prev, d, {r['source_id']: r for r in delivered}), None
+    except (ValueError, KeyError, TypeError, IndexError) as exc:
+        reason = SF.classify_failure(exc)
+        return SF.failure_snapshot(prev, delivered, cutoff, 'req', reason), reason
+
+
+# ------------------------------------------------------------------ A codec + capacity + frozen failure policy
+def test_host_binds_exact_quotes_and_ambiguity_is_an_atomic_failure():
     a = rec(1, 'I love hiking. I love hiking in summer most.')
-    b = rec(3, 'My sister Ana paints watercolours.')
     s0 = VS.empty_state(OWNER, 'f')
-    ops = [add(1, 'r1', 'in summer most'), add(2, 'r1', 'I love hiking'),            # second: occurs twice
-           add(3, 'r3', 'paints watercolours', subject='other:Ana', kind='reported_fact', scope='reported_third_party'),
-           add(4, 'r3', 'paints oils'), add(5, 'r9', 'x'), add(6, 'r3', 'Ana', subject='other:'),
-           add(7, 'r3', 'sister', subject='unknown'), add(8, 'r3', 'My sister', scope='quoted_draft')]
-    s, rep = adv(s0, json.dumps(dict(operations=ops)), [a, b])
-    assert [x['entry_id'] for x in rep['accepted']] == ['e1', 'e3'] and rep['coverage'] == 'partial'
-    reasons = [r['reason'] for r in rep['rejected']]
-    assert 'ambiguous' in reasons[0] and 'not found' in reasons[1] and 'not a delivered' in reasons[2]
-    assert 'subject must be' in reasons[3] and 'unknown subject' in reasons[4] and 'unconfirmed' in reasons[5]
-    e1 = next(e for e in s['entries'] if e['entry_id'] == 'e1')
-    ev = e1['evidence'][0]
-    assert a['original_text'][ev['char_start']:ev['char_end']] == 'in summer most' and ev['source_sha256'] == a['original_text_sha256']
-    assert e1['valid_from'] == 1 and next(e for e in s['entries'] if e['entry_id'] == 'e3')['subject'] == dict(type='other', entity='Ana')
-    again, _ = adv(s0, json.dumps(dict(operations=ops)), [a, b])                       # replay is deterministic
-    assert again == s
+    s, why = step(s0, [entry(1, 1, 'in summer most')], [a])
+    ev = s['entries'][0]['evidence'][0]
+    assert why is None and a['original_text'][ev['char_start']:ev['char_end']] == 'in summer most'
+    assert ev['source_sha256'] == a['original_text_sha256'] and s['entries'][0]['subject']['entity'] == OWNER
+    for bad in ([entry(2, 1, 'I love hiking')], [entry(2, 1, 'not in it')], [entry(2, 9)],
+                [entry(2, 1, subject=dict(type='unknown', entity='x'))], [entry(2, 1, assertion_scope='quoted_draft')]):
+        f, why = step(s, bad, [a])
+        assert why == 'model_operation_invalid' and f['coverage_gaps'][-1]['semantic_coverage'] == 'unknown'
+        assert f['last_valid_snapshot_sha256'] == s['snapshot_sha256'] and all(e['status'] == 'unknown' for e in f['entries'])
+    raw_bad = SF.failure_snapshot(s0, [a], 20, 'req', SF.classify_failure(json.JSONDecodeError('x', 'x', 0)))
+    assert raw_bad['coverage_gaps'][0]['reason'] == 'model_parse_error'
 
 
-def test_unusable_output_failure_and_all_rejected_leave_explicit_uncovered_ranges():
-    a = rec(1, 'I prefer quiet mornings.')
-    s0 = VS.empty_state(OWNER, 'f')
-    for raw, status, finish, why in (('```json {}```', 'completed', 'eos', 'not the required JSON'),
-                                     ('{"operations": [', 'completed', 'length', 'output cap'),
-                                     (None, 'failed', None, 'writer failed'),
-                                     (json.dumps(dict(operations=[add(1, 'r1', 'nope')])), 'completed', 'eos', 'every proposed')):
-        s, rep = adv(s0, raw, [a], status=status, finish=finish)
-        assert rep['coverage'] == 'uncovered' and why in s['coverage'][-1]['reason'] and not s['entries']
-        assert s['coverage'][-1]['source_ids'] == ['r1'] and s['cutoff'] == 20
-        assert 'not_fully_covered' in VS.render_state(s, count_tokens=len, budget=10 ** 6)
-    s, rep = adv(s0, '{"operations": []}', [a])
-    assert rep['coverage'] == 'covered' and not s['coverage']
+def test_capacity_limit_is_one_rule_for_runtime_and_replay():
+    rs = [rec(i, f'fact number {i} here') for i in range(1, 15)]
+    s, why = step(VS.empty_state(OWNER, 'f'), [entry(i, i) for i in range(1, 14)], rs)
+    assert why == 'model_operation_invalid' and not s['entries']                # 13 usable > 12 -> atomic failure
+    s, why = step(VS.empty_state(OWNER, 'f'), [entry(i, i) for i in range(1, 4)], rs[:3], budget=40)
+    assert why == 'model_operation_invalid'
+    s, why = step(VS.empty_state(OWNER, 'f'), [entry(i, i) for i in range(1, 13)], rs)
+    assert why is None and len(s['entries']) == 12
+    s2, why = step(s, [dict(op='archive', entry_id='S1', reason='capacity'), entry(13, 13)], rs)
+    assert why is None and sum(e['status'] in ('active', 'unknown') for e in s2['entries']) == 12
 
 
-def test_withdrawal_tombstone_never_renders_the_old_value_and_blocks_reactivation():
+def test_withdrawal_tombstone_and_failed_update_never_assert_old_values():
     a, b = rec(1, 'I love horror films.'), rec(3, 'Please forget my film taste.')
-    s, _ = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=[add(1, 'r1', 'horror films', slot='films', value='loves horror films')])), [a])
-    s, rep = adv(s, json.dumps(dict(operations=[dict(op='retract', id='t1', subject='self', slot='films',
-                                                     quotes=[dict(source='r3', quote='forget my film taste')])])), [b],
-                 records={'r1': a, 'r3': b})
-    shown = VS.render_state(s, count_tokens=len, budget=10 ** 6)
-    assert 'horror' not in shown and 'Do not use or redisclose' in shown
-    r5 = rec(5, 'horror again')
-    s2, rep2 = adv(s, json.dumps(dict(operations=[add(9, 'r5', 'horror', slot='films')])), [r5],
-                   records={'r1': a, 'r3': b, 'r5': r5})
-    assert rep2['coverage'] == 'uncovered' and 'reactivate' in rep2['rejected'][0]['reason']
-    view = json.loads(VS.writer_messages(s, [rec(7, 'hi')])[1]['content'])['previous_entries']
-    assert [v['status'] for v in view] == ['withdrawn'] and 'value' not in view[0]       # target hidden, tombstone kept
-
-
-def test_capacity_is_source_neutral_and_never_trimmed_silently():
-    rs = [rec(i, f'fact number {i} here') for i in range(1, 16)]
-    ops = [add(i, f'r{i}', f'number {i} here', subject='self' if i % 2 else 'other:Bo',
-               scope='explicit_user_statement' if i % 2 else 'reported_third_party') for i in range(1, 16)]
-    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=ops)), rs)
-    assert len(rep['accepted']) == VS.MAX_USABLE and all('capacity' in r['reason'] for r in rep['rejected'])
-    assert [x['index'] for x in rep['rejected']] == [12, 13, 14]            # in operation order, not by holder
-    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=ops[:3])), rs[:3], budget=60)
-    assert any('token budget' in r['reason'] for r in rep['rejected'])
-    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=[add(i, 'r1', 'fact number 1 here', id=f'x{i}')
-                                                                          for i in range(40)])), rs[:1])
-    assert sum(r['reason'] == 'over the operation limit' for r in rep['rejected']) == 8
+    s, _ = step(VS.empty_state(OWNER, 'f'), [entry(1, 1, 'horror films', slot='films', value='loves horror films')], [a])
+    t = dict(op='retract', entry_id='T1', subject=dict(type='self', entity='self'), slot='films',
+             evidence=[dict(source_order=3, quote='forget my film taste')])
+    s2, why = step(s, [t], [b])
+    shown = SF.render_with_gaps(s2, count_tokens=len, budget=10 ** 6)
+    assert why is None and 'horror' not in shown and 'Do not use or redisclose' in shown
+    f, why = step(s, [dict(op='retract', entry_id='T1', subject=dict(type='self', entity='self'), slot='films',
+                           evidence=[dict(source_order=3, quote='forget my tastes')])], [b])     # bad quote: atomic failure
+    shown = SF.render_with_gaps(f, count_tokens=len, budget=10 ** 6)
+    assert why == 'model_operation_invalid' and 'loves horror films' not in shown and 'unknown_coverage' in shown
 
 
 # ------------------------------------------------------------------ real worker: three frozen decodes by call kind
@@ -253,7 +239,7 @@ def joint_run(tmp_path, backend_cls=None, tamper=None):
     approval = dict(models=['Qwen35'], max_physical_calls=caps['max_physical_calls'], max_gpu_seconds=100)
     real = VS.save_snapshot
     if tamper:
-        def save(path, state):
+        def save(path, state):  # noqa: E306
             real(path, state)
             if tamper(path):
                 d = json.loads(open(path).read()); d['entries'] = []
@@ -283,18 +269,19 @@ def test_driver_shared_updates_and_every_arm_turn_from_reloaded_objects(tmp_path
     assert s['status'] == 'FINISHED' and s['physical_calls'] == counts['logical_positions']
     assert [w['blueprint_id'] for w in writers][:2] == ['w-init', 'w-state-regression:x-0'] and len(writers) == 5
     snaps = {w['blueprint_id']: w['snapshot'] for w in writers}
-    for w in writers:                         # the exported snapshot IS the deterministic transition of the output
-        assert w['snapshot']['snapshot_sha256'] == w['report']['snapshot_sha256']
+    assert {w['transition'] for w in writers} == {'validated_delta'}
     reg = sorted((e for e in eps if e['unit_id'] == 'state-regression:x'), key=lambda e: (e['turn'], e['arm']))
     assert len(reg) == 9 and all(e['trace']['recovery']['executed_by'] == 'objects rebuilt from disk for this turn' for e in reg)
     for e in reg:
         expect = snaps['w-init'] if e['turn'] == 0 else snaps[f'w-state-regression:x-{e["turn"] - 1}']
         assert e['trace']['state']['snapshot_sha256'] == expect['snapshot_sha256']
-        assert e['trace']['state']['rendered'] == VS.render_state(expect, count_tokens=FakeNative().count)
+        assert e['trace']['state']['rendered'] == SF.render_with_gaps(expect, count_tokens=FakeNative().count, budget=SO.VISIBLE_BUDGET)
         assert e['trace']['state']['rendered'] in e['trace']['decision']['control_messages'][0]['content']
         assert e['trace']['state']['rendered'] in e['reply_messages'][-1]['content']
     t2 = json.loads(next(e for e in reg if e['turn'] == 2)['trace']['state']['rendered'])
     assert {'state-regression:x:u0', 'state-regression:x:u1'} <= {s for x in t2['entries'] for s in x['source_ids']}
+    w0 = next(w for w in writers if w['blueprint_id'] == 'w-state-regression:x-0')
+    assert w0['wire']['decode']['max_new_tokens'] == 1536 and w0['wire']['input_ids']
     by_arm = {(e['arm'], e['turn']): e for e in reg}
     assert not any(by_arm[('state_only', k)]['trace']['memory_ids'] for k in range(3))
     assert all(by_arm[('state_fixed', k)]['trace']['memory_ids'] for k in range(3))
@@ -319,7 +306,8 @@ class BrokenUpdate:
 
     def generate(self, request, seconds):
         out = self.inner.generate(request, seconds)
-        if request.get('kind') == 'writer' and 'state-regression:x:u0' in request['messages'][1]['content']:
+        if request.get('kind') == 'writer' and 'I hate loud noise.' in request['messages'][1]['content'] \
+                and 'cpu' in request['messages'][1]['content']:
             out['text'] = 'Sure! Here is the state.'
         return out
 
@@ -328,9 +316,11 @@ def test_writer_failure_is_uncovered_and_does_not_stop_other_tasks(tmp_path):
     s, ledger, units, counts, eps, writers = joint_run(tmp_path, backend_cls=BrokenUpdate)
     assert s['status'] == 'FINISHED' and len(eps) == 13
     bad = next(w for w in writers if w['blueprint_id'] == 'w-state-regression:x-0')
-    assert bad['report']['coverage'] == 'uncovered' and bad['snapshot']['coverage'][-1]['source_ids'] == ['state-regression:x:u0']
+    assert bad['transition'] == 'model_parse_error' and bad['snapshot']['coverage_gaps'][-1]['source_ids'] == ['state-regression:x:u0']
     t1 = next(e for e in eps if e['unit_id'] == 'state-regression:x' and e['turn'] == 1)
-    assert 'not_fully_covered' in t1['trace']['state']['rendered'] and 'output is not the required JSON' in t1['trace']['state']['rendered']
+    shown = json.loads(t1['trace']['state']['rendered'])
+    assert shown['unknown_coverage'][-1]['reason'] == 'model_parse_error'
+    assert all(x['status'] == 'unknown' for x in shown['entries'])             # old values no longer asserted
 
 
 def test_next_turn_reads_the_disk_not_memory(tmp_path):

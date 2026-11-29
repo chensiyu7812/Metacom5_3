@@ -32,11 +32,7 @@ def run(a):
     ratings=jl(a.ratings) if a.ratings else []
     reused=reuse_prior_ratings(root,jl(a.prior_ratings)) if a.prior_ratings else []
     if {r['cell_id'] for r in ratings}&{r['cell_id'] for r in reused}:raise ValueError('do not overwrite reused historical semantic judgments')
-    from transformers import AutoTokenizer
-    tokenizer=AutoTokenizer.from_pretrained(a.tokenizer,local_files_only=True)
-    count=lambda s:len(tokenizer.encode(s,add_special_tokens=False))
-    result=score(root,seal,json.loads(Path(a.binding).read_text()),ratings+reused,jl(a.state_reviews) if a.state_reviews else [],jl(a.target_reviews) if a.target_reviews else [],
-                 count_tokens=count,allow_plumbing=a.plumbing_interface_check)
+    result=score(root,seal,json.loads(Path(a.binding).read_text()),ratings+reused,jl(a.state_reviews) if a.state_reviews else [],jl(a.target_reviews) if a.target_reviews else [])
     out.mkdir(parents=True)
     (out/'SUMMARY.json').write_text(json.dumps(result[0],ensure_ascii=False,indent=2)+'\n')
     for name,rows in zip(('reply_checks','writer_checks','state_checks'),result[1:]):
@@ -64,7 +60,6 @@ def run(a):
     print(json.dumps(dict(scored_positions=sum(v['planned'] for v in result[0]['cells'].values()),human_packets=len(blind))))
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for k in ('material','sealed','binding','out','tokenizer'):p.add_argument('--'+k,required=True)
-    p.add_argument('--plumbing-interface-check',action='store_true',help='CPU plumbing seal: interface replay only, never results')
+    for k in ('material','sealed','binding','out'):p.add_argument('--'+k,required=True)
     for k in ('ratings','state-reviews','target-reviews','prior-ratings'):p.add_argument('--'+k)
     run(p.parse_args())

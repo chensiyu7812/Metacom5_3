@@ -32,6 +32,7 @@ import naa_agent as NA  # noqa: E402
 from metacom_pm.need_aware.agent import companion as C  # noqa: E402
 from metacom_pm.need_aware.agent import system_material as SM  # noqa: E402
 from metacom_pm.need_aware.agent import system_run as SR  # noqa: E402
+from metacom_pm.need_aware.data import semantic_state_ops as SO  # noqa: E402
 from metacom_pm.need_aware.data import valid_state as VS  # noqa: E402
 from metacom_pm.need_aware.data.contracts import RuntimeTask, digest, text_hash  # noqa: E402
 from metacom_pm.need_aware.runtime import models as M  # noqa: E402
@@ -789,14 +790,14 @@ A_FORBIDDEN_FIELDS = {'correct_answer', 'incorrect_answers', 'persona', 'who', '
                       'expected_review'}                      # A check_state_cpu.py: never in the runtime side
 JOINT_DECODE_TOKENS = dict(control=C.CONTROL_MAX_NEW_TOKENS, reply=SM.OPEN_MAX_NEW_TOKENS, writer=1536)
 WRITER_VIEW_TOKENS_BOUND = 2048        # previous usable entries + tombstones shown to the writer (<= rendered budget + ids)
-STATE_BLOCK_TOKENS_BOUND = VS.VISIBLE_BUDGET + 128                 # rendered state (budget enforced) + header
+STATE_BLOCK_TOKENS_BOUND = SO.VISIBLE_BUDGET + 128                 # rendered state incl. unknown coverage (budget enforced) + header
 
 
 class ScriptedWriterPlumbing:
     """CPU interface stand-in (never a model result): the real worker's admission rules (via PlumbingBackend), a
-    writer output of syntactically valid compact operations built mechanically from the delivered messages (subject
-    unknown, status unknown -- it asserts nothing about the user), and control outputs cycling through the legal
-    actions so every arm route is exercised."""
+    writer output of syntactically valid A semantic operations built mechanically from the delivered messages
+    (subject and status unknown -- it asserts nothing about the user; explicit archive when the stated capacity
+    would be exceeded), and control outputs cycling through the legal actions so every arm route is exercised."""
 
     def __init__(self, spec, **kw):
         from metacom_pm.need_aware.runtime.backend import PlumbingBackend
@@ -808,21 +809,19 @@ class ScriptedWriterPlumbing:
         kind = request.get('kind')
         if kind == 'writer':
             payload = json.loads(request['messages'][1]['content'])
-            ops, n = [], len(payload['previous_entries'])
-            for r in payload['new_legal_user_records'][:3]:
+            ops = []
+            for r in payload['new_legal_user_messages'][:3]:
                 words = r['text'].split()
-                quote = next((' '.join(words[:k]) for k in range(3, len(words) + 1)
-                              if r['text'].count(' '.join(words[:k])) == 1), None)
-                if quote is None or r['text'].find(quote) < 0:
+                quote = next((' '.join(words[:k]) for k in range(3, len(words) + 1) if r['text'].count(' '.join(words[:k])) == 1), None)
+                if quote is None:
                     continue
-                n += 1
-                ops.append(dict(op='add', id=f'cpu{r["order"]}', subject='unknown', kind='reported_fact',
-                                slot=f'cpu-plumbing-{r["order"]}', value='CPU plumbing placeholder, not a user fact',
-                                scope='unknown', status='unknown', unknown_reason='CPU plumbing interface test only',
-                                quotes=[dict(source=r['source_id'], quote=quote)]))
-            if len(payload['previous_entries']) + len(ops) > VS.MAX_USABLE:
-                ops = [dict(op='archive', id=e['id'], reason='capacity, interface test')
-                       for e in payload['previous_entries'] if e['status'] in ('active', 'unknown')][:len(ops)] + ops
+                ops.append(dict(op='upsert', entry=dict(entry_id=f'cpu{r["source_order"]}', subject=dict(type='unknown', entity='unknown'),
+                    kind='reported_fact', slot=f'cpu-plumbing-{r["source_order"]}', value='CPU plumbing placeholder, not a user fact',
+                    assertion_scope='unknown', status='unknown', valid_until=None, evidence=[dict(source_order=r['source_order'], quote=quote)],
+                    supersedes=[], unknown_reason='CPU plumbing interface test only')))
+            usable = [e for e in payload['previous_entries'] if e['status'] in ('active', 'unknown')]
+            over = len(usable) + len(ops) - SO.MAX_USABLE
+            ops = [dict(op='archive', entry_id=e['entry_id'], reason='capacity, interface test') for e in usable[:max(over, 0)]] + ops
             out['text'] = json.dumps(dict(operations=ops))
         elif kind == 'control':
             out['text'] = ('STOP', 'MS', 'RS', 'MS_RS')[int(request['request_sha256'][-2:], 16) % 4]
@@ -932,19 +931,34 @@ def cmd_joint_state_bundle(a):
         and not any(scan['evaluation_keys'].values())
     if not scan['passed']:
         raise SystemExit('bundle leak scan failed: ' + json.dumps(scan))
-    from metacom_pm.need_aware.evaluation.state_v1 import POLICY
+    from metacom_pm.need_aware.evaluation.state_joint_policy import POLICY
     meta = {k: joint.meta[k] for k in ('material', 'encoder', 'retrieval', 'budget', 'recent_turns', 'registry_version')}
     meta.update(version=SM.BUNDLE_VERSION, plan=SM.JOINT_PLAN_VERSION, utc=now(), counts=counts,
                 files_sha256={n: sha(out / n) for n in files}, leak_scan=scan, banks=bank_note,
                 a_material=dict(path=str(mat.resolve()), freeze_sha256=sha(mat / 'FREEZE.json'),
                                 runtime_files={k: v for k, v in sorted(runtime.items())}, policy_sha256=digest(POLICY)),
                 joint2_bundle_sha256=sha(Path(a.joint_bundle) / 'BUNDLE.json'), new_query_vectors=len(missing),
-                state=dict(contract=VS.VERSION, max_usable=VS.MAX_USABLE, visible_budget=VS.VISIBLE_BUDGET,
-                           max_operations=VS.MAX_OPERATIONS, word_limits=VS.WORD_LIMITS),
+                state=dict(contract=VS.VERSION, wire=SO.VERSION, max_usable=SO.MAX_USABLE, visible_budget=SO.VISIBLE_BUDGET,
+                           failure_policy='state_joint_policy.FAILURE_POLICY (A, frozen)'),
                 cpu_seconds=round(time.monotonic() - t0, 1), gold_read=False, evaluation_side_read=False)
     NA.jdump(out / 'BUNDLE.json', meta)
     print(json.dumps(dict(bundle_sha256=sha(out / 'BUNDLE.json'), counts=counts, leak_scan=scan['passed'],
                           new_query_vectors=len(missing), banks=[(x['basis'][:9], x['units']) for x in bank_note]), indent=1))
+
+
+def _state_mechanism(bundle):
+    """Identities the three state arms must share (A state_delivery.verify_common_state)."""
+    from metacom_pm.need_aware.data.state_failure import FAILURES
+    from metacom_pm.need_aware.evaluation.state_joint_policy import FAILURE_POLICY
+    skills = C.SupportSkills(bundle.skills())
+    return dict(state_budget=SO.VISIBLE_BUDGET,
+                state_production_policy_sha256=digest(dict(wire=SO.VERSION, contract=VS.VERSION, prompt=text_hash(VS.WRITER_PROMPT),
+                                                           failure_policy=FAILURE_POLICY, failures=sorted(FAILURES),
+                                                           max_usable=SO.MAX_USABLE, budget=SO.VISIBLE_BUDGET, writer_max_new_tokens=1536)),
+                rs_mechanism_sha256=digest(dict(selector=C.STATE_CONTROL_VERSION, note=C.STATE_CONTROL_NOTE, header=C.STATE_HEADER,
+                                                actions=list(C.ACTIONS), control_max_new_tokens=C.CONTROL_MAX_NEW_TOKENS,
+                                                rs_from_selector=True)),
+                legal_skill_catalog_sha256=digest(skills.catalog(sorted(skills.records))))
 
 
 def _family(unit_id, bundle):
@@ -955,7 +969,7 @@ def _family(unit_id, bundle):
 
 
 def cmd_joint_state_manifest(a):
-    from metacom_pm.need_aware.evaluation.state_v1 import POLICY
+    from metacom_pm.need_aware.evaluation.state_joint_policy import POLICY
     t0 = time.monotonic()
     bundle = SM.Bundle(a.bundle)
     if bundle.meta.get('plan') != SM.JOINT_PLAN_VERSION:
@@ -979,7 +993,7 @@ def cmd_joint_state_manifest(a):
             empty = VS.empty_state(bank['owner'], bank['history_family'])
             for k, (bid, bp) in enumerate(zip(u.turns, bundle.a_writer_initial(u.store_ref))):
                 delivered = [recs[r['source_id']] for r in bp['legal_user_records']]
-                msgs = VS.writer_messages(empty, delivered); ids = native.chat_ids(msgs)
+                msgs = SO.semantic_writer_messages(empty, delivered); ids = native.chat_ids(msgs)
                 row = dict(position=SM.writer_position(bid), unit_id=u.unit_id, turn=k, kind='writer', blueprint_id=bid,
                            phase='initial_history_construction', empty_state_input_tokens=len(ids))
                 if k == 0:
@@ -1012,7 +1026,7 @@ def cmd_joint_state_manifest(a):
             bank = bundle.a_bank(u.store_ref)
             rec = dict(source_id=f'{u.unit_id}:u{t}', owner_id=u.owner, speaker='user', order=u.cutoff_coordinate + 2 * t,
                        original_text=u.turns[t], original_text_sha256=text_hash(u.turns[t]))
-            n = len(native.chat_ids(VS.writer_messages(VS.empty_state(bank['owner'], bank['history_family']), [rec])))
+            n = len(native.chat_ids(SO.semantic_writer_messages(VS.empty_state(bank['owner'], bank['history_family']), [rec])))
             positions.append(dict(position=SM.writer_position(bid), unit_id=u.unit_id, turn=t, kind='writer', blueprint_id=bid,
                                   phase='post_reply_user_state_update', mode='dynamic', input_tokens=None,
                                   empty_state_input_tokens=n, input_tokens_bound=n + WRITER_VIEW_TOKENS_BOUND))
@@ -1062,6 +1076,9 @@ def cmd_joint_state_manifest(a):
                            'initial + 36 update writer positions; base Qwen3.5-9B'),
                     bundle=dict(path=str(Path(a.bundle).resolve()), sha256=sha(Path(a.bundle) / 'BUNDLE.json')),
                     a_material=bundle.meta['a_material'], policy_sha256=digest(POLICY),
+                    a_evaluation=dict(overlay_sha256=a.evaluation_overlay_sha256, policy_sha256=digest(POLICY),
+                                      note='A evaluation overlay identity as handed over by A; B never opens it'),
+                    state_mechanism=_state_mechanism(bundle),
                     model_order=['Qwen35'], bindings={'Qwen35': {**binding, 'decode': decodes['writer']}},
                     checkpoints={'Qwen35': NA.checkpoint_headers(b)}, tokenizer_files_sha256=tok_files,
                     decode=decodes, decode_by_kind=True, runtime=runtime_identity(), caps=caps, counts=counts,
@@ -1069,7 +1086,7 @@ def cmd_joint_state_manifest(a):
                     positions=[{k: p.get(k) for k in ('position', 'mode', 'model_input_sha256', 'candidates')}
                                for p in positions],
                     versions=dict(companion=C.COMPANION_VERSION, control=C.CONTROL_VERSION, state_control=C.STATE_CONTROL_VERSION,
-                                  state_contract=VS.VERSION, run=SR.SYSTEM_RUN_VERSION, plan=SM.JOINT_PLAN_VERSION,
+                                  state_contract=VS.VERSION, state_wire=SO.VERSION, run=SR.SYSTEM_RUN_VERSION, plan=SM.JOINT_PLAN_VERSION,
                                   bundle=SM.BUNDLE_VERSION, request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION),
                     executor_checkout_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                     order_rule=('regression units first (smallest bank first), then main units by digest; each bank '
@@ -1099,7 +1116,7 @@ def cmd_joint_state_manifest(a):
 def cmd_joint_state_export(a):
     """A seal format (evaluation/state_seal.py): results / writers / attempts / cost / manifest + EXPORT_SUMMARY."""
     import shutil
-    from metacom_pm.need_aware.evaluation.state_v1 import POLICY
+    from metacom_pm.need_aware.evaluation.state_joint_policy import POLICY
     from metacom_pm.need_aware.runtime.ledger import Ledger
     manifest = load_manifest(a.manifest_dir)
     bundle = SM.Bundle(a.bundle)
@@ -1165,6 +1182,14 @@ def cmd_joint_state_export(a):
                                input_tokens=tr['generator_call'].get('input_tokens'),
                                output_tokens=tr['generator_call'].get('output_tokens'),
                                truncated=tr['generator_call'].get('finish_reason') == 'length',
+                               wire=dict(terminal=dict(messages=e['reply_messages'], **{k: tr['generator_call'].get(k) for k in
+                                                                                      ('input_ids', 'g_id', 'decode', 'model_input_sha256')}),
+                                         control=dict(messages=d.get('control_messages'), **{k: (d.get('control_call') or {}).get(k)
+                                                      for k in ('input_ids', 'g_id', 'decode', 'model_input_sha256')})),
+                               state_text=(tr['state'] or {}).get('rendered'),
+                               state_snapshot_sha256=(tr['state'] or {}).get('snapshot_sha256'),
+                               rendered_state_sha256=(tr['state'] or {}).get('rendered_sha256'),
+                               **(manifest['state_mechanism'] if arm != 'original_adaptive' else {}),
                                trace=dict(controller_action=d['controller_action'], controller_raw=d.get('control_raw_output'),
                                           controller_parse_failure=d.get('parse_failure'),
                                           controller_fallback=bool(d.get('fallback_used')), executed_route=d['arm'],
@@ -1189,9 +1214,10 @@ def cmd_joint_state_export(a):
                                 request_sha256=None, messages=None, messages_sha256=None, snapshot=None, attempt_ids=ids))
         else:
             writers.append(dict(blueprint_id=bid, phase=w['phase'], result_kind=kind, run_id=run_id, status=w['status'],
-                                failure=w['failure'], output=w['output'], finish_reason=w['finish_reason'],
+                                output=w['output'], finish_reason=w['finish_reason'],
                                 request_sha256=w['request_sha256'], messages=w['messages'], messages_sha256=w['messages_sha256'],
-                                snapshot=w['snapshot'], report=w['report'], attempt_ids=ids, timing_ns=w['timing_ns']))
+                                snapshot=w['snapshot'], failure_reason=w['failure_reason'], transition=w['transition'],
+                                decode_error=w['decode_error'], wire=w['wire'], attempt_ids=ids, timing_ns=w['timing_ns']))
     out.mkdir(parents=True)
     NA.jsonl(out / 'results.private.jsonl', results)
     NA.jsonl(out / 'writers.private.jsonl', writers)
@@ -1208,7 +1234,7 @@ def cmd_joint_state_export(a):
                          for k, v in ((k, [x for x in attempts.values() if x['kind'] == k])
                                       for k in ('state_writer', 'control', 'terminal'))},
                 writer_phases={ph: dict(rows=sum(w.get('phase') == ph for w in writers),
-                                        coverage=dict(Counter(w['report']['coverage'] for w in writers if w.get('phase') == ph and w.get('report'))),
+                                        transitions=dict(Counter(w['transition'] for w in writers if w.get('phase') == ph and w.get('transition'))),
                                         transition_s=round(sum(w['timing_ns']['transition'] for w in writers if w.get('phase') == ph and w.get('timing_ns')) / 1e9, 3),
                                         persist_s=round(sum(w['timing_ns']['persist'] for w in writers if w.get('phase') == ph and w.get('timing_ns')) / 1e9, 3))
                                for ph in ('initial_history_construction', 'post_reply_user_state_update')},
@@ -1226,6 +1252,7 @@ def cmd_joint_state_export(a):
              ('manifest', 'manifest.json'))}
     head = dict(protocol='naa-state-seal-v1', result_kind=kind, final=bool(a.final), utc=now(), run_id=run_id,
                 material_freeze_sha256=bundle.meta['a_material']['freeze_sha256'], policy_sha256=digest(POLICY),
+                evaluation_overlay_sha256=manifest['a_evaluation']['overlay_sha256'],
                 manifest_sha256=files['manifest']['sha256'], manifest_canonical_sha256=digest(manifest),
                 execution_code_sha=manifest['executor_checkout_head'], bundle_sha256=sha(Path(a.bundle) / 'BUNDLE.json'),
                 ledger_head_sha256=ledger.prev, files=files,
@@ -1340,6 +1367,7 @@ def main():
     sm.add_argument('--throughput-ledger', required=True)
     sm.add_argument('--a-max-physical', type=int, default=360); sm.add_argument('--a-max-gpu-seconds', type=float, default=14000)
     sm.add_argument('--a-max-loads', type=int, default=2); sm.add_argument('--a-max-retries', type=int, default=40)
+    sm.add_argument('--evaluation-overlay-sha256', required=True, help='A overlay FREEZE sha as handed over by A (B never opens it)')
     se = s.add_parser('joint-state-export')
     for k in ('manifest-dir', 'bundle', 'run-root', 'out'):
         se.add_argument('--' + k, required=True)

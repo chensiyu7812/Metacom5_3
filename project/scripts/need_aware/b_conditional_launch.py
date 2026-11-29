@@ -67,9 +67,48 @@ class Launcher:
             raise SystemExit('manifest identity differs from the approved corrected package')
         return m
 
+    def check_a_state_joint(self, m, ready, ready_p):
+        """A READY of the joint state run (A state_delivery: naa-state-joint-ready-v1): A receipt + evaluation
+        config by path/SHA, the package identities, never a GPU authorization, a watcher pid only if really live."""
+        c, bad = self.cfg, []
+        for key in ('A_receipt', 'evaluation_config'):
+            ref = ready.get(key) or {}
+            if set(ref) != {'path', 'sha256'} or not Path(ref['path']).is_file() or sha(ref['path']) != ref['sha256']:
+                bad.append('A ready ' + key)
+        if bad:
+            return None, bad
+        r = read(ready['A_receipt']['path'])
+        want = [(r.get('protocol'), 'naa-system-prerun-receipt-v1', 'A receipt protocol'), (r.get('side'), 'A', 'A receipt side'),
+                (r.get('accepted_cpu_material_and_evaluation'), True, 'A acceptance flag'),
+                (r['executor']['head'], c['executor_head'], 'A executor head'), (r['data']['bundle_sha256'], c['bundle_sha256'], 'A bundle'),
+                (r['execution']['manifest_sha256'], c['manifest_sha256'], 'A manifest'),
+                (r['execution']['runtime_sha256'], c['runtime_sha256'], 'A runtime'), (r['execution']['g_id'], c['g_id'], 'A model identity'),
+                (r['execution']['caps_in_manifest'], m['caps'], 'A caps'), (r['evaluation']['policy_sha256'], c['policy_sha256'], 'A policy'),
+                (ready.get('gpu_authorized'), False, 'A ready must not claim GPU authority')]
+        for k in ('execution_head', 'manifest_file_sha256', 'bundle_sha256', 'material_freeze_sha256', 'evaluation_overlay_sha256',
+                  'policy_sha256'):
+            want.append((ready.get(k), c[k] if k != 'execution_head' else c['executor_head'], 'A ready ' + k))
+        bad += [name for got, exp, name in want if got != exp]
+        if 'watcher_pid' in ready:
+            try:
+                os.kill(int(ready['watcher_pid']), 0)
+            except (OSError, ValueError, TypeError):
+                bad.append('A ready names a watcher pid that is not alive')
+        return dict(ready=ready, ready_sha256=sha(ready_p), receipt=r), bad
+
     def check_a(self, m):
         c, bad = self.cfg, []
         ready_p = Path(c['a_ready'])
+        if c.get('a_ready_protocol') == 'naa-state-joint-ready-v1':
+            if not ready_p.is_file():
+                return None, ['A ready file not present']
+            try:
+                ready = read(ready_p)
+                if ready.get('protocol') != 'naa-state-joint-ready-v1':
+                    return None, ['A ready protocol']
+                return self.check_a_state_joint(m, ready, ready_p)
+            except Exception as exc:
+                return None, ['A ready material unreadable: ' + type(exc).__name__ + ': ' + str(exc)[:200]]
         if not ready_p.is_file():
             return None, ['A ready file not present']
         try:
@@ -149,7 +188,8 @@ class Launcher:
                                  b=dict(c['b_receipt'])),
             researcher=c['researcher'], decision_evidence=c['decision_evidence'],
             recovery_of=c.get('first_launch'),
-            conditions_verified=dict(a_ready_sha256=a['ready_sha256'], a_watcher_config=a['ready']['watcher_config'],
+            conditions_verified=dict(a_ready_sha256=a['ready_sha256'],
+                                     a_watcher_config=a['ready'].get('watcher_config') or a['ready'].get('evaluation_config'),
                                      device='GPU idle and exclusive lock free at approval time', admit_precheck=True),
             prepared_by=('B conditional launcher (independent program) from the recorded researcher instruction; '
                          'NOT a personal signature; no scope extension'),
@@ -222,9 +262,11 @@ class Launcher:
             self.status('refused_already_used', note='one launch only'); return 1
         if sha(c['b_receipt']['path']) != c['b_receipt']['sha256']:
             self.status('refused_b_receipt_changed'); return 1
-        ra = c.get('researcher_approval_record')        # joint state: the researcher's own approval of THIS package
-        if ra is not None and (not Path(ra['path']).is_file() or sha(ra['path']) != ra['sha256']):
-            self.status('refused_no_recorded_researcher_approval'); return 1
+        if 'researcher_approval_record' in c:             # joint state: the researcher's own approval of THIS package
+            ra = c['researcher_approval_record'] or {}
+            if not ra.get('path') or not Path(ra['path']).is_file() or sha(ra['path']) != ra.get('sha256') \
+                    or not c.get('researcher') or not c.get('decision_evidence'):
+                self.status('refused_no_recorded_researcher_approval'); return 1
         m = self.manifest()
         until = time.monotonic() + c['max_wait_seconds']
         while True:
@@ -289,6 +331,14 @@ class Launcher:
                      **({k: c[k] for k in ('manifest_file_sha256', 'material_freeze_sha256', 'execution_code_sha',
                                            'policy_sha256') if k in c} if c.get('export_command') == 'joint-state-export' else {}),
                      a_action="score under A's frozen evaluation; B has not read any gold or reply content")
+        if c.get('sealed_protocol') == 'naa-state-joint-sealed-v1':      # A state_delivery.validate_seal_event keys
+            head = read(es) if es.is_file() else {}
+            event.update(final=bool(es.is_file() and p.returncode == 0 and raw.get('export_rc') == 0),
+                         result_kind=head.get('result_kind'), execution_head=c['executor_head'],
+                         manifest_sha256=c['manifest_file_sha256'], manifest_canonical_sha256=c['manifest_sha256'],
+                         material_freeze_sha256=c['material_freeze_sha256'], evaluation_overlay_sha256=c['evaluation_overlay_sha256'],
+                         policy_sha256=c['policy_sha256'], run_id=head.get('run_id'),
+                         export_summary=dict(path=str(es.resolve()), sha256=sha(es)) if es.is_file() else None)
         write_atomic(c['sealed_event'], event)
         self.status('sealed_handed_to_A', sealed_event=c['sealed_event'], sealed_sha256=sha(c['sealed_event']))
         return 0

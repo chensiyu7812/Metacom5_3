@@ -28,6 +28,8 @@ from ..runtime import requests as Q
 from ..runtime.budget import GlobalStop, ModelStop, NAABatchBudget, RequestSkip, SafetyStop
 from ..runtime.runner import TEARDOWN_SECONDS, backend_dead, evaluate_smoke, smoke_state, validate_output, _close
 from . import companion as C
+from ..data import semantic_state_ops as SO
+from ..data import state_failure as SF
 from ..data import valid_state as VS
 from ..data.contracts import text_hash
 from .system_material import ARM_POLICY, STATE_BANK, STATE_GROUP, position_id, writer_position
@@ -273,6 +275,7 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
                                                      max_new_tokens=decode['max_new_tokens'], parent=state.get('parent')))
             state['parent'] = ev['event_sha256']
             return dict(text=ev['text'], g_id=binding['g_id'], request_sha256=rs, model_input_sha256=mi, logical_id=pid,
+                        messages=messages, input_ids=ids, decode=decode,
                         input_tokens=ev['input_tokens'], output_tokens=ev['output_tokens'],
                         generation_ns=ev.get('generation_ns'), first_token_latency_ns=ev.get('first_token_latency_ns'),
                         supervisor_ns=int(ev['supervisor_seconds'] * 1e9) if ev.get('supervisor_seconds') is not None else None,
@@ -360,39 +363,62 @@ def _jl_append(path, row):
         f.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n'); f.flush()
 
 
+def _load_snapshot(path, expect_sha256):
+    state = json.loads(Path(path).read_text())
+    VS.verify_snapshot(state)
+    if state['snapshot_sha256'] != expect_sha256:
+        raise ValueError('snapshot differs from the one the ledger recorded')
+    return state
+
+
 def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, blueprint, phase, out, snap_path, native):
-    """One writer position: request built by valid_state.writer_messages, actual call, the ONE deterministic
-    transition (valid_state.advance) and an immutable snapshot. A failed / over-capacity call or an unusable output
-    leaves the chunk explicitly uncovered; the chain continues (no reference state, no semantic retry)."""
-    msgs = VS.writer_messages(prev, delivered)
+    """One writer position with the A codec and the frozen A failure policy: request built by
+    semantic_writer_messages, actual call, host binding (bounded_decoder -> apply_delta); a malformed / invalid /
+    over-capacity delta, a failed call or an over-cap request is the atomic failure transition (failure_snapshot:
+    last valid snapshot kept, gap recorded, old usable entries no longer asserted as current). No retry by
+    semantics, no reference state; the chain and every later position continue."""
+    msgs = SO.semantic_writer_messages(prev, delivered)
     pos['pid'] = lambda kind: writer_position(blueprint)
     t0 = time.perf_counter_ns()
-    out_row, status, failure = None, 'completed', None
+    out_row, status, failure, error = None, 'completed', None, None
     try:
         out_row = call(msgs)
-    except CapacityExceeded as exc:
-        status, failure = 'failed', 'input over the common cap: ' + str(exc)
-    except CallExhausted as exc:
-        status, failure = 'failed', 'call exhausted: ' + str(exc)
+    except CapacityExceeded:
+        status, failure = 'failed', 'input_capacity'
+    except CallExhausted:
+        status, failure = 'failed', 'call_failed'
     t1 = time.perf_counter_ns()
-    state, report = VS.advance(prev, status=status, raw=out_row['text'] if out_row else None,
-                               finish_reason=out_row.get('finish_reason') if out_row else None, delivered=delivered,
-                               records=records, cutoff=cutoff, request_sha256=out_row['request_sha256'] if out_row else None,
-                               count_tokens=native.count)
+    rs = out_row['request_sha256'] if out_row else None
+    reason, state = failure, None
+    if status == 'completed':
+        try:
+            delta = SO.bounded_decoder(native.count)(out_row['text'], prev, cutoff, rs, delivered)
+            state = VS.apply_delta(prev, delta, records)
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            reason, error = SF.classify_failure(exc), type(exc).__name__ + ': ' + str(exc)[:300]
+    if reason:
+        state = SF.failure_snapshot(prev, delivered, cutoff, rs or 'unexecuted:' + blueprint, reason)
     t2 = time.perf_counter_ns()
     VS.save_snapshot(snap_path, state)
-    row = dict(blueprint_id=blueprint, phase=phase, unit_id=unit.unit_id, status=status, failure=failure,
-               output=out_row['text'] if out_row else None, finish_reason=report['finish_reason'],
-               request_sha256=out_row['request_sha256'] if out_row else None, logical_position=writer_position(blueprint),
-               messages=msgs, messages_sha256=digest(msgs), previous_sha256=prev['snapshot_sha256'], snapshot=state,
-               snapshot_path=str(snap_path), report=report,
-               call={k: out_row.get(k) for k in C.CALL_KEYS if k in out_row} if out_row else None,
+    row = dict(blueprint_id=blueprint, phase=phase, unit_id=unit.unit_id, status=status, failure_reason=failure,
+               transition=reason or 'validated_delta', decode_error=error,
+               output=out_row['text'] if out_row else None, finish_reason=out_row.get('finish_reason') if out_row else None,
+               request_sha256=rs, logical_position=writer_position(blueprint), messages=msgs, messages_sha256=digest(msgs),
+               wire=_wire_of(out_row), previous_sha256=prev['snapshot_sha256'], snapshot=state, snapshot_path=str(snap_path),
+               call={k: out_row.get(k) for k in C.CALL_KEYS if k in out_row and k != 'input_ids'} if out_row else None,
                timing_ns=dict(call_wall=t1 - t0, transition=t2 - t1, persist=time.perf_counter_ns() - t2))
     _jl_append(out / 'writers.private.jsonl', row)
     ledger.add('STATE_WRITER_DONE', unit_id=unit.unit_id, blueprint_id=blueprint, phase=phase, status=status,
-               coverage=report['coverage'], accepted=len(report['accepted']), rejected=len(report['rejected']),
+               transition=row['transition'], gaps=len(state.get('coverage_gaps', [])),
                snapshot=str(snap_path), snapshot_sha256=state['snapshot_sha256'], **sess.stamp())
     return state, row
+
+
+def _wire_of(out_row):
+    """The actual physical request of a completed call (A delivery check: messages / ids / g_id / decode / hash)."""
+    if not out_row:
+        return None
+    return {k: out_row.get(k) for k in ('messages', 'input_ids', 'g_id', 'decode', 'model_input_sha256')}
 
 
 def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
@@ -423,8 +449,7 @@ def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
                            native=native)
     ledger.add('STATE_BANK_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / f'c{len(unit.turns) - 1}.json'),
                snapshot_sha256=state['snapshot_sha256'], chunks=len(unit.turns),
-               uncovered=sum(c['kind'] == 'uncovered' for c in state['coverage']),
-               partial=sum(c['kind'] == 'partial' for c in state['coverage']), **sess.stamp())
+               gaps=len(state.get('coverage_gaps', [])), **sess.stamp())
     ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=None, **sess.stamp())
 
 
@@ -472,14 +497,14 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
                 if len(history.turns) != 2 * t:
                     raise ValueError('history length differs from the turn')
                 t1 = time.perf_counter_ns()
-                state = VS.load_snapshot(snap, expect_sha256=snap_sha) if policy in C.STATE_POLICIES else None
+                state = _load_snapshot(snap, snap_sha) if policy in C.STATE_POLICIES else None
             except (ValueError, KeyError, json.JSONDecodeError) as exc:
                 raise GlobalStop(f'recovery integrity ({unit.unit_id} {arm} turn {t}): {exc}') from exc
             t2 = time.perf_counter_ns()
             text, failure = None, None
             if state is not None:
                 try:
-                    text = VS.render_state(state, count_tokens=native.count)
+                    text = SF.render_with_gaps(state, count_tokens=native.count, budget=SO.VISIBLE_BUDGET)
                 except ValueError as exc:            # cannot happen after advance's capacity rule; recorded if it does
                     failure = 'state render: ' + str(exc)
             memory = C.Memory(native.count, C.B1_BUDGET, vectors=bundle.vectors(unit.store_ref), encoder=encoder,
@@ -527,7 +552,7 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
         rec = dict(source_id=f'{unit.unit_id}:u{t}', owner_id=unit.owner, speaker='user', order=order,
                    original_text=query, original_text_sha256=text_hash(query))
         live_users[rec['source_id']] = rec
-        prev = VS.load_snapshot(snap, expect_sha256=snap_sha)
+        prev = _load_snapshot(snap, snap_sha)
         pos['pid'] = lambda kind: writer_position(bid)
         new, _ = _writer(unit, pos, writer, ledger, sess, prev, delivered=[rec], records={**recs, **live_users},
                          cutoff=order + 1, blueprint=bid, phase='post_reply_user_state_update', out=out,

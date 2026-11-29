@@ -50,8 +50,8 @@ FIXED = {'fixed_STOP': 'STOP', 'fixed_MS': 'MS', 'fixed_RS': 'RS', 'fixed_MS_RS'
 STATE_POLICIES = {'state_only': False, 'state_fixed': True, 'state_adaptive': None}
 SELF_SELECT = ('base_self_select', *STATE_POLICIES)
 STATE_HEADER = ('Maintained user state (source-bound entries from the user\'s own earlier messages; "unknown" entries '
-                'are not facts; withdrawn entries must not be used or repeated; ranges listed in not_fully_covered may '
-                'hold information that is not represented here):')
+                'are not facts; withdrawn entries must not be used or repeated; messages listed under unknown_coverage '
+                'were not processed and may hold updates or withdrawals that are not represented here):')
 NEED_POLICIES = ('visible_rule', 'base_self_select', *FIXED, *STATE_POLICIES)
 VIEWS = ('U0', 'U1', 'U1+')
 B1_SPEC = RetrievalSpec(backend='dense', unit_filter='all')     # == naa_wp3.B1_SPEC
@@ -329,7 +329,7 @@ def resolve(requested, *, memory_available, skill_available):
 
 
 CALL_KEYS = ('request_sha256', 'model_input_sha256', 'g_id', 'logical_id', 'input_tokens', 'output_tokens',
-             'generation_ns', 'first_token_latency_ns', 'supervisor_ns', 'finish_reason')
+             'generation_ns', 'first_token_latency_ns', 'supervisor_ns', 'finish_reason', 'input_ids', 'decode')
 
 
 def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), control=None, self_select=None,

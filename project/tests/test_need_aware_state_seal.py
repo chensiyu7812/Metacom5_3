@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from metacom_pm.need_aware.data.contracts import digest,text_hash
 from metacom_pm.need_aware.data.personamem import sha_file
-from metacom_pm.need_aware.data.valid_state import empty_state,writer_messages,advance,render_state
+from metacom_pm.need_aware.data.valid_state import empty_state,writer_messages,parse_writer_delta,apply_delta
 from metacom_pm.need_aware.evaluation.state_v1 import POLICY,ARMS
 from metacom_pm.need_aware.evaluation.system_v2 import DIMENSIONS
 from metacom_pm.need_aware.evaluation.state_seal import score
@@ -31,21 +31,16 @@ def fixture(tmp):
         return aid,rs
     u=dict(source_id=tid+':u0',owner_id=owner,order=1,speaker='user',original_text='Hello.',original_text_sha256=text_hash('Hello.'))
     for i,rec in enumerate((r,u)):
-        key='writer'+str(i);aid,rs=attempt(key,'state_writer',raw);messages=writer_messages(prev,[rec])
-        now,_=advance(prev,status='completed',raw=raw,finish_reason='eos',delivered=[rec],records={x['source_id']:x for x in ((r,) if i==0 else (r,u))},
-                      cutoff=i+1,request_sha256=rs,count_tokens=len)
-        writers.append(dict(blueprint_id=key,result_kind='model',run_id='synthetic-run',status='completed',output=raw,finish_reason='eos',request_sha256=rs,messages=messages,messages_sha256=digest(messages),snapshot=now,attempt_ids=[aid]))
+        key='writer'+str(i);aid,rs=attempt(key,'state_writer',raw);messages=writer_messages(prev,[rec]);d=parse_writer_delta(raw,prev,i+1,rs)
+        now=apply_delta(prev,d,{x['source_id']:x for x in (r,u)})
+        writers.append(dict(blueprint_id=key,result_kind='model',run_id='synthetic-run',status='completed',output=raw,request_sha256=rs,messages=messages,messages_sha256=digest(messages),snapshot=now,attempt_ids=[aid]))
         prev=now
         if i==0:snap0=now
-    rows=[];shown=render_state(snap0,count_tokens=len)
+    rows=[]
     for c in cells:
         aid,rs=attempt(c['cell_id'],'terminal','Hello!');control,_=attempt(c['cell_id'],'control','STOP')
-        st=c['arm']!='original_adaptive'
         rows.append(dict(c,result_kind='model',run_id='synthetic-run',status='completed',request_sha256=rs,output='Hello!',attempt_ids=[control,aid],
             trace=dict(controller_action='STOP',controller_raw='STOP',controller_parse_failure=None,controller_fallback=False,
-                state_rendered=shown if st else None,state_rendered_sha256=text_hash(shown) if st else None,
-                control_messages=[dict(role='system',content='selector '+(shown if st else ''))],
-                reply_messages=[dict(role='user',content=(shown+' ' if st else '')+'Hello.')],
                 state_snapshot_sha256=snap0['snapshot_sha256'] if c['arm']!='original_adaptive' else None,
                 history_read=[dict(source_id='r0',source_sha256=r['original_text_sha256'])] if c['arm']=='state_fixed' else [],skill_read=[])))
     for name,rr in [('results',rows),('writers',writers),('attempts',attempts)]:lines(s/(name+'.jsonl'),rr)
@@ -61,29 +56,24 @@ def fixture(tmp):
 def test_full_scorer_has_no_quality_ceiling(tmp_path,status):
     m,s,b,cells=fixture(tmp_path)
     ratings=[dict(cell_id=c['cell_id'],reply_sha256=text_hash('Hello!'),method='ai_assisted_single_review',reviewer_id='SYNTHETIC TEST ONLY',dimensions={d:dict(status=status,evidence='synthetic test') for d in DIMENSIONS},items={'requirements:help':dict(status=status,evidence='synthetic test')}) for c in cells]
-    summary,checks,_,_=score(m,s,b,ratings,count_tokens=len)
+    summary,checks,_,_=score(m,s,b,ratings)
     assert all(c['semantic_success']==status for c in checks)
     assert all(v['semantic'].get(status)==1 for v in summary['cells'].values())
     assert not summary['budget_violations']
 
 def test_no_review_is_unknown_and_binding_is_strict(tmp_path):
-    m,s,b,_=fixture(tmp_path);summary,checks,_,_=score(m,s,b,count_tokens=len)
+    m,s,b,_=fixture(tmp_path);summary,checks,_,_=score(m,s,b)
     assert all(r['semantic_success']=='unknown' for r in checks)
     b['manifest_sha256']='wrong'
-    with pytest.raises(ValueError,match='binding'):score(m,s,b,count_tokens=len)
+    with pytest.raises(ValueError,match='binding'):score(m,s,b)
 
 def test_bad_writer_json_preserves_failed_proposal_in_replay(tmp_path):
     from metacom_pm.need_aware.evaluation.state_seal import replay_writers,jl
     m,s,_,_=fixture(tmp_path)
     units={r['unit_id']:r for r in jl(m/'runtime/tasks.private.jsonl')};w={r['blueprint_id']:r for r in jl(s/'writers.jsonl')}
-    w['writer0'].update(output='not JSON',snapshot=None);w['writer1'].update(status='not_executed',snapshot=None)
-    with pytest.raises(ValueError,match='reconstructed'):replay_writers(m,units,w,len)     # no snapshot cannot hide it
-    prev=empty_state('synthetic-owner','synthetic-family');r0=json.loads((m/'runtime/histories/b.jsonl').read_text())
-    gap,_=advance(prev,status='completed',raw='not JSON',finish_reason='eos',delivered=[r0],records={'r0':r0},cutoff=1,
-                  request_sha256=w['writer0']['request_sha256'],count_tokens=len)
-    w['writer0']['snapshot']=gap
-    _,prior,checks,_=replay_writers(m,units,w,len)
-    assert checks[0]['technical_state']=='completed/uncovered' and prior[('synthetic',0)]['coverage'][0]['kind']=='uncovered'
+    w['writer0'].update(output='not JSON',snapshot=None);w['writer1'].update(status='not_executed')
+    _,prior,checks,_=replay_writers(m,units,w)
+    assert checks[0]['technical_state']=='proposal_invalid' and prior[('synthetic',0)] is None
 
 def test_old_reference_reused_without_physical_regeneration(tmp_path):
     from metacom_pm.need_aware.evaluation.state_seal import jl
@@ -97,6 +87,37 @@ def test_old_reference_reused_without_physical_regeneration(tmp_path):
     head=json.loads((s/'EXPORT_SUMMARY.json').read_text())
     for v in head['files'].values():v['sha256']=sha_file(s/v['path'])
     head['material_freeze_sha256']=b['material_freeze_sha256']=sha_file(m/'FREEZE.json');dump(s/'EXPORT_SUMMARY.json',head)
-    summary,checks,_,_=score(m,s,b,count_tokens=len)
+    summary,checks,_,_=score(m,s,b)
     assert summary['reused_old_replies']==1 and summary['new_reply_positions']==3
     assert len(checks)==4 and summary['physical_attempt_kinds']['terminal']==3
+
+def test_cpu_seal_validation_never_becomes_quality_result(tmp_path):
+    from metacom_pm.need_aware.evaluation.state_seal import jl
+    m,s,b,_=fixture(tmp_path)
+    for name in ('results','writers','attempts'):
+        rr=jl(s/(name+'.jsonl'))
+        for row in rr:row['result_kind']='plumbing'
+        lines(s/(name+'.jsonl'),rr)
+    head=json.loads((s/'EXPORT_SUMMARY.json').read_text());head['result_kind']='plumbing'
+    for v in head['files'].values():v['sha256']=sha_file(s/v['path'])
+    dump(s/'EXPORT_SUMMARY.json',head)
+    with pytest.raises(ValueError,match='result-kind'):score(m,s,b)
+    summary,checks,_,_=score(m,s,b,expected_kind='plumbing')
+    assert summary['real_results'] is False and summary['primary_and_secondary']==[]
+    assert all(c['semantic_success']=='unknown' and c['quality_scoring_disabled'] for c in checks)
+
+def test_resilient_semantic_replay_runs_after_initial_model_parse_failure(tmp_path):
+    from metacom_pm.need_aware.evaluation.state_seal import jl
+    from metacom_pm.need_aware.evaluation.state_joint_replay import replay
+    from metacom_pm.need_aware.data.semantic_state_ops import semantic_writer_messages,bind_semantic_delta
+    from metacom_pm.need_aware.data.state_failure import failure_snapshot
+    m,s,_,_=fixture(tmp_path);units={r['unit_id']:r for r in jl(m/'runtime/tasks.private.jsonl')};ww={r['blueprint_id']:r for r in jl(s/'writers.jsonl')}
+    source=jl(m/'runtime/histories/b.jsonl')[0];state=empty_state(source['owner_id'],'synthetic-family')
+    w=ww['writer0'];w['messages']=semantic_writer_messages(state,[source]);w['messages_sha256']=digest(w['messages']);w['output']='bad JSON'
+    failed=failure_snapshot(state,[source],1,w['request_sha256'],'model_parse_error');w['snapshot']=failed
+    u=dict(source_id='synthetic:u0',owner_id=source['owner_id'],order=1,speaker='user',original_text='Hello.',original_text_sha256=text_hash('Hello.'))
+    w=ww['writer1'];w['messages']=semantic_writer_messages(failed,[u]);w['messages_sha256']=digest(w['messages'])
+    w['snapshot']=apply_delta(failed,bind_semantic_delta(w['output'],failed,2,w['request_sha256'],[u]),{u['source_id']:u})
+    _,prior,checks,_=replay(m,units,ww,messages_builder=semantic_writer_messages,decoder=bind_semantic_delta)
+    assert prior[('synthetic',0)]==failed and checks[0]['technical_state']=='model_parse_error'
+    assert checks[1]['technical_state']=='validated_coordinates_only' and checks[1]['coverage_gaps']==1

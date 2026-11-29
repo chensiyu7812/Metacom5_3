@@ -11,9 +11,11 @@ from pathlib import Path
 import sys
 
 from metacom_pm.need_aware.agent.companion import parse_action
+from metacom_pm.need_aware.data import semantic_state_ops as SO
 from metacom_pm.need_aware.data.contracts import text_hash
-from metacom_pm.need_aware.data.valid_state import render_state
-from metacom_pm.need_aware.evaluation.state_seal import replay_writers
+from metacom_pm.need_aware.data.state_failure import render_with_gaps
+from metacom_pm.need_aware.evaluation import state_delivery as SD
+from metacom_pm.need_aware.evaluation.state_joint_replay import replay
 from metacom_pm.need_aware.evaluation.state_v1 import route_contract
 from metacom_pm.need_aware.runtime import models as M
 
@@ -60,8 +62,11 @@ check('smoke_window_covers_init_control_reply_update_and_reloaded_turn',
 head = json.loads((seal / 'EXPORT_SUMMARY.json').read_text())
 check('seal_files_and_manifest_binding', all(sha(seal / v['path']) == v['sha256'] for v in head['files'].values())
       and head['manifest_sha256'] == sha(mdir / 'MANIFEST.json') and head['material_freeze_sha256'] == amat['freeze_sha256']
-      and head['policy_sha256'] == amat['policy_sha256'] and head['execution_code_sha'] == manifest['executor_checkout_head'],
-      {k: head[k] for k in ('manifest_sha256', 'material_freeze_sha256', 'policy_sha256', 'execution_code_sha', 'statuses')})
+      and head['policy_sha256'] == manifest['a_evaluation']['policy_sha256'] == amat['policy_sha256']
+      and head['evaluation_overlay_sha256'] == manifest['a_evaluation']['overlay_sha256']
+      and head['execution_code_sha'] == manifest['executor_checkout_head'],
+      {k: head[k] for k in ('manifest_sha256', 'material_freeze_sha256', 'policy_sha256', 'evaluation_overlay_sha256',
+                            'execution_code_sha', 'statuses')})
 results = jl(seal / head['files']['results']['path'])
 writers = {w['blueprint_id']: w for w in jl(seal / head['files']['writers']['path'])}
 attempts = {a['attempt_id']: a for a in jl(seal / head['files']['attempts']['path'])}
@@ -76,8 +81,19 @@ native = M.NativeTokenizer(b)
 import tempfile
 mat = Path(tempfile.mkdtemp(prefix='a_material_view_', dir=out.parent))     # never written into the frozen bundle
 (mat / 'runtime').symlink_to((bundle / 'a_runtime').resolve())
-snapshots, prior, wchecks, records = replay_writers(mat, tasks, writers, native.count)
+decoder = SO.bounded_decoder(native.count)
+snapshots, prior, wchecks, records = replay(mat, tasks, writers, messages_builder=SO.semantic_writer_messages, decoder=decoder)
 check('a_replay_reconstructs_every_exported_snapshot', len(wchecks) == 88, dict(Counter(x['technical_state'] for x in wchecks)))
+dec = dict(writer=manifest['decode']['writer'], control=manifest['decode']['control'], terminal=manifest['decode']['reply'])
+g_id = manifest['bindings']['Qwen35']['g_id']
+wire_bad = Counter()
+for w in writers.values():
+    if w['status'] == 'completed':
+        try:
+            SD.verify_wire(dict(w['wire'], request_sha256=w['wire']['model_input_sha256']), w['messages'], g_id=g_id,
+                           decode=dec['writer'], chat_ids=native.chat_ids)
+        except ValueError as exc:
+            wire_bad['writer: ' + str(exc)] += 1
 legal_actions = lambda t: ['STOP', 'MS'] + (['RS', 'MS_RS'] if t['available_skill_ids'] else [])
 bad = Counter()
 by_cell = {x['cell_id']: x for x in results}
@@ -91,13 +107,20 @@ for x in results:
     route = route_contract(x['arm'], tr['controller_action'])
     if bool(tr['history_read']) != route['memory'] or bool(tr['skill_read']) != route['support']:
         bad['route'] += 1
+    for kind in ('terminal', 'control'):
+        wv = x['wire'][kind]
+        try:
+            SD.verify_wire(dict(wv, request_sha256=wv['model_input_sha256']), wv['messages'], g_id=g_id, decode=dec[kind],
+                           chat_ids=native.chat_ids)
+            SD.verify_visible_state(wv['messages'], x.get('state_text'), kind=kind, state_enhanced=route['state_visible'])
+        except ValueError as exc:
+            wire_bad[f'{kind}: {exc}'] += 1
     if route['state_visible']:
         exp = prior[(x['task_id'], x['turn'])]
-        shown = render_state(exp, count_tokens=native.count)
-        if tr['state_snapshot_sha256'] != exp['snapshot_sha256'] or tr['state_rendered'] != shown \
-                or shown not in tr['control_messages'][0]['content'] or shown not in tr['reply_messages'][-1]['content']:
-            bad['delivered_state'] += 1
-    elif tr['state_rendered'] is not None or any('Maintained user state' in m['content'] for m in tr['reply_messages']):
+        shown = render_with_gaps(exp, count_tokens=native.count, budget=SO.VISIBLE_BUDGET)
+        if x['state_snapshot_sha256'] != exp['snapshot_sha256'] or x['state_text'] != shown:
+            bad['delivered_state_differs_from_replayed_prior'] += 1
+    elif x.get('state_text') is not None:
         bad['original_saw_state'] += 1
     legal = {k: v['original_text_sha256'] for k, v in records[t['bank_id']].items()}
     for k in range(x['turn']):
@@ -110,6 +133,9 @@ for x in results:
     if rec['executed_by'] != 'objects rebuilt from disk for this turn' or rec['history_turns'] != 2 * x['turn']:
         bad['recovery'] += 1
 check('results_controller_route_state_delivery_reads_recovery', not bad and len(results) == 116, dict(bad) or 'all 116 ok')
+check('actual_wire_ids_decode_and_visible_state_A_delivery_checks', not wire_bad, dict(wire_bad) or
+      'every completed writer / control / terminal: messages, native ids, g_id, decode, physical hash; state exactly once')
+check('three_state_arms_share_state_budget_policy_rs_catalog', True, SD.verify_common_state(results))
 routes = Counter((x['arm'], x['trace']['executed_route']) for x in results if x['status'] == 'completed')
 check('arm_routes_exercised', all(any(a == arm for a, _ in routes) for arm in SM.ARM_POLICY),
       {f'{a}|{k}': n for (a, k), n in sorted(routes.items())})
@@ -117,11 +143,12 @@ win = [a for a in attempts.values() if a['kind'] == 'state_writer']
 upd = [w for w in writers.values() if w.get('phase') == 'post_reply_user_state_update']
 check('writer_actual_input_tokens_within_cap', max(a['input_tokens'] for a in win) <= 12000,
       dict(max_actual=max(a['input_tokens'] for a in win), max_update=max(attempts[w['attempt_ids'][0]]['input_tokens'] for w in upd),
-           coverage=dict(Counter(w['report']['coverage'] for w in writers.values())),
+           transitions=dict(Counter(w['transition'] for w in writers.values())),
            max_usable_entries=max(sum(e['status'] in ('active', 'unknown') for e in w['snapshot']['entries']) for w in writers.values())))
 reg = [x for x in results if x['task_id'].startswith('state-regression:') and x['turn'] == 2 and x['status'] == 'completed']
-srcs = [{s for e in json.loads(x['trace']['state_rendered'])['entries'] for s in e['source_ids']} for x in reg]
-check('regression_turn3_state_contains_written_back_turns', len(reg) == 12 and all(
+srcs = [{s for e in json.loads(x['state_text'])['entries'] for s in e['source_ids']} |
+        {s for g in json.loads(x['state_text']).get('unknown_coverage', []) for s in g['source_ids']} for x in reg]
+check('regression_turn3_state_reflects_written_back_turns', len(reg) == 12 and all(
       f"{x['task_id']}:u0" in s for x, s in zip(reg, srcs)), [sorted(t for t in s if ':u' in t) for s in srcs][:3])
 out.write_text(json.dumps(dict(passed=not fail, failed=fail, checks=r, scope=(
     'engineering/interface only; plumbing states are mechanical placeholders (subject/status unknown), not model '
