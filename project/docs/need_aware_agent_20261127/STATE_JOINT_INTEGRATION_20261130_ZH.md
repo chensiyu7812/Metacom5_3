@@ -10,7 +10,7 @@
   - 复用旧自主回复 28 条，新终局回复 116 条；
   - 116 次控制调用，52 次初始 writer，36 次回答后更新 writer；
   - 合计 320 个新逻辑位置。
-  - 旧 408 条不重跑。B 的旧候选 `ae59d896`，以及集成过程中的中间包 `74e9da71`、`ae510cfb`、`b9a38cb3` 都作废，从未运行。
+  - 旧 408 条不重跑。B 的旧候选 `ae59d896`，以及集成过程中的中间包 `74e9da71`、`ae510cfb`、`b9a38cb3`、`faa7ee7f` 都作废，从未运行。
 - **只保留一套状态实现，即 A 的实现：**
   - `valid_state`：合同；
   - `semantic_state_ops`：紧凑语义操作。模型只给出 `source_order` 和可选的精确引文，宿主确定性地绑定 source_id、SHA、坐标、speaker 和 valid_from；
@@ -24,11 +24,16 @@
 
   其余 A 模块与 A 的提交 `c75ae1a4` 字节一致。
 - **唯一执行包：**
-  - exec HEAD：`9275cc6f`
-  - bundle：`4f0e45bf`
-  - manifest：canonical `faa7ee7f`，文件 `23460f32`
+  - exec HEAD：`0d27da5e`
+  - bundle：`d5beebcc`
+  - manifest：canonical `2e728991`，文件 `da9d4f30`
   - 评价政策 `fdad18d7` 与 overlay `d7e82e74` 都直接采用 A 的交接值，B 没有打开 evaluation 侧。
-- **资源：** 按 A 材料的实际 token 和 B joint2 实测吞吐重算。计划估计 7,866 GPU 秒，其中 writer 一律按 1,536 上限计；最坏 11,906 秒。建议硬上限为 360 次尝试、12,000 秒、2 次加载、40 次重试，没有超过 A 提出的 360 次 / 14,000 秒 / 2 次 / 40 次候选上限。
+- **资源：** 按 A 材料的实际 token 和 B joint2 实测吞吐重算。计划估计 7,866 GPU 秒，其中 writer 一律按 1,536 上限计；最坏 11,906 秒。硬上限按研究者保留的候选值：360 次尝试、12,000 秒、2 次加载、40 次重试。
+- **研究者审查 PR #40 后要求的两项有限修复已完成，并重建了一次唯一包：**
+  1. writer 输入中累计的失败区段改为“范围 + 条数”，“当前有效性未确立”的说明在多次失败后只保留一次。
+  2. 对不合格的模型 JSON 做明确的类型检查，过深嵌套也归为普通解析失败。
+
+  另外，启动器在读取正在追加的 ledger 或统计烟测时，即使出现异常，也一定会写出最终封存通知。状态语义、任务、模型、decode、评价和原子失败原则都没有改变。
 
 ## 1. 十项要求的落实
 
@@ -59,7 +64,7 @@
   - 遗留的边界情况：失败转换本身会追加不确定说明，可能让可见状态超过预算。此时这一状态臂格记为技术失败并保留记录，不做挑选。
 - **writer 前态长度：** A 的 writer 视图会列出所有历史条目。所以输入上界按“空状态请求 + 前序 writer 数 × 1.3 × 1,536”计算，没有用空状态的长度冒充上界。
   - 有 5 个 writer 位置在最坏情况下可能超过 12,000。这样的请求不会发出，而是记为 `input_capacity` 失败。
-  - CPU 验收中的实际最大 writer 输入：echo 是 3,312 token；全失败场景是 11,938 token，并有 6 个 writer 记为 `input_capacity`，见 7a。
+  - CPU 验收中的实际最大 writer 输入：echo 是 3,312 token，全失败场景是 2,820 token；两者都没有 `input_capacity` 失败。
 
 ## 3. 撤回、原始历史与归属
 
@@ -71,14 +76,14 @@
   - 引文草稿、隐含推断、范围不明的内容不能成为 active；
   - 失败后，旧条目不再被当作当前事实。
 
-## 4. CPU 端到端验收（冻结执行树 `9275cc6f`，真实 A 材料）
+## 4. CPU 端到端验收（冻结执行树 `0d27da5e`，真实 A 材料）
 
-1. **单元与回归测试：** 218 项 need_aware CPU 测试全部通过，包括 A 的状态、封存和联合测试。新增的两项分别验证：所有 writer 都失败时每格仍能完成；运行中途停止后，未执行 writer 的导出快照与 A 重放的结果逐一相等。合成测试和脚本化后端都不是模型结果。
+1. **单元与回归测试：** 221 项 need_aware CPU 测试全部通过，包括 A 的状态、封存和联合测试。新增的两项分别验证：所有 writer 都失败时每格仍能完成；运行中途停止后，未执行 writer 的导出快照与 A 重放的结果逐一相等。合成测试和脚本化后端都不是模型结果。
 2. **echo writer plumbing：**
    - 使用 worker 准入规则的 CPU 替身。writer 输出合法的语义操作，主体和状态都是 unknown，并在超容量前显式归档；控制调用依次轮换各个动作。
    - 320 个位置全部执行，0 失败，导出为 A 封存格式。
-3. **普通文本 writer plumbing：** 所有 writer 输出都不可用，88 次全部走 `model_parse_error` 原子失败，116 格仍全部完成。
-4. **B 核验：** echo 封存 15 项全部通过；全失败封存通过 14 项，唯一未通过的“320 次全部执行”是设计行为，因为有 6 个 writer 没有发出。逐项结果见 [state_joint_receipts_b/](state_joint_receipts_b/)。覆盖内容：
+3. **普通文本 writer plumbing：** 所有 writer 输出都不可用，88 次全部走 `model_parse_error` 原子失败；320 次调用全部执行，116 格全部完成。
+4. **B 核验：** echo 封存和全失败封存都是 15 项全部通过。逐项结果见 [state_joint_receipts_b/](state_joint_receipts_b/)。覆盖内容：
    - bundle、A 运行时副本、调用类型与上限、首个烟测窗口；
    - 封存绑定，每个 attempt 只被认领一次；
    - **A 的 `state_joint_replay` 加 `bounded_decoder` 重建全部 88 个快照**；
@@ -127,14 +132,23 @@
 
 ## 7. 需要 A 确认的事项
 
-1. 确认两处改动：`semantic_state_ops.bounded_decoder`（新增），以及 `state_failure.render_with_gaps` 的紧凑区段渲染。A 的其余模块未改。
+1. 确认对 A 模块的改动，全部列在接口文件的 `a_changes_to_confirm` 中：
+   - `bounded_decoder`；
+   - `compact_gaps`：用于渲染和 writer 输入；
+   - 说明只保留一次；
+   - `bind_semantic_delta` 的类型检查。
+
+   A 的其余代码未改。
 2. 在 `plumbing-echo` 和 `plumbing-none` 两个封存上运行完整评分转换（plumbing 模式）。确认通过后，出具绑定本包的 A 回执，并写出 `A_STATE_JOINT_READY_FOR_B.json`。
 
-## 7a. 已实测的残留限制（交 A 决定）
+## 7a. 已修复的限制（研究者审查 PR #40 后的要求）
 
-- **writer 请求携带完整失败区段：** A 的 `semantic_writer_messages` 会把前态中每个失败区段的完整 source_id 和 hash 列表都传给下一个 writer。
-  - 在所有 writer 都失败的 plumbing 中，88 个 writer 有 6 个因此超过 12,000 输入，记为 `input_capacity`（实际最大 11,938 token）；116 格仍全部完成。
-  - 这是 A 已冻结的编解码行为，B 没有改。如果改成只传“范围 + 条数”，只需改 A 的一行代码，但包要重建。
+- **writer 请求不再携带完整失败区段：** 改为与渲染相同的“范围 + 条数”视图，重复的说明只保留一次。在所有 writer 都失败的 plumbing 中：
+  - writer 实际最大输入从 11,938 降到 2,820 token；
+  - `input_capacity` 失败从 6 次降到 0 次；
+  - 320 次调用全部执行。
+- **不合格 JSON：** 对非对象操作、错误类型的字段、主体、证据和极深嵌套都做了显式检查，一律归为 `model_parse_error` 或 `model_operation_invalid`，不再可能因 AttributeError 或 RecursionError 退出。有专门的覆盖测试。
+- **封存通知：** 读取 ledger 时容忍正在追加的半行，烟测统计出错只记录不中断，作业退出后总会写出 SEAL 事件。测试中故意让 ledger 读取和烟测统计出错，SEAL 仍然写出。
 
 ## 7b. 自动程序
 
@@ -156,7 +170,7 @@
 ## 9. 请研究者批准的内容
 
 批准对本共同执行包做一次有界开发运行：
-- **身份：** exec `9275cc6f`，bundle `4f0e45bf`，manifest `faa7ee7f`（文件 `23460f32`）。
+- **身份：** exec `0d27da5e`，bundle `d5beebcc`，manifest `2e728991`（文件 `da9d4f30`）。
 - **模型与 decode：** 原始 Qwen3.5-9B，贪心，三种冻结 decode（控制 8、回复 384、writer 1536）。
 - **上限：** 最多 360 次物理尝试、40 次重试，GPU 总硬上限 12,000 秒（含加载、关闭、writer、控制、回复和失败），最多 2 次加载。
 - **启动条件：** A/B 回执一致，设备和完整性检查通过后，由独立程序启动一次，并自动封存、交给 A。
