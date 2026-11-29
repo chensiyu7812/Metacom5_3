@@ -1,279 +1,338 @@
-"""State-aware candidate (2026-11-29 decision on fb7aee61): user-state layer, state arms, driver recovery.
-CPU only. Scripted backends are stand-ins that keep the real worker's admission rule; nothing here is a model
-result, and no scripted operation is evidence that the real generator writes good notes."""
+"""Joint state integration (A material contract + B runtime, 2026-11-30). CPU only. Scripted backends keep the
+real worker's admission rules; nothing here is a model result, and no scripted operation is evidence that the
+real generator writes good state."""
 import json
 
 import pytest
 
-from test_need_aware_system import SKILL, FakeNative, base_store, count, gen_recorder, system_fixture
+from test_need_aware_system import SKILL, FakeNative, base_store, count
 from metacom_pm.need_aware.agent import companion as C
 from metacom_pm.need_aware.agent import system_material as SM
 from metacom_pm.need_aware.agent import system_run as SR
-from metacom_pm.need_aware.agent import user_state as US
-from metacom_pm.need_aware.data.contracts import digest
+from metacom_pm.need_aware.data import valid_state as VS
+from metacom_pm.need_aware.data.contracts import digest, text_hash
 from metacom_pm.need_aware.runtime import hf_worker as HW
 from metacom_pm.need_aware.runtime import models as M
-from metacom_pm.need_aware.runtime.backend import PlumbingBackend, declared_decodes
+from metacom_pm.need_aware.runtime.backend import PlumbingBackend, declared_decodes, kind_decodes
 from metacom_pm.need_aware.runtime.ledger import Ledger
+from metacom_pm.need_aware.runtime.requests import physical_identity
+from metacom_pm.rl1v3.generator.limited_run import AdmissionError
+
+OWNER = 'pm2:7'
 
 
-def fresh(store):
-    return US.UserState(owner_id=store.owner_id, store_id=store.store_id)
+def rec(order, text, *, sid=None, role='user'):
+    return dict(source_id=sid or f'r{order}', owner_id=OWNER, speaker=role, order=order, original_text=text,
+                original_text_sha256=text_hash(text))
 
 
-def users(store):
-    return US.user_units(store)
+def adv(prev, raw, delivered, records=None, *, status='completed', finish='eos', cutoff=20, budget=VS.VISIBLE_BUDGET):
+    return VS.advance(prev, status=status, raw=raw, finish_reason=finish, delivered=delivered,
+                      records=records or {r['source_id']: r for r in delivered}, cutoff=cutoff, request_sha256='req',
+                      count_tokens=lambda s: len(s.split()), budget=budget)
 
 
-# ------------------------------------------------------------------ state operations
-def test_operations_cite_delivered_user_messages_only(tmp_path):
-    _, store = base_store(tmp_path)
-    u = users(store)
-    assert [x.order for x in u] == [1, 3, 5] and all(x.is_current_user for x in u)
-    st = fresh(store)
-    out = st.apply('ADD preference user m1: likes hiking in the Alps in summer\n'
-                   'ADD preference user m2: an assistant line is never a source\n'
-                   'ADD goal other m3: friend wants ramen\n'
-                   'I think the user likes ramen\n'
-                   'SUPERSEDE S9 m3', u, all_user_units=u, finish_reason='eos')
-    assert [a['op'] for a in out['applied']] == ['ADD', 'ADD']
-    assert [r['reason'] for r in out['rejected']] == ['cites_message_outside_delivered_user_messages',
-                                                     'unparseable_line', 'unknown_or_inactive_note']
-    assert st.notes[0]['sources'] == [u[0].unit_id] and st.notes[0]['source_hashes'] == [u[0].original_text_sha256]
-    text, seen = st.render()
-    assert "the user's own" in text and 'about another person, not the user' in text and seen['notes'] == ['S1', 'S2']
+def add(i, src, quote, **kw):
+    op = dict(op='add', id=f'e{i}', subject='self', kind='preference', slot=f'slot{i}', value=f'value {i}',
+              scope='explicit_user_statement', status='active', quotes=[dict(source=src, quote=quote)])
+    op.update(kw)
+    return op
 
 
-def test_withdrawal_removes_note_text_and_never_renders_it(tmp_path):
-    _, store = base_store(tmp_path)
-    u = users(store)
-    st = fresh(store)
-    st.apply('ADD preference user m3: favourite food is ramen with extra garlic', u[:2], all_user_units=u[:2],
-             finish_reason='eos')
-    st.apply('WITHDRAW S1 m5', u[2:], all_user_units=u, finish_reason='eos')
-    note = st.notes[0]
-    assert note['status'] == 'withdrawn' and note['text'] is None and note['text_sha256']      # tombstone only
-    text, seen = st.render()
-    assert 'ramen' not in text and 'garlic' not in text and 'message 3' in text and 'do not use it' in text
-    assert seen['withdrawn_sources'] == [u[1].unit_id] and not seen['notes']
-    # a later ADD resting on the withdrawn message is refused; the raw message itself is NOT deleted anywhere
-    r = st.apply('ADD preference user m3: ramen again', u[:2], all_user_units=u, finish_reason='eos')
-    assert r['rejected'][0]['reason'] == 'cites_withdrawn_message'
-    assert any(x.unit_id == u[1].unit_id for x in store.units)
-    # withdrawing a MESSAGE tombstones every note that cites it
-    st2 = fresh(store)
-    st2.apply('ADD preference user m1: hikes in the Alps', u, all_user_units=u, finish_reason='eos')
-    st2.apply('WITHDRAW m1 m5', u[2:], all_user_units=u, finish_reason='eos')
-    assert st2.notes[0]['status'] == 'withdrawn' and 'Alps' not in st2.render()[0]
+# ------------------------------------------------------------------ compact wire -> source-bound state
+def test_host_locates_exact_unique_quotes_and_binds_coordinates():
+    a = rec(1, 'I love hiking. I love hiking in summer most.')
+    b = rec(3, 'My sister Ana paints watercolours.')
+    s0 = VS.empty_state(OWNER, 'f')
+    ops = [add(1, 'r1', 'in summer most'), add(2, 'r1', 'I love hiking'),            # second: occurs twice
+           add(3, 'r3', 'paints watercolours', subject='other:Ana', kind='reported_fact', scope='reported_third_party'),
+           add(4, 'r3', 'paints oils'), add(5, 'r9', 'x'), add(6, 'r3', 'Ana', subject='other:'),
+           add(7, 'r3', 'sister', subject='unknown'), add(8, 'r3', 'My sister', scope='quoted_draft')]
+    s, rep = adv(s0, json.dumps(dict(operations=ops)), [a, b])
+    assert [x['entry_id'] for x in rep['accepted']] == ['e1', 'e3'] and rep['coverage'] == 'partial'
+    reasons = [r['reason'] for r in rep['rejected']]
+    assert 'ambiguous' in reasons[0] and 'not found' in reasons[1] and 'not a delivered' in reasons[2]
+    assert 'subject must be' in reasons[3] and 'unknown subject' in reasons[4] and 'unconfirmed' in reasons[5]
+    e1 = next(e for e in s['entries'] if e['entry_id'] == 'e1')
+    ev = e1['evidence'][0]
+    assert a['original_text'][ev['char_start']:ev['char_end']] == 'in summer most' and ev['source_sha256'] == a['original_text_sha256']
+    assert e1['valid_from'] == 1 and next(e for e in s['entries'] if e['entry_id'] == 'e3')['subject'] == dict(type='other', entity='Ana')
+    again, _ = adv(s0, json.dumps(dict(operations=ops)), [a, b])                       # replay is deterministic
+    assert again == s
 
 
-def test_supersede_records_the_change_and_truncated_last_line_is_not_trusted(tmp_path):
-    _, store = base_store(tmp_path)
-    u = users(store)
-    st = fresh(store)
-    st.apply('ADD preference user m1: loves hiking', u[:1], all_user_units=u[:1], finish_reason='eos')
-    st.apply('SUPERSEDE S1 m5\nADD preference user m5: busy, little time for hikes\nADD goal user m5: finish the',
-             u[2:], all_user_units=u, finish_reason='length')
-    assert st.notes[0]['status'] == 'superseded' and st.notes[0]['closed_at'] == 5
-    assert st.log[-1]['rejected'] == [dict(line='ADD goal user m5: finish the', reason='truncated_at_output_cap')]
-    text = st.render()[0]
-    assert 'no longer holds since message 5' in text and 'busy, little time' in text
-    # a wholly unparseable producer output keeps the range explicitly unknown
-    st.apply('Sure! Here are the notes.', u, all_user_units=u, finish_reason='eos')
-    assert st.coverage[-1]['status'] == 'unparsed' and 'unknown here' in st.render()[0]
+def test_unusable_output_failure_and_all_rejected_leave_explicit_uncovered_ranges():
+    a = rec(1, 'I prefer quiet mornings.')
+    s0 = VS.empty_state(OWNER, 'f')
+    for raw, status, finish, why in (('```json {}```', 'completed', 'eos', 'not the required JSON'),
+                                     ('{"operations": [', 'completed', 'length', 'output cap'),
+                                     (None, 'failed', None, 'writer failed'),
+                                     (json.dumps(dict(operations=[add(1, 'r1', 'nope')])), 'completed', 'eos', 'every proposed')):
+        s, rep = adv(s0, raw, [a], status=status, finish=finish)
+        assert rep['coverage'] == 'uncovered' and why in s['coverage'][-1]['reason'] and not s['entries']
+        assert s['coverage'][-1]['source_ids'] == ['r1'] and s['cutoff'] == 20
+        assert 'not_fully_covered' in VS.render_state(s, count_tokens=len, budget=10 ** 6)
+    s, rep = adv(s0, '{"operations": []}', [a])
+    assert rep['coverage'] == 'covered' and not s['coverage']
 
 
-def test_render_bound_and_deterministic_chunks(tmp_path):
-    _, store = base_store(tmp_path)
-    u = users(store)
-    st = fresh(store)
-    for i in range(US.MAX_ACTIVE + 2):
-        st.apply(f'ADD preference {"other" if i % 3 else "user"} m1: note number {i} ' + 'word ' * 20, u,
-                 all_user_units=u, finish_reason='eos')
-    assert len(st.active()) == US.MAX_ACTIVE and st.log[-1]['rejected'][0]['reason'] == 'state_full'
-    text, seen = st.render(max_chars=1500)
-    assert len(text) <= 1500 and seen['omitted'] and 'omitted here for length' in text
-    assert US.chunk_units(u, 60) == US.chunk_units(u, 60) and sum(map(len, US.chunk_units(u, 60))) == 3
-    assert all(len(c) == 1 for c in US.chunk_units(u, 10))          # a long message is its own chunk, never cut
+def test_withdrawal_tombstone_never_renders_the_old_value_and_blocks_reactivation():
+    a, b = rec(1, 'I love horror films.'), rec(3, 'Please forget my film taste.')
+    s, _ = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=[add(1, 'r1', 'horror films', slot='films', value='loves horror films')])), [a])
+    s, rep = adv(s, json.dumps(dict(operations=[dict(op='retract', id='t1', subject='self', slot='films',
+                                                     quotes=[dict(source='r3', quote='forget my film taste')])])), [b],
+                 records={'r1': a, 'r3': b})
+    shown = VS.render_state(s, count_tokens=len, budget=10 ** 6)
+    assert 'horror' not in shown and 'Do not use or redisclose' in shown
+    r5 = rec(5, 'horror again')
+    s2, rep2 = adv(s, json.dumps(dict(operations=[add(9, 'r5', 'horror', slot='films')])), [r5],
+                   records={'r1': a, 'r3': b, 'r5': r5})
+    assert rep2['coverage'] == 'uncovered' and 'reactivate' in rep2['rejected'][0]['reason']
+    view = json.loads(VS.writer_messages(s, [rec(7, 'hi')])[1]['content'])['previous_entries']
+    assert [v['status'] for v in view] == ['withdrawn'] and 'value' not in view[0]       # target hidden, tombstone kept
 
 
-def test_snapshot_hash_and_history_binding(tmp_path):
+def test_capacity_is_source_neutral_and_never_trimmed_silently():
+    rs = [rec(i, f'fact number {i} here') for i in range(1, 16)]
+    ops = [add(i, f'r{i}', f'number {i} here', subject='self' if i % 2 else 'other:Bo',
+               scope='explicit_user_statement' if i % 2 else 'reported_third_party') for i in range(1, 16)]
+    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=ops)), rs)
+    assert len(rep['accepted']) == VS.MAX_USABLE and all('capacity' in r['reason'] for r in rep['rejected'])
+    assert [x['index'] for x in rep['rejected']] == [12, 13, 14]            # in operation order, not by holder
+    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=ops[:3])), rs[:3], budget=60)
+    assert any('token budget' in r['reason'] for r in rep['rejected'])
+    s, rep = adv(VS.empty_state(OWNER, 'f'), json.dumps(dict(operations=[add(i, 'r1', 'fact number 1 here', id=f'x{i}')
+                                                                          for i in range(40)])), rs[:1])
+    assert sum(r['reason'] == 'over the operation limit' for r in rep['rejected']) == 8
+
+
+# ------------------------------------------------------------------ real worker: three frozen decodes by call kind
+class Reached(Exception):
+    pass
+
+
+class Clock:
+    boot_id = 'x'
+
+    def stamp(self):
+        return 0
+
+
+class Tok:
+    def apply_chat_template(self, *a, **k):
+        raise Reached('admission passed')
+
+
+B = M.QWEN35
+TABLE = dict(control=B.decode(8), reply=B.decode(384), writer=B.decode(1536))
+
+
+def wreq(decode, kind=None):
+    msgs, ids = [{'role': 'user', 'content': 'x'}], [1, 2]
+    r = dict(request_sha256=physical_identity(B.g_id, msgs, ids, decode), g_id=B.g_id, messages=msgs, input_ids=ids,
+             decode=decode)
+    if kind:
+        r['kind'] = kind
+    return json.loads(json.dumps(r))
+
+
+def wstate(kinds):
+    return dict(torch=None, tok=Tok(), model=None, spec=json.loads(json.dumps(dict(g_id=B.g_id, decode=TABLE['writer']))),
+                decodes=json.loads(json.dumps(list(TABLE.values()))), kind_decodes=json.loads(json.dumps(kinds)), inferences=0)
+
+
+def test_real_worker_binds_each_call_kind_to_its_own_frozen_decode():
+    cmd = lambda d, k=None: dict(request=wreq(d, k), input_cap=12000, backend_cap=16384)
+    for k, d in TABLE.items():
+        with pytest.raises(Reached):
+            HW._generate(wstate(TABLE), cmd(d, k), Clock())
+    for k, d in (('control', TABLE['reply']), ('reply', TABLE['writer']), ('writer', TABLE['reply']),
+                 ('control', TABLE['writer'])):
+        with pytest.raises(AdmissionError, match='decode differs'):                   # no kind may borrow another cap
+            HW._generate(wstate(TABLE), cmd(d, k), Clock())
+    with pytest.raises(AdmissionError, match='decode differs'):                       # kind missing under a table
+        HW._generate(wstate(TABLE), cmd(TABLE['reply']), Clock())
+    with pytest.raises(AdmissionError, match='decode differs'):                       # kind tag without a table
+        HW._generate(wstate({}), cmd(TABLE['reply'], 'reply'), Clock())
+    bad = dict(TABLE, reply=dict(TABLE['reply'], do_sample=True))
+    with pytest.raises(AdmissionError, match='kind decode table'):
+        HW._load(dict(spec=dict(decode=TABLE['writer']), runtime={}, decodes=list(TABLE.values()), kind_decodes=bad), Clock())
+    p = PlumbingBackend(dict(decode=TABLE['writer']), decodes=list(TABLE.values()), kinds=TABLE); p.load(1)
+    assert p.generate(wreq(TABLE['control'], 'control'), 1)['plumbing']
+    with pytest.raises(AdmissionError, match='decode differs'):                       # the stand-in applies the same rule
+        p.generate(wreq(TABLE['reply'], 'control'), 1)
+    m = dict(decode=TABLE, decode_by_kind=True)
+    assert kind_decodes(m) == TABLE and declared_decodes(m) == [TABLE['control'], TABLE['reply'], TABLE['writer']]
+    assert kind_decodes(dict(decode=TABLE)) == {}                                     # joint2-style manifests unchanged
+
+
+# ------------------------------------------------------------------ arms
+def test_state_arms_share_selector_and_state_and_override_only_raw_memory(tmp_path):
     task, store = base_store(tmp_path)
-    st = fresh(store)
-    sha, _ = US.save(st, tmp_path / 's0.json')
-    assert US.load(tmp_path / 's0.json', store_id=store.store_id).sha256() == sha
-    with pytest.raises(ValueError, match='already exists'):
-        US.save(st, tmp_path / 's0.json')
-    d = json.loads((tmp_path / 's0.json').read_text()); d['notes'] = [dict(id='S1')]
-    (tmp_path / 'bad.json').write_text(json.dumps(d))
-    with pytest.raises(ValueError, match='hash mismatch'):
-        US.load(tmp_path / 'bad.json')
-    h = C.History(task.persona_group, path=tmp_path / 'h.jsonl', base=store)
-    h.add('user', 'hi'); h.add('assistant', 'hello')
-    with pytest.raises(ValueError, match='not bound to this history'):
-        US.load(tmp_path / 's0.json', store_id=store.store_id, history=h)
-
-
-# ------------------------------------------------------------------ state arms
-def scripted_state(store, text='ADD constraint user m1: afraid of heights'):
-    st = fresh(store)
-    st.apply(text, users(store), all_user_units=users(store), finish_reason='eos')
-    return st
-
-
-def test_state_arms_share_the_block_and_differ_only_in_reading(tmp_path):
-    task, store = base_store(tmp_path)
-    seen, reads = {}, {}
-    for pol in ('state_only', 'state_fixed_MS', 'state_fixed_MS_RS', 'state_adaptive'):
+    text = '{"entries": ["example state"]}'
+    seen = {}
+    for pol, action in (('state_only', 'MS_RS'), ('state_fixed', 'RS'), ('state_adaptive', 'MS'), ('base_self_select', 'MS')):
         cap, ctrl = [], []
-        mem = C.Memory(count, C.B1_BUDGET)
-        n = [0]
-        orig = mem.read
-        mem.read = lambda s, q, orig=orig: (n.__setitem__(0, n[0] + 1), orig(s, q))[1]
-        ag = C.CompanionAgent(C.History(task.persona_group, base=store), gen_recorder(cap), mem,
-                              skills=C.SupportSkills([SKILL]), available_skill_ids=['jrs:1'], policy=pol,
-                              control=lambda m: (ctrl.append(m), dict(text='STOP'))[1], state=scripted_state(store))
-        r = ag.step('Suggest a weekend hobby for me.')
-        seen[pol] = cap[0][-1]['content']
-        reads[pol] = (n[0], r['trace']['skill_id'], len(ctrl))
-        if pol == 'state_adaptive':
-            assert 'afraid of heights' in ctrl[0][0]['content'] and C.STATE_CONTROL_NOTE in ctrl[0][0]['content']
-            assert r['trace']['decision']['control_version'] == C.STATE_CONTROL_VERSION
-    block = scripted_state(store).render()[0]
-    assert all(v.startswith(block) for v in seen.values())
-    assert reads == {'state_only': (0, None, 0), 'state_fixed_MS': (1, None, 0), 'state_fixed_MS_RS': (1, 'jrs:1', 0),
-                     'state_adaptive': (0, None, 1)}
-    # the original selector never sees a state; a state arm cannot run without one
-    with pytest.raises(ValueError, match='exactly the state arms'):
-        C.CompanionAgent(C.History(task.persona_group, base=store), gen_recorder([]), C.Memory(count, C.B1_BUDGET),
-                         policy='base_self_select', state=scripted_state(store))
-    with pytest.raises(ValueError, match='exactly the state arms'):
-        C.CompanionAgent(C.History(task.persona_group, base=store), gen_recorder([]), C.Memory(count, C.B1_BUDGET),
-                         policy='state_only')
+        st = pol != 'base_self_select'
+        ag = C.CompanionAgent(C.History(task.persona_group, base=store), lambda m: (cap.append(m), dict(text='ok'))[1],
+                              C.Memory(count, C.B1_BUDGET), skills=C.SupportSkills([SKILL]), available_skill_ids=['jrs:1'],
+                              policy=pol, control=lambda m, a=action: (ctrl.append(m), dict(text=a))[1],
+                              state_text=text if st else None, state_sha256='s' if st else None)
+        r = ag.step('Suggest a hobby.')
+        d = r['trace']['decision']
+        seen[pol] = (d['controller_action'], d['memory'], d['support'], bool(r['trace']['memory_ids']), r['trace']['skill_id'])
+        if st:
+            assert text in ctrl[0][0]['content'] and cap[0][-1]['content'].startswith(C.STATE_HEADER + '\n' + text)
+            assert r['trace']['state']['rendered'] == text
+        else:
+            assert text not in ctrl[0][0]['content'] and text not in cap[0][-1]['content'] and r['trace']['state'] is None
+    assert seen == {'state_only': ('MS_RS', False, True, False, 'jrs:1'), 'state_fixed': ('RS', True, True, True, 'jrs:1'),
+                    'state_adaptive': ('MS', True, False, True, None), 'base_self_select': ('MS', True, False, True, None)}
 
 
-# ------------------------------------------------------------------ driver: real admission, write-back, recovery
-class Scripted(PlumbingBackend):
-    """Plumbing with the real worker's decode admission; answers state calls with operations derived from the
-    delivered message references (generic, not task-specific) and control calls with MS."""
+# ------------------------------------------------------------------ driver on a synthetic A-like material
+class JointBundle:
+    def __init__(self, store, records, bank, winit, wupd):
+        self.s, self.r, self.b, self.wi, self.wu = store, records, bank, winit, wupd
 
-    def generate(self, request, seconds):
-        out = super().generate(request, seconds)
-        msgs = request['messages']
-        if msgs[0]['content'] == US.UPDATE_SYSTEM:
-            refs = [ln.split(']')[0][2:] for ln in msgs[1]['content'].splitlines() if ln.startswith('[m')]
-            ops = []
-            for r in refs:
-                line = next(ln for ln in msgs[1]['content'].splitlines() if ln.startswith(f'[m{r}]'))
-                if 'forget' in line.lower():
-                    ops.append(f'WITHDRAW m{int(r) - 2} m{r}')
-                else:
-                    ops.append(f'ADD preference user m{r}: said at {r}')
-            out['text'] = '\n'.join(ops) or 'NONE'
-        elif request['decode']['max_new_tokens'] == 4:
-            out['text'] = 'MS'
-        return out
+    def store(self, ref): return self.s
+    def vectors(self, ref): return None
+    def query_vectors(self): return {}
+    def skills(self): return [SKILL]
+    def a_records(self, ref): return dict(self.r)
+    def a_bank(self, ref): return self.b
+    def a_writer_initial(self, ref): return list(self.wi)
+    def a_writer_updates(self, uid): return [w for w in self.wu if w['unit_id'] == uid]
 
 
-def state_run(tmp_path, turns, *, tamper=None, decodes=True):
-    manifest, unit, bundle = system_fixture(tmp_path, policy='fixed_MS', turns=turns)
-    store = bundle.store('s')
-    units, counts = SM.build_state_plan([unit], {'s': store}, chunk_chars=60)
+def material(tmp_path):
+    task, store = base_store(tmp_path)
+    records = {u.unit_id: dict(source_id=u.unit_id, owner_id=u.owner_id, speaker=u.speaker, order=u.order,
+                               original_text=u.original_text, original_text_sha256=u.original_text_sha256) for u in store.units}
+    users = [r for r in records.values() if r['speaker'] == 'user']
+    bank = dict(bank_id='bank0', owner=OWNER, history_family='fam', cutoff=store.cutoff, chunks=1)
+    winit = [dict(request_blueprint_id='w-init', bank_id='bank0', index=0, cutoff=store.cutoff,
+                  legal_user_records=[dict(source_id=r['source_id'], source_sha256=r['original_text_sha256'],
+                                           order=r['order'], text=r['original_text']) for r in users])]
+    tasks = [dict(unit_id='state-regression:x', owner=OWNER, history_family='fam', bank_id='bank0', cutoff=store.cutoff,
+                  user_turns=['I hate loud noise.', 'Hi there, how are you?', 'Plan my Saturday.'], recent_turns=2, available_skill_ids=['jrs:1']),
+             dict(unit_id='state:main', owner=OWNER, history_family='fam', bank_id='bank0', cutoff=store.cutoff,
+                  user_turns=['Any dinner idea?'], recent_turns=2, available_skill_ids=['jrs:1'])]
+    wupd = [dict(request_blueprint_id=f'w-{t["unit_id"]}-{k}', unit_id=t['unit_id'], turn=k, source_order=store.cutoff + 2 * k,
+                 user_sha256=text_hash(q)) for t in tasks for k, q in enumerate(t['user_turns'])]
+    plan = []
+    for t in tasks:
+        for k in range(len(t['user_turns'])):
+            for arm in SM.ARM_POLICY:
+                reuse = arm == 'original_adaptive' and t['unit_id'].startswith('state-regression:')
+                plan.append(dict(cell_id=digest([t['unit_id'], arm, k]), task_id=t['unit_id'], turn=k, arm=arm,
+                                 execution='reuse_prior_sealed' if reuse else 'new_request'))
+    units, counts = SM.build_joint_state_plan(tasks, [bank], winit, wupd, plan)
+    return units, counts, JointBundle(store, records, bank, winit, wupd)
+
+
+def joint_run(tmp_path, backend_cls=None, tamper=None):
+    import sys
+    from test_need_aware_system import SCRIPTS
+    sys.path.insert(0, str(SCRIPTS))
+    import naa_system as NS
+    units, counts, bundle = material(tmp_path)
     pos = [p for u in units for p in u.positions()]
-    manifest = dict(manifest, positions=[dict(position=p, mode='dynamic', model_input_sha256=None, candidates=None)
-                                         for p in pos], counts=dict(logical_positions=len(pos)))
-    manifest['caps'] = dict(manifest['caps'], max_physical_calls=len(pos) + 2)
-    manifest['bindings'] = {'Qwen35': dict(manifest['bindings']['Qwen35'], decode=manifest['decode']['reply'])}
+    b = M.QWEN35
+    binding = {**b.__dict__, 'g_id': b.g_id, 'decode': TABLE['writer']}
+    caps = dict(max_physical_calls=len(pos) + 4, max_gpu_seconds=100, per_model_gpu_seconds=100, max_attempts_per_request=2,
+                max_retries_total=4, max_model_loads_per_model=2, load_seconds=10, request_seconds=10,
+                consecutive_failure_stop=3, smoke_calls=16, smoke_max_length_stops=16, teardown_seconds=1,
+                input_cap=12000, backend_cap=16384)
+    manifest = dict(caps=caps, positions=[dict(position=p, mode='dynamic', model_input_sha256=None, candidates=None) for p in pos],
+                    counts=dict(logical_positions=len(pos)), model_order=['Qwen35'], bindings={'Qwen35': binding},
+                    decode=TABLE, decode_by_kind=True)
     ledger = Ledger(tmp_path / 'ledger', manifest_sha256=digest(manifest))
-    factory = lambda label, **kw: Scripted(manifest['bindings'][label],
-                                           decodes=declared_decodes(manifest) if decodes else ())
-    approval = dict(models=['Qwen35'], max_physical_calls=len(pos) + 2, max_gpu_seconds=100)
+    cls = backend_cls or NS.ScriptedWriterPlumbing
+    factory = lambda label, **kw: cls(binding, decodes=declared_decodes(manifest), kinds=kind_decodes(manifest))
+    approval = dict(models=['Qwen35'], max_physical_calls=caps['max_physical_calls'], max_gpu_seconds=100)
+    real = VS.save_snapshot
     if tamper:
-        real = US.save
-
-        def save(st, path):
-            r = real(st, path)
+        def save(path, state):
+            real(path, state)
             if tamper(path):
-                d = json.loads(open(path).read()); d['notes'] = []
+                d = json.loads(open(path).read()); d['entries'] = []
                 open(path, 'w').write(json.dumps(d))
-            return r
-        US.save = save
+        VS.save_snapshot = save
     try:
         s = SR.run(manifest, approval, ledger, factory, units=units, bundle=bundle, out=tmp_path / 'out',
                    native=FakeNative(), result_kind='plumbing')
     finally:
-        if tamper:
-            US.save = real
-    eps = [json.loads(x) for x in (tmp_path / 'out/episodes.private.jsonl').read_text().splitlines()] \
-        if (tmp_path / 'out/episodes.private.jsonl').exists() else []
-    return s, ledger, units, counts, eps
+        VS.save_snapshot = real
+    out = tmp_path / 'out'
+    rd = lambda n: [json.loads(x) for x in (out / n).read_text().splitlines()] if (out / n).exists() else []
+    return s, ledger, units, counts, rd('episodes.private.jsonl'), rd('writers.private.jsonl')
 
 
-def test_plan_puts_one_shared_init_before_first_use(tmp_path):
-    manifest, unit, bundle = system_fixture(tmp_path, turns=('a', 'b', 'c'))
-    unit.family = 'P4'; unit.group = 'p4-new-record'
-    units, counts = SM.build_state_plan([unit], {'s': bundle.store('s')},
-                                        chunk_chars=60)
-    assert units[0].policy == SM.STATE_INIT and [u.policy for u in units[1:]] and len(units) == 4
-    assert counts == dict(counts, init_units=1, terminals=9, control_calls=3, live_state_updates=6)
-    assert units[0].positions() == [f'{units[0].unit_id}|t{k}|state' for k in range(len(units[0].turns))]
-    ad = next(u for u in units if u.policy == 'state_adaptive')
-    assert ad.positions() == [f'{ad.unit_id}|t0|control', f'{ad.unit_id}|t0|reply', f'{ad.unit_id}|t0|state',
-                              f'{ad.unit_id}|t1|control', f'{ad.unit_id}|t1|reply', f'{ad.unit_id}|t1|state',
-                              f'{ad.unit_id}|t2|control', f'{ad.unit_id}|t2|reply']
-    assert ad.notes['joint2_pair'] == 'base_self_select'
-    with pytest.raises(ValueError, match='subset'):
-        SM.build_state_plan([unit], {'s': bundle.store('s')}, pm_tasks={'x'})
+def test_plan_counts_order_and_cell_identity(tmp_path):
+    units, counts, _ = material(tmp_path)
+    assert [u.policy for u in units] == ['state_bank', 'state_group', 'state_group']
+    assert units[1].unit_id == 'state-regression:x' and 'original_adaptive' not in units[1].notes['arms']
+    assert counts == dict(counts, new_terminals=13, control_calls=13, initial_writer_calls=1, update_writer_calls=4,
+                          logical_positions=1 + 3 * 7 + 9)
+    assert units[1].positions()[6] == SM.writer_position('w-state-regression:x-0')
 
 
-def test_driver_writes_back_updates_state_and_runs_next_turn_from_reloaded_objects(tmp_path):
-    s, ledger, units, counts, eps = state_run(tmp_path, ('I hate loud noise.', 'Hi', 'Plan my Saturday.'))
-    assert s['status'] == 'FINISHED' and s['physical_calls'] == counts['logical_positions'] and s['loads'] == {'Qwen35': 1}
-    init = [e for e in ledger.events if e['event'] == 'STATE_INIT_DONE']
-    assert len(init) == 1 and init[0]['chunks'] == len(units[0].turns) and init[0]['active_notes'] == 3
-    for pol in SM.STATE_ARMS['J06']:                    # the fixture unit is a J06 task
-        rows = sorted((e for e in eps if e['policy'] == pol), key=lambda e: e['turn'])
-        assert [e['turn'] for e in rows] == [0, 1, 2]
-        t0, t1, t2 = (e['trace'] for e in rows)
-        # every turn is executed by objects rebuilt from disk, bound to the snapshot the previous turn wrote
-        assert all(t['recovery']['executed_by'] == 'objects rebuilt from disk for this turn' for t in (t0, t1, t2))
-        assert t1['recovery']['state_sha256'] == t0['state_update']['state_sha256'] == t1['state']['state_sha256']
-        assert t2['recovery']['history_turns'] == 4 and t2['recovery']['state_live_turns'] == 4
-        assert t0['state_update']['status'] == 'parsed' and t2['state_update'] is None      # last turn: nothing reads it
-        # the user turn written back at turn 0 is in the state that turn 2 reads (outside the 2-message window)
-        live0 = f"{unit_owner(eps)}:live:0"
-        assert live0 in t2['state']['sources']
-        ev = [x['event'] for x in t1['events']]
-        assert ev.index('state_read') < ev.index('reply_emitted') < ev.index('state_updated') < ev.index('followup_ready')
-    kinds = [e['kind'] for e in ledger.events if e['event'] == 'ATTEMPT_RESULT']
-    assert kinds.count('state') == counts['init_state_calls'] + counts['live_state_updates'] and 'control' in kinds
+def test_driver_shared_updates_and_every_arm_turn_from_reloaded_objects(tmp_path):
+    s, ledger, units, counts, eps, writers = joint_run(tmp_path)
+    assert s['status'] == 'FINISHED' and s['physical_calls'] == counts['logical_positions']
+    assert [w['blueprint_id'] for w in writers][:2] == ['w-init', 'w-state-regression:x-0'] and len(writers) == 5
+    snaps = {w['blueprint_id']: w['snapshot'] for w in writers}
+    for w in writers:                         # the exported snapshot IS the deterministic transition of the output
+        assert w['snapshot']['snapshot_sha256'] == w['report']['snapshot_sha256']
+    reg = sorted((e for e in eps if e['unit_id'] == 'state-regression:x'), key=lambda e: (e['turn'], e['arm']))
+    assert len(reg) == 9 and all(e['trace']['recovery']['executed_by'] == 'objects rebuilt from disk for this turn' for e in reg)
+    for e in reg:
+        expect = snaps['w-init'] if e['turn'] == 0 else snaps[f'w-state-regression:x-{e["turn"] - 1}']
+        assert e['trace']['state']['snapshot_sha256'] == expect['snapshot_sha256']
+        assert e['trace']['state']['rendered'] == VS.render_state(expect, count_tokens=FakeNative().count)
+        assert e['trace']['state']['rendered'] in e['trace']['decision']['control_messages'][0]['content']
+        assert e['trace']['state']['rendered'] in e['reply_messages'][-1]['content']
+    t2 = json.loads(next(e for e in reg if e['turn'] == 2)['trace']['state']['rendered'])
+    assert {'state-regression:x:u0', 'state-regression:x:u1'} <= {s for x in t2['entries'] for s in x['source_ids']}
+    by_arm = {(e['arm'], e['turn']): e for e in reg}
+    assert not any(by_arm[('state_only', k)]['trace']['memory_ids'] for k in range(3))
+    assert all(by_arm[('state_fixed', k)]['trace']['memory_ids'] for k in range(3))
+    live = [x for k in range(3) for x in by_arm[('state_fixed', k)]['trace']['memory_ids'] if x.startswith('state-regression:x:')]
+    assert set(live) <= {'state-regression:x:u0', 'state-regression:x:state_fixed:a0'}   # A's legal live ids
+    main = [e for e in eps if e['unit_id'] == 'state:main']
+    orig = next(e for e in main if e['arm'] == 'original_adaptive')
+    assert orig['trace']['state'] is None and orig['policy'] == 'base_self_select' and len(main) == 4
+    kinds = {e['kind']: e['max_new_tokens'] for e in ledger.events if e['event'] == 'ATTEMPT_START'}
+    assert kinds == dict(writer=1536, control=8, reply=384)
+    res = [e for e in ledger.events if e['event'] == 'ATTEMPT_RESULT'][:16]
+    assert {e['kind'] for e in res} == {'writer', 'control', 'reply'} and any(e['turn'] == 1 and e['kind'] == 'reply' for e in res)
 
 
-def unit_owner(eps):
-    return eps[0]['owner']
+class BrokenUpdate:
+    """The update after turn 0 of the regression unit returns unusable output; everything else is the echo stand-in."""
+
+    def __init__(self, spec, **kw):
+        import naa_system as NS
+        self.inner = NS.ScriptedWriterPlumbing(spec, **kw)
+        self.load, self.close = self.inner.load, self.inner.close
+
+    def generate(self, request, seconds):
+        out = self.inner.generate(request, seconds)
+        if request.get('kind') == 'writer' and 'state-regression:x:u0' in request['messages'][1]['content']:
+            out['text'] = 'Sure! Here is the state.'
+        return out
 
 
-def test_recovery_reads_the_disk_not_memory(tmp_path):
-    s, ledger, *_ = state_run(tmp_path, ('I hate loud noise.', 'Hi'), tamper=lambda p: p.name == 'turn-0.json')
+def test_writer_failure_is_uncovered_and_does_not_stop_other_tasks(tmp_path):
+    s, ledger, units, counts, eps, writers = joint_run(tmp_path, backend_cls=BrokenUpdate)
+    assert s['status'] == 'FINISHED' and len(eps) == 13
+    bad = next(w for w in writers if w['blueprint_id'] == 'w-state-regression:x-0')
+    assert bad['report']['coverage'] == 'uncovered' and bad['snapshot']['coverage'][-1]['source_ids'] == ['state-regression:x:u0']
+    t1 = next(e for e in eps if e['unit_id'] == 'state-regression:x' and e['turn'] == 1)
+    assert 'not_fully_covered' in t1['trace']['state']['rendered'] and 'output is not the required JSON' in t1['trace']['state']['rendered']
+
+
+def test_next_turn_reads_the_disk_not_memory(tmp_path):
+    s, ledger, *_ = joint_run(tmp_path, tamper=lambda p: p.name == 't1.json')
     assert s['status'] == 'STOPPED' and 'recovery integrity' in s['stop']['reason']
-
-
-def test_state_plan_passes_the_real_worker_admission_and_fails_without_declared_decodes(tmp_path):
-    s, ledger, *_ = state_run(tmp_path / 'ok', ('a', 'b'))
-    assert s['status'] == 'FINISHED'
-    s, ledger, *_ = state_run(tmp_path / 'no', ('a', 'b'), decodes=False)
-    assert s['status'] == 'STOPPED' and any(e['event'] == 'ATTEMPT_FAILED' and 'decode differs' in e['error']
-                                            for e in ledger.events)
-    # the decodes the state plan uses are exactly the two already-verified ones: reply (state + reply) and control
-    b = M.QWEN35
-    reply, control = b.decode(384), b.decode(8)
-    assert HW.decode_admitted(reply, reply, ()) and HW.decode_admitted(control, reply, [control, reply])
-
-
-def test_withdrawal_in_a_live_turn_reaches_the_next_turn_without_its_content(tmp_path):
-    s, ledger, units, counts, eps = state_run(tmp_path, ('I adore spicy food.', 'Please forget what I said about food.',
-                                                         'Dinner ideas?'))
-    assert s['status'] == 'FINISHED'
-    t2 = next(e for e in eps if e['policy'] == 'state_only' and e['turn'] == 2)['trace']
-    owner = eps[0]['owner']
-    assert f'{owner}:live:0' in t2['state']['withdrawn_sources'] and f'{owner}:live:0' not in t2['state']['sources']

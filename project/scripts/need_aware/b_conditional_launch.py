@@ -74,7 +74,7 @@ class Launcher:
             return None, ['A ready file not present']
         try:
             ready = read(ready_p)
-            if ready.get('protocol') != 'naa-a-system-joint2-ready-v1':
+            if ready.get('protocol') != c.get('a_ready_protocol', 'naa-a-system-joint2-ready-v1'):
                 bad.append('A ready protocol')
             ar, wc = ready['A_receipt'], ready['watcher_config']
             if sha(ar['path']) != ar['sha256']:
@@ -112,6 +112,9 @@ class Launcher:
             if s.get('status') != 'waiting_for_final_seal' or not alive or \
                     Path(s.get('event', '/nonexistent')).resolve() != Path(c['sealed_event']).resolve():
                 bad.append('A watcher not live-waiting on this seal event')
+            for k in ('manifest_file_sha256', 'material_freeze_sha256', 'execution_code_sha'):   # joint state binding
+                if k in c and ready.get(k) != c[k]:
+                    bad.append('A ready ' + k)
             return dict(ready=ready, ready_sha256=sha(ready_p), receipt=r, watcher=w), bad
         except Exception as exc:          # malformed / partial file: not ready, never a launch
             return None, ['A ready material unreadable: ' + type(exc).__name__ + ': ' + str(exc)[:200]]
@@ -140,11 +143,12 @@ class Launcher:
             max_physical_calls=m['caps']['max_physical_calls'], max_gpu_seconds=m['caps']['max_gpu_seconds'],
             per_model_gpu_seconds=m['caps']['per_model_gpu_seconds'], max_model_loads=m['caps']['max_model_loads_per_model'],
             max_retries_total=m['caps']['max_retries_total'], max_attempts_per_request=m['caps']['max_attempts_per_request'],
-            terminals=408, control_calls=96, logical_positions=504,
+            terminals=m['counts'].get('new_terminals', 408), control_calls=m['counts'].get('control_calls', 96),
+            logical_positions=m['counts'].get('logical_positions', 504),
             prerun_receipts=dict(a=dict(path=a['ready']['A_receipt']['path'], sha256=a['ready']['A_receipt']['sha256']),
                                  b=dict(c['b_receipt'])),
             researcher=c['researcher'], decision_evidence=c['decision_evidence'],
-            recovery_of=c['first_launch'],
+            recovery_of=c.get('first_launch'),
             conditions_verified=dict(a_ready_sha256=a['ready_sha256'], a_watcher_config=a['ready']['watcher_config'],
                                      device='GPU idle and exclusive lock free at approval time', admit_precheck=True),
             prepared_by=('B conditional launcher (independent program) from the recorded researcher instruction; '
@@ -154,8 +158,31 @@ class Launcher:
                        excluded=['training', 'formal test', 'paid API', 'new research experiments', 'cap enlargement', 'relaunch']))
 
     # ---------------------------------------------------------------- run
+    def smoke_coverage_state(self, run_root, m):
+        """Joint state run: the first smoke window must contain the initial writer, a control call, a reply, a
+        post-reply update writer and a reply at a later turn (executed by objects rebuilt from disk)."""
+        import glob
+        ev = [json.loads(l) for f in sorted(glob.glob(str(run_root / 'model/LEDGER.*.jsonl'))) for l in open(f)]
+        ends = [e for e in ev if e['event'] in ('ATTEMPT_RESULT', 'ATTEMPT_FAILED')][:m['caps']['smoke_calls']]
+        starts = {(e['logical_id'], e['attempt']): e for e in ev if e['event'] == 'ATTEMPT_START'}
+        ok = [e for e in ends if e['event'] == 'ATTEMPT_RESULT']
+        phase = lambda e: 'initial' if starts[(e['logical_id'], e['attempt'])]['unit_id'].startswith('bank|') else 'update'
+        kinds = dict(initial_writer=sum(e['kind'] == 'writer' and phase(e) == 'initial' for e in ok),
+                     update_writer=sum(e['kind'] == 'writer' and phase(e) == 'update' for e in ok),
+                     control=sum(e['kind'] == 'control' for e in ok), reply=sum(e['kind'] == 'reply' for e in ok),
+                     reply_after_reload=sum(e['kind'] == 'reply' and e.get('turn', 0) >= 1 for e in ok))
+        caps = {e['kind']: sorted({x['max_new_tokens'] for x in starts.values() if x['kind'] == e['kind']}) for e in ok}
+        gate = next((e for e in ev if e['event'] in ('SMOKE_PASSED', 'SMOKE_FAILED')), None)
+        out = dict(utc=now(), smoke_event=(gate or {}).get('event'), window_calls=len(ends), window_results=len(ok),
+                   kinds=kinds, max_new_tokens_by_kind=caps, covered=all(kinds.values()),
+                   scope='technical only (ledger identities, kinds and token caps); no content read; does not stop the run')
+        write_atomic(run_root / 'SMOKE_COVERAGE.json', out)
+        return out
+
     def smoke_coverage(self, run_root, m):
         import glob
+        if m.get('decode_by_kind'):
+            return self.smoke_coverage_state(run_root, m)
         ev = [json.loads(l) for f in sorted(glob.glob(str(run_root / 'model/LEDGER.*.jsonl'))) for l in open(f)]
         rows = {json.loads(l)['position']: json.loads(l) for l in open(Path(self.cfg['manifest_dir']) / m['positions_file'])}
         ends = [e for e in ev if e['event'] in ('ATTEMPT_RESULT', 'ATTEMPT_FAILED')][:m['caps']['smoke_calls']]
@@ -195,6 +222,9 @@ class Launcher:
             self.status('refused_already_used', note='one launch only'); return 1
         if sha(c['b_receipt']['path']) != c['b_receipt']['sha256']:
             self.status('refused_b_receipt_changed'); return 1
+        ra = c.get('researcher_approval_record')        # joint state: the researcher's own approval of THIS package
+        if ra is not None and (not Path(ra['path']).is_file() or sha(ra['path']) != ra['sha256']):
+            self.status('refused_no_recorded_researcher_approval'); return 1
         m = self.manifest()
         until = time.monotonic() + c['max_wait_seconds']
         while True:
@@ -221,7 +251,8 @@ class Launcher:
         g = subprocess.run([c['python'], 'scripts/need_aware/naa_system.py', 'launcher', '--exec-root', c['exec_root'],
                             '--bundle', c['bundle'], '--manifest-dir', c['manifest_dir'], '--run-root', str(run_root),
                             '--approval', c['approval_out'], '--python', c['python'], '--handoff', str(raw_marker),
-                            '--receipt', ap['prerun_receipts']['a']['path'], '--receipt', c['b_receipt']['path']],
+                            '--receipt', ap['prerun_receipts']['a']['path'], '--receipt', c['b_receipt']['path'],
+                            '--export-cmd', c.get('export_command', 'export')],
                            cwd=Path(c['exec_root']) / 'project', env=env, capture_output=True, text=True)
         if g.returncode:
             self.status('launcher_generation_failed_not_launched', stderr=g.stderr[-2000:]); return 1
@@ -246,7 +277,7 @@ class Launcher:
         raw = read(raw_marker) if raw_marker.is_file() else {}
         exp = run_root / 'export'
         es = exp / 'EXPORT_SUMMARY.json'
-        event = dict(protocol='naa-system-sealed-for-a-v2', utc=now(), gpu_rc=raw.get('gpu_rc'), export_rc=raw.get('export_rc', 1),
+        event = dict(protocol=c.get('sealed_protocol', 'naa-system-sealed-for-a-v2'), utc=now(), gpu_rc=raw.get('gpu_rc'), export_rc=raw.get('export_rc', 1),
                      job_rc=p.returncode, export=str(exp), run_root=str(run_root), manifest=c['manifest_dir'],
                      manifest_sha256=c['manifest_sha256'], bundle=c['bundle'], bundle_sha256=c['bundle_sha256'],
                      export_summary_sha256=sha(es) if es.is_file() else None,
@@ -254,7 +285,9 @@ class Launcher:
                      approval=c['approval_out'], approval_sha256=ap_sha, prerun_receipts=ap['prerun_receipts'],
                      smoke_coverage=(dict(path=str(run_root / 'SMOKE_COVERAGE.json'), sha256=sha(run_root / 'SMOKE_COVERAGE.json'))
                                      if smoke else None),
-                     first_launch_excluded=c['first_launch']['run_root'],
+                     first_launch_excluded=(c.get('first_launch') or {}).get('run_root'),
+                     **({k: c[k] for k in ('manifest_file_sha256', 'material_freeze_sha256', 'execution_code_sha',
+                                           'policy_sha256') if k in c} if c.get('export_command') == 'joint-state-export' else {}),
                      a_action="score under A's frozen evaluation; B has not read any gold or reply content")
         write_atomic(c['sealed_event'], event)
         self.status('sealed_handed_to_A', sealed_event=c['sealed_event'], sealed_sha256=sha(c['sealed_event']))

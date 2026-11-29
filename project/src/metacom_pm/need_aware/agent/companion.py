@@ -35,7 +35,6 @@ from ...rl1v3.journal.renderer import NOTES as RESOURCE_NOTES   # historical J06
 from ...rl1v3.semcap import identity as I
 from . import arms as WP2
 from . import behavior as B
-from . import user_state as US
 from .retrieval import BGE_QUERY_PREFIX, OwnerIndex, RetrievalSpec
 
 COMPANION_VERSION = 'naa-companion-v3'
@@ -44,11 +43,15 @@ ARMS = ACTIONS
 FIXED = {'fixed_STOP': 'STOP', 'fixed_MS': 'MS', 'fixed_RS': 'RS', 'fixed_MS_RS': 'MS_RS',
          # v2 names kept as aliases (no result was ever produced with v2)
          'never_memory': 'STOP', 'always_memory': 'MS', 'always_memory_support': 'MS_RS'}
-# State-aware candidate (2026-11-29 decision on fb7aee61): every state arm sees the same user-state block built by
-# the same producer; they differ only in how raw history / support is read. Fixed state arms mirror the frozen
-# strong fixed comparators of their family (PM: fixed_MS; J06 / P4: fixed_MS_RS), State Only mirrors STOP.
-STATE_POLICIES = {'state_only': 'STOP', 'state_fixed_MS': 'MS', 'state_fixed_MS_RS': 'MS_RS', 'state_adaptive': None}
-SELF_SELECT = ('base_self_select', 'state_adaptive')
+# Joint state experiment (A material_v4 / researcher 2026-11-30): the three state arms see the same rendered state
+# (one production process) and make the same state-visible selector call; the RS component always comes from that
+# call. State Only / State Fixed override ONLY the raw-memory component (off / on); State Adaptive keeps the choice.
+# The original autonomous arm (base_self_select) keeps the old selector and reply conditions and never sees a state.
+STATE_POLICIES = {'state_only': False, 'state_fixed': True, 'state_adaptive': None}
+SELF_SELECT = ('base_self_select', *STATE_POLICIES)
+STATE_HEADER = ('Maintained user state (source-bound entries from the user\'s own earlier messages; "unknown" entries '
+                'are not facts; withdrawn entries must not be used or repeated; ranges listed in not_fully_covered may '
+                'hold information that is not represented here):')
 NEED_POLICIES = ('visible_rule', 'base_self_select', *FIXED, *STATE_POLICIES)
 VIEWS = ('U0', 'U1', 'U1+')
 B1_SPEC = RetrievalSpec(backend='dense', unit_filter='all')     # == naa_wp3.B1_SPEC
@@ -61,9 +64,9 @@ CONTROL_SYSTEM = ('You are the resource selector of an AI companion. Before the 
                   'the list and nothing else.')
 CONTROL_MAX_NEW_TOKENS = 8
 STATE_CONTROL_VERSION = 'naa-state-select-v1'
-STATE_CONTROL_NOTE = ('The companion will see the user notes below together with the current request. Choose MS only '
-                      'when a good reply needs details from earlier conversations that these notes and the current '
-                      'conversation do not give.')
+STATE_CONTROL_NOTE = ('The companion will see the maintained user state below together with the current request. '
+                      'Choose MS only when a good reply needs details from earlier conversations that this state and '
+                      'the current conversation do not give.')
 
 
 # ------------------------------------------------------------------ history: frozen legal base + live turns
@@ -89,10 +92,11 @@ class History:
     base: a MemoryStore from the legal resolver/writer (owner + cutoff only). Live turn i gets message order
     base.cutoff + i, so it can never collide with or precede a base record."""
 
-    def __init__(self, owner_id, *, path=None, base=None, source_family='naa-live'):
+    def __init__(self, owner_id, *, path=None, base=None, source_family='naa-live', live_id=None):
         if base is not None and base.owner_id != owner_id:
             raise ValueError('base store belongs to another owner')
         self.owner_id, self.source_family, self.base = owner_id, source_family, base
+        self.live_id = live_id or (lambda i: f'{owner_id}:live:{i}')     # source id of live turn i
         self.path = Path(path) if path else None
         self.turns, self._stores = [], {}
         if self.path and self.path.exists():
@@ -134,7 +138,7 @@ class History:
 
     def records(self, upto=None):
         w = live_writer()
-        return [EvidenceRecord(source_id=f'{self.owner_id}:live:{t["index"]}', owner_id=self.owner_id,
+        return [EvidenceRecord(source_id=self.live_id(t['index']), owner_id=self.owner_id,
                                source_family=self.source_family, session='live', order=self.offset + t['index'],
                                speaker=t['role'], situation=w.situation, reported_at=t.get('reported_at'),
                                original_text=t['text'], original_text_sha256=t['text_sha256'],
@@ -174,17 +178,17 @@ class History:
         return [dict(role=t['role'], content=t['text']) for t in self.turns[-k:]] if k else []
 
 
-def reload_check(path, *, owner_id, base, expect_head, new_turns, source_family='naa-live'):
+def reload_check(path, *, owner_id, base, expect_head, new_turns, source_family='naa-live', live_id=None):
     """Actual persistence evidence: re-read the file in a fresh object, verify the chain and that the new turns
     are present and derivable as legal memory units of this owner (source id, order, role, text hash)."""
     t0 = time.perf_counter_ns()
-    fresh = History(owner_id, path=path, base=base, source_family=source_family)
+    fresh = History(owner_id, path=path, base=base, source_family=source_family, live_id=live_id)
     if fresh.head() != expect_head:
         raise ValueError('reloaded history head differs from the written head')
     units = {u.unit_id: u for u in fresh.live_units()}
     rows = []
     for t in new_turns:
-        uid = f'{owner_id}:live:{t["index"]}'
+        uid = fresh.live_id(t['index'])
         u = units.get(uid)
         if u is None or u.original_text_sha256 != t['text_sha256'] or u.order != fresh.offset + t['index']:
             raise ValueError('written turn is not readable as a memory record after reload')
@@ -296,7 +300,7 @@ def catalog_text(memory_count, skills):
 def control_messages(query, recent, catalog, state_text=None):
     system = CONTROL_SYSTEM + '\n\n' + catalog
     if state_text is not None:
-        system += '\n\n' + STATE_CONTROL_NOTE + '\n\n' + state_text
+        system += '\n\n' + STATE_CONTROL_NOTE + '\n\n' + STATE_HEADER + '\n' + state_text
     return [dict(role='system', content=system), *recent,
             dict(role='user', content='Current request from the user:\n' + query +
                  '\n\nWhich action should the companion take first? Answer with one action name only.')]
@@ -339,10 +343,8 @@ def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), contro
         requested = visible_rule(query)
     elif policy in FIXED:
         requested = FIXED[policy]
-    elif STATE_POLICIES.get(policy) is not None:
-        requested = STATE_POLICIES[policy]
     else:
-        if (policy == 'state_adaptive') != (state_text is not None):
+        if (policy in STATE_POLICIES) != (state_text is not None):
             raise ValueError('the state-aware selector needs the state text; the base selector must not see it')
         cat, legal = catalog_text(memory_count, skills)
         msgs = control_messages(query, list(recent), cat, state_text)
@@ -369,7 +371,13 @@ def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), contro
                       fallback_action=fallback if action is None else None)
         requested = action or fallback
     record['decision_ns'] = time.perf_counter_ns() - t0
-    record.update(resolve(requested, memory_available=memory_count > 0, skill_available=bool(skills)))
+    res = resolve(requested, memory_available=memory_count > 0, skill_available=bool(skills))
+    forced = STATE_POLICIES.get(policy)
+    if forced is not None:                       # raw-memory component only; the selector's RS choice is kept
+        mem = forced and memory_count > 0
+        res.update(memory=mem, memory_forced=forced,
+                   arm='MS_RS' if mem and res['support'] else 'MS' if mem else 'RS' if res['support'] else 'STOP')
+    record.update(res, controller_action=requested)
     return record
 
 
@@ -382,7 +390,7 @@ def system_prompt(situation):
 def compose(query, packed, skill, *, situation, recent=(), view='U0', state_text=None):
     if view not in VIEWS:
         raise ValueError('unknown evidence view')
-    parts = [state_text] if state_text is not None else []
+    parts = [STATE_HEADER + '\n' + state_text] if state_text is not None else []
     if packed is not None:
         units = list(packed.units)
         parts.append(R.render(units, 'raw') if view == 'U0' else
@@ -396,11 +404,11 @@ def compose(query, packed, skill, *, situation, recent=(), view='U0', state_text
 
 class CompanionAgent:
     def __init__(self, history, generator, memory, *, skills=None, available_skill_ids=None, policy='visible_rule',
-                 recent_turns=2, view='U0', control=None, cutoff_coordinate=None, self_select=None, state=None,
-                 producer=None):
+                 recent_turns=2, view='U0', control=None, cutoff_coordinate=None, self_select=None, state_text=None,
+                 state_sha256=None):
         self.history, self.generator, self.memory, self.skills = history, generator, memory, skills
-        self.state, self.producer = state, producer        # user state (state arms only) + its one producer
-        if (policy in STATE_POLICIES) != (state is not None):
+        self.state_text, self.state_sha256 = state_text, state_sha256   # rendered valid_state (state arms only)
+        if (policy in STATE_POLICIES) != (state_text is not None):
             raise ValueError('a user state is given to exactly the state arms')
         self.available = list(available_skill_ids if available_skill_ids is not None else
                               (skills.records if skills else []))
@@ -408,10 +416,12 @@ class CompanionAgent:
         self.control, self.self_select = control, self_select
         self.cutoff_coordinate = cutoff_coordinate      # the task's own legal cutoff coordinate (telemetry only)
 
-    def step(self, query, *, task_id=None, update_state=False, state_path=None):
+    def step(self, query, *, task_id=None):
         h = self.history
         t_start = time.perf_counter_ns()
-        state_text, state_seen = self.state.render() if self.state is not None else (None, None)
+        state_text = self.state_text
+        state_seen = (dict(snapshot_sha256=self.state_sha256, rendered_sha256=text_hash(state_text),
+                           rendered=state_text, chars=len(state_text)) if state_text is not None else None)
         t_state = time.perf_counter_ns()
         recent = h.recent(self.recent)
         n_live = len(h.turns)
@@ -420,7 +430,7 @@ class CompanionAgent:
         skills =self.skills.catalog([s for s in self.available if s in self.skills.records]) if self.skills else []
         decision = need_decision(self.policy, query, recent=recent, memory_count=memory_count, skills=skills,
                                  control=self.control, self_select=self.self_select,
-                                 state_text=state_text if self.policy == 'state_adaptive' else None)
+                                 state_text=state_text)
         t_dec = time.perf_counter_ns()
         packed, mstats = None, None
         if decision['memory']:                                  # STOP never builds a store or embeds anything
@@ -440,27 +450,12 @@ class CompanionAgent:
         a = h.add('assistant', reply, generator=out.get('g_id'), request_sha256=out.get('request_sha256'))
         t_write = time.perf_counter_ns()
         reload = (reload_check(h.path, owner_id=h.owner_id, base=h.base, expect_head=h.head(), new_turns=[u, a],
-                               source_family=h.source_family) if h.path else None)
+                               source_family=h.source_family, live_id=h.live_id) if h.path else None)
         t_reload = time.perf_counter_ns()
-        state_update = None
-        if update_state:                  # incremental maintenance after write-back, from a freshly reloaded history
-            if self.state is None or self.producer is None or not h.path or state_path is None:
-                raise ValueError('state update needs a state arm, its producer, a persisted history and a snapshot path')
-            fresh = History(h.owner_id, path=h.path, base=h.base, source_family=h.source_family)
-            if fresh.head() != h.head():
-                raise ValueError('reloaded history differs from the written history')
-            new_state, row = self.producer.update(self.state, fresh, index=0)
-            t_u = time.perf_counter_ns()
-            sha, nbytes = US.save(new_state, state_path)
-            self.state = new_state
-            state_update = dict(row, snapshot=str(state_path), state_sha256=sha, snapshot_bytes=nbytes,
-                                previous_state_sha256=new_state.previous_sha256, history_head=new_state.history_head,
-                                live_turns=new_state.live_turns, persist_ns=time.perf_counter_ns() - t_u)
-        t_end = time.perf_counter_ns()
+        t_end = t_reload
         cut = h.offset + visible_live
         ttft = out.get('first_token_latency_ns')
         trace = dict(version=COMPANION_VERSION, view=self.view, decision=decision, state=state_seen,
-                     state_update=state_update,
                      memory_ids=[x.unit_id for x in packed.units] if packed else [],
                      memory_hashes=[x.original_text_sha256 for x in packed.units] if packed else [],
                      evidence_tokens=packed.tokens if packed else 0, memory_stats=mstats,
@@ -469,18 +464,16 @@ class CompanionAgent:
                      history_head=h.head(), reload=reload, generator_call={k: out.get(k) for k in CALL_KEYS if k in out},
                      timing_ns=dict(state_render=t_state - t_start, decision=t_dec - t_state, memory=t_mem - t_dec,
                                     skill_and_compose=t_cmp - t_mem, generation_wall=t_gen - t_cmp,
-                                    write=t_write - t_gen, reload=t_reload - t_write, state_update=t_end - t_reload,
+                                    write=t_write - t_gen, reload=t_reload - t_write,
                                     to_reply=t_gen - t_start, terminal_total=t_end - t_start,
-                                    terminal_without_state_update=t_reload - t_start,
                                     first_visible=(t_cmp - t_start) + ttft if ttft is not None else None))
         if task_id is not None:
             ev = lambda name, component, **kw: dict(task_id=task_id, event=name, component=component, **kw)
             events = [ev('need_understood', 'PM1', decision={k: decision[k] for k in (
                 'policy', 'requested', 'arm', 'memory', 'support', 'dropped') if k in decision})]
             if state_seen is not None:
-                events.append(ev('state_read', 'STATE', state_sha256=state_seen['state_sha256'],
-                                 notes=state_seen['notes'], sources=state_seen['sources'],
-                                 withdrawn_sources=state_seen['withdrawn_sources'], to_selector=decision['policy'] == 'state_adaptive'))
+                events.append(ev('state_read', 'STATE', snapshot_sha256=state_seen['snapshot_sha256'],
+                                 rendered_sha256=state_seen['rendered_sha256'], to_selector=True, to_generator=True))
             if decision['policy'] in SELF_SELECT:
                 events.append(ev('control_decision', 'PM1', parsed_action=decision['parsed_action'],
                                  parse_failure=decision['parse_failure'], fallback_used=decision['fallback_used'],
@@ -490,7 +483,7 @@ class CompanionAgent:
                 events.append(ev('history_read', 'MS', owner=h.owner_id, cutoff=coord, message_cutoff=cut,
                                  source_ids=[x.unit_id for x in packed.units],
                                  source_hashes=[x.original_text_sha256 for x in packed.units],
-                                 live_records_read=[x.unit_id for x in packed.units if ':live:' in x.unit_id]))
+                                 live_records_read=[x.unit_id for x in packed.units if x.order >= h.offset]))
             if skill is not None:
                 events.append(ev('skill_read', 'RS', skill_id=skill['skill_id'],
                                  applicability_basis=srec['applicability_basis']))
@@ -501,10 +494,6 @@ class CompanionAgent:
                 events.append(ev('history_reloaded', 'writer', **{k: reload[k] for k in (
                     'file_sha256', 'turns', 'head', 'new_records')}))
                 # emitted only after a real reload: the next turn reads exactly this verified file
-                if state_update is not None:
-                    events.append(ev('state_updated', 'STATE', state_sha256=state_update['state_sha256'],
-                                     status=state_update.get('status', 'skipped'), history_head=state_update['history_head'],
-                                     verified_by='history_reloaded'))
                 events.append(ev('followup_ready', 'PM2', history_head=reload['head'], verified_by='history_reloaded'))
             trace['events'] = events
         return dict(reply=reply, trace=trace, messages=msgs)

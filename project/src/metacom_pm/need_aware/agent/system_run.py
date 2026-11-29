@@ -28,8 +28,9 @@ from ..runtime import requests as Q
 from ..runtime.budget import GlobalStop, ModelStop, NAABatchBudget, RequestSkip, SafetyStop
 from ..runtime.runner import TEARDOWN_SECONDS, backend_dead, evaluate_smoke, smoke_state, validate_output, _close
 from . import companion as C
-from . import user_state as US
-from .system_material import STATE_INIT, position_id
+from ..data import valid_state as VS
+from ..data.contracts import text_hash
+from .system_material import ARM_POLICY, STATE_BANK, STATE_GROUP, position_id, writer_position
 
 SYSTEM_RUN_VERSION = 'naa-system-run-v1'
 
@@ -237,7 +238,8 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
     tokenizer (chat ids, token counting); `encoder` BGE for live units only."""
     caps, label = manifest['caps'], manifest['model_order'][0]
     binding = manifest['bindings'][label]
-    decode_reply, decode_control = manifest['decode']['reply'], manifest['decode']['control']
+    decodes = manifest['decode']
+    by_kind = manifest.get('decode_by_kind') is True        # state run: control 8 / reply 384 / writer 1536
     budget = SystemBudget(manifest, approval, ledger)
     out = Path(out); (out / 'histories').mkdir(parents=True, exist_ok=True)
     episodes = out / 'episodes.private.jsonl'
@@ -249,10 +251,12 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
     skills = C.SupportSkills(bundle.skills()) if bundle.skills() else None
 
     def generator(unit, state, kind):
-        decode = decode_control if kind == 'control' else decode_reply      # state producer = the reply decode
+        if kind not in decodes:
+            raise GlobalStop('no frozen decode for call kind ' + kind)
+        decode = decodes[kind]                    # each call kind has exactly one frozen decode; never another's cap
 
         def call(messages):
-            pid = position_id(unit.unit_id, state['turn'], kind)
+            pid = state['pid'](kind) if 'pid' in state else position_id(unit.unit_id, state['turn'], kind)
             ids = native.chat_ids(messages)
             if len(ids) > caps['input_cap'] or len(ids) + decode['max_new_tokens'] > caps['backend_cap']:
                 ledger.add('NOT_EVALUABLE', logical_id=pid, unit_id=unit.unit_id, reason='capacity', input_tokens=len(ids),
@@ -262,9 +266,11 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
             budget.admit(pid, mi)
             rs = request_identity(pid, mi)
             wire = dict(request_sha256=mi, g_id=binding['g_id'], messages=messages, input_ids=ids, decode=decode)
+            if by_kind:
+                wire['kind'] = kind
             ev = sess.call(pid, rs, wire, meta=dict(unit_id=unit.unit_id, task_id=unit.task_ids[state['turn']],
-                                                     arm=unit.policy, kind=kind, turn=state['turn'],
-                                                     parent=state.get('parent')))
+                                                     arm=state.get('arm', unit.policy), kind=kind, turn=state['turn'],
+                                                     max_new_tokens=decode['max_new_tokens'], parent=state.get('parent')))
             state['parent'] = ev['event_sha256']
             return dict(text=ev['text'], g_id=binding['g_id'], request_sha256=rs, model_input_sha256=mi, logical_id=pid,
                         input_tokens=ev['input_tokens'], output_tokens=ev['output_tokens'],
@@ -278,13 +284,13 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
             if unit.unit_id in settled:
                 continue
             attempt = 1 + sum(e['event'] == 'UNIT_START' and e['unit_id'] == unit.unit_id for e in ledger.events)
-            if unit.policy == STATE_INIT:
-                ok = _state_init(unit, attempt, bundle, out, ledger, sess, generator)
-                done_units += ok; failed_units += not ok
+            if unit.policy == STATE_BANK:
+                _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native)
+                done_units += 1
                 continue
-            if unit.policy in C.STATE_POLICIES:
-                ok = _state_unit(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills,
-                                 episodes, result_kind)
+            if unit.policy == STATE_GROUP:
+                ok = _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills,
+                                  episodes, result_kind)
                 done_units += ok; failed_units += not ok
                 continue
             hdir = out / 'histories' / _safe(unit.unit_id); hdir.mkdir(parents=True, exist_ok=True)
@@ -347,129 +353,185 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
     return summary
 
 
-# ------------------------------------------------------------------ state-aware candidate (2026-11-29, on fb7aee61)
-def _state_init(unit, attempt, bundle, out, ledger, sess, generator):
-    """One producer pass over a base store, chunk by chunk; every chunk is a ledger position and every chunk's
-    state is a hash-chained snapshot. The result is shared by the three state arms of this store."""
-    base = bundle.store(unit.store_ref)
+
+# ------------------------------------------------------------------ joint state experiment (A material_v4, 2026-11-30)
+def _jl_append(path, row):
+    with Path(path).open('a') as f:
+        f.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n'); f.flush()
+
+
+def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, blueprint, phase, out, snap_path, native):
+    """One writer position: request built by valid_state.writer_messages, actual call, the ONE deterministic
+    transition (valid_state.advance) and an immutable snapshot. A failed / over-capacity call or an unusable output
+    leaves the chunk explicitly uncovered; the chain continues (no reference state, no semantic retry)."""
+    msgs = VS.writer_messages(prev, delivered)
+    pos['pid'] = lambda kind: writer_position(blueprint)
+    t0 = time.perf_counter_ns()
+    out_row, status, failure = None, 'completed', None
+    try:
+        out_row = call(msgs)
+    except CapacityExceeded as exc:
+        status, failure = 'failed', 'input over the common cap: ' + str(exc)
+    except CallExhausted as exc:
+        status, failure = 'failed', 'call exhausted: ' + str(exc)
+    t1 = time.perf_counter_ns()
+    state, report = VS.advance(prev, status=status, raw=out_row['text'] if out_row else None,
+                               finish_reason=out_row.get('finish_reason') if out_row else None, delivered=delivered,
+                               records=records, cutoff=cutoff, request_sha256=out_row['request_sha256'] if out_row else None,
+                               count_tokens=native.count)
+    t2 = time.perf_counter_ns()
+    VS.save_snapshot(snap_path, state)
+    row = dict(blueprint_id=blueprint, phase=phase, unit_id=unit.unit_id, status=status, failure=failure,
+               output=out_row['text'] if out_row else None, finish_reason=report['finish_reason'],
+               request_sha256=out_row['request_sha256'] if out_row else None, logical_position=writer_position(blueprint),
+               messages=msgs, messages_sha256=digest(msgs), previous_sha256=prev['snapshot_sha256'], snapshot=state,
+               snapshot_path=str(snap_path), report=report,
+               call={k: out_row.get(k) for k in C.CALL_KEYS if k in out_row} if out_row else None,
+               timing_ns=dict(call_wall=t1 - t0, transition=t2 - t1, persist=time.perf_counter_ns() - t2))
+    _jl_append(out / 'writers.private.jsonl', row)
+    ledger.add('STATE_WRITER_DONE', unit_id=unit.unit_id, blueprint_id=blueprint, phase=phase, status=status,
+               coverage=report['coverage'], accepted=len(report['accepted']), rejected=len(report['rejected']),
+               snapshot=str(snap_path), snapshot_sha256=state['snapshot_sha256'], **sess.stamp())
+    return state, row
+
+
+def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
+    """Initial construction of one legal history's state, chunk by chunk (A's writer blueprints)."""
+    recs = bundle.a_records(unit.store_ref)
+    bank = bundle.a_bank(unit.store_ref)
+    bps = bundle.a_writer_initial(unit.store_ref)
     sdir = out / 'states' / _safe(unit.unit_id) / f'attempt-{attempt}'
     if sdir.exists():
-        raise GlobalStop('state snapshot directory already exists: ' + str(sdir))
-    sdir.mkdir(parents=True)
+        raise GlobalStop('state directory already exists: ' + str(sdir))
+    ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=None, base_store=unit.store_ref, **sess.stamp())
+    state = VS.empty_state(bank['owner'], bank['history_family'])
     pos = dict(turn=0)
-    call = generator(unit, pos, 'state')
-    producer = US.StateProducer(lambda msgs, k: (pos.update(turn=k), call(msgs))[1], chunk_chars=unit.notes['chunk_chars'])
-    if [[c[0].order, c[-1].order] for c in producer.plan(base)] != unit.notes['chunk_orders'] or \
-            len(unit.notes['chunk_orders']) != len(unit.turns):
-        raise GlobalStop('state init chunking differs from the approved plan: ' + unit.unit_id)
-    ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=None, base_store=base.store_id, **sess.stamp())
-    saved = []
-
-    def after(k, st):
-        st.previous_sha256 = saved[-1][1] if saved else None
-        sha, n = US.save(st, sdir / f'c{k}.json')
-        saved.append((str(sdir / f'c{k}.json'), sha, n))
-
-    t0 = time.perf_counter_ns()
-    try:
-        st, rows = producer.init(base, after_chunk=after)
-    except (CallExhausted, CapacityExceeded) as exc:
-        ledger.add('TURN_FAILED', unit_id=unit.unit_id, turn=pos['turn'], reason=type(exc).__name__ + ': ' + str(exc),
-                   not_executed_turns=list(range(pos['turn'] + 1, len(unit.turns))), **sess.stamp())
-        ledger.add('UNIT_FAILED', unit_id=unit.unit_id, history=None, **sess.stamp())
-        return False
-    if not saved:                                     # no user message in the base history: an empty, known state
-        after(0, st)
-    final = US.load(saved[-1][0], store_id=base.store_id)
-    if final.sha256() != saved[-1][1]:
-        raise GlobalStop('state init snapshot does not reload identically')
-    with (out / 'state_inits.private.jsonl').open('a') as f:
-        f.write(json.dumps(dict(unit_id=unit.unit_id, store_ref=unit.store_ref, owner=unit.owner, chunks=rows,
-                                snapshots=[dict(path=p, sha256=h, bytes=n) for p, h, n in saved],
-                                total_ns=time.perf_counter_ns() - t0), sort_keys=True) + '\n')
-    ledger.add('STATE_INIT_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=saved[-1][0],
-               state_sha256=saved[-1][1], chunks=len(rows), active_notes=len(final.active()),
-               unparsed_chunks=sum(r['status'] == 'unparsed' for r in rows), **sess.stamp())
-    ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=None, **sess.stamp())
-    return True
-
-
-def _init_snapshot(ledger, store_ref):
-    done = [e for e in ledger.events if e['event'] == 'STATE_INIT_DONE' and e['store_ref'] == store_ref]
-    return (done[-1]['snapshot'], done[-1]['state_sha256']) if done else (None, None)
-
-
-def _state_unit(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills, episodes, result_kind):
-    """A state arm. EVERY turn is executed by objects rebuilt from disk: history (chain re-verified), user state
-    (hash + binding to that history re-verified), B1 memory (frozen vectors; live units re-encoded) and the agent.
-    The objects of the previous turn are dropped before the rebuild, so nothing carries over in memory."""
-    base = bundle.store(unit.store_ref)
-    hdir = out / 'histories' / _safe(unit.unit_id); hdir.mkdir(parents=True, exist_ok=True)
-    hpath = hdir / f'attempt-{attempt}.jsonl'
-    sdir = out / 'states' / _safe(unit.unit_id) / f'attempt-{attempt}'
-    if hpath.exists() or sdir.exists():
-        raise GlobalStop('history/state snapshot already exists: ' + str(hpath))
-    sdir.mkdir(parents=True)
-    ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=str(hpath), base_store=base.store_id,
-               **sess.stamp())
-    init_path, init_sha = _init_snapshot(ledger, unit.store_ref)
-    if init_path is None:
-        ledger.add('TURN_FAILED', unit_id=unit.unit_id, turn=0, reason='state init not available for this store',
-                   not_executed_turns=list(range(1, len(unit.turns))), **sess.stamp())
-        ledger.add('UNIT_FAILED', unit_id=unit.unit_id, history=str(hpath), **sess.stamp())
-        return False
-    pos = dict(turn=0)
-    reply, control, state_call = (generator(unit, pos, k) for k in ('reply', 'control', 'state'))
-    producer = US.StateProducer(lambda msgs, k: state_call(msgs))
-    snapshot, expect_sha = init_path, init_sha
-    for k, query in enumerate(unit.turns):
+    call = generator(unit, pos, 'writer')
+    for k, bid in enumerate(unit.turns):
+        bp = bps[k]
+        if bp['request_blueprint_id'] != bid or bp['index'] != k or bp['bank_id'] != unit.store_ref:
+            raise GlobalStop('writer blueprint differs from the plan: ' + bid)
+        delivered = []
+        for r in bp['legal_user_records']:
+            rec = recs[r['source_id']]
+            if rec['speaker'] != 'user' or rec['original_text_sha256'] != r['source_sha256'] or rec['original_text'] != r['text']:
+                raise GlobalStop('writer blueprint record differs from the legal history: ' + r['source_id'])
+            delivered.append(rec)
         pos['turn'] = k
-        t0 = time.perf_counter_ns()
-        try:
-            history = C.History(unit.owner, path=hpath, base=base)          # re-reads + verifies the chain
-            t1 = time.perf_counter_ns()
-            ustate = US.load(snapshot, store_id=base.store_id, history=history)
-        except (ValueError, KeyError, json.JSONDecodeError) as exc:
-            raise GlobalStop(f'recovery integrity ({unit.unit_id} turn {k}): {exc}') from exc
-        if ustate.sha256() != expect_sha:
-            raise GlobalStop('user state snapshot differs from the one written: ' + str(snapshot))
-        t2 = time.perf_counter_ns()
-        memory = C.Memory(native.count, C.B1_BUDGET, vectors=bundle.vectors(unit.store_ref), encoder=encoder,
-                          query_vectors=bundle.query_vectors())
-        agent = C.CompanionAgent(history, reply, memory, skills=skills, available_skill_ids=unit.available_skill_ids,
-                                 policy=unit.policy, recent_turns=unit.recent_turns, view='U0',
-                                 control=control if unit.policy == 'state_adaptive' else None,
-                                 cutoff_coordinate=unit.cutoff_coordinate, state=ustate, producer=producer)
-        t3 = time.perf_counter_ns()
-        recovery = dict(executed_by='objects rebuilt from disk for this turn', history_file=str(hpath),
-                        history_turns=len(history.turns), history_head=history.head(), state_snapshot=str(snapshot),
-                        state_sha256=expect_sha, state_live_turns=ustate.live_turns,
-                        timing_ns=dict(history_reload=t1 - t0, state_load=t2 - t1, memory_and_agent_build=t3 - t2,
-                                       total=t3 - t0))
-        nxt = sdir / f'turn-{k}.json'
-        try:
-            r = agent.step(query, task_id=unit.task_ids[k], update_state=k < len(unit.turns) - 1, state_path=nxt)
-        except (CallExhausted, CapacityExceeded) as exc:
-            ledger.add('TURN_FAILED', unit_id=unit.unit_id, turn=k, reason=type(exc).__name__ + ': ' + str(exc),
-                       not_executed_turns=list(range(k + 1, len(unit.turns))), **sess.stamp())
-            ledger.add('UNIT_FAILED', unit_id=unit.unit_id, history=str(hpath), **sess.stamp())
-            return False
-        r['trace']['recovery'] = recovery
-        r['trace']['state_init'] = dict(snapshot=init_path, state_sha256=init_sha)
-        if r['trace']['state_update'] is not None:
-            snapshot, expect_sha = nxt, r['trace']['state_update']['state_sha256']
-        del agent, history, ustate, memory                               # the next turn starts from disk only
-        row = dict(run_id=r['trace']['generator_call']['logical_id'], unit_id=unit.unit_id, family=unit.family,
-                   group=unit.group, policy=unit.policy, turn=k, task_id=unit.task_ids[k], owner=unit.owner,
-                   constructed=unit.constructed, request_sha256=r['trace']['generator_call']['request_sha256'],
-                   model_input_sha256=r['trace']['generator_call']['model_input_sha256'],
-                   reply=r['reply'], status='completed', result_kind=result_kind, trace=r['trace'])
-        with episodes.open('a') as f:
-            f.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n'); f.flush()
-        ledger.add('TURN_DONE', unit_id=unit.unit_id, turn=k, request_sha256=row['request_sha256'],
-                   history_head=r['trace']['history_head'], arm=r['trace']['decision']['arm'],
-                   state_sha256=r['trace']['state']['state_sha256'],
-                   state_updated_to=(r['trace']['state_update'] or {}).get('state_sha256'),
-                   terminal_ns=r['trace']['timing_ns']['terminal_total'], **sess.stamp())
-    ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=str(hpath), **sess.stamp())
-    return True
+        state, _ = _writer(unit, pos, call, ledger, sess, state, delivered=delivered, records=recs, cutoff=bp['cutoff'],
+                           blueprint=bid, phase='initial_history_construction', out=out, snap_path=sdir / f'c{k}.json',
+                           native=native)
+    ledger.add('STATE_BANK_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / f'c{len(unit.turns) - 1}.json'),
+               snapshot_sha256=state['snapshot_sha256'], chunks=len(unit.turns),
+               uncovered=sum(c['kind'] == 'uncovered' for c in state['coverage']),
+               partial=sum(c['kind'] == 'partial' for c in state['coverage']), **sess.stamp())
+    ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=None, **sess.stamp())
+
+
+def _bank_snapshot(ledger, store_ref):
+    done = [e for e in ledger.events if e['event'] == 'STATE_BANK_DONE' and e['store_ref'] == store_ref]
+    return (done[-1]['snapshot'], done[-1]['snapshot_sha256']) if done else (None, None)
+
+
+def _live_ids(uid, arm):
+    return lambda i: f'{uid}:u{i // 2}' if i % 2 == 0 else f'{uid}:{arm}:a{i // 2}'      # A's legal live source ids
+
+
+def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills, episodes, result_kind):
+    """All NEW arms of one A unit, turn by turn. Every arm-turn runs on objects rebuilt from disk (history chain,
+    state snapshot by the ledger's hash, B1 memory, agent); after all arms answered turn t, ONE shared update writer
+    reads the real user message of turn t. A failed arm stops only that arm's later turns."""
+    base = bundle.store(unit.store_ref)
+    recs = bundle.a_records(unit.store_ref)
+    upd = {w['request_blueprint_id']: w for w in bundle.a_writer_updates(unit.unit_id)}
+    sdir = out / 'states' / _safe(unit.unit_id) / f'attempt-{attempt}'
+    hpaths = {a: out / 'histories' / _safe(f'{unit.unit_id}__{a}') / f'attempt-{attempt}.jsonl' for a in unit.notes['arms']}
+    if sdir.exists() or any(p.exists() for p in hpaths.values()):
+        raise GlobalStop('state/history snapshot already exists: ' + unit.unit_id)
+    for p in hpaths.values():
+        p.parent.mkdir(parents=True, exist_ok=True)
+    ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=str(sdir), base_store=unit.store_ref, **sess.stamp())
+    snap, snap_sha = _bank_snapshot(ledger, unit.store_ref)
+    if snap is None:
+        raise GlobalStop('bank state missing before its first use: ' + unit.store_ref)
+    pos = dict(turn=0)
+    reply, control, writer = (generator(unit, pos, k) for k in ('reply', 'control', 'writer'))
+    alive, ok = {a: True for a in unit.notes['arms']}, True
+    live_users = {}
+    for t, query in enumerate(unit.turns):
+        pos['turn'] = t
+        for arm in unit.notes['arms']:
+            cid = unit.notes['cells'][arm][t]
+            if not alive[arm]:
+                continue
+            policy = ARM_POLICY[arm]
+            pos.update(arm=arm, pid=lambda kind, arm=arm: f'{unit.unit_id}|{arm}|t{pos["turn"]}|{kind}')
+            t0 = time.perf_counter_ns()
+            try:
+                history = C.History(unit.owner, path=hpaths[arm], base=base, live_id=_live_ids(unit.unit_id, arm))
+                if len(history.turns) != 2 * t:
+                    raise ValueError('history length differs from the turn')
+                t1 = time.perf_counter_ns()
+                state = VS.load_snapshot(snap, expect_sha256=snap_sha) if policy in C.STATE_POLICIES else None
+            except (ValueError, KeyError, json.JSONDecodeError) as exc:
+                raise GlobalStop(f'recovery integrity ({unit.unit_id} {arm} turn {t}): {exc}') from exc
+            t2 = time.perf_counter_ns()
+            text, failure = None, None
+            if state is not None:
+                try:
+                    text = VS.render_state(state, count_tokens=native.count)
+                except ValueError as exc:            # cannot happen after advance's capacity rule; recorded if it does
+                    failure = 'state render: ' + str(exc)
+            memory = C.Memory(native.count, C.B1_BUDGET, vectors=bundle.vectors(unit.store_ref), encoder=encoder,
+                              query_vectors=bundle.query_vectors())
+            agent = C.CompanionAgent(history, reply, memory, skills=skills, available_skill_ids=unit.available_skill_ids,
+                                     policy=policy, recent_turns=unit.recent_turns, view='U0', control=control,
+                                     cutoff_coordinate=unit.cutoff_coordinate, state_text=text,
+                                     state_sha256=snap_sha if state is not None else None)
+            t3 = time.perf_counter_ns()
+            recovery = dict(executed_by='objects rebuilt from disk for this turn', history_file=str(hpaths[arm]),
+                            history_turns=len(history.turns), history_head=history.head(),
+                            state_snapshot=str(snap) if state is not None else None,
+                            state_sha256=snap_sha if state is not None else None,
+                            timing_ns=dict(history_reload=t1 - t0, state_load=t2 - t1, render_memory_agent_build=t3 - t2,
+                                           total=t3 - t0))
+            try:
+                if failure:
+                    raise CallExhausted(failure)
+                r = agent.step(query, task_id=cid)
+            except (CallExhausted, CapacityExceeded) as exc:
+                alive[arm], ok = False, False
+                ledger.add('TURN_FAILED', unit_id=unit.unit_id, arm=arm, cell_id=cid, turn=t,
+                           reason=type(exc).__name__ + ': ' + str(exc),
+                           not_executed_turns=list(range(t + 1, len(unit.turns))), **sess.stamp())
+                continue
+            finally:
+                del agent, history, memory, state                       # the next turn starts from disk only
+            r['trace']['recovery'] = recovery
+            row = dict(run_id=r['trace']['generator_call']['logical_id'], cell_id=cid, unit_id=unit.unit_id, arm=arm,
+                       family=unit.family, group=unit.group, policy=policy, turn=t, task_id=unit.unit_id, owner=unit.owner,
+                       constructed=unit.constructed, request_sha256=r['trace']['generator_call']['request_sha256'],
+                       model_input_sha256=r['trace']['generator_call']['model_input_sha256'], reply=r['reply'],
+                       reply_messages=r['messages'], status='completed', result_kind=result_kind, trace=r['trace'])
+            _jl_append(episodes, row)
+            ledger.add('TURN_DONE', unit_id=unit.unit_id, arm=arm, cell_id=cid, turn=t, request_sha256=row['request_sha256'],
+                       history_head=r['trace']['history_head'], action=r['trace']['decision']['arm'],
+                       state_sha256=snap_sha if policy in C.STATE_POLICIES else None,
+                       terminal_ns=r['trace']['timing_ns']['terminal_total'], **sess.stamp())
+        # the shared post-reply update: the real user message of turn t (never a reply, never the next query)
+        bid = unit.notes['updates'][t]
+        bp = upd[bid]
+        order = unit.cutoff_coordinate + 2 * t
+        if bp['turn'] != t or bp['source_order'] != order or bp['user_sha256'] != text_hash(query):
+            raise GlobalStop('update blueprint differs from the plan: ' + bid)
+        rec = dict(source_id=f'{unit.unit_id}:u{t}', owner_id=unit.owner, speaker='user', order=order,
+                   original_text=query, original_text_sha256=text_hash(query))
+        live_users[rec['source_id']] = rec
+        prev = VS.load_snapshot(snap, expect_sha256=snap_sha)
+        pos['pid'] = lambda kind: writer_position(bid)
+        new, _ = _writer(unit, pos, writer, ledger, sess, prev, delivered=[rec], records={**recs, **live_users},
+                         cutoff=order + 1, blueprint=bid, phase='post_reply_user_state_update', out=out,
+                         snap_path=sdir / f't{t + 1}.json', native=native)
+        snap, snap_sha = sdir / f't{t + 1}.json', new['snapshot_sha256']
+    ledger.add('UNIT_DONE' if ok else 'UNIT_FAILED', unit_id=unit.unit_id, history=str(sdir), **sess.stamp())
+    return ok

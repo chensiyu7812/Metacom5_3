@@ -23,12 +23,25 @@ from ...rl1v3.journal.pomdp_latency import FirstOutputObserver, MonotonicClock, 
 from .requests import physical_identity
 
 
-def decode_admitted(request_decode, binding_decode, declared=()):
+def decode_admitted(request_decode, binding_decode, declared=(), *, kind=None, kind_decodes=None):
     """The bound decode, or a manifest-declared variant that differs from it ONLY by a smaller max_new_tokens
-    (the 8-token control call of the system run). Greedy/EOS/padding/penalties/seed/thinking stay bound."""
+    (the 8-token control call of the system run). Greedy/EOS/padding/penalties/seed/thinking stay bound.
+    With a load-time `kind_decodes` table (state run: control 8 / reply 384 / writer 1536) every request must name
+    its call kind and carry EXACTLY that kind's frozen decode: no kind may use another kind's output cap."""
+    if kind_decodes:
+        return (kind in kind_decodes and request_decode == kind_decodes[kind]
+                and decode_variant_ok(request_decode, binding_decode))
+    if kind is not None:
+        return False                        # a kind-tagged request needs a kind table bound at load
     if request_decode == binding_decode:
         return True
     return any(d == request_decode for d in declared if decode_variant_ok(d, binding_decode))
+
+
+def kind_table_ok(kind_decodes, binding_decode, declared=()):
+    return (isinstance(kind_decodes, dict) and all(isinstance(k, str) and k for k in kind_decodes)
+            and all(decode_variant_ok(d, binding_decode) and (not declared or d in declared)
+                    for d in kind_decodes.values()))
 
 
 def decode_variant_ok(variant, binding_decode):
@@ -42,6 +55,8 @@ def _load(command, clock):
     declared = command.get('decodes') or []
     require(all(decode_variant_ok(d, spec['decode']) for d in declared),
             'declared decode variant differs from binding beyond max_new_tokens')
+    kinds = command.get('kind_decodes') or {}
+    require(not kinds or kind_table_ok(kinds, spec['decode'], declared), 'kind decode table differs from the binding')
     require(command['boot_id'] == clock.boot_id, 'cross-process boot mismatch')
     require(platform.python_version() == runtime['python'], 'Python version')
     for name, version in runtime['packages'].items():
@@ -77,7 +92,8 @@ def _load(command, clock):
     finished = clock.stamp()
     gc_base = (GenerationConfig.from_pretrained(spec['path'], local_files_only=True)
                if spec['generation_config_file'] else GenerationConfig())
-    state = dict(torch=torch, tok=tok, model=model, gc_base=gc_base, spec=spec, decodes=declared, inferences=0)
+    state = dict(torch=torch, tok=tok, model=model, gc_base=gc_base, spec=spec, decodes=declared, kind_decodes=kinds,
+                 inferences=0)
     result = dict(load_ns=duration_ns(started, finished), started=started, finished=finished, loading=loading,
                   architecture=type(model).__name__, model_loads=1, warmup_calls=0,
                   peak_allocated_bytes=torch.cuda.max_memory_allocated(),
@@ -88,11 +104,13 @@ def _load(command, clock):
 def _generate(state, command, clock):
     torch, tok, model, spec = state['torch'], state['tok'], state['model'], state['spec']
     request = command['request']
-    require(set(request) == {'request_sha256', 'g_id', 'messages', 'input_ids', 'decode'}, 'request whitelist')
+    base = {'request_sha256', 'g_id', 'messages', 'input_ids', 'decode'}
+    require(set(request) in (base, base | {'kind'}), 'request whitelist')
     require(request['g_id'] == spec['g_id'], 'generator binding differs')
     require(request['request_sha256'] == physical_identity(request['g_id'], request['messages'],
             request['input_ids'], request['decode']), 'request identity')
-    require(decode_admitted(request['decode'], spec['decode'], state.get('decodes') or ()), 'decode differs from binding')
+    require(decode_admitted(request['decode'], spec['decode'], state.get('decodes') or (), kind=request.get('kind'),
+                            kind_decodes=state.get('kind_decodes')), 'decode differs from binding')
     v0 = clock.stamp()
     ids = [int(x) for x in tok.apply_chat_template(request['messages'], tokenize=True, add_generation_prompt=True,
                                                    enable_thinking=False, return_dict=False)]

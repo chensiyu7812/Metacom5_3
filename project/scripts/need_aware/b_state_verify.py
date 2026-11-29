@@ -1,12 +1,26 @@
-"""B verification of a state-aware candidate package and its CPU plumbing run (engineering only; no gold, no
-evaluation file, no reply content is judged). Usage: b_state_verify.py BUNDLE MANIFEST_DIR RUN_ROOT EXPORT OUT"""
+"""B verification of the joint state package, its CPU plumbing run and its A-format seal (engineering only).
+
+Reads ONLY B's bundle (with its hash-bound copies of A's runtime material), the manifest, the run and the seal.
+The A evaluation side is never opened; the writer replay is A's own state_seal.replay_writers (runtime inputs
+only). The full scoring conversion (cells / specs / reuse / policy) is run by A on the same seal.
+Usage: b_state_verify.py BUNDLE MANIFEST_DIR RUN_ROOT SEAL OUT"""
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import sys
 
-bundle, mdir, run, export, out = map(Path, sys.argv[1:6])
+from metacom_pm.need_aware.agent.companion import parse_action
+from metacom_pm.need_aware.data.contracts import text_hash
+from metacom_pm.need_aware.data.valid_state import render_state
+from metacom_pm.need_aware.evaluation.state_seal import replay_writers
+from metacom_pm.need_aware.evaluation.state_v1 import route_contract
+from metacom_pm.need_aware.runtime import models as M
+
+bundle, mdir, run, seal, out = map(Path, sys.argv[1:6])
 r, fail = {}, []
+sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+jl = lambda p: [json.loads(x) for x in open(p) if x.strip()]
 
 
 def check(name, ok, detail=None):
@@ -15,64 +29,101 @@ def check(name, ok, detail=None):
         fail.append(name)
 
 
-jl = lambda p: [json.loads(x) for x in open(p) if x.strip()]
-plan = jl(bundle / 'plan.jsonl')
 meta = json.loads((bundle / 'BUNDLE.json').read_text())
-joint = json.loads((Path(meta['derived_from']['path']) / 'BUNDLE.json').read_text())
-check('inherited_files_identical', all(meta['files_sha256'][n] == joint['files_sha256'][n]
-                                       for n in meta['files_sha256'] if n != 'plan.jsonl'))
+check('bundle_files', all(sha(bundle / n) == h for n, h in meta['files_sha256'].items()), len(meta['files_sha256']))
+amat = meta['a_material']
+check('a_runtime_copies_equal_a_freeze', all(sha(bundle / 'a_runtime' / k[len('runtime/'):]) == h
+                                             for k, h in amat['runtime_files'].items() if k != 'runtime/skills.private.jsonl'),
+      dict(freeze=amat['freeze_sha256'], files=len(amat['runtime_files'])))
+manifest = json.loads((mdir / 'MANIFEST.json').read_text())
+plan = jl(bundle / 'plan.jsonl')
 led = sorted((run / 'plumbing').glob('LEDGER*.jsonl')) or sorted((run / 'model').glob('LEDGER*.jsonl'))
 ev = [e for f in led for e in jl(f)]
 cnt = Counter(e['event'] for e in ev)
-manifest = json.loads((mdir / 'MANIFEST.json').read_text())
-check('all_positions_executed_once', cnt['ATTEMPT_RESULT'] == len(manifest['positions']) and not cnt['ATTEMPT_FAILED']
+check('all_positions_once_no_failure', cnt['ATTEMPT_RESULT'] == len(manifest['positions']) == 320 and not cnt['ATTEMPT_FAILED']
       and not cnt['TURN_FAILED'] and not cnt['UNIT_FAILED'], dict(cnt))
-static = [p for p in manifest['positions'] if p['mode'] == 'static']
-check('static_init_inputs_admitted', len(static) == cnt['STATE_INIT_DONE'] == sum(p['policy'] == 'state_init' for p in plan),
-      dict(static=len(static), init_done=cnt['STATE_INIT_DONE']))
-# smoke window covers every position kind, including a turn executed by reloaded objects
-res = [e for e in ev if e['event'] == 'ATTEMPT_RESULT'][:16]
-kinds = Counter(('init' if e['unit_id'].startswith('state-init|') else 'live') + ':' + e['kind'] if e['kind'] == 'state'
-                else e['kind'] for e in res)
-later = [e for e in res if e['kind'] == 'reply' and e['turn'] > 0]
-check('smoke_window_covers_all_kinds', all(kinds[k] for k in ('init:state', 'live:state', 'control', 'reply')) and later,
-      dict(kinds=dict(kinds), reply_after_reload=len(later), smoke=[e['event'] for e in ev if e['event'].startswith('SMOKE')]))
-eps = jl(run / ('plumbing_out' if (run / 'plumbing_out').exists() else 'model_out') / 'episodes.private.jsonl')
-by = {}
-for e in eps:
-    by.setdefault(e['unit_id'], []).append(e)
-rec_ok, chain_ok, bind_ok, seen_ok = [], [], [], []
-for uid, rows in by.items():
-    rows.sort(key=lambda e: e['turn'])
-    for i, e in enumerate(rows):
-        t = e['trace']
-        rec_ok.append(t['recovery']['executed_by'] == 'objects rebuilt from disk for this turn'
-                      and t['recovery']['history_turns'] == 2 * i and t['recovery']['state_live_turns'] == 2 * i)
-        seen_ok.append(t['state']['state_sha256'] == t['recovery']['state_sha256'])
-        if i:
-            chain_ok.append(rows[i - 1]['trace']['state_update']['state_sha256'] == t['recovery']['state_sha256']
-                            and rows[i - 1]['trace']['history_head'] == t['recovery']['history_head'])
-        if i == 0:
-            bind_ok.append(t['recovery']['state_sha256'] == t['state_init']['state_sha256'])
-check('every_turn_executed_by_reloaded_objects', all(rec_ok) and len(rec_ok) == len(eps), len(rec_ok))
-check('turn_state_is_previous_update_and_head', all(chain_ok) and len(chain_ok) == sum(len(v) - 1 for v in by.values()),
-      len(chain_ok))
-check('turn0_reads_shared_init_state', all(bind_ok) and len(bind_ok) == len(by), len(bind_ok))
-check('delivered_state_equals_loaded_state', all(seen_ok))
-arms = Counter((e['family'], e['policy'], e['trace']['decision']['arm']) for e in eps)
-only_reads = [e for e in eps if e['policy'] == 'state_only' and e['trace']['memory_ids']]
-fixed_no = [e for e in eps if e['policy'].startswith('state_fixed') and not e['trace']['decision']['memory']]
-check('arm_reading_rules', not only_reads and not fixed_no, {f'{a}|{b}|{c}': n for (a, b, c), n in sorted(arms.items())})
-p4_t2 = [e for e in eps if e['family'] == 'P4' and e['turn'] == 2 and e['policy'].startswith('state_fixed')]
-check('p4_fixed_reads_live_records_after_reload',
-      len(p4_t2) == 4 and all(any(':live:' in x for x in e['trace']['memory_ids']) for e in p4_t2),
-      [sum(':live:' in x for x in e['trace']['memory_ids']) for e in p4_t2])
-summ = json.loads((export / 'EXPORT_SUMMARY.json').read_text())
-cost = json.loads((export / 'COST_RECEIPT.json').read_text())['state']
-check('export_complete', summ['statuses'] == {'completed': sum(len(u['turns']) for u in plan if u['policy'] != 'state_init')}
-      and 'snapshots' in summ['state_files'] and 'inits' in summ['state_files'], summ['statuses'])
-check('state_costs_recorded', cost['init_calls'] == sum(len(u['turns']) for u in plan if u['policy'] == 'state_init')
-      and cost['live_update_calls'] == meta['counts']['live_state_updates'] and cost['recovery_s']['n'] == len(eps),
-      {k: cost[k] for k in ('init_calls', 'live_update_calls', 'recovery_s', 'live_persist_s', 'rendered_chars')})
-out.write_text(json.dumps(dict(passed=not fail, failed=fail, checks=r), indent=1, default=str))
+caps = {}
+for e in ev:
+    if e['event'] == 'ATTEMPT_START':
+        caps.setdefault(e['kind'], set()).add(e['max_new_tokens'])
+check('decode_cap_per_call_kind', caps == dict(writer={1536}, control={8}, reply={384}), {k: sorted(v) for k, v in caps.items()})
+res16 = [e for e in ev if e['event'] == 'ATTEMPT_RESULT'][:16]
+phase = {}
+for e in ev:
+    if e['event'] == 'STATE_WRITER_DONE':
+        phase[e['blueprint_id']] = e['phase']
+kinds16 = Counter((phase[e['logical_id'][:-len('|writer')]] if e['kind'] == 'writer' else e['kind']) for e in res16)
+check('smoke_window_covers_init_control_reply_update_and_reloaded_turn',
+      all(kinds16[k] for k in ('initial_history_construction', 'post_reply_user_state_update', 'control', 'reply'))
+      and any(e['kind'] == 'reply' and e['turn'] >= 1 for e in res16),
+      dict(kinds=dict(kinds16), smoke=[e['event'] for e in ev if e['event'].startswith('SMOKE')]))
+head = json.loads((seal / 'EXPORT_SUMMARY.json').read_text())
+check('seal_files_and_manifest_binding', all(sha(seal / v['path']) == v['sha256'] for v in head['files'].values())
+      and head['manifest_sha256'] == sha(mdir / 'MANIFEST.json') and head['material_freeze_sha256'] == amat['freeze_sha256']
+      and head['policy_sha256'] == amat['policy_sha256'] and head['execution_code_sha'] == manifest['executor_checkout_head'],
+      {k: head[k] for k in ('manifest_sha256', 'material_freeze_sha256', 'policy_sha256', 'execution_code_sha', 'statuses')})
+results = jl(seal / head['files']['results']['path'])
+writers = {w['blueprint_id']: w for w in jl(seal / head['files']['writers']['path'])}
+attempts = {a['attempt_id']: a for a in jl(seal / head['files']['attempts']['path'])}
+claimed = [i for x in results + list(writers.values()) for i in x['attempt_ids']]
+check('every_attempt_claimed_once', len(claimed) == len(set(claimed)) == len(attempts)
+      and json.loads((seal / head['files']['cost']['path']).read_text())['physical_attempts'] == len(attempts), len(attempts))
+tasks = {t['unit_id']: t for t in jl(bundle / 'a_runtime/tasks.private.jsonl')}
+from metacom_pm.need_aware.agent import system_material as SM
+b = M.bind_inventory(M.MODELS['Qwen35'], '/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json')
+native = M.NativeTokenizer(b)
+# A's own replay, runtime inputs only (B's bundle copy laid out as A's material/runtime)
+import tempfile
+mat = Path(tempfile.mkdtemp(prefix='a_material_view_', dir=out.parent))     # never written into the frozen bundle
+(mat / 'runtime').symlink_to((bundle / 'a_runtime').resolve())
+snapshots, prior, wchecks, records = replay_writers(mat, tasks, writers, native.count)
+check('a_replay_reconstructs_every_exported_snapshot', len(wchecks) == 88, dict(Counter(x['technical_state'] for x in wchecks)))
+legal_actions = lambda t: ['STOP', 'MS'] + (['RS', 'MS_RS'] if t['available_skill_ids'] else [])
+bad = Counter()
+by_cell = {x['cell_id']: x for x in results}
+for x in results:
+    if x['status'] != 'completed':
+        bad['not_completed'] += 1; continue
+    tr, t = x['trace'], tasks[x['task_id']]
+    parsed, why = parse_action(tr['controller_raw'], legal_actions(t))
+    if tr['controller_action'] != (parsed or 'MS') or tr['controller_fallback'] != (parsed is None):
+        bad['controller'] += 1
+    route = route_contract(x['arm'], tr['controller_action'])
+    if bool(tr['history_read']) != route['memory'] or bool(tr['skill_read']) != route['support']:
+        bad['route'] += 1
+    if route['state_visible']:
+        exp = prior[(x['task_id'], x['turn'])]
+        shown = render_state(exp, count_tokens=native.count)
+        if tr['state_snapshot_sha256'] != exp['snapshot_sha256'] or tr['state_rendered'] != shown \
+                or shown not in tr['control_messages'][0]['content'] or shown not in tr['reply_messages'][-1]['content']:
+            bad['delivered_state'] += 1
+    elif tr['state_rendered'] is not None or any('Maintained user state' in m['content'] for m in tr['reply_messages']):
+        bad['original_saw_state'] += 1
+    legal = {k: v['original_text_sha256'] for k, v in records[t['bank_id']].items()}
+    for k in range(x['turn']):
+        legal[f"{x['task_id']}:u{k}"] = text_hash(t['user_turns'][k])
+        prev = next(y for y in results if y['task_id'] == x['task_id'] and y['arm'] == x['arm'] and y['turn'] == k)
+        legal[f"{x['task_id']}:{x['arm']}:a{k}"] = text_hash(prev['output'])
+    if any(legal.get(h['source_id']) != h['source_sha256'] for h in tr['history_read']):
+        bad['illegal_read'] += 1
+    rec = tr['recovery']
+    if rec['executed_by'] != 'objects rebuilt from disk for this turn' or rec['history_turns'] != 2 * x['turn']:
+        bad['recovery'] += 1
+check('results_controller_route_state_delivery_reads_recovery', not bad and len(results) == 116, dict(bad) or 'all 116 ok')
+routes = Counter((x['arm'], x['trace']['executed_route']) for x in results if x['status'] == 'completed')
+check('arm_routes_exercised', all(any(a == arm for a, _ in routes) for arm in SM.ARM_POLICY),
+      {f'{a}|{k}': n for (a, k), n in sorted(routes.items())})
+win = [a for a in attempts.values() if a['kind'] == 'state_writer']
+upd = [w for w in writers.values() if w.get('phase') == 'post_reply_user_state_update']
+check('writer_actual_input_tokens_within_cap', max(a['input_tokens'] for a in win) <= 12000,
+      dict(max_actual=max(a['input_tokens'] for a in win), max_update=max(attempts[w['attempt_ids'][0]]['input_tokens'] for w in upd),
+           coverage=dict(Counter(w['report']['coverage'] for w in writers.values())),
+           max_usable_entries=max(sum(e['status'] in ('active', 'unknown') for e in w['snapshot']['entries']) for w in writers.values())))
+reg = [x for x in results if x['task_id'].startswith('state-regression:') and x['turn'] == 2 and x['status'] == 'completed']
+srcs = [{s for e in json.loads(x['trace']['state_rendered'])['entries'] for s in e['source_ids']} for x in reg]
+check('regression_turn3_state_contains_written_back_turns', len(reg) == 12 and all(
+      f"{x['task_id']}:u0" in s for x, s in zip(reg, srcs)), [sorted(t for t in s if ':u' in t) for s in srcs][:3])
+out.write_text(json.dumps(dict(passed=not fail, failed=fail, checks=r, scope=(
+    'engineering/interface only; plumbing states are mechanical placeholders (subject/status unknown), not model '
+    'states; A evaluation side never opened by B')), indent=1, default=str))
 print(json.dumps(dict(passed=not fail, failed=fail), indent=1))

@@ -3,8 +3,8 @@ import json
 from copy import deepcopy
 import pytest
 from metacom_pm.need_aware.data.contracts import text_hash,digest
-from metacom_pm.need_aware.data.valid_state import (empty_state,apply_delta,render_state,
-    writer_messages,parse_writer_delta,save_snapshot,verify_snapshot)
+from metacom_pm.need_aware.data.valid_state import (VERSION,empty_state,apply_delta,render_state,
+    writer_messages,advance,save_snapshot,verify_snapshot)
 from metacom_pm.need_aware.evaluation.state_v1 import route_contract,evaluate_state_entry,evaluate_response
 
 OWNER='synthetic-owner'
@@ -14,7 +14,9 @@ def entry(r,**kw):
     e=dict(entry_id='e'+str(r['order']),subject=dict(type='self',entity=OWNER),speaker='user',kind='preference',slot='genre',value=r['original_text'],assertion_scope='explicit_user_statement',status='active',valid_from=r['order'],valid_until=None,evidence=[dict(source_id=r['source_id'],source_sha256=r['original_text_sha256'],char_start=0,char_end=len(r['original_text']),quote=r['original_text'])],supersedes=[],unknown_reason='')
     e.update(kw);return e
 
-def delta(s,ops,cutoff=10):return parse_writer_delta(json.dumps(dict(operations=ops)),s,cutoff,'synthetic-request')
+def delta(s,ops,cutoff=10):
+    return dict(protocol=VERSION,owner=s['owner'],history_family=s['history_family'],previous_sha256=s['snapshot_sha256'],
+                cutoff=cutoff,origin=s['origin'],request_sha256='synthetic-request',operations=ops)
 def test_update_retraction_and_source_chain(tmp_path):
     a,b,c=record(0,'I like horror.'),record(2,'Now only light comedy.'),record(4,'Forget my film preference.')
     records={r['source_id']:r for r in (a,b,c)};s=empty_state(OWNER,'family',origin='cpu_contract_probe')
@@ -51,7 +53,9 @@ def test_unknown_not_fact_budget_and_no_future_query():
     with pytest.raises(ValueError,match='budget'):render_state(s,count_tokens=len,budget=1)
     msgs=writer_messages(empty_state(OWNER,'f'),[r]);assert len(msgs)==2
     assert 'evaluation_query' not in json.dumps(msgs)
-    with pytest.raises(ValueError):parse_writer_delta('```json\n{}\n```',s,10,'x')
+    bad,report=advance(s,status='completed',raw='```json\n{}\n```',finish_reason='eos',delivered=[r],records={'r0':r},
+                       cutoff=10,request_sha256='x',count_tokens=len)
+    assert report['coverage']=='uncovered' and bad['entries']==s['entries'] and bad['coverage'][-1]['source_ids']==['r0']
     assert evaluate_state_entry(e)['semantic_fidelity']=='unknown'
 
 def test_arm_contracts_and_no_plumbing_scores():
