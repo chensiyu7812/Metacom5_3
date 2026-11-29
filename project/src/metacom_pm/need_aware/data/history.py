@@ -23,14 +23,21 @@ class HistoryResolver:
                 raise ValueError("history file hash mismatch")
             self._cache[key] = json.loads(raw)
         obj = self._cache[key]
-        if set(obj) != {"owner_id", "source_family", "messages"}:
+        if obj.get('schema_version') == 'naa-legal-history-v2':
+            from .runtime_isolation import validate
+            validate(obj, task)
+            messages = [(m['message_index'], {'role':m['role'], 'content':m['content']})
+                        for m in obj['messages']]
+        elif set(obj) == {"owner_id", "source_family", "messages"}:
+            if task.cutoff > len(obj['messages']):
+                raise ValueError('cutoff beyond actual history')
+            messages = list(enumerate(obj['messages'][:task.cutoff]))
+        else:
             raise ValueError("unexpected history fields")
         if obj["owner_id"] != task.persona_group or obj["source_family"] != task.source_family:
             raise ValueError("wrong owner/source family")
-        if task.cutoff > len(obj["messages"]):
-            raise ValueError("cutoff beyond actual history")
         records = []
-        for index, msg in enumerate(obj["messages"][:task.cutoff]):
+        for index, msg in messages:
             if set(msg) != {"role", "content"} or not isinstance(msg["content"], str):
                 raise ValueError("invalid source message")
             text = msg["content"]
