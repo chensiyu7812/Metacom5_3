@@ -1,0 +1,129 @@
+{
+  "protocol": "naa-state-final-cpu-acceptance-v1",
+  "executor_head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+  "unchanged": {
+    "bundle": true,
+    "a_material": true,
+    "a_evaluation": true,
+    "policy_sha256": true,
+    "counts": true,
+    "positions": true,
+    "positions_sha256": true,
+    "bindings": true,
+    "checkpoints": true,
+    "tokenizer_files_sha256": true,
+    "decode": true,
+    "caps": true,
+    "runtime": true,
+    "state_mechanism": true
+  },
+  "plumbing": {
+    "echo": {
+      "export_summary": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/plumbing-echo/seal/EXPORT_SUMMARY.json",
+        "sha256": "3b362620e469bcca03d19921f3a2dac8e9c64a7d8aadb737792d7d10349b4427"
+      },
+      "b_authored_verifier_run_by_A": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/B_AUTHORED_CHECK.echo.json",
+        "sha256": "34ad64ffcc7aa55c602b8c7c16d9208807e14c057519a11990b76283aca9e594"
+      },
+      "a_scoring_receipt": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/A_SCORED.echo/SCORING_RECEIPT.json",
+        "sha256": "1dc24d8d7ae412b2cc685d1e613cd654d75da7603349847b194312e4efb64e34"
+      },
+      "statuses": {
+        "results": {
+          "completed": 116
+        },
+        "writers": {
+          "completed": 88
+        }
+      },
+      "writer_transitions": {
+        "validated_coordinates_only": 88
+      },
+      "writer_capacity": {
+        "max_actual": 3312,
+        "max_update": 2310,
+        "never_sent_input_capacity": 0,
+        "transitions": {
+          "validated_delta": 88
+        },
+        "max_usable_entries": 12
+      },
+      "actual_wires_checked": 320,
+      "completed_replies_reconstructed": 116,
+      "shared_state_groups": {
+        "all_three_completed_groups": 36,
+        "partial_groups": 0,
+        "comparison": "actual rendered state and policy/catalog identities, paired by task and turn"
+      },
+      "semantic_quality": "all144 unknown; no model capability claim",
+      "real_GPU_seconds": 0,
+      "emulated_backend_session_seconds": 53.045,
+      "emulated_backend_loads": 1
+    },
+    "none": {
+      "export_summary": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/plumbing-none/seal/EXPORT_SUMMARY.json",
+        "sha256": "497525cf72eb05ec9dcba5a081be4dc6f45737c94035c428e854590c327d5fab"
+      },
+      "b_authored_verifier_run_by_A": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/B_AUTHORED_CHECK.none.json",
+        "sha256": "5cad343f9cf65a84b08aeec4e68645b5424d5bf4fa03c4ba68989c8eac54e2cb"
+      },
+      "a_scoring_receipt": {
+        "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/A_SCORED.none/SCORING_RECEIPT.json",
+        "sha256": "42c86bbd721e0ebf8bf5870c45f4657d2edb3d0be25c7980dfa5553cb7bd5634"
+      },
+      "statuses": {
+        "results": {
+          "completed": 116
+        },
+        "writers": {
+          "completed": 88
+        }
+      },
+      "writer_transitions": {
+        "model_parse_error": 88
+      },
+      "writer_capacity": {
+        "max_actual": 2820,
+        "max_update": 1049,
+        "never_sent_input_capacity": 0,
+        "transitions": {
+          "model_parse_error": 88
+        },
+        "max_usable_entries": 0
+      },
+      "actual_wires_checked": 320,
+      "completed_replies_reconstructed": 116,
+      "shared_state_groups": {
+        "all_three_completed_groups": 36,
+        "partial_groups": 0,
+        "comparison": "actual rendered state and policy/catalog identities, paired by task and turn"
+      },
+      "semantic_quality": "all144 unknown; no model capability claim",
+      "real_GPU_seconds": 0,
+      "emulated_backend_session_seconds": 53.259,
+      "emulated_backend_loads": 1
+    }
+  },
+  "receiver_checks": {
+    "echo": {
+      "expected_seal_accepted": true,
+      "foreign_manifest_rejected": true,
+      "actual_run_id": "naa-state-plumbing:88a95a74da9c2646ccdf7f3b",
+      "actual_ledger_head": "1f2df17dfd2df682ff8d918ae9d8ebca3dc774c47ce53749fe49fd839cc264c8"
+    },
+    "none": {
+      "expected_seal_accepted": true,
+      "foreign_manifest_rejected": true,
+      "actual_run_id": "naa-state-plumbing:e44acf21ac2a01e75f5dc631",
+      "actual_ledger_head": "3511b70ec76fe922f62cd3c3a37f903df4f064bdc674d43b347d3ced0513c50f"
+    }
+  },
+  "tests_passed": 54,
+  "real_GPU_seconds": 0,
+  "b_verifier_authorship": "B; executed by A, not a new B manual signature"
+}
