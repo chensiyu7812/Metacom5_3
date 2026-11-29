@@ -18,6 +18,7 @@ import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import statistics
@@ -31,6 +32,7 @@ import naa_agent as NA  # noqa: E402
 from metacom_pm.need_aware.agent import companion as C  # noqa: E402
 from metacom_pm.need_aware.agent import system_material as SM  # noqa: E402
 from metacom_pm.need_aware.agent import system_run as SR  # noqa: E402
+from metacom_pm.need_aware.agent import user_state as US  # noqa: E402
 from metacom_pm.need_aware.data.contracts import RuntimeTask, digest  # noqa: E402
 from metacom_pm.need_aware.runtime import models as M  # noqa: E402
 from metacom_pm.need_aware.runtime import requests as Q  # noqa: E402
@@ -614,8 +616,7 @@ def cmd_run(a):
     if len(full) != len(manifest['positions']):
         raise SystemExit('duplicate positions')
     units = bundle.plan
-    if {SM.position_id(u.unit_id, k, kind) for u in units for k in range(len(u.turns))
-            for kind in (('control', 'reply') if u.policy == 'base_self_select' else ('reply',))} != set(full):
+    if {p for u in units for p in u.positions()} != set(full):
         raise SystemExit('bundle plan and manifest positions differ')
     b = M.ModelSpec(**{k: v for k, v in manifest['bindings']['Qwen35'].items() if k in M.ModelSpec.__dataclass_fields__})
     b = M.ModelSpec(**{**b.__dict__, 'eos_token_id': tuple(b.eos_token_id), 'suppress_tokens': tuple(b.suppress_tokens)})
@@ -697,6 +698,8 @@ def cmd_export(a):
     failed = {(e['unit_id'], e['turn']) for e in ledger.events if e['event'] == 'TURN_FAILED'}
     cells, rows_all = defaultdict(list), []
     for u in bundle.plan:
+        if u.policy == SM.STATE_INIT:            # producer passes are not terminals; reported in the state files
+            continue
         for k in range(len(u.turns)):
             e = by_task.get((u.unit_id, k))
             status = 'completed' if e else 'failed' if (u.unit_id, k) in failed else 'not_executed'
@@ -712,13 +715,16 @@ def cmd_export(a):
         NA.jsonl(p, rows)
         files[cell] = dict(path=p.name, sha256=sha(p), rows=len(rows), completed=sum(r['status'] == 'completed' for r in rows))
     NA.jsonl(out / 'episodes.private.jsonl', eps)
+    extra = {}
+    if any(u.policy == SM.STATE_INIT for u in bundle.plan):
+        extra = export_state(root / ('model_out' if kind == 'model' else 'plumbing_out'), out)
     receipt = cost_receipt(ledger, eps, manifest)
     NA.jdump(out / 'COST_RECEIPT.json', receipt)
     summary = dict(protocol='naa-system-export-v1', result_kind=kind, final=bool(a.final), utc=now(),
                    manifest_sha256=digest(manifest), bundle_sha256=sha(Path(a.bundle) / 'BUNDLE.json'),
                    ledger_head_sha256=ledger.prev, files=files, episodes=dict(path='episodes.private.jsonl',
                    sha256=sha(out / 'episodes.private.jsonl'), rows=len(eps)),
-                   cost_receipt_sha256=sha(out / 'COST_RECEIPT.json'),
+                   cost_receipt_sha256=sha(out / 'COST_RECEIPT.json'), state_files=extra,
                    statuses=dict(Counter(r['status'] for r in rows_all)), gold_read=False,
                    scoring='A only; arm names are present here, blind review packets are built by A')
     NA.jdump(out / 'EXPORT_SUMMARY.json', summary)
@@ -747,11 +753,14 @@ def cost_receipt(ledger, eps, manifest):
     fallbacks = Counter()
     for e in eps:
         t, cell = e['trace']['timing_ns'], f"{e['family']}|{e['policy']}"
-        for k in ('decision', 'memory', 'skill_and_compose', 'generation_wall', 'write', 'reload', 'to_reply',
-                  'terminal_total', 'first_visible'):
-            timing[cell][k].append(t[k] / 1e9 if t.get(k) is not None else None)
+        for k in ('state_render', 'decision', 'memory', 'skill_and_compose', 'generation_wall', 'write', 'reload',
+                  'state_update', 'to_reply', 'terminal_without_state_update', 'terminal_total', 'first_visible'):
+            if k in t:
+                timing[cell][k].append(t[k] / 1e9 if t.get(k) is not None else None)
+        if e['trace'].get('recovery'):
+            timing[cell]['recovery'].append(e['trace']['recovery']['timing_ns']['total'] / 1e9)
         d = e['trace']['decision']
-        if d['policy'] == 'base_self_select':
+        if d['policy'] in C.SELF_SELECT:
             fallbacks[f"{cell}|{d.get('parse_failure') or 'parsed'}"] += 1
     return dict(protocol='naa-system-cost-receipt-v1', manifest_sha256=digest(manifest),
                 physical_calls=ledger.physical_calls(), gpu_seconds_total=round(ledger.gpu_seconds(), 1),
@@ -767,10 +776,253 @@ def cost_receipt(ledger, eps, manifest):
                                                       if x.get('first_token_latency_ns')]))
                          for k, v in by_kind.items()},
                 end_to_end_s_by_cell={c: {k: _dist(v) for k, v in d.items()} for c, d in sorted(timing.items())},
-                self_select_parse=dict(fallbacks),
+                self_select_parse=dict(fallbacks), state=state_cost(ev, eps),
                 timing_scope=('worker generation + internal first-token observation; terminal_total = need decision '
                               '(incl. control call) + memory read/index + skill + compose + generation + write + reload '
                               'inside the supervisor; not a client network round trip'))
+
+
+# ------------------------------------------------------------------ state-aware candidate (2026-11-29, on fb7aee61)
+STATE_PROBE_OF = {'state_only': 'fixed_STOP', 'state_fixed_MS': 'fixed_MS', 'state_fixed_MS_RS': 'fixed_MS_RS',
+                  'state_adaptive': 'base_self_select'}
+STATE_RENDER_TOKENS_BOUND = US.RENDER_MAX_CHARS // 2        # >= 2 characters per native token (bound, not estimate)
+STATE_NOTES_TOKENS_BOUND = US.MAX_ACTIVE * 60 + 200          # notes shown to the producer (30 words + id/meta each)
+
+
+def cmd_state_bundle(a):
+    """Derived bundle: the joint2 legal stores / vectors / query vectors / skills byte-for-byte, a new plan."""
+    src, out = Path(a.from_bundle), Path(a.out)
+    if out.exists():
+        raise SystemExit('bundle output exists: a new identity needs a new directory')
+    joint = SM.Bundle(src)
+    sub = lambda p: set(json.loads(Path(p).read_text())['task_ids']) if p else None
+    pm, j06 = sub(a.pm_tasks), sub(a.j06_tasks)
+    stores = {u.store_ref: joint.store(u.store_ref) for u in joint.plan}
+    units, counts = SM.build_state_plan(joint.plan, stores, chunk_chars=US.CHUNK_CHARS, pm_tasks=pm, j06_tasks=j06)
+    out.mkdir(parents=True)
+    import shutil
+    for n in SM.BUNDLE_FILES:
+        if n != 'plan.jsonl':
+            shutil.copyfile(src / n, out / n)
+            if sha(out / n) != joint.meta['files_sha256'][n]:
+                raise SystemExit('copied bundle file differs: ' + n)
+    NA.jsonl(out / 'plan.jsonl', [u.__dict__ for u in units])
+    plan_bytes = (out / 'plan.jsonl').read_bytes()
+    scan = dict(persona_markers={m: plan_bytes.count(m.encode()) for m in PERSONA_MARKERS},
+                forbidden_paths={p: plan_bytes.count(p.encode()) for p in FORBIDDEN_TEXT},
+                evaluation_keys={k: plan_bytes.count(k.encode()) for k in EVAL_KEYS},
+                inherited_files_leak_scan=joint.meta['leak_scan']['passed'])
+    scan['passed'] = (scan['inherited_files_leak_scan'] and not any(scan['persona_markers'].values())
+                      and not any(scan['forbidden_paths'].values()) and not any(scan['evaluation_keys'].values()))
+    if not scan['passed']:
+        raise SystemExit('derived bundle leak scan failed: ' + json.dumps(scan))
+    meta = {k: joint.meta[k] for k in ('material', 'encoder', 'retrieval', 'budget', 'recent_turns', 'registry_version')}
+    meta.update(version=SM.BUNDLE_VERSION, plan=SM.STATE_PLAN_VERSION, utc=now(), counts=counts,
+                files_sha256={n: sha(out / n) for n in SM.BUNDLE_FILES}, leak_scan=scan,
+                derived_from=dict(path=str(src.resolve()), bundle_sha256=sha(src / 'BUNDLE.json')),
+                subsets=dict(pm_tasks=dict(path=a.pm_tasks, sha256=sha(a.pm_tasks)) if a.pm_tasks else 'all',
+                             j06_tasks=dict(path=a.j06_tasks, sha256=sha(a.j06_tasks)) if a.j06_tasks else 'all'),
+                state=dict(version=US.STATE_VERSION, update=US.UPDATE_VERSION, chunk_chars=US.CHUNK_CHARS,
+                           render_max_chars=US.RENDER_MAX_CHARS, max_active=US.MAX_ACTIVE,
+                           producer='the frozen generator with the reply decode; user messages only'),
+                joint2_pairs=SM.JOINT2_PAIRS, gold_read=False)
+    NA.jdump(out / 'BUNDLE.json', meta)
+    print(json.dumps(dict(bundle_sha256=sha(out / 'BUNDLE.json'), counts=counts, leak_scan=scan['passed']), indent=2))
+
+
+def throughput(ledger_dir):
+    """Actual rates from a sealed run ledger (B's own joint2 run): prefill tok/s, decode tok/s, per-call overhead."""
+    ev = [json.loads(x) for f in sorted(Path(ledger_dir).glob('LEDGER*.jsonl')) for x in open(f)]
+    res = [e for e in ev if e['event'] == 'ATTEMPT_RESULT' and e.get('generation_ns') and e.get('first_token_latency_ns')]
+    pre = [e['input_tokens'] / (e['first_token_latency_ns'] / 1e9) for e in res if e['input_tokens'] >= 1000]
+    dec = [(e['output_tokens'] - 1) / ((e['generation_ns'] - e['first_token_latency_ns']) / 1e9) for e in res
+           if e['output_tokens'] >= 32]
+    gpu = max(e.get('session_elapsed_s', 0) for e in ev)
+    gen = sum(e['generation_ns'] for e in res) / 1e9
+    load = [e['measurement']['supervisor_load_ns'] / 1e9 for e in ev if e['event'] == 'LOAD_OK']
+    tear = [e['teardown_s'] for e in ev if e['event'] == 'MODEL_SESSION_END']
+    per_kind = defaultdict(list)
+    for e in res:
+        fam = 'P4' if e['unit_id'].startswith('p4-') else 'J06' if e['unit_id'].startswith('jtask') else 'PM60'
+        per_kind[(fam, e['kind'])].append(e['output_tokens'])
+    return dict(source=str(ledger_dir), results=len(res), prefill_tok_s=round(statistics.median(pre), 1),
+                decode_tok_s=round(statistics.median(dec), 3), load_s=round(max(load), 1) if load else None,
+                teardown_s=round(max(tear), 2) if tear else None,
+                overhead_s_per_call=round((gpu - gen - sum(load) - sum(tear)) / len(res), 3),
+                output_tokens_median={f'{f}|{k}': statistics.median(v) for (f, k), v in sorted(per_kind.items())})
+
+
+def cmd_state_manifest(a):
+    from metacom_pm.need_aware.agent import user_state as US_
+    t0 = time.monotonic()
+    bundle = SM.Bundle(a.bundle)
+    if bundle.meta.get('plan') != SM.STATE_PLAN_VERSION:
+        raise SystemExit('not a state-plan bundle')
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('manifest dir exists')
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    tok_files = _qwen_files_ok(b)
+    native = M.NativeTokenizer(b)
+    decodes = dict(reply=b.decode(SM.OPEN_MAX_NEW_TOKENS), control=b.decode(C.CONTROL_MAX_NEW_TOKENS))
+    binding = {**b.__dict__, 'g_id': b.g_id}
+    skills = C.SupportSkills(bundle.skills())
+    note_tokens = native.count(C.STATE_CONTROL_NOTE)
+    positions = []
+    for u in bundle.plan:
+        if u.policy == SM.STATE_INIT:
+            store = bundle.store(u.store_ref)
+            chunks = US_.chunk_units(US_.user_units(store), u.notes['chunk_chars'])
+            if [[c[0].order, c[-1].order] for c in chunks] != u.notes['chunk_orders']:
+                raise SystemExit('state init chunking differs from the bundle plan')
+            empty = US_.UserState(owner_id=store.owner_id, store_id=store.store_id)
+            for k, ch in enumerate(chunks):
+                msgs = US_.update_messages(empty, ch)
+                ids = native.chat_ids(msgs)
+                row = dict(position=SM.position_id(u.unit_id, k, 'state'), unit_id=u.unit_id, turn=k, kind='state',
+                           chunk_messages=len(ch))
+                if k == 0:
+                    row.update(mode='static', model_input_sha256=Q.physical_identity(binding['g_id'], msgs, ids,
+                               decodes['reply']), input_tokens=len(ids), messages_sha256=digest(msgs))
+                else:
+                    row.update(mode='dynamic', input_tokens=None, input_tokens_bound=len(ids) + STATE_NOTES_TOKENS_BOUND)
+                positions.append(row)
+            continue
+        twin = SM.Unit(**{**u.__dict__, 'policy': STATE_PROBE_OF[u.policy]})
+        rows = {(r['turn'], r['kind']): r for r in probe(twin, bundle, native, skills, binding, decodes)}
+        r0 = rows[(0, 'reply')]
+        reply0 = r0['input_tokens']
+        ctrl0 = rows[(0, 'control')]['input_tokens'] if (0, 'control') in rows else None
+        grow = 2 * (SM.OPEN_MAX_NEW_TOKENS + 256)
+        for pid in u.positions():
+            k, kind = int(pid.rsplit('|', 2)[1][1:]), pid.rsplit('|', 1)[1]
+            # later turns: the recent window is ONE exchange (2 messages) for every arm, as in joint2's bound
+            if kind == 'reply':
+                bound = reply0 + STATE_RENDER_TOKENS_BOUND + (grow if k else 0)
+            elif kind == 'control':
+                bound = ctrl0 + note_tokens + STATE_RENDER_TOKENS_BOUND + (grow if k else 0)
+            else:                                   # live update: the new user turn + the notes + instructions
+                msg = native.count(u.turns[k]) + native.count(US_.UPDATE_SYSTEM) + 64
+                bound = msg + STATE_NOTES_TOKENS_BOUND
+            positions.append(dict(position=pid, unit_id=u.unit_id, turn=k, kind=kind, mode='dynamic', input_tokens=None,
+                                  input_tokens_bound=bound, non_state_input_tokens=reply0 if kind == 'reply' else ctrl0))
+    if len({p['position'] for p in positions}) != len(positions) or \
+            {p['position'] for p in positions} != {p for u in bundle.plan for p in u.positions()}:
+        raise SystemExit('position count / uniqueness / plan equality')
+    over = [p['position'] for p in positions if (p['input_tokens'] or p['input_tokens_bound']) > M.COMMON_INPUT_CAP]
+    rates = throughput(a.throughput_ledger)
+    med = rates['output_tokens_median']
+
+    def expected(p):
+        fam = 'P4' if p['unit_id'].startswith('p4-') else 'STATE' if p['kind'] == 'state' else \
+            'J06' if p['unit_id'].startswith('jtask') else 'PM60'
+        n_in = p['input_tokens'] or (p['input_tokens_bound'] - STATE_RENDER_TOKENS_BOUND // 2 if p['kind'] != 'state'
+                                     else p['input_tokens_bound'] - STATE_NOTES_TOKENS_BOUND // 2)
+        n_out = decodes[p['kind'] if p['kind'] != 'state' else 'reply']['max_new_tokens'] if p['kind'] == 'state' \
+            else med.get(f"{fam}|{p['kind']}", decodes[p['kind']]['max_new_tokens'])
+        return n_in / rates['prefill_tok_s'] + n_out / rates['decode_tok_s'] + rates['overhead_s_per_call']
+
+    def worst(p):
+        n_in = p['input_tokens'] or p['input_tokens_bound']
+        cap = decodes['control' if p['kind'] == 'control' else 'reply']['max_new_tokens']
+        return n_in / rates['prefill_tok_s'] + cap / rates['decode_tok_s'] + rates['overhead_s_per_call']
+
+    exp = {p['position']: expected(p) for p in positions}
+    wst = {p['position']: worst(p) for p in positions}
+    retries = min(a.max_retries, max(8, math.ceil(0.05 * len(positions))))
+    fixed = a.max_loads * (rates['load_s'] + rates['teardown_s'] + 10)
+    expected_total = sum(exp.values()) + rates['load_s'] + rates['teardown_s']
+    worst_total = sum(wst.values()) + retries * max(wst.values()) + fixed
+    by = defaultdict(lambda: [0, 0., 0.])
+    for p in positions:
+        key = ('STATE-init' if p['unit_id'].startswith('state-init|') else
+               ('P4' if p['unit_id'].startswith('p4-') else 'J06' if p['unit_id'].startswith('jtask') else 'PM60')
+               + '|' + p['kind'])
+        by[key][0] += 1; by[key][1] += exp[p['position']]; by[key][2] += wst[p['position']]
+    caps = dict(max_physical_calls=len(positions) + retries, max_gpu_seconds=float(math.ceil(worst_total / 100) * 100),
+                per_model_gpu_seconds=float(math.ceil(worst_total / 100) * 100), max_attempts_per_request=2,
+                max_retries_total=retries, max_model_loads_per_model=a.max_loads, load_seconds=900, request_seconds=120,
+                consecutive_failure_stop=3, smoke_calls=16, smoke_max_length_stops=16, teardown_seconds=10,
+                input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
+    counts = dict(bundle.meta['counts'], positions_static=sum(p['mode'] == 'static' for p in positions),
+                  positions_dynamic=sum(p['mode'] == 'dynamic' for p in positions),
+                  by_kind=dict(Counter(p['kind'] for p in positions)))
+    out.mkdir(parents=True)
+    NA.jsonl(out / 'positions.jsonl', positions)
+    manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False, utc=now(),
+                    scope=('NAA state-aware candidate, bounded development run (2026-11-29 decision on fb7aee61): '
+                           'state_only / state_fixed / state_adaptive over the joint2 tasks; the original autonomous '
+                           'agent and fixed arms are the sealed joint2 results (not re-run); base Qwen3.5-9B'),
+                    bundle=dict(path=str(Path(a.bundle).resolve()), sha256=sha(Path(a.bundle) / 'BUNDLE.json')),
+                    model_order=['Qwen35'], bindings={'Qwen35': {**binding, 'decode': decodes['reply']}},
+                    checkpoints={'Qwen35': NA.checkpoint_headers(b)}, tokenizer_files_sha256=tok_files,
+                    decode=decodes, runtime=runtime_identity(), caps=caps, counts=counts,
+                    positions_file='positions.jsonl', positions_sha256=sha(out / 'positions.jsonl'),
+                    positions=[{k: p.get(k) for k in ('position', 'mode', 'model_input_sha256', 'candidates')}
+                               for p in positions],
+                    versions=dict(companion=C.COMPANION_VERSION, control=C.CONTROL_VERSION,
+                                  state_control=C.STATE_CONTROL_VERSION, state=US_.STATE_VERSION,
+                                  state_update=US_.UPDATE_VERSION, run=SR.SYSTEM_RUN_VERSION,
+                                  material=SM.MATERIAL_VERSION, plan=SM.STATE_PLAN_VERSION, bundle=SM.BUNDLE_VERSION,
+                                  request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION),
+                    executor_checkout_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+                    order_rule='P4 episodes first (smoke covers every position kind), then groups by digest; one '
+                               'state-init unit before the first use of each base store')
+    manifest['scope_sha256'] = digest({k: manifest[k] for k in ('positions_sha256', 'model_order', 'caps', 'versions')})
+    NA.jdump(out / 'MANIFEST.json', manifest)
+    est = dict(manifest_sha256=digest(manifest), counts=counts, caps=caps, over_input_cap=over, throughput=rates,
+               expected_gpu_s=round(expected_total), worst_case_gpu_s=round(worst_total),
+               by_group={k: dict(positions=v[0], expected_s=round(v[1]), worst_s=round(v[2])) for k, v in sorted(by.items())},
+               basis=dict(expected=('joint2 measured prefill/decode rates and per-call overhead; reply/control outputs '
+                                    'at the joint2 median of the same family and kind; every state call at its 384 cap '
+                                    '(no measurement exists); state blocks at half their token bound'),
+                          worst=('every call at its output cap and input bound, all retries at the most expensive '
+                                 'position, load + teardown + 10 s reserve per load')),
+               cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'MATERIALIZE_SUMMARY.json', est)
+    print(json.dumps({k: est[k] for k in ('manifest_sha256', 'counts', 'expected_gpu_s', 'worst_case_gpu_s',
+                                           'over_input_cap', 'by_group')}, indent=1))
+
+
+def export_state(run_out, out):
+    """State evidence for A (private): every snapshot (init chunks, live updates) with its hash, and the init log."""
+    rows = []
+    for p in sorted(Path(run_out, 'states').rglob('*.json')):
+        d = json.loads(p.read_text())
+        rows.append(dict(path=str(p.relative_to(run_out)), sha256=d['sha256'], state=d))
+    NA.jsonl(out / 'state_snapshots.private.jsonl', rows)
+    files = dict(snapshots=dict(path='state_snapshots.private.jsonl', rows=len(rows),
+                                sha256=sha(out / 'state_snapshots.private.jsonl')))
+    init = Path(run_out, 'state_inits.private.jsonl')
+    if init.exists():
+        import shutil
+        shutil.copyfile(init, out / 'state_inits.private.jsonl')
+        files['inits'] = dict(path='state_inits.private.jsonl', sha256=sha(out / 'state_inits.private.jsonl'))
+    return files
+
+
+def state_cost(ev, eps):
+    """Every state cost, separately: init producer calls, live updates, render/read, recovery; nothing precomputed."""
+    res = [e for e in ev if e['event'] == 'ATTEMPT_RESULT' and e.get('kind') == 'state']
+    init = [e for e in res if str(e.get('unit_id', '')).startswith('state-init|')]
+    live = [e for e in res if e not in init]
+    tot = lambda v, k: sum((x.get(k) or 0) for x in v)
+    upd = [e['trace']['state_update'] for e in eps if e['trace'].get('state_update')]
+    rec = [e['trace']['recovery']['timing_ns'] for e in eps if e['trace'].get('recovery')]
+    seen = [e['trace']['state'] for e in eps if e['trace'].get('state')]
+    return dict(init_calls=len(init), init_input_tokens=tot(init, 'input_tokens'), init_output_tokens=tot(init, 'output_tokens'),
+                init_generation_s=round(tot(init, 'generation_ns') / 1e9, 3),
+                init_length_stops=sum(e['finish_reason'] == 'length' for e in init),
+                live_update_calls=len(live), live_input_tokens=tot(live, 'input_tokens'),
+                live_output_tokens=tot(live, 'output_tokens'), live_generation_s=round(tot(live, 'generation_ns') / 1e9, 3),
+                live_update_wall_s=_dist([(u.get('call_wall_ns') or 0) / 1e9 for u in upd]),
+                live_persist_s=_dist([u['persist_ns'] / 1e9 for u in upd]),
+                recovery_s=_dist([r['total'] / 1e9 for r in rec]),
+                rendered_chars=_dist([s['chars'] for s in seen]), notes_delivered=_dist([len(s['notes']) for s in seen]),
+                omitted_for_length=sum(len(s['omitted']) for s in seen),
+                attribution=('init calls are one production process per base store shared by the three state arms; '
+                             'report them once in totals and, per arm, either fully charged or amortised -- never '
+                             'dropped'))
 
 
 # ------------------------------------------------------------------ launcher
@@ -842,13 +1094,20 @@ def main():
     for k in ('manifest-dir', 'bundle', 'run-root', 'out'):
         e.add_argument('--' + k, required=True)
     e.add_argument('--kind', choices=('model', 'plumbing'), required=True); e.add_argument('--final', action='store_true')
+    sb = s.add_parser('state-bundle'); sb.add_argument('--from-bundle', required=True); sb.add_argument('--out', required=True)
+    sb.add_argument('--pm-tasks'); sb.add_argument('--j06-tasks')
+    sm = s.add_parser('state-manifest'); sm.add_argument('--bundle', required=True); sm.add_argument('--out', required=True)
+    sm.add_argument('--inventory', default='/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json')
+    sm.add_argument('--throughput-ledger', required=True); sm.add_argument('--max-loads', type=int, default=1, choices=(1, 2))
+    sm.add_argument('--max-retries', type=int, default=40)
     l = s.add_parser('launcher')
     for k in ('exec-root', 'bundle', 'manifest-dir', 'run-root', 'approval', 'python', 'handoff'):
         l.add_argument('--' + k, required=True)
     l.add_argument('--receipt', action='append', default=[])
     a = p.parse_args()
     dict(**{'rule-stats': cmd_rule_stats, 'bundle': cmd_bundle, 'manifest': cmd_manifest, 'sandbox-check': cmd_sandbox_check,
-            'run': cmd_run, 'export': cmd_export, 'launcher': cmd_launcher})[a.cmd](a)
+            'run': cmd_run, 'export': cmd_export, 'launcher': cmd_launcher, 'state-bundle': cmd_state_bundle,
+            'state-manifest': cmd_state_manifest})[a.cmd](a)
 
 
 if __name__ == '__main__':
