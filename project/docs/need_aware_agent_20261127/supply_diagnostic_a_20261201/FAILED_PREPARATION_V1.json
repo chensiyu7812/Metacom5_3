@@ -1,0 +1,10 @@
+{
+  "protocol": "naa-a-supply-preparation-error-v1",
+  "invalid_material": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v1",
+  "invalid_freeze_sha256": "ae2dfc3d6a46340cd9608a4f90b3c5be0ea0db136c93c3c7cb04b131434f943f",
+  "status": "WITHHELD_NEVER_EXECUTE",
+  "error": "Mutable h.turns list exported by reference; contexts6 metadata acquired all six live messages of each chain instead of strictly prior prefix. Detected by independent CPU prefix-length assertion before handoff.",
+  "effect": "13 actual precomposed messages and native input identities remain correct; unsafe future-dialogue metadata makes this material unsuitable for B.",
+  "new_model_calls": 0,
+  "corrective_action": "Copy each history-prefix record before continuing to later positions; fresh material_v2; preserve v1 and failure receipt, no change to tasks/contracts/requests/old assets."
+}

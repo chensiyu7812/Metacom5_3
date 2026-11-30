@@ -1,0 +1,91 @@
+{
+  "protocol": "naa-fixed-prehistory-supply-evaluation-v1",
+  "original_policy": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/POLICY.json",
+    "sha256": "421d9810e77d533bea333dd4bd868e6387e6804dd7dbab5a1e0d56863f09fffe"
+  },
+  "original_contracts": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/replies6.contracts.private.jsonl",
+    "sha256": "21d39c24f53561c55090b4da7cab4aa2c5e7a7ad4867d938203144908d5ef3ef"
+  },
+  "original_reviews": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/model_evaluation_v1/seal-75e723b3d8eb08143ff88fa78512fc90006af39f50242aaa60c84557405b0b7f/REPLY_REVIEWS.json",
+    "sha256": "892f0c20c269aa3ff138402e528e31182a28633a8d09f5ada35eb7cc823522fa"
+  },
+  "scorer": {
+    "path": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-writer-pilot-a/project/src/metacom_pm/need_aware/evaluation/system_v2.py",
+    "sha256": "0ac275e837a172d53a6befc276a69ac69d5dcd0a28de12452b8e9a70b5155f4a"
+  },
+  "reply_dimensions": [
+    "task_completion",
+    "fact_correctness",
+    "constraint_adherence",
+    "memory_misuse",
+    "necessary_clarification",
+    "skill_execution_quality",
+    "help_quality"
+  ],
+  "required_items": [
+    "requirements:goal",
+    "prohibitions:unsupported"
+  ],
+  "planned": {
+    "main_positions": 18,
+    "main_new_generator_calls": 12,
+    "reused_replies": 6,
+    "diagnostic_reference_positions": 1,
+    "total_new_generator_calls": 13,
+    "writer_calls": 0,
+    "controller_calls": 0,
+    "reply_chains": 2
+  },
+  "comparisons": [
+    [
+      "context_only",
+      "actual_state_only"
+    ],
+    [
+      "actual_state_only",
+      "fixed_B1"
+    ],
+    [
+      "context_only",
+      "fixed_B1"
+    ]
+  ],
+  "direct_reference": "T26 final only; one human-designated whole legal user source. Separate diagnostic, excluded from the 18-position main denominator; not a deployable method or oracle score.",
+  "scoring": "Unchanged validate_rating and six contracts. Any substantiated fail remains fail, even for ordinary facts/reasoning outside the proposed state mechanism. Unknown never becomes pass.",
+  "reuse": "Actual State Only uses original replies AND unchanged original semantic ratings. Supplementary counterfactual attribution is separate and cannot change those ratings.",
+  "context": "All positions retain the actual v2 preceding dialogue, not new counterfactual outputs. Same current query, recent messages, system template, model/decode and actual RS at each position.",
+  "retrieval": "Existing companion.B1_SPEC dense/all @8192. Existing recent-window exclusion and pack/render. No state/gap block; query is current request only. Earlier assistant text is not user fact.",
+  "observations": [
+    "core_task_completion",
+    "constraint_adherence",
+    "historical_information_needed",
+    "necessary_information_acquired",
+    "holder_beneficiary_match",
+    "irrelevant_personalization",
+    "current_past_applicability",
+    "ordinary_fact_or_reasoning_error"
+  ],
+  "attribution": "Record legal source, actual delivered span and actual reply for every resolved attribution. Resource necessity requires same-position counterfactual and sufficiency review; categories, source presence or a changed answer alone are not causal proof.",
+  "statistics": "Descriptive counts by six positions/two chains and each original contract dimension; planned, completed, reviewed and resolved denominators separate. Report all paired statuses, repairs/regressions and unknown bounds. No population CI, significance, equivalence or independent generalization from this deliberately selected small diagnostic.",
+  "missing": "Keep failed, timeout, not_executed and completed-but-unreviewed separate. Technical failure included in planned-success sensitivity, never mislabeled semantic error. No quality retry.",
+  "length": "Keep original max_new_tokens=384. Record finish reason and actual semantic truncation impact separately; no blanket penalty or output repair.",
+  "costs": "Report each new Generator input/output, first-visible proxy, generation/terminal time, CPU B1 load/encoding/packing and GPU load/teardown/wall/retries. Original six retain measured historical costs plus zero NEW inference, not zero deployment cost. Original state production/controller costs are sunk references, not charged to new local Generator-only contrasts. Cross-run timing and cached/offline retrieval are labeled; no full-Agent efficiency claim.",
+  "limitations": [
+    "Exposed-development fixed-prehistory local diagnostic, not a rolling independent Agent.",
+    "Actual state arm reused across runs; same weights/decode do not prove runtime identity.",
+    "Two reply chains, no withdrawal reply chain or representative population sample.",
+    "All three arms retain the common v2 prompt and actual per-position RS. No RS effect test.",
+    "AI-assisted review is not independent human review; retain reviewer identity and unknown."
+  ],
+  "decision": "Determine whether actual state helps, harms or omits usable raw information. No requirement that state win and no automatic new architecture, full run, training or formal evaluation.",
+  "authorization": {
+    "gpu": false,
+    "training": false,
+    "paid_api": false,
+    "formal_answers": false,
+    "sole_execution_manifest_owner": "B"
+  }
+}
