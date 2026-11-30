@@ -1,0 +1,85 @@
+{
+  "protocol": "naa-a-writer-pilot-receipt-v1",
+  "side": "A",
+  "accepted": true,
+  "gpu_authorized": false,
+  "execution_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "manifest_file_sha256": "01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948",
+  "manifest_canonical_sha256": "5175f2556254877e33f3f7fdeeea148f76f6b2bb96ad01a55587ef812dce816a",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "selection_freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+  "policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371",
+  "created_at": "2026-11-30T23:10:57.425341+09:00",
+  "reviewer": "Codex A; AI-assisted engineering acceptance, not independent human semantic review",
+  "accepted_scope": "B sole 20-logical-call CPU package; no GPU authorization",
+  "interface": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_INTERFACE_FOR_A.json",
+    "sha256": "e648ee0e3d7c8d3e17d48728cb790ed83251fe3092ce3c35a6ea969aa1e73556"
+  },
+  "B_receipt": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/receipts/B_PRERUN_RECEIPT.writer-pilot.json",
+    "sha256": "95a2a89d872f24633b90416b0436e59aaf5fc2644f261d9964c6fab900282a5f"
+  },
+  "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "plan_sha256": "2a9b5c4730a8c15be2f3c292e11f3796695bd5d2f9d0166bc1c46f4261882f5c",
+  "positions_sha256": "487e43e199d40315e4429f82de4ad006234dd4aeedce3172ceca1b667723c51f",
+  "checks": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/ACCEPTANCE.A.json",
+    "sha256": "1de9aeace897415d6cec012faeafea168c221e67a6a27e7cd569fb7ad5899b63"
+  },
+  "cost_check": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/COST_CHECK.A.json",
+    "sha256": "074234241912790c64d29a983122f2d809364e640bd8436f3bfbf3f6030d597a"
+  },
+  "old_output_replay": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/REPLAY8.A.json",
+    "sha256": "ecc2f84416884f6d53391f492d2487bae2a3a470df3e871a0cbf8a9e66d296b0"
+  },
+  "commands": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/COMMANDS.A.json",
+    "sha256": "0d28be14d48e26a0512bb46851efe70f37d299ff43a34ca1a246e7c39c3b1d81"
+  },
+  "evaluation_config": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/EVALUATION_BINDING.A.json",
+    "sha256": "33d29ad7ef76b5616f8a6266d041c96163cab67f6e659f25c0aea1bfdd8f45cb"
+  },
+  "old_output_counts": {
+    "frozen_reproduced": 8,
+    "new_wire_accepted": 0,
+    "declared_legacy_wire_host_accepted": 5
+  },
+  "tests_passed": 35,
+  "planned": {
+    "writer": 8,
+    "control": 6,
+    "reply": 6,
+    "logical": 20
+  },
+  "candidate_caps": {
+    "physical_attempts": 24,
+    "technical_retries": 4,
+    "model_loads": 1,
+    "gpu_seconds": 1100
+  },
+  "budget_position": "Retain B sole 1100-second candidate for researcher decision. Earlier 1000 seconds was a suggestion, not approval. 682/1038 seconds are observed-throughput planning/cap-length estimates, not guaranteed runtimes. Hard bound remains 1100 seconds; no candidate expanded by A.",
+  "unchanged": {
+    "selection": true,
+    "evaluation_policy": true,
+    "old_results": true,
+    "independent_human12": true,
+    "execution_code": true,
+    "writer_and_generator_prompts_since_173c2364": true
+  },
+  "limitations": [
+    "Movie seed is the actual empty snapshot with five gaps; replacement of an already active old preference is not tested.",
+    "Old-output replay uses each true original pre-state independently; 5 legacy host acceptances are not a repaired new model trajectory or semantic success.",
+    "All three plumbing seals use synthetic stand-ins. Their gpu_seconds is a CPU session clock, not actual GPU consumption. Missing first-visible timing remains unknown.",
+    "In echo-retract W38 fails after two injected attempts, W39 continues. Earlier active entries are retained in audit but can be downgraded to unknown under the frozen failure policy.",
+    "Three withdrawn values are hidden in later state delivery, but two synthetic cells still read original withdrawn sources through B1. State rendering is not a global raw-history deletion guarantee.",
+    "The first 16 attempts are the frozen technical smoke window; a failed/empty attempt can stop the remaining plan at its boundary. Semantic errors are not retried.",
+    "B disclosed reading A public source-target criteria embedded in the preparation script; Writer/Generator source files are unchanged from 173c2364. This is exposed development, not a blinded generalization test."
+  ],
+  "new_model_calls": 0,
+  "watcher_running": false
+}

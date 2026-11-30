@@ -1,0 +1,29 @@
+{
+  "protocol": "naa-a-writer-pilot-command-record-v1",
+  "execution_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "old_output_replay": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python project/scripts/need_aware/writer_pilot_replay.py --a-cases /opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/old_outputs8.private.jsonl --bundle /opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle --manifest-dir /opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/manifest --out /opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/REPLAY8.A.json",
+    "cwd": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-writer-pilot2",
+    "exit_code": 0,
+    "cases": 8
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python -m pytest -q -p no:cacheprovider project/tests/test_need_aware_state_v2.py project/tests/test_need_aware_writer_pilot_b.py",
+    "cwd": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-writer-pilot2",
+    "passed": 35,
+    "exit_code": 0
+  },
+  "acceptance": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python project/scripts/need_aware/accept_writer_pilot_a.py --interface /opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_INTERFACE_FOR_A.json --selection /opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1 --out <fresh_A_output_directory>",
+    "script": {
+      "path": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-writer-pilot-a/project/scripts/need_aware/accept_writer_pilot_a.py",
+      "sha256": "076964623ecf3d3cf44868c839d3345c50bbb36b5c006fc9e6258225b4bf83fa"
+    },
+    "exit_code": 0
+  },
+  "cost_check": "check_cost(seal) from the same A script, independently executed on all three existing seals; COST_CHECK.A.json",
+  "ordinary_errors_retained": [
+    "First pytest call in the py312 run environment failed: No module named pytest. Existing CPU py311 environment passed all 35; no execution environment changed.",
+    "During development of A acceptance, corrected A-only reader assumptions: kind lives in positions.jsonl; field is available_skill_ids; injected failed call has no returned wire, so its native input is verified against ATTEMPT_START. No B code or sealed data changed."
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "protocol": "naa-a-writer-pilot-acceptance-v1",
+  "passed": true,
+  "gpu_authorized": false,
+  "interface": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_INTERFACE_FOR_A.json",
+    "sha256": "e648ee0e3d7c8d3e17d48728cb790ed83251fe3092ce3c35a6ea969aa1e73556"
+  },
+  "execution_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "manifest_file_sha256": "01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948",
+  "selection_unchanged": true,
+  "synthetic_plumbing": {
+    "echo": {
+      "passed": true,
+      "synthetic": true,
+      "export_sha256": "72768378615f4855dc35b3b1f18e3c8b6494399d023c60a4e7ac72349a353a81",
+      "ledger_head_sha256": "85868598d3dc83248007ceb7edd4746fbb95e9b965ad5b3829782e951af36aff",
+      "physical_attempts": 20,
+      "retries": 0,
+      "writer_transitions": {
+        "validated_delta": 8
+      },
+      "by_kind": {
+        "writer": {
+          "attempts": 8,
+          "input_tokens": 9508,
+          "output_tokens": 8
+        },
+        "control": {
+          "attempts": 6,
+          "input_tokens": 3106,
+          "output_tokens": 6
+        },
+        "reply": {
+          "attempts": 6,
+          "input_tokens": 15549,
+          "output_tokens": 6
+        }
+      },
+      "completed_positions": 20,
+      "reply_positions": 6,
+      "actual_inputs_checked": 20,
+      "transition_replay": {
+        "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/TRANSITIONS.echo.json",
+        "sha256": "cea7f187cd8a455fa20c2977fc8f899192a063f00d034bfba7647dfece76d2ae"
+      },
+      "cpu_timing_fields": [
+        "decision",
+        "first_visible",
+        "generation_wall",
+        "memory",
+        "reload",
+        "skill_and_compose",
+        "state_render",
+        "terminal_total",
+        "to_reply",
+        "write"
+      ],
+      "writer_timing_fields": [
+        "call_wall",
+        "persist",
+        "transition"
+      ],
+      "cost_note": "CPU stand-in session clock is NOT GPU usage or model throughput; all raw timing retained",
+      "limitation": {
+        "cells_whose_raw_history_read_contains_a_withdrawn_source": 0,
+        "note": "a withdrawn VALUE never enters the state text; the raw legal history (B1 / recent context) may still contain and retrieve the original message"
+      }
+    },
+    "none": {
+      "passed": true,
+      "synthetic": true,
+      "export_sha256": "a4a87de9f6f1ea508e9bb47a2e174b57c8af2cfaf8c15c41d786f58212a2f780",
+      "ledger_head_sha256": "0087e760163af01e55cfd3bfa66183197ca52cbfeec9df4f30e7dda83987989a",
+      "physical_attempts": 20,
+      "retries": 0,
+      "writer_transitions": {
+        "model_parse_error": 8
+      },
+      "by_kind": {
+        "writer": {
+          "attempts": 8,
+          "input_tokens": 9445,
+          "output_tokens": 8
+        },
+        "control": {
+          "attempts": 6,
+          "input_tokens": 3076,
+          "output_tokens": 6
+        },
+        "reply": {
+          "attempts": 6,
+          "input_tokens": 32062,
+          "output_tokens": 6
+        }
+      },
+      "completed_positions": 20,
+      "reply_positions": 6,
+      "actual_inputs_checked": 20,
+      "transition_replay": {
+        "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/TRANSITIONS.none.json",
+        "sha256": "c449c8c4f00647ebb3ce6e2d1a3487502389bbc35b92d7ccb083e8b81337b2b4"
+      },
+      "cpu_timing_fields": [
+        "decision",
+        "first_visible",
+        "generation_wall",
+        "memory",
+        "reload",
+        "skill_and_compose",
+        "state_render",
+        "terminal_total",
+        "to_reply",
+        "write"
+      ],
+      "writer_timing_fields": [
+        "call_wall",
+        "persist",
+        "transition"
+      ],
+      "cost_note": "CPU stand-in session clock is NOT GPU usage or model throughput; all raw timing retained",
+      "limitation": {
+        "cells_whose_raw_history_read_contains_a_withdrawn_source": 0,
+        "note": "a withdrawn VALUE never enters the state text; the raw legal history (B1 / recent context) may still contain and retrieve the original message"
+      }
+    },
+    "echo-retract": {
+      "passed": true,
+      "synthetic": true,
+      "export_sha256": "2457a63d6904a51a4dc77d41b834f3329fcd0a515ee649d370b75d2d7480b2cd",
+      "ledger_head_sha256": "dd063570e19ee3276363d577c17fb6ff9a847c9e798d7ea9f5e508ee18fa741d",
+      "physical_attempts": 21,
+      "retries": 1,
+      "writer_transitions": {
+        "validated_delta": 7,
+        "call_failed": 1
+      },
+      "by_kind": {
+        "writer": {
+          "attempts": 9,
+          "input_tokens": 11635,
+          "output_tokens": 7
+        },
+        "control": {
+          "attempts": 6,
+          "input_tokens": 3124,
+          "output_tokens": 6
+        },
+        "reply": {
+          "attempts": 6,
+          "input_tokens": 15647,
+          "output_tokens": 6
+        }
+      },
+      "completed_positions": 19,
+      "reply_positions": 6,
+      "actual_inputs_checked": 20,
+      "transition_replay": {
+        "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/TRANSITIONS.echo-retract.json",
+        "sha256": "43840cf8eefa9766e0a97b8f89b5cdef334c274c9914dd70ec3be35f088a3460"
+      },
+      "cpu_timing_fields": [
+        "decision",
+        "first_visible",
+        "generation_wall",
+        "memory",
+        "reload",
+        "skill_and_compose",
+        "state_render",
+        "terminal_total",
+        "to_reply",
+        "write"
+      ],
+      "writer_timing_fields": [
+        "call_wall",
+        "persist",
+        "transition"
+      ],
+      "cost_note": "CPU stand-in session clock is NOT GPU usage or model throughput; all raw timing retained",
+      "limitation": {
+        "cells_whose_raw_history_read_contains_a_withdrawn_source": 2,
+        "note": "a withdrawn VALUE never enters the state text; the raw legal history (B1 / recent context) may still contain and retrieve the original message"
+      }
+    }
+  },
+  "scope": "technical/source/input/cost acceptance only; protocol acceptance is not semantic correctness"
+}

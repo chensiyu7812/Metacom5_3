@@ -1,0 +1,167 @@
+{
+ "protocol": "naa-state-v2-b-verify-v2",
+ "passed": true,
+ "failed": [],
+ "completion": {
+  "complete": true,
+  "positions": {
+   "completed": 20,
+   "not_completed": [],
+   "planned": 20
+  },
+  "writers": {
+   "completed": 8
+  },
+  "cells": {
+   "completed": 6
+  },
+  "stops": []
+ },
+ "checks": {
+  "real_state_chain": {
+   "passed": true,
+   "detail": {
+    "writers": 8,
+    "roots": {
+     "bank|95d6fd9a720b4a25be9f0308e91f0c594b57da32431aecd6257bd6ee5f49a917": "338833fda0332cce3b653111d5befd5a26c970f76fc01b4f8a552759f501dd68",
+     "bank|0ad3f33421f04f243bf0db89a1ca8fdce2e7d506f9bd9c0a03cdad48cafce780": "43d8d389502cc39baeafbd413b8b99b6622e96321a2dfdfc923c0a24eea306fa",
+     "bank|350f63b5eb96a8bdeb6228b45e849c84ff618208e48e27e26ba02e78799c9276": "f3dfe90ad3847959a83843e0f89c0e6afe9631604226ccb23b1ce39168e4f793"
+    }
+   }
+  },
+  "writer_requests_rebuilt_from_previous_state": {
+   "passed": true
+  },
+  "writer_transitions_replayed_with_the_same_decoder": {
+   "passed": true
+  },
+  "state_delivered_to_selector_and_generator_with_common_template": {
+   "passed": true,
+   "detail": {
+    "cells": 6
+   }
+  },
+  "later_turns_carry_this_runs_same_chain_dialogue": {
+   "passed": true,
+   "detail": {
+    "cells": 6
+   }
+  },
+  "no_withdrawn_value_in_any_delivered_state_or_writer_view": {
+   "passed": true,
+   "detail": {
+    "leaks": 0
+   }
+  },
+  "protocol_acceptance_not_semantic": {
+   "passed": true
+  },
+  "decode_cap_per_call_kind": {
+   "passed": true,
+   "detail": {
+    "writer": [
+     1536
+    ],
+    "control": [
+     8
+    ],
+    "reply": [
+     384
+    ]
+   }
+  },
+  "every_position_once_or_retried_within_caps": {
+   "passed": true,
+   "detail": {
+    "attempts": 20,
+    "retries": 0
+   }
+  },
+  "every_planned_position_in_the_seal": {
+   "passed": true,
+   "detail": {
+    "planned": 20,
+    "completed": 20,
+    "not_completed": []
+   }
+  },
+  "cost_within_caps": {
+   "passed": true,
+   "detail": {
+    "gpu_seconds": 4.398,
+    "model_loads": 1,
+    "physical_attempts": 20,
+    "retries": 0
+   }
+  },
+  "pilot_chain_order_and_roots": {
+   "passed": true,
+   "detail": {
+    "actual": {
+     "subject_constraint": [
+      "W04",
+      "C0",
+      "G0",
+      "W05",
+      "C1",
+      "G1",
+      "W06",
+      "C2",
+      "G2",
+      "W07"
+     ],
+     "preference_change": [
+      "C0",
+      "G0",
+      "W22",
+      "C1",
+      "G1",
+      "W23",
+      "C2",
+      "G2"
+     ],
+     "withdrawal_prefix": [
+      "W38",
+      "W39"
+     ]
+    },
+    "planned": {
+     "preference_change": [
+      "C0",
+      "G0",
+      "W22",
+      "C1",
+      "G1",
+      "W23",
+      "C2",
+      "G2"
+     ],
+     "subject_constraint": [
+      "W04",
+      "C0",
+      "G0",
+      "W05",
+      "C1",
+      "G1",
+      "W06",
+      "C2",
+      "G2",
+      "W07"
+     ],
+     "withdrawal_prefix": [
+      "W38",
+      "W39"
+     ]
+    }
+   }
+  }
+ },
+ "writer_transitions": {
+  "validated_delta": 8
+ },
+ "limitation": {
+  "cells_whose_raw_history_read_contains_a_withdrawn_source": 0,
+  "note": "a withdrawn VALUE never enters the state text; the raw legal history (B1 / recent context) may still contain and retrieve the original message"
+ },
+ "scope": "engineering/interface only; semantic quality is judged separately; A evaluation side never opened"
+}

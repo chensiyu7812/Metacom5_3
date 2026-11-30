@@ -138,7 +138,8 @@ class Unit:
             for k in range(len(self.turns)):
                 for arm in self.notes['arms']:
                     out += [arm_position(self.unit_id, arm, k, 'control'), arm_position(self.unit_id, arm, k, 'reply')]
-                out.append(writer_position(self.notes['updates'][k]))
+                if k not in self.notes.get('skip_updates', ()):      # diagnostic subset: pre-declared omitted updates
+                    out.append(writer_position(self.notes['updates'][k]))
             return out
         out = []
         for k in range(len(self.turns)):

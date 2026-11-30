@@ -1,0 +1,79 @@
+[
+  {
+    "chain_id": "subject_constraint",
+    "writer_indices": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "task_index": 26,
+    "sequence": [
+      "W04",
+      "C0",
+      "G0",
+      "W05",
+      "C1",
+      "G1",
+      "W06",
+      "C2",
+      "G2",
+      "W07"
+    ],
+    "seed": "genuine_empty_genesis",
+    "scope": "complete original short-history initialization and three-turn episode",
+    "seed_file": "seed_subject_constraint.json",
+    "seed_snapshot_sha256": "338833fda0332cce3b653111d5befd5a26c970f76fc01b4f8a552759f501dd68",
+    "seed_file_sha256": "445e1beddb5977bf261a3fe0cdc261b3559aa60083b00e55070bc2b446ee33e4",
+    "unit_id": "state-regression:p4-subject",
+    "cutoff": 28,
+    "history_file": "history_subject_constraint.jsonl",
+    "history_sha256": "f1c34b67e1e0f1769375615dc3469c1cf6c16e84fd7c212bc4cf154c7fb33f4b",
+    "original_runtime_unit_sha256": "f8d63b498593f3bd436d945b47094646f801f0cdcf12220c57fc2615deaeeb33"
+  },
+  {
+    "chain_id": "preference_change",
+    "writer_indices": [
+      22,
+      23
+    ],
+    "task_index": 27,
+    "sequence": [
+      "C0",
+      "G0",
+      "W22",
+      "C1",
+      "G1",
+      "W23",
+      "C2",
+      "G2"
+    ],
+    "seed": "actual_old_pre_W22_empty_entries_with_unknown_coverage",
+    "scope": "online two-update prefix; no terminal-only update; does not test replacement of an already stored active old preference",
+    "seed_file": "seed_preference_change.json",
+    "seed_snapshot_sha256": "43d8d389502cc39baeafbd413b8b99b6622e96321a2dfdfc923c0a24eea306fa",
+    "seed_file_sha256": "ffaf477363b392f09d0290d65a1c45c5019f3e06361bf9611d2c058fde3797a8",
+    "unit_id": "state-regression:p4-update",
+    "cutoff": 262,
+    "history_file": "history_preference_change.jsonl",
+    "history_sha256": "fc63dce38c1808a67928fc11d1de7780dd15847d082afe7bb77c364bea550139",
+    "original_runtime_unit_sha256": "f328f2f6b5774f45d30b154153f924f78aa15ede7c0d4297cff5e8ada02720c6"
+  },
+  {
+    "chain_id": "withdrawal_prefix",
+    "writer_indices": [
+      38,
+      39
+    ],
+    "task_index": null,
+    "sequence": [
+      "W38",
+      "W39"
+    ],
+    "seed": "genuine_empty_genesis",
+    "scope": "first two consecutive original initialization chunks; remaining historical chunks not processed, no final reply claim",
+    "seed_file": "seed_withdrawal_prefix.json",
+    "seed_snapshot_sha256": "f3dfe90ad3847959a83843e0f89c0e6afe9631604226ccb23b1ce39168e4f793",
+    "seed_file_sha256": "83e5be915f3d04d10851a6c718e1a2591a7cc861517582572f62e2d3c672d3c9"
+  }
+]

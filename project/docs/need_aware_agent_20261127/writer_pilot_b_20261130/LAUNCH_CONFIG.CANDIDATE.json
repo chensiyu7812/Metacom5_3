@@ -1,0 +1,59 @@
+{
+ "exec_root": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-writer-pilot2",
+ "executor_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+ "python": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+ "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+ "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+ "manifest_dir": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/manifest",
+ "manifest_sha256": "5175f2556254877e33f3f7fdeeea148f76f6b2bb96ad01a55587ef812dce816a",
+ "manifest_file_sha256": "01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948",
+ "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+ "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+ "policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371",
+ "selection_freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+ "b_receipt": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/receipts/B_PRERUN_RECEIPT.writer-pilot.json",
+  "sha256": "95a2a89d872f24633b90416b0436e59aaf5fc2644f261d9964c6fab900282a5f"
+ },
+ "a_ready": "/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json",
+ "a_ready_protocol": "naa-a-writer-pilot-receipt-v1",
+ "sealed_event": "/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_SEALED_FOR_A.json",
+ "sealed_protocol": "naa-b-writer-pilot-sealed-v1",
+ "export_command": "state-v2-export",
+ "run_root": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/runs/writer-pilot-1",
+ "approval_out": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/authorization/WRITER_PILOT_APPROVAL.json",
+ "state_dir": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/launch",
+ "pycache": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/pyc-run",
+ "gpu_uuid": "GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+ "lock": "/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock",
+ "max_wait_seconds": 172800,
+ "poll_seconds": 60,
+ "researcher": null,
+ "decision_evidence": null,
+ "researcher_approval_record": null,
+ "approval_scope": {
+  "model": "original Qwen3.5-9B base only; decode control 8 / reply 384 / writer 1536 frozen",
+  "experiment": "ONE writer-pilot run of A's frozen scope (PR #42): 8 Writer + 6 Controller + 6 Generator = 20 logical calls",
+  "caps": {
+   "max_physical_calls": 24,
+   "max_retries_total": 4,
+   "max_model_loads": 1,
+   "max_gpu_seconds": 1100.0
+  },
+  "frozen": "positions, model inputs, decoding, state codec, common Generator template, evaluation policy; no stop or retry on output quality",
+  "excluded": [
+   "training",
+   "formal test",
+   "paid API",
+   "new research experiments",
+   "cap enlargement",
+   "relaunch",
+   "the superseded 24-call candidate"
+  ]
+ },
+ "launcher_code": {
+  "commit": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "path": "project/scripts/need_aware/b_conditional_launch.py"
+ },
+ "note": "CANDIDATE, NOT an approval. researcher / decision_evidence / researcher_approval_record stay null until the researcher explicitly approves THIS package; the launcher refuses while they are null. Launches once when the A receipt, B receipt, integrity (admit), idle device and free lock checks pass; never relaunches."
+}

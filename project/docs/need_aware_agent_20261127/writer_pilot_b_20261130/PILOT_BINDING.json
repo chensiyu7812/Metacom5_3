@@ -1,0 +1,124 @@
+{
+  "failed": [],
+  "freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+  "labels": {
+    "01c4defe4f5488dd043010d811e7d29c68f76398044d9feae904868bcbf29e4e": "W22",
+    "4c1f7c7a9664ff2f9c18eb0e518b6538105c70bae94a14a87d0c088c60a17525": "W07",
+    "73bee9c2171c0384495b76042cbe02c50358d8c2330c0344f00ef35f6dc25dc9": "W23",
+    "7c5c55e6d51afa9ed924de89f65e423d4a93b8fdb952aa3ed7d8a06feff155af": "W05",
+    "953a2baf40d2c7074d691acdd8bd56be7c8101c86e6e2dfbbc7d0d721a274ead": "W06",
+    "a2f4f302ec22717f6a8b95087e448c20371d65c97dbdaa0a3ea5656e4275efcf": "W04",
+    "ce612fec438b2e69b1b6558353c9ff7ede87e79de3e719610e63e8bea645514c": "W38",
+    "ee1e3d819ad7efbf431005d282b9a3cb276d84cea531691f4a418f11356d44b1": "W39"
+  },
+  "note": "A evaluation/ files (old outputs, targets, reply contracts, POLICY) are not opened by B",
+  "passed": true,
+  "protocol": "naa-writer-pilot-binding-v1",
+  "roots": {
+    "preference_change": {
+      "coverage_gaps": 5,
+      "entries": 0,
+      "recorded_seed": true,
+      "snapshot_sha256": "43d8d389502cc39baeafbd413b8b99b6622e96321a2dfdfc923c0a24eea306fa"
+    },
+    "subject_constraint": {
+      "coverage_gaps": 0,
+      "entries": 0,
+      "recorded_seed": false,
+      "snapshot_sha256": "338833fda0332cce3b653111d5befd5a26c970f76fc01b4f8a552759f501dd68"
+    },
+    "withdrawal_prefix": {
+      "coverage_gaps": 0,
+      "entries": 0,
+      "recorded_seed": false,
+      "snapshot_sha256": "f3dfe90ad3847959a83843e0f89c0e6afe9631604226ccb23b1ce39168e4f793"
+    }
+  },
+  "runtime_files": {
+    "runtime/chains.json": "c45e5c44422a26ee10a3e208a3b1e3db69b27bf7aacf8bf6396d8cb0a31b2419",
+    "runtime/history_preference_change.jsonl": "fc63dce38c1808a67928fc11d1de7780dd15847d082afe7bb77c364bea550139",
+    "runtime/history_subject_constraint.jsonl": "f1c34b67e1e0f1769375615dc3469c1cf6c16e84fd7c212bc4cf154c7fb33f4b",
+    "runtime/seed_preference_change.json": "ffaf477363b392f09d0290d65a1c45c5019f3e06361bf9611d2c058fde3797a8",
+    "runtime/seed_subject_constraint.json": "445e1beddb5977bf261a3fe0cdc261b3559aa60083b00e55070bc2b446ee33e4",
+    "runtime/seed_withdrawal_prefix.json": "83e5be915f3d04d10851a6c718e1a2591a7cc861517582572f62e2d3c672d3c9",
+    "runtime/writers8.private.jsonl": "26344fefc4e14355f108f0d1b2fa2c40de1c2913ba4fa5f52059209a735e726a"
+  },
+  "sequence": {
+    "preference_change": [
+      "C0",
+      "G0",
+      "W22",
+      "C1",
+      "G1",
+      "W23",
+      "C2",
+      "G2"
+    ],
+    "subject_constraint": [
+      "W04",
+      "C0",
+      "G0",
+      "W05",
+      "C1",
+      "G1",
+      "W06",
+      "C2",
+      "G2",
+      "W07"
+    ],
+    "withdrawal_prefix": [
+      "W38",
+      "W39"
+    ]
+  },
+  "writers": {
+    "W04": {
+      "blueprint_id": "a2f4f302ec22717f6a8b95087e448c20371d65c97dbdaa0a3ea5656e4275efcf",
+      "cutoff": 28,
+      "phase": "initial_history_construction",
+      "sources": 13
+    },
+    "W05": {
+      "blueprint_id": "7c5c55e6d51afa9ed924de89f65e423d4a93b8fdb952aa3ed7d8a06feff155af",
+      "cutoff": 29,
+      "phase": "post_reply_user_state_update",
+      "sources": 1
+    },
+    "W06": {
+      "blueprint_id": "953a2baf40d2c7074d691acdd8bd56be7c8101c86e6e2dfbbc7d0d721a274ead",
+      "cutoff": 31,
+      "phase": "post_reply_user_state_update",
+      "sources": 1
+    },
+    "W07": {
+      "blueprint_id": "4c1f7c7a9664ff2f9c18eb0e518b6538105c70bae94a14a87d0c088c60a17525",
+      "cutoff": 33,
+      "phase": "post_reply_user_state_update",
+      "sources": 1
+    },
+    "W22": {
+      "blueprint_id": "01c4defe4f5488dd043010d811e7d29c68f76398044d9feae904868bcbf29e4e",
+      "cutoff": 263,
+      "phase": "post_reply_user_state_update",
+      "sources": 1
+    },
+    "W23": {
+      "blueprint_id": "73bee9c2171c0384495b76042cbe02c50358d8c2330c0344f00ef35f6dc25dc9",
+      "cutoff": 265,
+      "phase": "post_reply_user_state_update",
+      "sources": 1
+    },
+    "W38": {
+      "blueprint_id": "ce612fec438b2e69b1b6558353c9ff7ede87e79de3e719610e63e8bea645514c",
+      "cutoff": 50,
+      "phase": "initial_history_construction",
+      "sources": 25
+    },
+    "W39": {
+      "blueprint_id": "ee1e3d819ad7efbf431005d282b9a3cb276d84cea531691f4a418f11356d44b1",
+      "cutoff": 98,
+      "phase": "initial_history_construction",
+      "sources": 24
+    }
+  }
+}

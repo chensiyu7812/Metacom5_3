@@ -1,0 +1,107 @@
+{
+  "protocol": "naa-a-writer-pilot-evaluation-binding-v1",
+  "execution_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "manifest_file_sha256": "01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948",
+  "manifest_canonical_sha256": "5175f2556254877e33f3f7fdeeea148f76f6b2bb96ad01a55587ef812dce816a",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "selection_freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+  "policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371",
+  "manifest_dir": "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/manifest",
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+  "model": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "new_weights": false,
+    "decode": {
+      "control": {
+        "max_new_tokens": 8,
+        "do_sample": false
+      },
+      "reply": {
+        "max_new_tokens": 384,
+        "do_sample": false
+      },
+      "writer": {
+        "max_new_tokens": 1536,
+        "do_sample": false
+      }
+    },
+    "input_cap": 12000,
+    "backend_cap": 16384,
+    "native_input_tokens": {
+      "static": {
+        "a2f4f302ec22717f6a8b95087e448c20371d65c97dbdaa0a3ea5656e4275efcf|writer": 1183,
+        "ce612fec438b2e69b1b6558353c9ff7ede87e79de3e719610e63e8bea645514c|writer": 2127
+      },
+      "dynamic_bound_max": {
+        "writer": 3891,
+        "control": 3216,
+        "reply": 11906
+      }
+    }
+  },
+  "sealed_event": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_SEALED_FOR_A.json",
+    "protocol": "naa-b-writer-pilot-sealed-v1",
+    "fields": [
+      "final",
+      "result_kind",
+      "run_id",
+      "execution_head",
+      "manifest_file_sha256",
+      "manifest_canonical_sha256",
+      "bundle_sha256",
+      "selection_freeze_sha256",
+      "policy_sha256",
+      "export_summary{path,sha256}",
+      "runner_exit_code",
+      "actual_resource_receipt{path,sha256}",
+      "+ run_status",
+      "+ stops"
+    ],
+    "written_by": "outer launcher after the job exits (also on stop / failure)"
+  },
+  "evaluation": {
+    "root": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/model_evaluation_v1",
+    "per_seal": "seal-<full_export_summary_sha256>",
+    "done_event": "/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_EVALUATION_DONE.json",
+    "protocol": "naa-a-writer-pilot-evaluation-done-v1",
+    "rule": "No directory reuse. No semantic success until actual review; unknown and unexecuted positions preserved. No watcher running or claimed."
+  },
+  "expected_result_kind": "model",
+  "final_event_required": true,
+  "semantic_status": "review_pending_until_actual_review",
+  "planned_denominators": {
+    "writers": 8,
+    "controller_positions": 6,
+    "reply_positions": 6,
+    "logical_calls": 20,
+    "state_chains": 3
+  },
+  "policy": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/POLICY.json",
+    "sha256": "421d9810e77d533bea333dd4bd868e6387e6804dd7dbab5a1e0d56863f09fffe"
+  },
+  "reply_contracts": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/replies6.contracts.private.jsonl",
+    "sha256": "21d39c24f53561c55090b4da7cab4aa2c5e7a7ad4867d938203144908d5ef3ef"
+  },
+  "source_targets": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/source_targets.private.jsonl",
+    "sha256": "e2f43d99d43820244e72482eb2122d04e5bad99bf4bdc08c3a622b26acce081d"
+  },
+  "candidate_resources": {
+    "logical_calls": 20,
+    "max_physical_attempts": 24,
+    "max_technical_retries": 4,
+    "max_model_loads": 1,
+    "max_gpu_seconds": 1100.0,
+    "planning_gpu_s": 682,
+    "worst_case_gpu_s": 1038,
+    "vs_A_suggestion": "A suggested 24 / 4 / 1 / 1000 s: strict worst 1038 s > 1000 s (4th retry at a writer 1536-token cap); B candidate 1100 s; alternative 3 retries / 1000 s (worst ~965 s) needs a manifest rebuild + new A receipt",
+    "joint_request": "project/docs/need_aware_agent_20261127/WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md (A receipt section at its end)"
+  },
+  "watcher_running": false,
+  "rule": "Only the new pilot event; stopped/failed preserved. No old system/state events or CPU plumbing as model results. No evaluation-done event before actual scoring."
+}

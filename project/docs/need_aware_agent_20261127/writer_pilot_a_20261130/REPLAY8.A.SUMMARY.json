@@ -1,0 +1,79 @@
+{
+  "protocol": "naa-writer-pilot-old-output-replay-v1",
+  "input_sha256": "d0588408a32dcc76cf3e4eb5a3e53d0ea919129df5b58e36f55cd05a934b4396",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "cases": 8,
+  "integrity_errors": [],
+  "frozen_reproduced": 8,
+  "summary": {
+    "frozen_v1": {
+      "model_operation_invalid": 4,
+      "validated_delta": 2,
+      "model_parse_error": 2
+    },
+    "v2_runtime": {
+      "model_operation_invalid": 7,
+      "model_parse_error": 1
+    },
+    "v2_host_v1wire": {
+      "validated_delta": 5,
+      "model_operation_invalid": 2,
+      "model_parse_error": 1
+    }
+  },
+  "scope": "saved old outputs on their actual original pre-states; independent per call; not chained, not edited, not a repaired model trajectory; v2_runtime rejection of a v1-wire output is wire incompatibility; host acceptance is protocol acceptance only, never semantic correctness",
+  "private_full_result": {
+    "path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/acceptance_v1/REPLAY8.A.json",
+    "sha256": "ecc2f84416884f6d53391f492d2487bae2a3a470df3e871a0cbf8a9e66d296b0"
+  },
+  "rows": [
+    {
+      "position_id": "W04",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "validated_delta"
+    },
+    {
+      "position_id": "W05",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "model_operation_invalid"
+    },
+    {
+      "position_id": "W06",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "validated_delta"
+    },
+    {
+      "position_id": "W07",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "validated_delta"
+    },
+    {
+      "position_id": "W22",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "validated_delta"
+    },
+    {
+      "position_id": "W23",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "validated_delta"
+    },
+    {
+      "position_id": "W38",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_operation_invalid",
+      "legacy_wire_host": "model_operation_invalid"
+    },
+    {
+      "position_id": "W39",
+      "frozen_reproduces_recorded": true,
+      "new_wire": "model_parse_error",
+      "legacy_wire_host": "model_parse_error"
+    }
+  ]
+}
