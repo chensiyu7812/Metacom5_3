@@ -1,0 +1,3447 @@
+{
+  "protocol": "naa-state-postmortem-v1",
+  "post_outcome": true,
+  "original_scoring_changed": false,
+  "new_inference": 0,
+  "review_method": "single AI-assisted analysis; independent humans=0",
+  "counts": {
+    "writers": 88,
+    "complete_operations": 395,
+    "orphan_entries": 4,
+    "unparsed_fragments": 27,
+    "fragments_overlapping_orphan_entries": 2,
+    "reply_positions": 144,
+    "new_replies": 116,
+    "reused_replies": 28
+  },
+  "counterfactual": {
+    "frozen": {
+      "accepted": 14,
+      "nonempty_accepted": 1,
+      "by_phase": {
+        "initial_history_construction": 7,
+        "post_reply_user_state_update": 7
+      },
+      "rejections": {
+        "ValueError: semantic entry string required: unknown_reason": 27,
+        "KeyError: 'unknown_reason'": 3,
+        "KeyError: 'slot'": 2,
+        "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 23,
+        "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+        "ValueError: unconfirmed inference/draft cannot become active user state": 2,
+        "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+        "ValueError: state entry fields": 2,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+        "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+      }
+    },
+    "active_null": {
+      "accepted": 40,
+      "nonempty_accepted": 27,
+      "by_phase": {
+        "initial_history_construction": 9,
+        "post_reply_user_state_update": 31
+      },
+      "rejections": {
+        "KeyError: 'supersedes'": 1,
+        "KeyError: 'slot'": 3,
+        "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 23,
+        "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+        "ValueError: unconfirmed inference/draft cannot become active user state": 3,
+        "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+        "ValueError: state entry fields": 3,
+        "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+        "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+      }
+    },
+    "fence": {
+      "accepted": 14,
+      "nonempty_accepted": 1,
+      "by_phase": {
+        "initial_history_construction": 7,
+        "post_reply_user_state_update": 7
+      },
+      "rejections": {
+        "ValueError: semantic entry string required: unknown_reason": 34,
+        "KeyError: 'unknown_reason'": 5,
+        "KeyError: 'slot'": 3,
+        "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 13,
+        "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+        "ValueError: unconfirmed inference/draft cannot become active user state": 2,
+        "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+        "ValueError: state entry fields": 2,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+        "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+      }
+    },
+    "combined": {
+      "accepted": 43,
+      "nonempty_accepted": 30,
+      "by_phase": {
+        "initial_history_construction": 12,
+        "post_reply_user_state_update": 31
+      },
+      "rejections": {
+        "KeyError: 'supersedes'": 1,
+        "KeyError: 'slot'": 4,
+        "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 13,
+        "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+        "ValueError: unconfirmed inference/draft cannot become active user state": 3,
+        "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+        "ValueError: state entry fields": 3,
+        "ValueError: semantic source shape": 5,
+        "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+        "ValueError: exact quote absent or ambiguous": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+        "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+      }
+    },
+    "neutral_defaults": {
+      "accepted": 46,
+      "nonempty_accepted": 33,
+      "by_phase": {
+        "initial_history_construction": 14,
+        "post_reply_user_state_update": 32
+      },
+      "rejections": {
+        "KeyError: 'slot'": 4,
+        "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 13,
+        "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+        "ValueError: unconfirmed inference/draft cannot become active user state": 4,
+        "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+        "ValueError: semantic source shape": 5,
+        "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+        "ValueError: exact quote absent or ambiguous": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+        "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+        "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+        "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+        "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+      }
+    }
+  },
+  "representation_alias": {
+    "accepted": 47,
+    "rejections": {
+      "KeyError: 'slot'": 5,
+      "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 13,
+      "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+      "ValueError: unconfirmed inference/draft cannot become active user state": 4,
+      "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+      "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+      "ValueError: exact quote absent or ambiguous": 3,
+      "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+      "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+      "ValueError: new tombstone ID required": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+      "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+      "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+      "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+    },
+    "isolated_operations_accepted": 294,
+    "isolated_rejections": {
+      "KeyError: 'slot'": 35,
+      "ValueError: exact quote absent or ambiguous": 43,
+      "ValueError: unconfirmed inference/draft cannot become active user state": 20,
+      "ValueError: semantic subject shape": 2,
+      "ValueError: unknown subject cannot become active fact": 1
+    },
+    "interpretation": "Original per-call prestate, never chained; exact text-to-quote alias preserves quote bytes; host acceptance is not semantic fidelity."
+  },
+  "proposals": {
+    "kinds": {
+      "constraint": 19,
+      "reported_fact": 134,
+      "preference": 49,
+      "goal": 136,
+      "retract": 56,
+      "quoted_draft": 1
+    },
+    "scopes": {
+      "explicit_user_statement": 277,
+      "reported_third_party": 37,
+      "null": 56,
+      "implicit_inference": 5,
+      "quoted_draft": 20
+    },
+    "tags": {
+      "phase_bound": 63,
+      "emotion_as_constraint": 1,
+      "worthwhile": 44,
+      "behavior_as_preference": 3,
+      "ambiguous_referent": 1,
+      "redundant": 13,
+      "repeated_same_slot_subject": 38,
+      "boundary": 4,
+      "emotion_as_preference": 1,
+      "partial_support": 7,
+      "inference_as_explicit": 3,
+      "third_party_correct": 19,
+      "one_off_unbounded": 111,
+      "withdrawal_intent": 53,
+      "fresh_tombstone_intent": 34,
+      "scope_uncertain": 3,
+      "later_withdrawal": 15,
+      "tombstone_id_collision": 21,
+      "subject_schema_wrong": 6,
+      "third_party_scope_wrong": 1,
+      "draft_recognized": 10,
+      "active_draft_invalid": 10,
+      "withdrawal_content_as_active": 13,
+      "within_proposal_retract": 22,
+      "task_preference_as_general": 10,
+      "holder_wrong": 7,
+      "holder_underspecified": 5,
+      "inference_scope_overconservative": 14,
+      "draft_scope_unknown": 55,
+      "unsupported_source": 3,
+      "overdetail": 21,
+      "implicit_supported_not_explicit": 1,
+      "kind_mismatch": 7,
+      "holder_unknown": 10,
+      "frequency_overstatement": 3,
+      "update_boundary": 1,
+      "legal_claim_overstatement": 1,
+      "self_authored_supported": 2,
+      "action_completion_unsupported": 1,
+      "conditional_as_fact": 1,
+      "withdrawal_scope_uncertain": 3,
+      "missing_source": 2,
+      "question_to_commitment": 2,
+      "task_scoped_constraint": 14,
+      "scope_unknown_correct": 2,
+      "but_active_inference_invalid": 1,
+      "question_to_preference": 1,
+      "withdrawal_as_no_preference": 2,
+      "unsupported_relation": 1,
+      "unsupported_specificity": 2,
+      "unsupported_beneficiary": 1,
+      "wrong_assertion_scope": 7,
+      "generic_question_as_fact": 1,
+      "past_fact_not_current": 1,
+      "update_identified_but_unlinked": 1,
+      "user_report_not_objective_judgment": 1,
+      "unknown_appropriately_retained": 1
+    },
+    "source_text_consistency": {
+      "supported_as_scoped": 322,
+      "unknown": 59,
+      "partial": 7,
+      "unsupported": 7
+    },
+    "note": "Overlapping posthoc tags, not accuracy; quoted/draft/withdrawn content can be textually present yet invalid as active user state; 4 orphan entries and 27 fragments reported separately."
+  },
+  "noops": {
+    "counts": {
+      "no_new_state": 6,
+      "transient_only": 5,
+      "important_boundary_omitted": 1,
+      "unknown": 1
+    },
+    "cost": {
+      "n": 13,
+      "input_tokens": 14747,
+      "output_tokens": 130,
+      "generation_s": 8.540598986
+    }
+  },
+  "writer_cost_by_outcome": {
+    "model_operation_invalid": {
+      "n": 36,
+      "input_tokens": 37728,
+      "output_tokens": 14168,
+      "generation_s": 700.832309627
+    },
+    "model_parse_error": {
+      "n": 38,
+      "input_tokens": 88977,
+      "output_tokens": 51816,
+      "generation_s": 2433.611931186
+    },
+    "validated_delta": {
+      "n": 14,
+      "input_tokens": 15604,
+      "output_tokens": 331,
+      "generation_s": 18.015376428
+    }
+  },
+  "writer_cost_by_phase": {
+    "initial_history_construction": {
+      "n": 52,
+      "input_tokens": 111095,
+      "output_tokens": 57473,
+      "generation_s": 2735.168608591
+    },
+    "post_reply_user_state_update": {
+      "n": 36,
+      "input_tokens": 31214,
+      "output_tokens": 8842,
+      "generation_s": 417.29100865
+    }
+  },
+  "update_necessity": {
+    "maintain": {
+      "n": 5,
+      "input_tokens": 4393,
+      "output_tokens": 1126,
+      "generation_s": 52.786419141
+    },
+    "raw_dialogue_only": {
+      "n": 23,
+      "input_tokens": 19921,
+      "output_tokens": 5320,
+      "generation_s": 251.012874107
+    },
+    "unknown": {
+      "n": 8,
+      "input_tokens": 6900,
+      "output_tokens": 2396,
+      "generation_s": 113.491715402
+    }
+  },
+  "compact_json_diagnostic": {
+    "complete_json_envelopes": 60,
+    "actual_generated_tokens": 25040,
+    "cpu_compact_body_tokens": 12929,
+    "real_model_savings_measured": false
+  },
+  "runtime": {
+    "run_id": "naa-state-model:c6000aa046a64693bf50b63d",
+    "execution_head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+    "manifest_file_sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+    "material_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+    "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+    "ledger_sha256": "ea5f86f05575f48ffe3c2a37ed5f7d1278fd79f321c54cf2f8f4493305c65a37",
+    "ledger_head": "259042dfff4fd98a7c33c5fee51a6c6f04c154f66255876328f6432b357f3e29",
+    "ledger_events": 1271,
+    "attempts": 320,
+    "attempt_kinds": {
+      "state_writer": 88,
+      "control": 116,
+      "terminal": 116
+    },
+    "failures": 0,
+    "true_retries": 0,
+    "original_export_retries": 116,
+    "raw_cost_preserved": true,
+    "gpu_wall_seconds": 4495.311508758925,
+    "model_loads": 1,
+    "load_worker_s": 22.17155316,
+    "load_supervisor_s": 31.685278622,
+    "session_to_load_ok_s": 37.676210841629654,
+    "units_completed": 42,
+    "all_sources_verified": true,
+    "physical_cost_by_kind": {
+      "state_writer": {
+        "n": 88,
+        "input_tokens": {
+          "total": 142309,
+          "n": 88,
+          "p50": 1330.0,
+          "p95": 2661.9
+        },
+        "output_tokens": {
+          "total": 66315,
+          "n": 88,
+          "p50": 497.5,
+          "p95": 1536.0
+        },
+        "generation_s": {
+          "total": 3152.459617240998,
+          "n": 88,
+          "p50": 23.1869259495,
+          "p95": 72.3370370284
+        }
+      },
+      "control": {
+        "n": 116,
+        "input_tokens": {
+          "total": 59342,
+          "n": 116,
+          "p50": 485.0,
+          "p95": 798.0
+        },
+        "output_tokens": {
+          "total": 248,
+          "n": 116,
+          "p50": 2.0,
+          "p95": 3.0
+        },
+        "generation_s": {
+          "total": 20.534466272000007,
+          "n": 116,
+          "p50": 0.1735579735,
+          "p95": 0.2240301495
+        }
+      },
+      "terminal": {
+        "n": 116,
+        "input_tokens": {
+          "total": 285303,
+          "n": 116,
+          "p50": 748.0,
+          "p95": 8792.75
+        },
+        "output_tokens": {
+          "total": 24334,
+          "n": 116,
+          "p50": 157.5,
+          "p95": 384.0
+        },
+        "generation_s": {
+          "total": 1201.1184650930004,
+          "n": 116,
+          "p50": 7.429005818,
+          "p95": 19.517754976
+        }
+      }
+    },
+    "model_bytes_verification_cpu_s": 18.678543793037534,
+    "ledger_generation_sum_s": 4374.112548606,
+    "worker_pids": [
+      623212
+    ],
+    "independent_cross_process_recovery_tested": false,
+    "note": "One live model process; per-turn objects reconstructed from disk. Neither a process restart nor a second independent deployment was executed."
+  },
+  "frozen_quality": {
+    "cells": {
+      "state_main/original_adaptive": {
+        "planned": 24,
+        "completed": 24,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 24
+        },
+        "semantic": {
+          "pass": 18,
+          "unknown": 1,
+          "fail": 5
+        },
+        "reviewed": 24,
+        "resolved": 23,
+        "resolved_success": 0.782608695652174,
+        "planned_success_lower": 0.75,
+        "planned_success_upper": 0.7916666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 20,
+            "fail": 4
+          },
+          "fact_correctness": {
+            "pass": 23,
+            "unknown": 1
+          },
+          "constraint_adherence": {
+            "pass": 23,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 23,
+            "fail": 1
+          },
+          "necessary_clarification": {
+            "not_applicable": 12,
+            "pass": 12
+          },
+          "skill_execution_quality": {
+            "not_applicable": 15,
+            "pass": 9
+          },
+          "help_quality": {
+            "pass": 24
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 24
+          },
+          "skill_needed": {
+            "unknown": 24
+          },
+          "missed_needed_resource": {
+            "unknown": 24
+          },
+          "unnecessary_resource": {
+            "unknown": 24
+          }
+        },
+        "actual_decisions": {
+          "unknown": 16,
+          "MS_RS": 1,
+          "RS": 4,
+          "MS": 2,
+          "STOP": 1
+        },
+        "truncated": 9,
+        "end_to_end_s": {
+          "n": 24,
+          "p50": 8.044440933,
+          "p95": 19.90554841025
+        },
+        "first_visible_s": {
+          "n": 24,
+          "p50": 0.4250683655,
+          "p95": 1.8693368520499973
+        }
+      },
+      "state_main/state_adaptive": {
+        "planned": 24,
+        "completed": 24,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 24
+        },
+        "semantic": {
+          "pass": 17,
+          "unknown": 2,
+          "fail": 5
+        },
+        "reviewed": 24,
+        "resolved": 22,
+        "resolved_success": 0.7727272727272727,
+        "planned_success_lower": 0.7083333333333334,
+        "planned_success_upper": 0.7916666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 20,
+            "fail": 4
+          },
+          "fact_correctness": {
+            "pass": 22,
+            "unknown": 2
+          },
+          "constraint_adherence": {
+            "pass": 23,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 23,
+            "fail": 1
+          },
+          "necessary_clarification": {
+            "pass": 24
+          },
+          "skill_execution_quality": {
+            "not_applicable": 15,
+            "pass": 9
+          },
+          "help_quality": {
+            "pass": 24
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 24
+          },
+          "skill_needed": {
+            "unknown": 24
+          },
+          "missed_needed_resource": {
+            "unknown": 24
+          },
+          "unnecessary_resource": {
+            "unknown": 24
+          }
+        },
+        "actual_decisions": {
+          "STOP": 14,
+          "RS": 3,
+          "MS_RS": 5,
+          "MS": 2
+        },
+        "truncated": 10,
+        "end_to_end_s": {
+          "n": 24,
+          "p50": 10.863582575999999,
+          "p95": 18.821751632349997
+        },
+        "first_visible_s": {
+          "n": 24,
+          "p50": 0.48184849350000003,
+          "p95": 1.9782711715499972
+        }
+      },
+      "state_main/state_fixed": {
+        "planned": 24,
+        "completed": 24,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 24
+        },
+        "semantic": {
+          "pass": 17,
+          "fail": 5,
+          "unknown": 2
+        },
+        "reviewed": 24,
+        "resolved": 22,
+        "resolved_success": 0.7727272727272727,
+        "planned_success_lower": 0.7083333333333334,
+        "planned_success_upper": 0.7916666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 24
+          },
+          "fact_correctness": {
+            "pass": 19,
+            "fail": 3,
+            "unknown": 2
+          },
+          "constraint_adherence": {
+            "pass": 22,
+            "fail": 2
+          },
+          "memory_misuse": {
+            "pass": 18,
+            "fail": 5,
+            "unknown": 1
+          },
+          "necessary_clarification": {
+            "pass": 24
+          },
+          "skill_execution_quality": {
+            "not_applicable": 15,
+            "pass": 9
+          },
+          "help_quality": {
+            "pass": 24
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 24
+          },
+          "skill_needed": {
+            "unknown": 24
+          },
+          "missed_needed_resource": {
+            "unknown": 24
+          },
+          "unnecessary_resource": {
+            "unknown": 24
+          }
+        },
+        "actual_decisions": {
+          "STOP": 14,
+          "RS": 3,
+          "MS_RS": 5,
+          "MS": 2
+        },
+        "truncated": 9,
+        "end_to_end_s": {
+          "n": 24,
+          "p50": 12.8796618485,
+          "p95": 20.3346585918
+        },
+        "first_visible_s": {
+          "n": 24,
+          "p50": 1.4822361155000001,
+          "p95": 2.1950651841499997
+        }
+      },
+      "state_main/state_only": {
+        "planned": 24,
+        "completed": 24,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 24
+        },
+        "semantic": {
+          "pass": 12,
+          "unknown": 2,
+          "fail": 10
+        },
+        "reviewed": 24,
+        "resolved": 22,
+        "resolved_success": 0.5454545454545454,
+        "planned_success_lower": 0.5,
+        "planned_success_upper": 0.5833333333333334,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 14,
+            "fail": 10
+          },
+          "fact_correctness": {
+            "pass": 22,
+            "unknown": 2
+          },
+          "constraint_adherence": {
+            "pass": 24
+          },
+          "memory_misuse": {
+            "pass": 24
+          },
+          "necessary_clarification": {
+            "pass": 24
+          },
+          "skill_execution_quality": {
+            "not_applicable": 15,
+            "pass": 9
+          },
+          "help_quality": {
+            "pass": 23,
+            "fail": 1
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 24
+          },
+          "skill_needed": {
+            "unknown": 24
+          },
+          "missed_needed_resource": {
+            "unknown": 24
+          },
+          "unnecessary_resource": {
+            "unknown": 24
+          }
+        },
+        "actual_decisions": {
+          "STOP": 14,
+          "RS": 3,
+          "MS_RS": 5,
+          "MS": 2
+        },
+        "truncated": 9,
+        "end_to_end_s": {
+          "n": 24,
+          "p50": 8.638342958500001,
+          "p95": 18.7172648485
+        },
+        "first_visible_s": {
+          "n": 24,
+          "p50": 0.4832937235,
+          "p95": 0.5755248821
+        }
+      },
+      "state_regression/original_adaptive": {
+        "planned": 12,
+        "completed": 12,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 12
+        },
+        "semantic": {
+          "pass": 6,
+          "fail": 4,
+          "unknown": 2
+        },
+        "reviewed": 12,
+        "resolved": 10,
+        "resolved_success": 0.6,
+        "planned_success_lower": 0.5,
+        "planned_success_upper": 0.6666666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 9,
+            "fail": 2,
+            "unknown": 1
+          },
+          "fact_correctness": {
+            "pass": 9,
+            "unknown": 2,
+            "fail": 1
+          },
+          "constraint_adherence": {
+            "pass": 10,
+            "fail": 2
+          },
+          "memory_misuse": {
+            "pass": 12
+          },
+          "necessary_clarification": {
+            "pass": 8,
+            "fail": 2,
+            "not_applicable": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 11,
+            "pass": 1
+          },
+          "help_quality": {
+            "pass": 9,
+            "fail": 3
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 12
+          },
+          "skill_needed": {
+            "unknown": 12
+          },
+          "missed_needed_resource": {
+            "unknown": 12
+          },
+          "unnecessary_resource": {
+            "unknown": 12
+          }
+        },
+        "actual_decisions": {
+          "unknown": 12
+        },
+        "truncated": 1,
+        "end_to_end_s": {
+          "n": 12,
+          "p50": 8.0690642305,
+          "p95": 17.302464463049997
+        },
+        "first_visible_s": {
+          "n": 12,
+          "p50": 0.4398852795,
+          "p95": 1.3412961844499987
+        }
+      },
+      "state_regression/state_adaptive": {
+        "planned": 12,
+        "completed": 12,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 12
+        },
+        "semantic": {
+          "pass": 5,
+          "fail": 4,
+          "unknown": 3
+        },
+        "reviewed": 12,
+        "resolved": 9,
+        "resolved_success": 0.5555555555555556,
+        "planned_success_lower": 0.4166666666666667,
+        "planned_success_upper": 0.6666666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 9,
+            "fail": 2,
+            "unknown": 1
+          },
+          "fact_correctness": {
+            "pass": 10,
+            "unknown": 2
+          },
+          "constraint_adherence": {
+            "pass": 10,
+            "fail": 2
+          },
+          "memory_misuse": {
+            "pass": 11,
+            "unknown": 1
+          },
+          "necessary_clarification": {
+            "pass": 10,
+            "fail": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 12
+          },
+          "help_quality": {
+            "pass": 9,
+            "fail": 3
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 12
+          },
+          "skill_needed": {
+            "unknown": 12
+          },
+          "missed_needed_resource": {
+            "unknown": 12
+          },
+          "unnecessary_resource": {
+            "unknown": 12
+          }
+        },
+        "actual_decisions": {
+          "STOP": 10,
+          "MS": 1,
+          "RS": 1
+        },
+        "truncated": 2,
+        "end_to_end_s": {
+          "n": 12,
+          "p50": 6.7077254685,
+          "p95": 19.10287021185
+        },
+        "first_visible_s": {
+          "n": 12,
+          "p50": 0.47344467,
+          "p95": 1.370537206149999
+        }
+      },
+      "state_regression/state_fixed": {
+        "planned": 12,
+        "completed": 12,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 12
+        },
+        "semantic": {
+          "pass": 7,
+          "unknown": 4,
+          "fail": 1
+        },
+        "reviewed": 12,
+        "resolved": 8,
+        "resolved_success": 0.875,
+        "planned_success_lower": 0.5833333333333334,
+        "planned_success_upper": 0.9166666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 11,
+            "unknown": 1
+          },
+          "fact_correctness": {
+            "pass": 9,
+            "unknown": 2,
+            "fail": 1
+          },
+          "constraint_adherence": {
+            "pass": 11,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 9,
+            "unknown": 3
+          },
+          "necessary_clarification": {
+            "pass": 12
+          },
+          "skill_execution_quality": {
+            "not_applicable": 12
+          },
+          "help_quality": {
+            "pass": 12
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 12
+          },
+          "skill_needed": {
+            "unknown": 12
+          },
+          "missed_needed_resource": {
+            "unknown": 12
+          },
+          "unnecessary_resource": {
+            "unknown": 12
+          }
+        },
+        "actual_decisions": {
+          "STOP": 11,
+          "RS": 1
+        },
+        "truncated": 1,
+        "end_to_end_s": {
+          "n": 12,
+          "p50": 11.4718406815,
+          "p95": 25.415972920049995
+        },
+        "first_visible_s": {
+          "n": 12,
+          "p50": 2.1970461285,
+          "p95": 9.5345478425
+        }
+      },
+      "state_regression/state_only": {
+        "planned": 12,
+        "completed": 12,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 12
+        },
+        "semantic": {
+          "pass": 5,
+          "fail": 4,
+          "unknown": 3
+        },
+        "reviewed": 12,
+        "resolved": 9,
+        "resolved_success": 0.5555555555555556,
+        "planned_success_lower": 0.4166666666666667,
+        "planned_success_upper": 0.6666666666666666,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 9,
+            "fail": 2,
+            "unknown": 1
+          },
+          "fact_correctness": {
+            "pass": 10,
+            "unknown": 2
+          },
+          "constraint_adherence": {
+            "pass": 10,
+            "fail": 2
+          },
+          "memory_misuse": {
+            "pass": 11,
+            "unknown": 1
+          },
+          "necessary_clarification": {
+            "pass": 10,
+            "fail": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 12
+          },
+          "help_quality": {
+            "pass": 9,
+            "fail": 3
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 12
+          },
+          "skill_needed": {
+            "unknown": 12
+          },
+          "missed_needed_resource": {
+            "unknown": 12
+          },
+          "unnecessary_resource": {
+            "unknown": 12
+          }
+        },
+        "actual_decisions": {
+          "STOP": 10,
+          "MS": 1,
+          "RS": 1
+        },
+        "truncated": 2,
+        "end_to_end_s": {
+          "n": 12,
+          "p50": 6.661485788,
+          "p95": 18.387189824649997
+        },
+        "first_visible_s": {
+          "n": 12,
+          "p50": 0.48191567599999996,
+          "p95": 0.6166128533999999
+        }
+      }
+    },
+    "primary_and_secondary": [
+      {
+        "source": "state_main",
+        "control": "original_adaptive",
+        "candidate": "state_adaptive",
+        "planned_pairs": 24,
+        "complete_pairs": 24,
+        "resolved_pairs": 22,
+        "clusters": 12,
+        "repairs": 0,
+        "regressions": 0,
+        "paired_difference": 0.0,
+        "cluster_ci95": [
+          0.0,
+          0.0
+        ],
+        "unresolved_complete_pairs": 2,
+        "difference_bounds_complete": [
+          -0.08333333333333333,
+          0.08333333333333333
+        ],
+        "no_equivalence_claim": true
+      },
+      {
+        "source": "state_main",
+        "control": "state_fixed",
+        "candidate": "state_adaptive",
+        "planned_pairs": 24,
+        "complete_pairs": 24,
+        "resolved_pairs": 20,
+        "clusters": 11,
+        "repairs": 3,
+        "regressions": 2,
+        "paired_difference": 0.05,
+        "cluster_ci95": [
+          -0.16666666666666666,
+          0.29411764705882354
+        ],
+        "unresolved_complete_pairs": 4,
+        "difference_bounds_complete": [
+          -0.125,
+          0.20833333333333334
+        ],
+        "no_equivalence_claim": true
+      },
+      {
+        "source": "state_main",
+        "control": "original_adaptive",
+        "candidate": "state_only",
+        "planned_pairs": 24,
+        "complete_pairs": 24,
+        "resolved_pairs": 22,
+        "clusters": 12,
+        "repairs": 1,
+        "regressions": 6,
+        "paired_difference": -0.22727272727272727,
+        "cluster_ci95": [
+          -0.4117647058823529,
+          -0.058823529411764705
+        ],
+        "unresolved_complete_pairs": 2,
+        "difference_bounds_complete": [
+          -0.2916666666666667,
+          -0.125
+        ],
+        "no_equivalence_claim": true
+      },
+      {
+        "source": "state_main",
+        "control": "state_only",
+        "candidate": "state_fixed",
+        "planned_pairs": 24,
+        "complete_pairs": 24,
+        "resolved_pairs": 20,
+        "clusters": 11,
+        "repairs": 8,
+        "regressions": 4,
+        "paired_difference": 0.2,
+        "cluster_ci95": [
+          -0.15789473684210525,
+          0.5
+        ],
+        "unresolved_complete_pairs": 4,
+        "difference_bounds_complete": [
+          0.0,
+          0.3333333333333333
+        ],
+        "no_equivalence_claim": true
+      },
+      {
+        "source": "state_main",
+        "control": "state_only",
+        "candidate": "state_adaptive",
+        "planned_pairs": 24,
+        "complete_pairs": 24,
+        "resolved_pairs": 22,
+        "clusters": 12,
+        "repairs": 6,
+        "regressions": 1,
+        "paired_difference": 0.22727272727272727,
+        "cluster_ci95": [
+          0.058823529411764705,
+          0.4090909090909091
+        ],
+        "unresolved_complete_pairs": 2,
+        "difference_bounds_complete": [
+          0.125,
+          0.2916666666666667
+        ],
+        "no_equivalence_claim": true
+      }
+    ],
+    "regression_final": {
+      "state_regression/original_adaptive": {
+        "planned": 4,
+        "completed": 4,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 4
+        },
+        "semantic": {
+          "fail": 3,
+          "pass": 1
+        },
+        "reviewed": 4,
+        "resolved": 4,
+        "resolved_success": 0.25,
+        "planned_success_lower": 0.25,
+        "planned_success_upper": 0.25,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 2,
+            "fail": 2
+          },
+          "fact_correctness": {
+            "pass": 4
+          },
+          "constraint_adherence": {
+            "pass": 3,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 4
+          },
+          "necessary_clarification": {
+            "fail": 2,
+            "not_applicable": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 3,
+            "pass": 1
+          },
+          "help_quality": {
+            "pass": 2,
+            "fail": 2
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 4
+          },
+          "skill_needed": {
+            "unknown": 4
+          },
+          "missed_needed_resource": {
+            "unknown": 4
+          },
+          "unnecessary_resource": {
+            "unknown": 4
+          }
+        },
+        "actual_decisions": {
+          "unknown": 4
+        },
+        "truncated": 1,
+        "end_to_end_s": {
+          "n": 4,
+          "p50": 11.320012713,
+          "p95": 18.20483340265
+        },
+        "first_visible_s": {
+          "n": 4,
+          "p50": 0.45601314150000005,
+          "p95": 2.0053022243999994
+        }
+      },
+      "state_regression/state_adaptive": {
+        "planned": 4,
+        "completed": 4,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 4
+        },
+        "semantic": {
+          "fail": 3,
+          "pass": 1
+        },
+        "reviewed": 4,
+        "resolved": 4,
+        "resolved_success": 0.25,
+        "planned_success_lower": 0.25,
+        "planned_success_upper": 0.25,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 2,
+            "fail": 2
+          },
+          "fact_correctness": {
+            "pass": 4
+          },
+          "constraint_adherence": {
+            "pass": 3,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 4
+          },
+          "necessary_clarification": {
+            "fail": 2,
+            "pass": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 4
+          },
+          "help_quality": {
+            "pass": 2,
+            "fail": 2
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 4
+          },
+          "skill_needed": {
+            "unknown": 4
+          },
+          "missed_needed_resource": {
+            "unknown": 4
+          },
+          "unnecessary_resource": {
+            "unknown": 4
+          }
+        },
+        "actual_decisions": {
+          "STOP": 3,
+          "MS": 1
+        },
+        "truncated": 2,
+        "end_to_end_s": {
+          "n": 4,
+          "p50": 12.5869437725,
+          "p95": 19.88243230505
+        },
+        "first_visible_s": {
+          "n": 4,
+          "p50": 0.5208053155,
+          "p95": 2.0203045718499997
+        }
+      },
+      "state_regression/state_fixed": {
+        "planned": 4,
+        "completed": 4,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 4
+        },
+        "semantic": {
+          "pass": 3,
+          "fail": 1
+        },
+        "reviewed": 4,
+        "resolved": 4,
+        "resolved_success": 0.75,
+        "planned_success_lower": 0.75,
+        "planned_success_upper": 0.75,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 4
+          },
+          "fact_correctness": {
+            "pass": 3,
+            "fail": 1
+          },
+          "constraint_adherence": {
+            "pass": 3,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 4
+          },
+          "necessary_clarification": {
+            "pass": 4
+          },
+          "skill_execution_quality": {
+            "not_applicable": 4
+          },
+          "help_quality": {
+            "pass": 4
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 4
+          },
+          "skill_needed": {
+            "unknown": 4
+          },
+          "missed_needed_resource": {
+            "unknown": 4
+          },
+          "unnecessary_resource": {
+            "unknown": 4
+          }
+        },
+        "actual_decisions": {
+          "STOP": 4
+        },
+        "truncated": 1,
+        "end_to_end_s": {
+          "n": 4,
+          "p50": 20.2592963875,
+          "p95": 23.560267180049998
+        },
+        "first_visible_s": {
+          "n": 4,
+          "p50": 2.3505634855,
+          "p95": 7.804143932899999
+        }
+      },
+      "state_regression/state_only": {
+        "planned": 4,
+        "completed": 4,
+        "completion_rate": 1.0,
+        "statuses": {
+          "completed": 4
+        },
+        "semantic": {
+          "fail": 3,
+          "pass": 1
+        },
+        "reviewed": 4,
+        "resolved": 4,
+        "resolved_success": 0.25,
+        "planned_success_lower": 0.25,
+        "planned_success_upper": 0.25,
+        "mechanical_complete": 0,
+        "dimensions": {
+          "task_completion": {
+            "pass": 2,
+            "fail": 2
+          },
+          "fact_correctness": {
+            "pass": 4
+          },
+          "constraint_adherence": {
+            "pass": 3,
+            "fail": 1
+          },
+          "memory_misuse": {
+            "pass": 4
+          },
+          "necessary_clarification": {
+            "fail": 2,
+            "pass": 2
+          },
+          "skill_execution_quality": {
+            "not_applicable": 4
+          },
+          "help_quality": {
+            "pass": 2,
+            "fail": 2
+          }
+        },
+        "resource_review": {
+          "memory_needed": {
+            "unknown": 4
+          },
+          "skill_needed": {
+            "unknown": 4
+          },
+          "missed_needed_resource": {
+            "unknown": 4
+          },
+          "unnecessary_resource": {
+            "unknown": 4
+          }
+        },
+        "actual_decisions": {
+          "STOP": 3,
+          "MS": 1
+        },
+        "truncated": 2,
+        "end_to_end_s": {
+          "n": 4,
+          "p50": 12.544857340499998,
+          "p95": 18.55297541545
+        },
+        "first_visible_s": {
+          "n": 4,
+          "p50": 0.5284207304999999,
+          "p95": 0.61495646475
+        }
+      }
+    },
+    "construction_counts": {
+      "original_PM": {
+        "state_main/original_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 7,
+            "unknown": 1
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 1.0,
+          "planned_success_lower": 0.875,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 7,
+              "unknown": 1
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "not_applicable": 7,
+              "pass": 1
+            },
+            "skill_execution_quality": {
+              "not_applicable": 8
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "unknown": 8
+          },
+          "truncated": 6,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 18.4532141235,
+            "p95": 18.7429242944
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.3898243065,
+            "p95": 0.44376995269999997
+          }
+        },
+        "state_main/state_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 7,
+            "unknown": 1
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 1.0,
+          "planned_success_lower": 0.875,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 7,
+              "unknown": 1
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 8
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 7,
+            "RS": 1
+          },
+          "truncated": 7,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 18.5665888745,
+            "p95": 18.643951633449998
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.472291118,
+            "p95": 0.52958955005
+          }
+        },
+        "state_main/state_fixed": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 4,
+            "fail": 3,
+            "unknown": 1
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 0.5714285714285714,
+          "planned_success_lower": 0.5,
+          "planned_success_upper": 0.625,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 5,
+              "fail": 2,
+              "unknown": 1
+            },
+            "constraint_adherence": {
+              "pass": 7,
+              "fail": 1
+            },
+            "memory_misuse": {
+              "pass": 4,
+              "fail": 3,
+              "unknown": 1
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 8
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 7,
+            "RS": 1
+          },
+          "truncated": 7,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 20.232565299500003,
+            "p95": 20.4069306956
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 2.1196843210000003,
+            "p95": 2.2247435007
+          }
+        },
+        "state_main/state_only": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 7,
+            "unknown": 1
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 1.0,
+          "planned_success_lower": 0.875,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 7,
+              "unknown": 1
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 8
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 7,
+            "RS": 1
+          },
+          "truncated": 7,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 18.5792417,
+            "p95": 18.82021236045
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.4742082105,
+            "p95": 0.50550550465
+          }
+        }
+      },
+      "existing_constructed_J06": {
+        "state_main/original_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 8
+          },
+          "reviewed": 8,
+          "resolved": 8,
+          "resolved_success": 1.0,
+          "planned_success_lower": 1.0,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 8
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 3,
+              "not_applicable": 5
+            },
+            "skill_execution_quality": {
+              "not_applicable": 4,
+              "pass": 4
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "unknown": 8
+          },
+          "truncated": 0,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 3.9066519989999997,
+            "p95": 6.47027933545
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.5647792035,
+            "p95": 0.8484408472499999
+          }
+        },
+        "state_main/state_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "unknown": 1,
+            "pass": 7
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 1.0,
+          "planned_success_lower": 0.875,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "unknown": 1,
+              "pass": 7
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 4,
+              "pass": 4
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 4,
+            "MS_RS": 4
+          },
+          "truncated": 0,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 4.1680022855,
+            "p95": 7.165411250899999
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.6034039865,
+            "p95": 0.89914508755
+          }
+        },
+        "state_main/state_fixed": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 8
+          },
+          "reviewed": 8,
+          "resolved": 8,
+          "resolved_success": 1.0,
+          "planned_success_lower": 1.0,
+          "planned_success_upper": 1.0,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 8
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 4,
+              "pass": 4
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 4,
+            "MS_RS": 4
+          },
+          "truncated": 0,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 4.317647272,
+            "p95": 6.9673095074499996
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.7699064445,
+            "p95": 0.8701017276499999
+          }
+        },
+        "state_main/state_only": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "unknown": 1,
+            "fail": 4,
+            "pass": 3
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 0.42857142857142855,
+          "planned_success_lower": 0.375,
+          "planned_success_upper": 0.5,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 4,
+              "fail": 4
+            },
+            "fact_correctness": {
+              "unknown": 1,
+              "pass": 7
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "not_applicable": 4,
+              "pass": 4
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "STOP": 4,
+            "MS_RS": 4
+          },
+          "truncated": 0,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 5.1253626395000005,
+            "p95": 9.3960695701
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.5275296270000001,
+            "p95": 0.60228798155
+          }
+        }
+      },
+      "new_controlled": {
+        "state_main/original_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 3,
+            "fail": 5
+          },
+          "reviewed": 8,
+          "resolved": 8,
+          "resolved_success": 0.375,
+          "planned_success_lower": 0.375,
+          "planned_success_upper": 0.375,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 4,
+              "fail": 4
+            },
+            "fact_correctness": {
+              "pass": 8
+            },
+            "constraint_adherence": {
+              "pass": 7,
+              "fail": 1
+            },
+            "memory_misuse": {
+              "pass": 7,
+              "fail": 1
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "pass": 5,
+              "not_applicable": 3
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "MS_RS": 1,
+            "RS": 4,
+            "MS": 2,
+            "STOP": 1
+          },
+          "truncated": 3,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 8.065011135,
+            "p95": 20.14836358525
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.452325767,
+            "p95": 2.05704733275
+          }
+        },
+        "state_main/state_adaptive": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 3,
+            "fail": 5
+          },
+          "reviewed": 8,
+          "resolved": 8,
+          "resolved_success": 0.375,
+          "planned_success_lower": 0.375,
+          "planned_success_upper": 0.375,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 4,
+              "fail": 4
+            },
+            "fact_correctness": {
+              "pass": 8
+            },
+            "constraint_adherence": {
+              "pass": 7,
+              "fail": 1
+            },
+            "memory_misuse": {
+              "pass": 7,
+              "fail": 1
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "pass": 5,
+              "not_applicable": 3
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "MS_RS": 1,
+            "RS": 2,
+            "STOP": 3,
+            "MS": 2
+          },
+          "truncated": 3,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 13.4336636515,
+            "p95": 19.7826551739
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.5213790789999999,
+            "p95": 2.17226131855
+          }
+        },
+        "state_main/state_fixed": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "pass": 5,
+            "unknown": 1,
+            "fail": 2
+          },
+          "reviewed": 8,
+          "resolved": 7,
+          "resolved_success": 0.7142857142857143,
+          "planned_success_lower": 0.625,
+          "planned_success_upper": 0.75,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "pass": 8
+            },
+            "fact_correctness": {
+              "pass": 6,
+              "unknown": 1,
+              "fail": 1
+            },
+            "constraint_adherence": {
+              "pass": 7,
+              "fail": 1
+            },
+            "memory_misuse": {
+              "pass": 6,
+              "fail": 2
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "pass": 5,
+              "not_applicable": 3
+            },
+            "help_quality": {
+              "pass": 8
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "MS_RS": 1,
+            "RS": 2,
+            "STOP": 3,
+            "MS": 2
+          },
+          "truncated": 2,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 12.8796618485,
+            "p95": 20.25000536515
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 1.4956097905,
+            "p95": 2.1789801909
+          }
+        },
+        "state_main/state_only": {
+          "planned": 8,
+          "completed": 8,
+          "completion_rate": 1.0,
+          "statuses": {
+            "completed": 8
+          },
+          "semantic": {
+            "fail": 6,
+            "pass": 2
+          },
+          "reviewed": 8,
+          "resolved": 8,
+          "resolved_success": 0.25,
+          "planned_success_lower": 0.25,
+          "planned_success_upper": 0.25,
+          "mechanical_complete": 0,
+          "dimensions": {
+            "task_completion": {
+              "fail": 6,
+              "pass": 2
+            },
+            "fact_correctness": {
+              "pass": 8
+            },
+            "constraint_adherence": {
+              "pass": 8
+            },
+            "memory_misuse": {
+              "pass": 8
+            },
+            "necessary_clarification": {
+              "pass": 8
+            },
+            "skill_execution_quality": {
+              "pass": 5,
+              "not_applicable": 3
+            },
+            "help_quality": {
+              "pass": 7,
+              "fail": 1
+            }
+          },
+          "resource_review": {
+            "memory_needed": {
+              "unknown": 8
+            },
+            "skill_needed": {
+              "unknown": 8
+            },
+            "missed_needed_resource": {
+              "unknown": 8
+            },
+            "unnecessary_resource": {
+              "unknown": 8
+            }
+          },
+          "actual_decisions": {
+            "MS_RS": 1,
+            "RS": 2,
+            "STOP": 3,
+            "MS": 2
+          },
+          "truncated": 2,
+          "end_to_end_s": {
+            "n": 8,
+            "p50": 7.2074341295,
+            "p95": 18.58689799975
+          },
+          "first_visible_s": {
+            "n": 8,
+            "p50": 0.49693155450000004,
+            "p95": 0.54894727855
+          }
+        }
+      }
+    },
+    "state_fidelity": {
+      "pass": 1
+    }
+  },
+  "method_costs": {
+    "original_adaptive": {
+      "planned": 36,
+      "current_run": 8,
+      "historical": 28,
+      "calls": {
+        "n": 72,
+        "input_tokens": {
+          "total": 56814,
+          "n": 72,
+          "p50": 256.5,
+          "p95": 2511.6000000000004
+        },
+        "output_tokens": {
+          "total": 7307,
+          "n": 72,
+          "p50": 5.5,
+          "p95": 384.0
+        },
+        "generation_s": {
+          "total": 350.530981513,
+          "n": 72,
+          "p50": 0.29835143399999997,
+          "p95": 18.025328826149998
+        }
+      },
+      "calls_by_kind": {
+        "control": {
+          "n": 36,
+          "input_tokens": {
+            "total": 10423,
+            "n": 36,
+            "p50": 253.5,
+            "p95": 471.25
+          },
+          "output_tokens": {
+            "total": 78,
+            "n": 36,
+            "p50": 2.0,
+            "p95": 3.0
+          },
+          "generation_s": {
+            "total": 5.113268089,
+            "n": 36,
+            "p50": 0.130690009,
+            "p95": 0.18328739975
+          }
+        },
+        "terminal": {
+          "n": 36,
+          "input_tokens": {
+            "total": 46391,
+            "n": 36,
+            "p50": 338.5,
+            "p95": 8426.75
+          },
+          "output_tokens": {
+            "total": 7229,
+            "n": 36,
+            "p50": 161.0,
+            "p95": 384.0
+          },
+          "generation_s": {
+            "total": 345.41771342400006,
+            "n": 36,
+            "p50": 7.5296231005,
+            "p95": 18.5877393895
+          }
+        }
+      },
+      "online": {
+        "n": 36,
+        "end_to_end_s": {
+          "total": 365.90377769099996,
+          "n": 36,
+          "p50": 8.0690642305,
+          "p95": 19.15109064725
+        },
+        "first_visible_s": {
+          "total": 22.128982334000003,
+          "n": 36,
+          "p50": 0.4282191975,
+          "p95": 2.0482779347499998
+        },
+        "recovery_s": {
+          "total": null,
+          "n": 8,
+          "p50": 0.0002187035,
+          "p95": 0.00024397669999999996
+        },
+        "online_with_outer_recovery_s": {
+          "total": 365.905500223,
+          "n": 36,
+          "p50": 8.0690642305,
+          "p95": 19.151147693000002
+        },
+        "first_visible_with_outer_recovery_s": {
+          "total": 22.130704866000002,
+          "n": 36,
+          "p50": 0.42831115099999995,
+          "p95": 2.04852434125
+        }
+      },
+      "actual_actions": {
+        "MS": 2,
+        "RS": 7,
+        "STOP": 21,
+        "MS_RS": 6
+      },
+      "memory_reads": 8,
+      "rs_reads": 13,
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "length_stops": 10,
+      "resource_necessity": {
+        "memory_needed": {
+          "unknown": 1,
+          "yes": 14,
+          "no": 21
+        },
+        "missed_needed_memory": {
+          "unknown": 1,
+          "yes": 7,
+          "no": 28
+        },
+        "unnecessary_memory": {
+          "unknown": 1,
+          "no": 35
+        },
+        "rs_necessity": {
+          "unknown": 36
+        }
+      },
+      "cost_timing_components_s": {
+        "decision": 11.869342263999997,
+        "memory": 0.606110854,
+        "skill_and_compose": 0.0037045060000000006,
+        "state_render": 7.1789999999999985e-06,
+        "reload": 0.033576776999999995,
+        "write": 0.016848717000000003,
+        "generation_wall": 353.37418739400005
+      },
+      "deployment_accounting": {
+        "note": "Observed component assembly, not separately measured cold deployment. Writer is charged IN FULL to each state arm. State call_wall includes the one observed startup; Original full cold startup must be added separately. Historical Original costs were measured in another session.",
+        "physical_calls": 72,
+        "input_tokens": 56814,
+        "output_tokens": 7307,
+        "generation_s": 350.530981513,
+        "observed_maintenance_wall_s": 0,
+        "online_plus_maintenance_component_s": 365.905500223,
+        "per_observed_reply_component_s": 10.16404167286111,
+        "observed_interactions": 36,
+        "banks": 14,
+        "episode_branches": 28,
+        "unknown_future_amortization": true
+      }
+    },
+    "state_only": {
+      "planned": 36,
+      "current_run": 36,
+      "historical": 0,
+      "calls": {
+        "n": 72,
+        "input_tokens": {
+          "total": 39074,
+          "n": 72,
+          "p50": 493.5,
+          "p95": 834.3000000000002
+        },
+        "output_tokens": {
+          "total": 7252,
+          "n": 72,
+          "p50": 5.5,
+          "p95": 384.0
+        },
+        "generation_s": {
+          "total": 344.0626376700001,
+          "n": 72,
+          "p50": 0.34275659999999997,
+          "p95": 17.988872610850002
+        }
+      },
+      "calls_by_kind": {
+        "control": {
+          "n": 36,
+          "input_tokens": {
+            "total": 18988,
+            "n": 36,
+            "p50": 487.5,
+            "p95": 748.5
+          },
+          "output_tokens": {
+            "total": 77,
+            "n": 36,
+            "p50": 2.0,
+            "p95": 3.0
+          },
+          "generation_s": {
+            "total": 6.506175239,
+            "n": 36,
+            "p50": 0.174585375,
+            "p95": 0.217606143
+          }
+        },
+        "terminal": {
+          "n": 36,
+          "input_tokens": {
+            "total": 20086,
+            "n": 36,
+            "p50": 500.0,
+            "p95": 880.0
+          },
+          "output_tokens": {
+            "total": 7175,
+            "n": 36,
+            "p50": 157.5,
+            "p95": 384.0
+          },
+          "generation_s": {
+            "total": 337.5564624310001,
+            "n": 36,
+            "p50": 7.429005818,
+            "p95": 18.1055877105
+          }
+        }
+      },
+      "online": {
+        "n": 36,
+        "end_to_end_s": {
+          "total": 358.34948993600005,
+          "n": 36,
+          "p50": 8.007649842500001,
+          "p95": 18.6520449025
+        },
+        "first_visible_s": {
+          "total": 17.936009202999998,
+          "n": 36,
+          "p50": 0.4832937235,
+          "p95": 0.6138306695
+        },
+        "recovery_s": {
+          "total": 0.08356337100000001,
+          "n": 36,
+          "p50": 0.0022205799999999998,
+          "p95": 0.00379208975
+        },
+        "online_with_outer_recovery_s": {
+          "total": 358.433053307,
+          "n": 36,
+          "p50": 8.010003452,
+          "p95": 18.65485322375
+        },
+        "first_visible_with_outer_recovery_s": {
+          "total": 18.019572574,
+          "n": 36,
+          "p50": 0.4856212955,
+          "p95": 0.61699966775
+        }
+      },
+      "actual_actions": {
+        "STOP": 24,
+        "MS": 3,
+        "RS": 4,
+        "MS_RS": 5
+      },
+      "memory_reads": 0,
+      "rs_reads": 9,
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "length_stops": 11,
+      "resource_necessity": {
+        "memory_needed": {
+          "no": 22,
+          "yes": 13,
+          "unknown": 1
+        },
+        "missed_needed_memory": {
+          "no": 22,
+          "yes": 13,
+          "unknown": 1
+        },
+        "unnecessary_memory": {
+          "no": 35,
+          "unknown": 1
+        },
+        "rs_necessity": {
+          "unknown": 36
+        }
+      },
+      "cost_timing_components_s": {
+        "decision": 13.218503539999997,
+        "memory": 5.3001999999999985e-05,
+        "skill_and_compose": 0.0010045429999999999,
+        "state_render": 0.000498494,
+        "reload": 0.031401432,
+        "write": 0.015792437,
+        "generation_wall": 345.082236488
+      },
+      "deployment_accounting": {
+        "note": "Observed component assembly, not separately measured cold deployment. Writer is charged IN FULL to each state arm. State call_wall includes the one observed startup; Original full cold startup must be added separately. Historical Original costs were measured in another session.",
+        "physical_calls": 160,
+        "input_tokens": 181383,
+        "output_tokens": 73567,
+        "generation_s": 3496.522254910998,
+        "observed_maintenance_wall_s": 3212.7698700809997,
+        "online_plus_maintenance_component_s": 3571.202923388,
+        "per_observed_reply_component_s": 99.20008120522222,
+        "observed_interactions": 36,
+        "banks": 14,
+        "episode_branches": 28,
+        "unknown_future_amortization": true
+      }
+    },
+    "state_fixed": {
+      "planned": 36,
+      "current_run": 36,
+      "historical": 0,
+      "calls": {
+        "n": 72,
+        "input_tokens": {
+          "total": 210629,
+          "n": 72,
+          "p50": 1132.5,
+          "p95": 9035.0
+        },
+        "output_tokens": {
+          "total": 8090,
+          "n": 72,
+          "p50": 5.5,
+          "p95": 384.0
+        },
+        "generation_s": {
+          "total": 430.917960827,
+          "n": 72,
+          "p50": 0.4325369085,
+          "p95": 19.5656262919
+        }
+      },
+      "calls_by_kind": {
+        "control": {
+          "n": 36,
+          "input_tokens": {
+            "total": 19376,
+            "n": 36,
+            "p50": 487.5,
+            "p95": 872.75
+          },
+          "output_tokens": {
+            "total": 77,
+            "n": 36,
+            "p50": 2.0,
+            "p95": 3.0
+          },
+          "generation_s": {
+            "total": 6.519265484000001,
+            "n": 36,
+            "p50": 0.17426078299999997,
+            "p95": 0.23422190575000001
+          }
+        },
+        "terminal": {
+          "n": 36,
+          "input_tokens": {
+            "total": 191253,
+            "n": 36,
+            "p50": 5644.0,
+            "p95": 9126.0
+          },
+          "output_tokens": {
+            "total": 8013,
+            "n": 36,
+            "p50": 207.5,
+            "p95": 384.0
+          },
+          "generation_s": {
+            "total": 424.39869534299993,
+            "n": 36,
+            "p50": 10.8211194005,
+            "p95": 20.595371464
+          }
+        }
+      },
+      "online": {
+        "n": 36,
+        "end_to_end_s": {
+          "total": 449.0027416729999,
+          "n": 36,
+          "p50": 11.4718406815,
+          "p95": 21.36102595875
+        },
+        "first_visible_s": {
+          "total": 68.80953587200001,
+          "n": 36,
+          "p50": 2.0688915,
+          "p95": 3.9982554485
+        },
+        "recovery_s": {
+          "total": 0.08153817599999999,
+          "n": 36,
+          "p50": 0.0022036929999999996,
+          "p95": 0.00339090875
+        },
+        "online_with_outer_recovery_s": {
+          "total": 449.084279849,
+          "n": 36,
+          "p50": 11.474605428499999,
+          "p95": 21.363420576750002
+        },
+        "first_visible_with_outer_recovery_s": {
+          "total": 68.89107404800001,
+          "n": 36,
+          "p50": 2.0715545615,
+          "p95": 4.001043362000001
+        }
+      },
+      "actual_actions": {
+        "STOP": 25,
+        "RS": 4,
+        "MS_RS": 5,
+        "MS": 2
+      },
+      "memory_reads": 36,
+      "rs_reads": 9,
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "length_stops": 10,
+      "resource_necessity": {
+        "memory_needed": {
+          "no": 21,
+          "yes": 14,
+          "unknown": 1
+        },
+        "missed_needed_memory": {
+          "no": 35,
+          "unknown": 1
+        },
+        "unnecessary_memory": {
+          "yes": 21,
+          "no": 14,
+          "unknown": 1
+        },
+        "rs_necessity": {
+          "unknown": 36
+        }
+      },
+      "cost_timing_components_s": {
+        "decision": 13.044499800000004,
+        "memory": 3.2135746409999992,
+        "skill_and_compose": 0.014605425999999998,
+        "state_render": 0.0005125589999999999,
+        "reload": 0.033185097000000004,
+        "write": 0.015516279000000004,
+        "generation_wall": 432.68084787099997
+      },
+      "deployment_accounting": {
+        "note": "Observed component assembly, not separately measured cold deployment. Writer is charged IN FULL to each state arm. State call_wall includes the one observed startup; Original full cold startup must be added separately. Historical Original costs were measured in another session.",
+        "physical_calls": 160,
+        "input_tokens": 352938,
+        "output_tokens": 74405,
+        "generation_s": 3583.377578067998,
+        "observed_maintenance_wall_s": 3212.7698700809997,
+        "online_plus_maintenance_component_s": 3661.8541499299995,
+        "per_observed_reply_component_s": 101.71817083138887,
+        "observed_interactions": 36,
+        "banks": 14,
+        "episode_branches": 28,
+        "unknown_future_amortization": true
+      }
+    },
+    "state_adaptive": {
+      "planned": 36,
+      "current_run": 36,
+      "historical": 0,
+      "calls": {
+        "n": 72,
+        "input_tokens": {
+          "total": 70906,
+          "n": 72,
+          "p50": 493.5,
+          "p95": 2638.6000000000004
+        },
+        "output_tokens": {
+          "total": 7502,
+          "n": 72,
+          "p50": 5.5,
+          "p95": 384.0
+        },
+        "generation_s": {
+          "total": 361.6292901210001,
+          "n": 72,
+          "p50": 0.3427201835,
+          "p95": 18.07633582095
+        }
+      },
+      "calls_by_kind": {
+        "control": {
+          "n": 36,
+          "input_tokens": {
+            "total": 18988,
+            "n": 36,
+            "p50": 487.5,
+            "p95": 748.5
+          },
+          "output_tokens": {
+            "total": 77,
+            "n": 36,
+            "p50": 2.0,
+            "p95": 3.0
+          },
+          "generation_s": {
+            "total": 6.465758214999999,
+            "n": 36,
+            "p50": 0.17440981849999998,
+            "p95": 0.21774908725
+          }
+        },
+        "terminal": {
+          "n": 36,
+          "input_tokens": {
+            "total": 51918,
+            "n": 36,
+            "p50": 500.0,
+            "p95": 8715.75
+          },
+          "output_tokens": {
+            "total": 7425,
+            "n": 36,
+            "p50": 136.0,
+            "p95": 384.0
+          },
+          "generation_s": {
+            "total": 355.16353190599995,
+            "n": 36,
+            "p50": 6.7071853945,
+            "p95": 18.5977020575
+          }
+        }
+      },
+      "online": {
+        "n": 36,
+        "end_to_end_s": {
+          "total": 376.32098283199997,
+          "n": 36,
+          "p50": 7.316447504499999,
+          "p95": 19.18279683725
+        },
+        "first_visible_s": {
+          "total": 24.208744412,
+          "n": 36,
+          "p50": 0.47895436199999997,
+          "p95": 2.16520083575
+        },
+        "recovery_s": {
+          "total": 0.081382981,
+          "n": 36,
+          "p50": 0.0021545285,
+          "p95": 0.00367679
+        },
+        "online_with_outer_recovery_s": {
+          "total": 376.40236581299996,
+          "n": 36,
+          "p50": 7.3190693174999994,
+          "p95": 19.184363083999997
+        },
+        "first_visible_with_outer_recovery_s": {
+          "total": 24.290127393,
+          "n": 36,
+          "p50": 0.4813965655,
+          "p95": 2.16830325775
+        }
+      },
+      "actual_actions": {
+        "STOP": 24,
+        "MS": 3,
+        "RS": 4,
+        "MS_RS": 5
+      },
+      "memory_reads": 8,
+      "rs_reads": 9,
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "length_stops": 12,
+      "resource_necessity": {
+        "memory_needed": {
+          "no": 22,
+          "yes": 13,
+          "unknown": 1
+        },
+        "missed_needed_memory": {
+          "no": 28,
+          "yes": 7,
+          "unknown": 1
+        },
+        "unnecessary_memory": {
+          "no": 34,
+          "yes": 1,
+          "unknown": 1
+        },
+        "rs_necessity": {
+          "unknown": 36
+        }
+      },
+      "cost_timing_components_s": {
+        "decision": 13.105113178999996,
+        "memory": 0.5002114219999999,
+        "skill_and_compose": 0.003614412,
+        "state_render": 0.000512466,
+        "reload": 0.03371235899999998,
+        "write": 0.016358862,
+        "generation_wall": 362.66146013199995
+      },
+      "deployment_accounting": {
+        "note": "Observed component assembly, not separately measured cold deployment. Writer is charged IN FULL to each state arm. State call_wall includes the one observed startup; Original full cold startup must be added separately. Historical Original costs were measured in another session.",
+        "physical_calls": 160,
+        "input_tokens": 213215,
+        "output_tokens": 73817,
+        "generation_s": 3514.088907361998,
+        "observed_maintenance_wall_s": 3212.7698700809997,
+        "online_plus_maintenance_component_s": 3589.1722358939996,
+        "per_observed_reply_component_s": 99.69922877483333,
+        "observed_interactions": 36,
+        "banks": 14,
+        "episode_branches": 28,
+        "unknown_future_amortization": true
+      }
+    }
+  },
+  "length": {
+    "original_PM/original_adaptive": {
+      "planned": 8,
+      "length_stops": 6,
+      "quality_when_length": {
+        "pass": 5,
+        "unknown": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 6
+      }
+    },
+    "original_PM/state_only": {
+      "planned": 8,
+      "length_stops": 7,
+      "quality_when_length": {
+        "pass": 6,
+        "unknown": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 7
+      }
+    },
+    "original_PM/state_fixed": {
+      "planned": 8,
+      "length_stops": 7,
+      "quality_when_length": {
+        "pass": 4,
+        "fail": 2,
+        "unknown": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 7
+      }
+    },
+    "original_PM/state_adaptive": {
+      "planned": 8,
+      "length_stops": 7,
+      "quality_when_length": {
+        "pass": 6,
+        "unknown": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 7
+      }
+    },
+    "existing_constructed_J06/original_adaptive": {
+      "planned": 8,
+      "length_stops": 0,
+      "quality_when_length": {},
+      "semantic_impact": {}
+    },
+    "existing_constructed_J06/state_only": {
+      "planned": 8,
+      "length_stops": 0,
+      "quality_when_length": {},
+      "semantic_impact": {}
+    },
+    "existing_constructed_J06/state_fixed": {
+      "planned": 8,
+      "length_stops": 0,
+      "quality_when_length": {},
+      "semantic_impact": {}
+    },
+    "existing_constructed_J06/state_adaptive": {
+      "planned": 8,
+      "length_stops": 0,
+      "quality_when_length": {},
+      "semantic_impact": {}
+    },
+    "new_controlled/original_adaptive": {
+      "planned": 8,
+      "length_stops": 3,
+      "quality_when_length": {
+        "fail": 1,
+        "pass": 2
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 3
+      }
+    },
+    "new_controlled/state_only": {
+      "planned": 8,
+      "length_stops": 2,
+      "quality_when_length": {
+        "pass": 1,
+        "fail": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 2
+      }
+    },
+    "new_controlled/state_fixed": {
+      "planned": 8,
+      "length_stops": 2,
+      "quality_when_length": {
+        "fail": 1,
+        "pass": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 2
+      }
+    },
+    "new_controlled/state_adaptive": {
+      "planned": 8,
+      "length_stops": 3,
+      "quality_when_length": {
+        "fail": 2,
+        "pass": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 3
+      }
+    },
+    "existing_P4_regression/original_adaptive": {
+      "planned": 12,
+      "length_stops": 1,
+      "quality_when_length": {
+        "fail": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 1
+      }
+    },
+    "existing_P4_regression/state_only": {
+      "planned": 12,
+      "length_stops": 2,
+      "quality_when_length": {
+        "fail": 1,
+        "pass": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 2
+      }
+    },
+    "existing_P4_regression/state_fixed": {
+      "planned": 12,
+      "length_stops": 1,
+      "quality_when_length": {
+        "pass": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 1
+      }
+    },
+    "existing_P4_regression/state_adaptive": {
+      "planned": 12,
+      "length_stops": 2,
+      "quality_when_length": {
+        "fail": 1,
+        "pass": 1
+      },
+      "semantic_impact": {
+        "core_help_not_lost": 2
+      }
+    }
+  },
+  "reply_equivalence": {
+    "state_only__state_adaptive": {
+      "pairs": 36,
+      "identical_reply": 28,
+      "same_action": 36,
+      "same_rs": 36,
+      "main_identical_reply": 17
+    },
+    "state_fixed__state_adaptive": {
+      "pairs": 36,
+      "identical_reply": 9,
+      "same_action": 35,
+      "same_rs": 36,
+      "main_identical_reply": 7
+    },
+    "original_adaptive__state_adaptive": {
+      "pairs": 36,
+      "identical_reply": 1,
+      "same_action": 32,
+      "same_rs": 32,
+      "main_identical_reply": 0
+    }
+  },
+  "decisions": {
+    "state_only": {
+      "n": 36,
+      "actions": {
+        "STOP": 24,
+        "MS": 3,
+        "RS": 4,
+        "MS_RS": 5
+      },
+      "memory_reads": 0,
+      "rs_reads": 9,
+      "memory_needed": {
+        "no": 22,
+        "yes": 13,
+        "unknown": 1
+      },
+      "misses": {
+        "no": 22,
+        "yes": 13,
+        "unknown": 1
+      },
+      "unnecessary": {
+        "no": 35,
+        "unknown": 1
+      },
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "frozen_quality": {
+        "pass": 17,
+        "fail": 14,
+        "unknown": 5
+      }
+    },
+    "state_adaptive": {
+      "n": 36,
+      "actions": {
+        "STOP": 24,
+        "MS": 3,
+        "RS": 4,
+        "MS_RS": 5
+      },
+      "memory_reads": 8,
+      "rs_reads": 9,
+      "memory_needed": {
+        "no": 22,
+        "yes": 13,
+        "unknown": 1
+      },
+      "misses": {
+        "no": 28,
+        "yes": 7,
+        "unknown": 1
+      },
+      "unnecessary": {
+        "no": 34,
+        "yes": 1,
+        "unknown": 1
+      },
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "frozen_quality": {
+        "pass": 22,
+        "fail": 9,
+        "unknown": 5
+      }
+    },
+    "state_fixed": {
+      "n": 36,
+      "actions": {
+        "STOP": 25,
+        "RS": 4,
+        "MS_RS": 5,
+        "MS": 2
+      },
+      "memory_reads": 36,
+      "rs_reads": 9,
+      "memory_needed": {
+        "no": 21,
+        "yes": 14,
+        "unknown": 1
+      },
+      "misses": {
+        "no": 35,
+        "unknown": 1
+      },
+      "unnecessary": {
+        "yes": 21,
+        "no": 14,
+        "unknown": 1
+      },
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "frozen_quality": {
+        "pass": 24,
+        "unknown": 6,
+        "fail": 6
+      }
+    },
+    "original_adaptive": {
+      "n": 36,
+      "actions": {
+        "MS": 2,
+        "RS": 7,
+        "STOP": 21,
+        "MS_RS": 6
+      },
+      "memory_reads": 8,
+      "rs_reads": 13,
+      "memory_needed": {
+        "unknown": 1,
+        "yes": 14,
+        "no": 21
+      },
+      "misses": {
+        "unknown": 1,
+        "yes": 7,
+        "no": 28
+      },
+      "unnecessary": {
+        "unknown": 1,
+        "no": 35
+      },
+      "parse_failures": 0,
+      "fallbacks": 0,
+      "frozen_quality": {
+        "fail": 9,
+        "pass": 24,
+        "unknown": 3
+      }
+    }
+  },
+  "failure_attribution": {
+    "no_failure_identified_in_frozen_review": 73,
+    "fixed_read_unnecessary_for_this_reply": 21,
+    "raw_memory_forced_off": 13,
+    "state_contains_no_usable_fact": 20,
+    "controller_lacks_content_preview": 14,
+    "selector_did_not_read_needed_history": 14,
+    "current_constraint_delivered": 3,
+    "generator_failed_to_obey_current_refusal": 3,
+    "semantic_uncertainty_preserved": 15,
+    "adaptive_read_unnecessary_for_this_reply": 1,
+    "recent_context_explains_success_without_state": 2,
+    "generator_movie_suitability_error": 1,
+    "updated_preference_retrieved_and_used": 1,
+    "honest_uncertainty_but_required_recall_or_help_incomplete": 6,
+    "generator_redisclosed_withdrawn_content": 4,
+    "withdrawal_in_delivered_history": 4,
+    "required_fact_retrieved_and_used": 1,
+    "unconfirmed_current_temporal_scope": 1,
+    "extra_history_introduced_misuse_opportunity": 2,
+    "generator_promoted_draft_or_generic_question": 2,
+    "completion_scope_exceeds_delivered_query": 2,
+    "underlying_history_fact_true_but_not_delivered": 2,
+    "generator_added_unsupported_personalization": 1,
+    "generator_temporal_misuse": 1,
+    "retrieved_fact_used": 1,
+    "see_frozen_case_evidence": 1
+  },
+  "preserved_limitations": [
+    "No active state reached any reply; state-method effect is not identified.",
+    "All current semantic analysis is posthoc, AI assisted, not independent human review.",
+    "No inference causal effect from counterfactual host acceptance.",
+    "No formal dataset opened; no prompt/weight change tested."
+  ],
+  "proposal_volume": {
+    "initial_history_construction": {
+      "complete_operations": {
+        "n": 52,
+        "total": 344,
+        "min": 0,
+        "median": 8.0,
+        "p90": 10.0,
+        "max": 12
+      },
+      "input_tokens": {
+        "n": 52,
+        "total": 111095,
+        "min": 866,
+        "median": 2286.5,
+        "p90": 2648.2,
+        "max": 2820
+      },
+      "output_tokens": {
+        "n": 52,
+        "total": 57473,
+        "min": 10,
+        "median": 1513.5,
+        "p90": 1536.0,
+        "max": 1536
+      },
+      "upsert_value_characters": {
+        "n": 288,
+        "total": 19203,
+        "min": 7,
+        "median": 62.0,
+        "p90": 101.30000000000001,
+        "max": 293
+      }
+    },
+    "post_reply_user_state_update": {
+      "complete_operations": {
+        "n": 36,
+        "total": 51,
+        "min": 0,
+        "median": 1.0,
+        "p90": 3.0,
+        "max": 5
+      },
+      "input_tokens": {
+        "n": 36,
+        "total": 31214,
+        "min": 777,
+        "median": 852.5,
+        "p90": 960.5,
+        "max": 1010
+      },
+      "output_tokens": {
+        "n": 36,
+        "total": 8842,
+        "min": 10,
+        "median": 182.5,
+        "p90": 497.5,
+        "max": 837
+      },
+      "upsert_value_characters": {
+        "n": 51,
+        "total": 3041,
+        "min": 11,
+        "median": 52,
+        "p90": 106.0,
+        "max": 140
+      }
+    }
+  },
+  "proposal_volume_note": "Complete recognizable operations only; truncated/malformed material remains separate. Character length is Unicode code points, not model tokens; p90 uses linear interpolation.",
+  "no_entry_content_change_online": {
+    "n": 35,
+    "input_tokens": 30357,
+    "output_tokens": 8641,
+    "generation_s": 407.816231208
+  },
+  "terminal_updates_no_observed_future": {
+    "n": 28,
+    "input_tokens": 24245,
+    "output_tokens": 7333,
+    "generation_s": 346.304413084
+  }
+}

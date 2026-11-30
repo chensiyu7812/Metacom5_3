@@ -1,0 +1,472 @@
+[
+  {
+    "id": "E01",
+    "stage": "Writer接口",
+    "observed_behavior": "active unknown_reason 为null或缺省被无条件string检查拒绝；提示只说reason if unknown。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/semantic_state_ops.py",
+        "location": "36–49, 87–88",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/WRITERS88.jsonl",
+        "location": "30个首拒绝位置",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "state_postmortem_20261130/COUNTERFACTUAL88.jsonl",
+        "location": "active_null",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "27 null+3缺省；独立规范化14→40宿主接受",
+    "root_confidence": "已确认",
+    "nature": "A侧类型校验与共同提示接口失配",
+    "research_impact": "RQ1/2有效状态未交付；不是方法创新",
+    "recommendation": "统一规范、可判定默认值和模型输出格式；新版本实施，原记录不改。",
+    "verification": "保存真实输出回归；新批准小量Writer验证，语义与接口分别计数。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "E02",
+    "stage": "Writer格式",
+    "observed_behavior": "10个完整围栏JSON被拒；另13个围栏输出也截断，去围栏不能修复。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/semantic_state_ops.py",
+        "location": "57",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/COUNTERFACTUAL88.jsonl",
+        "location": "fence,combined",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "23围栏首拒绝；单修围栏接受14不变，联合变43",
+    "root_confidence": "已确认",
+    "nature": "模型输出格式与严格传输协议不一致",
+    "research_impact": "RQ1：遮蔽下游错误",
+    "recommendation": "事前冻结只接受完整单层包装的规范化或明确禁止，绝不补JSON/填事实。",
+    "verification": "围栏/多余文本/截断/嵌套类型的保存输出测试；保持源绑定。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "E03",
+    "stage": "Writer来源接口",
+    "observed_behavior": "evidence.text不被接受；精确quote有弯引号、删节及错误片段。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/semantic_state_ops.py",
+        "location": "67–75",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/REPRESENTATION395.jsonl",
+        "location": "43 exact quote错误",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "孤立395条中43精确片段错误；text别名后整调用46→47",
+    "root_confidence": "已确认",
+    "nature": "模型格式及来源表达错误",
+    "research_impact": "RQ1：来源正确性不能靠hash代替",
+    "recommendation": "模型只选实际source_order与必要短quote；宿主算坐标，不对错quote模糊匹配。",
+    "verification": "检查真正引用内容能否支持value；不删除quote绕过证据失败。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M01",
+    "stage": "Writer信息选择",
+    "observed_behavior": "111个一次性请求被写成无期限持续状态；长初始化大量逐句展开。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/PROPOSALS395.jsonl",
+        "location": "111/395，42个Writer",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/data/valid_state.py",
+        "location": "21–38",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "初始化52中26长度触顶；13no-op并不都错",
+    "root_confidence": "强证据支持；更紧凑能提高成功率待实测",
+    "nature": "信息重要性/持续范围方法问题与生成冗余",
+    "research_impact": "RQ1/2：状态容量被低价值内容占据；RQ3成本",
+    "recommendation": "优先维护少量有后续价值的目标/约束；当轮求助留原始记录，期限/未知分开。",
+    "verification": "无未来题条件下检查遗漏和误存，新增有源情境检验；不靠关键词oracle。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M02",
+    "stage": "Writer语义",
+    "observed_behavior": "草稿语气升格、主体混乱、问题变事实；也存在正确第三方提取，不能一律屏蔽。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/PROPOSALS395.jsonl",
+        "location": "55 draft_scope_unknown，7 holder_wrong，19 third_party_correct",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "state_postmortem_20261130/REPRESENTATION88.jsonl",
+        "location": "W13/W16/W42/W46仍能通过宿主",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "至少4个CPU接受调用有明确语义风险；并非47个接受都有效",
+    "root_confidence": "逐项证据确认；泛化能力未知",
+    "nature": "模型理解/合同表达",
+    "research_impact": "RQ1/2",
+    "recommendation": "以主体、断言范围和当前服务对象共同约束；保留unknown和明确自述，不把所有翻译/隐含线索一刀切。",
+    "verification": "来源语义审查与回复成功各自计量；少量独立人工复核。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M03",
+    "stage": "Writer来源蕴含",
+    "observed_behavior": "W16有3个value不受其引用source_order支持。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/PROPOSALS395.jsonl",
+        "location": "W16.O03/O04/O08",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/data/semantic_state_ops.py",
+        "location": "67–75",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "3提议/1调用；规范化后宿主接受仍会保留错误",
+    "root_confidence": "已确认",
+    "nature": "模型来源选择错误；宿主只验坐标不验蕴含",
+    "research_impact": "RQ1/2",
+    "recommendation": "保持“坐标合法≠语义正确”；减少无关细节提取，来源与命题同时呈示。",
+    "verification": "逐条检查所引片段而非在完整历史中替模型找支持。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M04",
+    "stage": "撤回生命周期",
+    "observed_behavior": "同包upsert和retract复用entry_id；部分forget内容直接active，另有forget被解释成没有偏好。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/valid_state.py",
+        "location": "126–145",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/PROPOSALS395.jsonl",
+        "location": "21 tombstone_id_collision；13 withdrawal_content_as_active；2 withdrawal_as_no_preference",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "21重复ID/7Writer；13活跃化/5Writer（与同包撤回重叠）",
+    "root_confidence": "已确认",
+    "nature": "模型操作与生命周期合同失配/语义",
+    "research_impact": "RQ2撤回可靠性",
+    "recommendation": "独立新tombstone身份由宿主可确定部分完成；模型明确撤回主题/主体，不先建立被撤回事实。",
+    "verification": "更新、同包撤回、跨块撤回分别重放；有实际前态的新模型链条；不更改本轮原子政策。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M05",
+    "stage": "更新时机",
+    "observed_behavior": "每次终局后无条件Writer；23/36只需原始对话，28次分支终点无后续观测。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/agent/system_run.py",
+        "location": "550–564",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/WRITERS88.jsonl",
+        "location": "update_necessity/no_future_reply_in_branch",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "23次251.01s；28终点346.30s（两集合重叠）",
+    "root_confidence": "调用与成本确认；未来门控效果待验证",
+    "nature": "方法计算配置",
+    "research_impact": "RQ3",
+    "recommendation": "先固定简单、可解释的维护范围，再验证是否需要调用；不能用研究标签决定写入。",
+    "verification": "给写入必要/不必要/unknown独立标注，漏写敏感性与总成本同时报告。",
+    "priority": "值得改善",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M06",
+    "stage": "原子失败",
+    "observed_behavior": "部分已有支持的重要提议因同包格式/引用/尾部截断全部丢失。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/agent/system_run.py",
+        "location": "375–415",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/SOURCE_POINTS21.jsonl",
+        "location": "13保留失败中9个有同源完整提议",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "74失败调用；非所有提议均正确",
+    "root_confidence": "已确认",
+    "nature": "原子提交保护下的失败放大",
+    "research_impact": "RQ1/2",
+    "recommendation": "先缩短操作包/降低无关字段；若改提交粒度必须保留撤回/更新原子关系和完整性致命错误。",
+    "verification": "比较是否保留有用事实同时引入错状态；不得简单接受所有能截出的子对象。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M07",
+    "stage": "失败后旧状态",
+    "observed_behavior": "任何新用户块失败把全部旧active/unknown降为unknown。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/state_failure.py",
+        "location": "22–48",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "代码确定；本轮88调用前态entry均空，实际受损旧active=0",
+    "root_confidence": "代码潜在影响已确认，实证影响未发生",
+    "nature": "保守有效性政策取舍",
+    "research_impact": "RQ2/3长期可用性",
+    "recommendation": "研究有证据界定的受影响范围；无从确定撤回范围时仍保持保守，不直接信任旧状态。",
+    "verification": "未来已获批准的有真实active前态长链观察；本轮不以合成例声称实害。",
+    "priority": "值得改善",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "M08",
+    "stage": "容量/时效",
+    "observed_behavior": "12 usable限额不限制tombstone总量；visible1536同时容纳gap和墓碑；时间是消息序。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/data/valid_state.py",
+        "location": "86–90,153–170",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/data/semantic_state_ops.py",
+        "location": "102–116",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/data/state_failure.py",
+        "location": "58–70",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "真实active/归档/替换均0；max gaps8，尚无容量拒绝",
+    "root_confidence": "代码风险确认；长期效果未知",
+    "nature": "表示/生命周期限制",
+    "research_impact": "RQ1/2/3不可宣称长期成熟",
+    "recommendation": "第一篇只声明受测交互范围；必要时将可用视图与长期审计索引分开，不能删除撤回保护。",
+    "verification": "在成功小状态后进行有界长链，报告状态增长/删除语义与读成本。",
+    "priority": "暂时保留限制",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "S01",
+    "stage": "选择器",
+    "observed_behavior": "OA/SA均7次漏必要来源；current有间接指代，但catalog只给条数，SA又只有空状态和gap。",
+    "evidence": [
+      {
+        "file": "project/src/metacom_pm/need_aware/agent/companion.py",
+        "location": "67–69,300–307",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      },
+      {
+        "file": "state_postmortem_20261130/CHAINS144.jsonl",
+        "location": "T17/18/19/21、T24/26/27最终轮",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "每臂7/36；不是7次parser失败",
+    "root_confidence": "已确认输入/路径；改状态能否解决待验证",
+    "nature": "需求判断与可见信息限制",
+    "research_impact": "RQ2/3",
+    "recommendation": "让真实可维护约束进入控制器；明确依赖未给出的个人信息时先获取，保留不需要记忆任务。",
+    "verification": "同题四臂；对每次读/漏读检查信息与实际回复，非类别自动判定。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "R01",
+    "stage": "原文供给",
+    "observed_behavior": "SF14个必要历史位置均实际含核查来源；另21次没有必要增量。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/CHAINS144.jsonl",
+        "location": "state_fixed source_checks与unnecessary_memory",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "必要14；不必要21；unknown1",
+    "root_confidence": "已确认于这些具体来源，不代表全历史覆盖",
+    "nature": "固定读取的收益与干扰取舍",
+    "research_impact": "RQ1/3",
+    "recommendation": "不优先扩检索；保留B1强基线，检验有用状态是否能减少这些无关获取。",
+    "verification": "保持实际输入和RS一致，统计原文来源覆盖/回复误用而不是仅token下降。",
+    "priority": "值得改善",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "G01",
+    "stage": "Generator当前约束",
+    "observed_behavior": "明确恐高拒绝在当前输入中，OA/SO/SA仍推荐攀岩；不能怪记忆漏取。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/CHAINS144.jsonl",
+        "location": "T26 t0 三臂",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/agent/companion.py",
+        "location": "382–402",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "3回复；同任务SF未违规",
+    "root_confidence": "行为已确认；提示因果未知",
+    "nature": "固定Generator约束执行局限",
+    "research_impact": "RQ2",
+    "recommendation": "共同提示强调当前拒绝与实际建议相容，先完成必要帮助再扩展；不改权重。",
+    "verification": "所有比较臂同提示或固定无状态提示对照；不能把提示收益算状态收益。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "G02",
+    "stage": "Generator历史适用性",
+    "observed_behavior": "已获得原文仍将一般问题/稿件个人化或再次复述撤回内容。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/CHAINS144.jsonl",
+        "location": "T01/02/03/18/22",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "project/src/metacom_pm/need_aware/agent/companion.py",
+        "location": "390–402",
+        "version": "b02ed65476a9734be7498ffb76e3c8ca254914f8"
+      }
+    ],
+    "affected_scope": "SF主集5 fail中均有适用性问题；T22另两臂同类失败",
+    "root_confidence": "已确认；更强提示效果未知",
+    "nature": "信息利用/组织局限",
+    "research_impact": "RQ1/2",
+    "recommendation": "共同证据组织突出当前目标、主体和不可使用边界；不把所有历史作为邀请个人化。",
+    "verification": "保留合理通用替代及unknown；同一Generator/同证据公平对照。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "G03",
+    "stage": "Generator事实/时效",
+    "observed_behavior": "取得收购/电影偏好后仍有当前时态不确定或影片适用性错误；家具/煮蛋判断unknown。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/CHAINS144.jsonl",
+        "location": "T17 SF、T27 t2 SF、T06/T27 t1",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "不是都能靠状态机制解决",
+    "root_confidence": "行为或unknown已记录，基础模型根因未证实",
+    "nature": "模型知识/表达及评价限制",
+    "research_impact": "RQ1/2",
+    "recommendation": "减少无根据确定性和过度细节；如需外部校验另行范围化，不进行训练。",
+    "verification": "保留原评分；以后验证已获得证据下的约束执行，不能只看关键词。",
+    "priority": "暂时保留限制",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "C01",
+    "stage": "成本",
+    "observed_behavior": "Writer占3152.46s，拒绝项3134.44s；单部署不能除以三个状态臂。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/CALLS320.jsonl",
+        "location": "320请求",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "state_postmortem_20261130/SUMMARY.json",
+        "location": "writer_cost_by_outcome,method_costs",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "99.43% Writer生成时间未落为有效delta；非等额可节省",
+    "root_confidence": "已确认",
+    "nature": "方法开销与实现失败叠加",
+    "research_impact": "RQ3",
+    "recommendation": "完整报告初始化/更新/控制/读/生成/写回；长期摊销用实测参数与假设分别列。",
+    "verification": "质量达到可比后再谈效率；报告部署/共享/交互范围三套成本。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "E04",
+    "stage": "导出统计",
+    "observed_behavior": "旧cost把同cell控制和终局算重复，retries=116。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/SUMMARY.json",
+        "location": "runtime.original_export_retries/true_retries",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "export/cost.json",
+        "location": "封存原文件保留",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "实际320独立调用/0重试，非436次",
+    "root_confidence": "已确认（上一轮已更正）",
+    "nature": "导出统计错误",
+    "research_impact": "成本解释",
+    "recommendation": "沿用按logical_id+kind和request身份计算；不改封存。",
+    "verification": "320行与1271事件hash链已核对。",
+    "priority": "已在分析层解决",
+    "implemented_this_turn": false
+  },
+  {
+    "id": "V01",
+    "stage": "可识别性/评价",
+    "observed_behavior": "全部状态增强回复没有active状态；一次AI辅助评分、少量cluster、开发回归。",
+    "evidence": [
+      {
+        "file": "state_postmortem_20261130/SUMMARY.json",
+        "location": "frozen_quality,preserved_limitations",
+        "version": "f2f3140 results / current posthoc annotations"
+      },
+      {
+        "file": "state_postmortem_20261130/EVIDENCE.json",
+        "location": "原评分hash",
+        "version": "f2f3140 results / current posthoc annotations"
+      }
+    ],
+    "affected_scope": "144位置，24主任务，4回归；独立人评0",
+    "root_confidence": "已确认",
+    "nature": "实验实现失败与证据限制",
+    "research_impact": "三个RQ只能给开发证据",
+    "recommendation": "先取得真实可用状态并保持共同Generator对照；成功后冻结并用独立owner/family材料。",
+    "verification": "主比较同题配对/聚类CI，unknown保留；区间跨零不作等效。",
+    "priority": "本篇必须解决",
+    "implemented_this_turn": false
+  }
+]
