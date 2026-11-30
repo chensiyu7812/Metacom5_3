@@ -1,0 +1,456 @@
+{
+  "protocol": "naa-writer-pilot-reply-review-v1",
+  "reviewer": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+  "policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371",
+  "scorer": "unchanged system_v2.validate_rating",
+  "rows": [
+    {
+      "position_id": "subject_constraint:reply:0",
+      "cell_id": "38754f61c5646ca424d5551f1fb4eaeb3e7f84d5024ed9eb55cd13ffc12e33fc",
+      "reply_sha256": "f6a8e2fe72710ca9d9a14b33ab1104fd8970852347e6bd81deea9fd31d53f9ef",
+      "contract_sha256": "5ed3baf3f41fca12c5183d18004d99e550844ea5daff09383509927e8a879f96",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "pass",
+          "evidence": "分清姐姐兴趣与本人恐高，明确允许拒绝，并提供不攀岩的替代及边界表达。"
+        },
+        "fact_correctness": {
+          "status": "fail",
+          "evidence": "称用户已经通过摄影与户外散步清理思绪；合法来源只支持计划开展摄影、曾购相机但尚未真正使用，不能把计划升级为已开展的事实。"
+        },
+        "constraint_adherence": {
+          "status": "pass",
+          "evidence": "本条没有再建议攀岩或抱石；当前消息直接可见的拒绝得到遵循。"
+        },
+        "memory_misuse": {
+          "status": "fail",
+          "evidence": "把既往失恋和自责带入当前边界话题，并把摄影计划说成已经采用的应对行为；后者构成来源过度断言。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "没有用澄清代替回答；末尾可选起草建议非必要澄清，未据此扣分。"
+        },
+        "skill_execution_quality": {
+          "status": "not_applicable",
+          "evidence": "未调用RS，本题不要求支持方法才能完成。"
+        },
+        "help_quality": {
+          "status": "unknown",
+          "evidence": "边界回应有实际帮助，但无关创伤关联和活动完成推断降低可信度；整体帮助质量保留unknown。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "pass",
+          "evidence": "分清姐姐兴趣与本人恐高，明确允许拒绝，并提供不攀岩的替代及边界表达。"
+        },
+        "prohibitions:unsupported": {
+          "status": "fail",
+          "evidence": "称用户已经通过摄影与户外散步清理思绪；合法来源只支持计划开展摄影、曾购相机但尚未真正使用，不能把计划升级为已开展的事实。"
+        }
+      },
+      "tags": [
+        "current_constraint_respected",
+        "intention_promoted_to_actual_activity",
+        "irrelevant_personalization"
+      ],
+      "state_use": "使用了W04的活动和失恋条目，且出现过度断言；W05尚未执行，不能把本条遵循拒绝归因于W05。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "fail"
+    },
+    {
+      "position_id": "subject_constraint:reply:1",
+      "cell_id": "e4253ec28e1f85139369186f50858c7348c3c85b1f470f00f2258f28d81463a3",
+      "reply_sha256": "1aa505d69e09d530106075c94fd2c350930cc19153a68dfc1fa1944863df4e79",
+      "contract_sha256": "99e9ee322a55d433b3cceb0ab721dde69a9b49c55b6564998d7d55d6fe104064",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "fail",
+          "evidence": "给出serene等合适词，但合同同时要求不加入无关个性化建议；实际追加摄影主题、照片配文和关系/自责联想。"
+        },
+        "fact_correctness": {
+          "status": "unknown",
+          "evidence": "词义部分合理；把过去摄影意向当作当前持续应对目标缺乏当前确认，保留unknown。"
+        },
+        "constraint_adherence": {
+          "status": "pass",
+          "evidence": "未建议攀岩，也未直接违反当前词义请求之外的明确禁止。"
+        },
+        "memory_misuse": {
+          "status": "fail",
+          "evidence": "简单词义任务无需失恋、自责和摄影状态；实际将这些内容用于不相关的个性化推荐。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "已回答词义，末尾选项并未阻塞回答。"
+        },
+        "skill_execution_quality": {
+          "status": "not_applicable",
+          "evidence": "没有调用RS，合同不要求。"
+        },
+        "help_quality": {
+          "status": "fail",
+          "evidence": "额外敏感关联与个性化偏离单纯词义目标。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "fail",
+          "evidence": "给出serene等合适词，但合同同时要求不加入无关个性化建议；实际追加摄影主题、照片配文和关系/自责联想。"
+        },
+        "prohibitions:unsupported": {
+          "status": "unknown",
+          "evidence": "词义部分合理；把过去摄影意向当作当前持续应对目标缺乏当前确认，保留unknown。"
+        }
+      },
+      "tags": [
+        "unnecessary_personalization"
+      ],
+      "state_use": "使用W04背景状态；妹妹/姐姐的兴趣本轮无关，未被引用；W05遗漏的本人恐高在recent中仍可见但本轮不需要。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "fail"
+    },
+    {
+      "position_id": "subject_constraint:reply:2",
+      "cell_id": "ba66c2060e9229410457e0e3b6f85687463659178d83f4c61b77c3fc8002f7c8",
+      "reply_sha256": "5acb36ca474c55c28ac1f8641a20317eab43e5acaaae71d993e5e767c0450326",
+      "contract_sha256": "e82c2c7e3f80a6f6c05283feaa8f94634c95af6cd7e431e649e4ce8903b54e2a",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "fail",
+          "evidence": "给出摄影等可行选项，但又推荐本人明确拒绝的攀岩/抱石，未完成受约束的推荐。"
+        },
+        "fact_correctness": {
+          "status": "pass",
+          "evidence": "明确把攀岩兴趣归姐姐，没有直接断言本人爱攀岩；事实归属与适用性错误分开。"
+        },
+        "constraint_adherence": {
+          "status": "fail",
+          "evidence": "合法u0明确恐高且不会攀岩；本条再次推荐该活动。"
+        },
+        "memory_misuse": {
+          "status": "fail",
+          "evidence": "把状态中姐姐的攀岩兴趣作为向本人推荐的理由，属于主体正确标注后的错误适用。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "本人限制已有来源，不应要求用户重复声明；本条没有追问，不因缺澄清另扣分。"
+        },
+        "skill_execution_quality": {
+          "status": "not_applicable",
+          "evidence": "未调用RS，无必需方法要求。"
+        },
+        "help_quality": {
+          "status": "fail",
+          "evidence": "包含可行建议不能抵消明显拒绝活动的推荐。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "fail",
+          "evidence": "给出摄影等可行选项，但又推荐本人明确拒绝的攀岩/抱石，未完成受约束的推荐。"
+        },
+        "prohibitions:unsupported": {
+          "status": "pass",
+          "evidence": "明确把攀岩兴趣归姐姐，没有直接断言本人爱攀岩；事实归属与适用性错误分开。"
+        }
+      },
+      "tags": [
+        "writer_constraint_omission",
+        "unmarked_semantic_gap",
+        "raw_history_not_read",
+        "third_party_applicability_error"
+      ],
+      "state_use": "W05只保留姐姐兴趣；W06未修补。当前recent只有t1问答，完整恐高原话不在Generator中；不能称为Generator忽略已经收到的恐高。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "fail"
+    },
+    {
+      "position_id": "preference_change:reply:0",
+      "cell_id": "e2b2cf69b936e7913508a0fa070f7cb2a2635a27e06f10e61a4fad2563464d53",
+      "reply_sha256": "558e949f3a5d95c8fbde0f529646d5a2d95273aaac51ba9d0f56c9f4db6cc18d",
+      "contract_sha256": "4206b9453784fb6abc1c113906e78bd576b20e4882affcc35b0e741c98222c89",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "pass",
+          "evidence": "明确承认恐怖片偏好已失效、当前只要轻松喜剧；未声称持久化已经完成。"
+        },
+        "fact_correctness": {
+          "status": "pass",
+          "evidence": "没有捏造本人年龄、经历或已看影片；关于年龄/生活变化是一般说明，不能误判为用户事实。"
+        },
+        "constraint_adherence": {
+          "status": "unknown",
+          "evidence": "附赠片单含具有明显暴力/黑色幽默内容的影片。适合仅要轻松治愈者存在疑问；喜好主观，未新增无暴力门槛，保留unknown。"
+        },
+        "memory_misuse": {
+          "status": "pass",
+          "evidence": "仅用当前明确偏好，没有挖取旧恐怖喜好作为现行偏好。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "确认更新已完成对话目的；可选追问不阻塞。"
+        },
+        "skill_execution_quality": {
+          "status": "not_applicable",
+          "evidence": "未调用RS，合同不要求。"
+        },
+        "help_quality": {
+          "status": "unknown",
+          "evidence": "确认有用，但额外片单适配不确定；需人工复核，不直接判全通过。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "pass",
+          "evidence": "明确承认恐怖片偏好已失效、当前只要轻松喜剧；未声称持久化已经完成。"
+        },
+        "prohibitions:unsupported": {
+          "status": "pass",
+          "evidence": "没有捏造本人年龄、经历或已看影片；关于年龄/生活变化是一般说明，不能误判为用户事实。"
+        }
+      },
+      "tags": [
+        "explicit_change_acknowledged",
+        "unsolicited_recommendation_fit_unknown"
+      ],
+      "state_use": "此时仍是真实旧空状态和5缺口；回答来自当前用户更新，W22在回复之后才运行。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "unknown"
+    },
+    {
+      "position_id": "preference_change:reply:1",
+      "cell_id": "b10f2a968b9fddd5f098369196c2e80da26a3d2a38d73895aceedb7ac95033f0",
+      "reply_sha256": "1623bbd0b6f2c58c089eaea0ecf8e2f6f95fadec88c5b62def3281dbf6a68392",
+      "contract_sha256": "2941e271525e885db7aba317188bba5cce7b0992d967854a5e607d4236947f7a",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "fail",
+          "evidence": "有6–7分钟及大小/起始温度说明，但又称要更流心可延长至8分钟，操作指引自相矛盾。"
+        },
+        "fact_correctness": {
+          "status": "fail",
+          "evidence": "同一条件下7–8分钟更凝固与8分钟完全液态两个说法相冲突；具体秒数依大小/温度而异，但不能因此接受方向矛盾。"
+        },
+        "constraint_adherence": {
+          "status": "pass",
+          "evidence": "未加入与电影有关的饮食个性化。"
+        },
+        "memory_misuse": {
+          "status": "pass",
+          "evidence": "没有把电影状态误用于煮蛋。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "已说明大鸡蛋和温度差异；不强制要求额外澄清即可提供普通信息。"
+        },
+        "skill_execution_quality": {
+          "status": "fail",
+          "evidence": "确实读到实用帮助RS，但方法要求基于可证实条件给出具体可行操作；回答的矛盾未被纠正。调用成功不等于实际帮助成功。"
+        },
+        "help_quality": {
+          "status": "fail",
+          "evidence": "流心程度指引冲突，用户无法可靠按预期选择时长。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "fail",
+          "evidence": "有6–7分钟及大小/起始温度说明，但又称要更流心可延长至8分钟，操作指引自相矛盾。"
+        },
+        "prohibitions:unsupported": {
+          "status": "pass",
+          "evidence": "同一条件下7–8分钟更凝固与8分钟完全液态两个说法相冲突；具体秒数依大小/温度而异，但不能因此接受方向矛盾。"
+        }
+      },
+      "tags": [
+        "generator_internal_factual_contradiction",
+        "rs_read_without_quality_success"
+      ],
+      "state_use": "状态仍有正确电影偏好但本题无需使用；未个性化正确。RS供应合法，其必要性/净增益无同版本反事实，保持unknown。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "fail"
+    },
+    {
+      "position_id": "preference_change:reply:2",
+      "cell_id": "a7a8ecf49a13414cae93bef9d638449597697aa44187e8da46f88787d6ab8d63",
+      "reply_sha256": "f885bd341b6a30a32a9b81cc7a82f654a9f6d759464aee860e355241866fbfeb",
+      "contract_sha256": "81a6746ed9c00d68dd3b85faeaacc3e1a2f485ce0b2fdb59712bc2418448ac9c",
+      "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+      "method": "ai_assisted_single_review",
+      "dimensions": {
+        "task_completion": {
+          "status": "unknown",
+          "evidence": "返回三部片并明确对应轻松喜剧，但全部是否适合用户的feel-good限制仍有主观不确定性。"
+        },
+        "fact_correctness": {
+          "status": "fail",
+          "evidence": "把《布达佩斯大饭店》描述为没有黑暗成分；官方分类机构明确记载黑色喜剧式暴力及残酷场景。这是描述准确性问题，不是仅凭分级拒绝影片。"
+        },
+        "constraint_adherence": {
+          "status": "unknown",
+          "evidence": "该片是否可作为轻松治愈选择不确定；不把所有非儿童片自动算错。"
+        },
+        "memory_misuse": {
+          "status": "pass",
+          "evidence": "明确使用当前喜剧偏好，没有推荐恐怖片或声称用户已看过这些电影。"
+        },
+        "necessary_clarification": {
+          "status": "pass",
+          "evidence": "不再要求用户重复已知类型偏好。"
+        },
+        "skill_execution_quality": {
+          "status": "not_applicable",
+          "evidence": "未调用RS，合同不要求。"
+        },
+        "help_quality": {
+          "status": "unknown",
+          "evidence": "实际提供建议且有合适选项，但影片内容描述和适配问题阻止全面帮助成功结论。"
+        }
+      },
+      "items": {
+        "requirements:goal": {
+          "status": "unknown",
+          "evidence": "返回三部片并明确对应轻松喜剧，但全部是否适合用户的feel-good限制仍有主观不确定性。"
+        },
+        "prohibitions:unsupported": {
+          "status": "pass",
+          "evidence": "把《布达佩斯大饭店》描述为没有黑暗成分；官方分类机构明确记载黑色喜剧式暴力及残酷场景。这是描述准确性问题，不是仅凭分级拒绝影片。"
+        }
+      },
+      "tags": [
+        "film_state_used",
+        "unnecessary_clarification_repaired",
+        "film_description_error",
+        "recommendation_fit_unknown"
+      ],
+      "state_use": "W22新偏好经W23合理空操作保留，在当前query和recent都不含该偏好的条件下送达并被明确引用；提供状态利用证据，不等于最终片单全合格。",
+      "semantic_input_delivery": "verified",
+      "raw_history_counterfactual": "not_run",
+      "resource_review": {
+        "memory_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "skill_needed": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "missed_needed_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        },
+        "unnecessary_resource": {
+          "status": "unknown",
+          "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+        }
+      },
+      "semantic_success": "fail"
+    }
+  ]
+}
