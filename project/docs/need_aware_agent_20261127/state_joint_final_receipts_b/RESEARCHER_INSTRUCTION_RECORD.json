@@ -1,0 +1,52 @@
+{
+ "protocol": "naa-researcher-instruction-record-v1",
+ "utc": "2026-11-30T00:39:07.772284+00:00",
+ "researcher": "chensiyu7812 (repository owner/researcher): explicit written conditional approval of ONE real state-aware development run of A final package b02ed654/e85611f9/4f0e45bf, given in the Claude Code NAA-B session on 2026-11-30; this record is NOT a personal signature",
+ "decision_evidence": {
+  "commit": "6425c8e607b0a13271ae6dada7de9dc8838817e8",
+  "path": "project/docs/need_aware_agent_20261127/STATE_JOINT_FINAL_RUN_APPROVAL_20261130_ZH.md",
+  "sha256": "969427e017091d19d8cf46575ff9900e7b7045bad5ad619f2cfa7bc98ceee24a",
+  "note": "verbatim instruction section 1"
+ },
+ "approved": {
+  "execution_head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+  "manifest_canonical_sha256": "e85611f99568a3fbbe896462b6f563ff2aa6993173023e284fa8c9864a1a4984",
+  "manifest_file_sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+  "model": "original Qwen3.5-9B",
+  "decode": {
+   "control": 8,
+   "reply": 384,
+   "writer": 1536
+  },
+  "scope": {
+   "main_tasks": 24,
+   "regressions": 4,
+   "comparison_cells": 144,
+   "reused_old_replies": 28,
+   "new_replies": 116,
+   "controls": 116,
+   "state_writers": 88,
+   "new_logical_positions": 320
+  },
+  "caps": {
+   "max_physical_attempts": 360,
+   "max_retries": 40,
+   "max_model_loads": 2,
+   "max_gpu_seconds": 12000,
+   "gpu_seconds_include": "load, writer, control, reply, failure and teardown"
+  }
+ },
+ "conditions": "A/B receipts agree, existing A scoring receiver valid, integrity and device checks pass -> launch once without a new request",
+ "forbidden": [
+  "training",
+  "formal-set unsealing",
+  "rerun of old 408",
+  "paid API",
+  "task or budget enlargement",
+  "changing conditions on reply quality",
+  "repeat generation",
+  "automatic relaunch"
+ ]
+}

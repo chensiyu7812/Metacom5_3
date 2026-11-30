@@ -1,0 +1,280 @@
+{
+ "protocol": "naa-system-prerun-receipt-v1",
+ "side": "B",
+ "utc": "2026-11-30T00:38:27.570040+00:00",
+ "prepared_by": "Claude Code (NAA work line B): independent CPU verification of A's final package; not a researcher or human signature",
+ "accepted_common_package": true,
+ "gpu_authorized_by_this_receipt": false,
+ "training_authorized": false,
+ "gold_read": false,
+ "evaluation_side_read": false,
+ "basis": {
+  "researcher": "2026-11-30: adopt A final package (PR #39 c8dc93cb); B 0d27da5e/2e728991 package not adopted, kept, never run",
+  "a_final_package": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/A_STATE_FINAL_PACKAGE_FOR_B.json",
+   "sha256": "1430e126f4e42d5711fc235e24b1024e5678079e97b27655b895e1aeda1b0d75"
+  }
+ },
+ "executor": {
+  "head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+  "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-final-v1",
+  "clean": {
+   "clean": true,
+   "status": [],
+   "ignored_executable": []
+  }
+ },
+ "data": {
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+  "counts": {
+   "banks": 14,
+   "by_arm": {
+    "original_adaptive": 8,
+    "state_adaptive": 36,
+    "state_fixed": 36,
+    "state_only": 36
+   },
+   "by_kind": {
+    "control": 116,
+    "reply": 116,
+    "writer": 88
+   },
+   "by_mode": {
+    "candidates": 8,
+    "dynamic": 290,
+    "static": 22
+   },
+   "control_calls": 116,
+   "groups": 28,
+   "initial_writer_calls": 52,
+   "logical_positions": 320,
+   "new_terminals": 116,
+   "positions": 320,
+   "units": 42,
+   "update_writer_calls": 36
+  }
+ },
+ "execution": {
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/manifest",
+  "manifest_sha256": "e85611f99568a3fbbe896462b6f563ff2aa6993173023e284fa8c9864a1a4984",
+  "manifest_file_sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+  "manifest_copy_of": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/manifest",
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+  "caps_in_manifest": {
+   "backend_cap": 16384,
+   "consecutive_failure_stop": 3,
+   "input_cap": 12000,
+   "load_seconds": 900,
+   "max_attempts_per_request": 2,
+   "max_gpu_seconds": 12000.0,
+   "max_model_loads_per_model": 2,
+   "max_physical_calls": 360,
+   "max_retries_total": 40,
+   "per_model_gpu_seconds": 12000.0,
+   "request_seconds": 150,
+   "smoke_calls": 16,
+   "smoke_max_length_stops": 16,
+   "teardown_seconds": 10
+  },
+  "decode": {
+   "control": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 8,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "reply": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 384,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "writer": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 1536,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   }
+  }
+ },
+ "evaluation": {
+  "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+  "overlay_sha256": "d7e82e747cfbe6e5b1626b37aaafc5257e8c4a7093c619d2444362b392c4f089",
+  "config": {
+   "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/receiver/CONFIG.json",
+   "sha256": "3fcb4b0071ffd758ecff67713b75d247aacf2c87f31fa3dc594faa12735a8083"
+  }
+ },
+ "a_receipt": {
+  "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/A_PRERUN_RECEIPT.state-joint-final.json",
+  "sha256": "3d8316e3db794b41eb0c878bc5fd55fd25d435e5dcde25460a6253da1a668d3d",
+  "run_copy": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/receipts/A_PRERUN_RECEIPT.state-joint-final.json"
+ },
+ "a_ready": {
+  "path": "/opt/tokkio-data0/naa/20261129/handoff/A_STATE_JOINT_READY_FOR_B.json",
+  "sha256": "ab2c6fe97d1fe6b69ce5e0ce7b361c20406e840dc7010393b47c9b08023611d3"
+ },
+ "checks": {
+  "executor_head_and_clean": {
+   "passed": true,
+   "detail": {
+    "head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+    "clean": {
+     "clean": true,
+     "status": [],
+     "ignored_executable": []
+    }
+   }
+  },
+  "runtime_identity": {
+   "passed": true
+  },
+  "bundle_sha": {
+   "passed": true
+  },
+  "manifest_copy_byte_identical_to_A": {
+   "passed": true,
+   "detail": {
+    "MANIFEST.json": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+    "positions.jsonl": "389b4d679c05a187ff27284378ebcff494dba205bb57eb2238ebe0f9e0595abc",
+    "MATERIALIZE_SUMMARY.json": "b8253d83611513df28414a43c447986429bf98f81c2e70f21f2c2002c64f0db4"
+   }
+  },
+  "manifest_identity": {
+   "passed": true
+  },
+  "manifest_executor_and_model": {
+   "passed": true
+  },
+  "caps_360_12000_2_40": {
+   "passed": true,
+   "detail": {
+    "backend_cap": 16384,
+    "consecutive_failure_stop": 3,
+    "input_cap": 12000,
+    "load_seconds": 900,
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 12000.0,
+    "max_model_loads_per_model": 2,
+    "max_physical_calls": 360,
+    "max_retries_total": 40,
+    "per_model_gpu_seconds": 12000.0,
+    "request_seconds": 150,
+    "smoke_calls": 16,
+    "smoke_max_length_stops": 16,
+    "teardown_seconds": 10
+   }
+  },
+  "decode_8_384_1536_greedy": {
+   "passed": true,
+   "detail": {
+    "control": 8,
+    "reply": 384,
+    "writer": 1536
+   }
+  },
+  "scope_counts": {
+   "passed": true,
+   "detail": {
+    "banks": 14,
+    "by_arm": {
+     "original_adaptive": 8,
+     "state_adaptive": 36,
+     "state_fixed": 36,
+     "state_only": 36
+    },
+    "by_kind": {
+     "control": 116,
+     "reply": 116,
+     "writer": 88
+    },
+    "by_mode": {
+     "candidates": 8,
+     "dynamic": 290,
+     "static": 22
+    },
+    "control_calls": 116,
+    "groups": 28,
+    "initial_writer_calls": 52,
+    "logical_positions": 320,
+    "new_terminals": 116,
+    "positions": 320,
+    "units": 42,
+    "update_writer_calls": 36
+   }
+  },
+  "package_scope_matches": {
+   "passed": true
+  },
+  "a_receipt_hash_and_copy": {
+   "passed": true
+  },
+  "a_receipt_agrees": {
+   "passed": true
+  },
+  "a_ready": {
+   "passed": true
+  },
+  "receiver_live_on_this_run": {
+   "passed": true,
+   "detail": {
+    "pid": 548746,
+    "status": "waiting_for_final_seal",
+    "utc": "2026-11-29T16:45:15.568015+00:00"
+   }
+  },
+  "binding": {
+   "passed": true
+  },
+  "candidate_config": {
+   "passed": true
+  },
+  "b_authored_verifier_echo": {
+   "passed": true,
+   "detail": {
+    "checks": 14
+   }
+  },
+  "b_authored_verifier_none": {
+   "passed": true,
+   "detail": {
+    "checks": 14
+   }
+  },
+  "sandbox_canary_relocated_manifest": {
+   "passed": true
+  }
+ },
+ "sandbox_relocation": "The frozen executor hides /opt/tokkio-data0/naa/20261129/a_state inside the run sandbox; binding the manifest or A receipt from there makes the run refuse itself before any GPU use (CPU probe: forbidden_visible=[a_state]). The run therefore reads byte-identical copies under agent_b/state_joint_final_v1; identities unchanged.",
+ "limitations": [
+  "CPU verification only; model capability unknown until the real run and A scoring.",
+  "11,906 s is an estimate; hard caps 360/12,000/2/40 remain binding."
+ ]
+}

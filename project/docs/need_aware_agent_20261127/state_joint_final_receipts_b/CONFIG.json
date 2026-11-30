@@ -1,0 +1,82 @@
+{
+ "exec_root": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-final-v1",
+ "executor_head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+ "python": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+ "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+ "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+ "manifest_dir": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/manifest",
+ "manifest_sha256": "e85611f99568a3fbbe896462b6f563ff2aa6993173023e284fa8c9864a1a4984",
+ "manifest_file_sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+ "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+ "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+ "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+ "material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+ "execution_code_sha": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+ "evaluation_overlay_sha256": "d7e82e747cfbe6e5b1626b37aaafc5257e8c4a7093c619d2444362b392c4f089",
+ "b_receipt": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/receipts/B_PRERUN_RECEIPT.state-joint-final.json",
+  "sha256": "59f96e60afab8e77f4045d1e08d66e308f1b1746de35c054ca50b2251973227b"
+ },
+ "a_ready": "/opt/tokkio-data0/naa/20261129/handoff/A_STATE_JOINT_READY_FOR_B.json",
+ "a_ready_protocol": "naa-state-joint-ready-v1",
+ "sealed_event": "/opt/tokkio-data0/naa/20261129/handoff/B_STATE_JOINT_SEALED_FOR_A.json",
+ "sealed_protocol": "naa-state-joint-sealed-v1",
+ "export_command": "joint-state-export",
+ "run_root": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/runs/state-joint-final-1",
+ "approval_out": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/authorization/STATE_JOINT_FINAL_APPROVAL.json",
+ "state_dir": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/launch",
+ "pycache": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/pyc-run",
+ "gpu_uuid": "GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+ "lock": "/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock",
+ "max_wait_seconds": 172800,
+ "poll_seconds": 60,
+ "researcher": "chensiyu7812 (repository owner/researcher): explicit written conditional approval of ONE real state-aware development run of A final package b02ed654/e85611f9/4f0e45bf, given in the Claude Code NAA-B session on 2026-11-30; this record is NOT a personal signature",
+ "decision_evidence": {
+  "commit": "6425c8e607b0a13271ae6dada7de9dc8838817e8",
+  "path": "project/docs/need_aware_agent_20261127/STATE_JOINT_FINAL_RUN_APPROVAL_20261130_ZH.md",
+  "sha256": "969427e017091d19d8cf46575ff9900e7b7045bad5ad619f2cfa7bc98ceee24a",
+  "note": "verbatim instruction section 1"
+ },
+ "researcher_approval_record": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/receipts/RESEARCHER_INSTRUCTION_RECORD.json",
+  "sha256": "23ac1963c28da01284697ddad6f8e633ce04fc98e338ec97fcdf0e0acaf4dcfb"
+ },
+ "note": "FINAL. Researcher conditional approval recorded (not a personal signature). Launches once when A READY/receipt, receiver, integrity, device and lock checks pass; never relaunches.",
+ "a_receipt_copy": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/receipts/A_PRERUN_RECEIPT.state-joint-final.json",
+ "approval_scope": {
+  "model": "original Qwen3.5-9B base only; decode control 8 / reply 384 / writer 1536 frozen",
+  "experiment": "ONE real state-aware development run: 24 main + 4 three-turn regressions; 144 cells (28 reused old replies); 116 new replies, 116 controls, 88 state writers = 320 new logical positions",
+  "budget": "360 physical attempts, 40 retries, 2 loads, 12,000 GPU seconds hard cap (load, writer, control, reply, failure, teardown)",
+  "frozen": "tasks, model inputs, decoding, comparisons and evaluation policy unchanged; real state-production failures under the frozen policy; unknown and negative results kept; no stop on reply quality",
+  "excluded": [
+   "training",
+   "formal-set unsealing",
+   "old 408 rerun",
+   "paid API",
+   "task or budget enlargement",
+   "repeat generation",
+   "relaunch"
+  ]
+ },
+ "launcher_code": {
+  "commit": "6425c8e607b0a13271ae6dada7de9dc8838817e8",
+  "path": "project/scripts/need_aware/b_conditional_launch.py",
+  "sha256": "c3c59806e406c7bb1d396b758346ac429335ad61ce2ff6e515bb1f131dc0be68",
+  "note": "B independent outer launcher (ledger-tolerant, always seals); not part of the frozen executor"
+ },
+ "candidate_config": {
+  "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/B_LAUNCH_CONFIG.CANDIDATE.json",
+  "sha256": "f5327f53d40838bffe3d1fd79153960fd3e551cb9e9790515f5c0d54bba14b0a",
+  "changed_fields": [
+   "manifest_dir (byte-identical copy outside sandbox-hidden a_state)",
+   "a_receipt_copy",
+   "b_receipt",
+   "researcher",
+   "decision_evidence",
+   "researcher_approval_record",
+   "approval_scope",
+   "launcher_code",
+   "note"
+  ]
+ }
+}
