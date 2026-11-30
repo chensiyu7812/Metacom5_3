@@ -1,0 +1,178 @@
+{
+  "protocol": "naa-a-supply-diagnostic-for-b-v1",
+  "status": "materials_and_evaluation_frozen_no_gpu_authorization",
+  "a_code_commit": "2cd67ebfb320d5e2b17b22c8ae9a643621a62873",
+  "a_worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-writer-pilot-a",
+  "single_joint_request": "project/docs/need_aware_agent_20261127/SUPPLY_DIAGNOSTIC_REQUEST_20261201_ZH.md",
+  "material_root": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2",
+  "freeze": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/FREEZE.json",
+    "sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37"
+  },
+  "runtime": {
+    "requests": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/runtime/requests13.private.jsonl",
+      "sha256": "9a5d547d69b027ad4b286b7e653a9f5786a1ba768fc37f4040e3b0c18cd4451c"
+    },
+    "contexts": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/runtime/contexts6.private.jsonl",
+      "sha256": "fa3d8eaef868af768b935b452dc7632e06d4a30802e9e881501f79ab2e0348f7"
+    },
+    "model_binding": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/runtime/MODEL_BINDING.json",
+      "sha256": "93377a175be13ad8333f6e7ec4e3ca1670f945774dae953011499c4370f1f6de"
+    }
+  },
+  "evaluation": {
+    "policy": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/POLICY.json",
+      "sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607"
+    },
+    "original_contracts": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/contracts6.private.jsonl",
+      "sha256": "21d39c24f53561c55090b4da7cab4aa2c5e7a7ad4867d938203144908d5ef3ef"
+    },
+    "reused_actual_state": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/reused6.private.jsonl",
+      "sha256": "b3e2b8781c823b57ff73f8dc56e083ad1a52a99836246ad89845c4934240f420"
+    },
+    "execution_side_must_not_read_evaluation": true,
+    "scorer": {
+      "path": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-writer-pilot-a/project/src/metacom_pm/need_aware/evaluation/system_v2.py",
+      "sha256": "0ac275e837a172d53a6befc276a69ac69d5dcd0a28de12452b8e9a70b5155f4a"
+    }
+  },
+  "validation": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/delivery_v1/VALIDATION.json",
+    "sha256": "664172d76df593359532bee7757b82ab1d2e2e908a0d9d575f79b47ce268935f"
+  },
+  "preparation_check": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/delivery_v1/PREPARATION_CHECK.json",
+    "sha256": "dea8698c6c5d86ebf0bfdea81c86bedc21127a7c9c96be652197b1e9ef130d8a"
+  },
+  "invalid_superseded_material": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v1",
+    "freeze_sha256": "ae2dfc3d6a46340cd9608a4f90b3c5be0ea0db136c93c3c7cb04b131434f943f",
+    "must_never_execute": true,
+    "reason_record": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/delivery_v1/FAILED_PREPARATION_V1.json",
+      "sha256": "22b7a2d87ccecbce8936e48231cd2e543e8211514225633d4e634748689c27b3"
+    }
+  },
+  "scope": {
+    "main_positions": 18,
+    "main_new_generator_calls": 12,
+    "reused_replies": 6,
+    "diagnostic_reference_positions": 1,
+    "total_new_generator_calls": 13,
+    "writer_calls": 0,
+    "controller_calls": 0,
+    "reply_chains": 2,
+    "comparison_positions_including_separate_reference": 19,
+    "direct_reference_included": true
+  },
+  "input_capacity": {
+    "total_native_input_tokens": 36562,
+    "main_input_tokens": 35951,
+    "maximum_input_tokens": 9297,
+    "max_output_tokens_each": 384,
+    "total_max_output_tokens": 4992,
+    "existing_common_input_cap": 12000,
+    "existing_backend_cap": 16384
+  },
+  "fixed": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "decode": {
+      "do_sample": false,
+      "num_beams": 1,
+      "seed": 0,
+      "enable_thinking": false,
+      "max_new_tokens": 384,
+      "eos_token_id": [
+        248044,
+        248046
+      ],
+      "pad_token_id": 248044,
+      "repetition_penalty": 1.0,
+      "suppress_tokens": []
+    },
+    "generator_template": "v2",
+    "actual_rs_only_position": "preference_change:reply:1",
+    "new_states": false,
+    "new_controller_decisions": false,
+    "new_outputs_enter_future_context": false,
+    "rerun_six_original_replies": false,
+    "request_file_order_is_prepared_not_b_execution_order": true
+  },
+  "b_remaining": [
+    "Bind sole execution HEAD, manifest and runtime request bundle to this A material; no parallel A executor or manifest.",
+    "Measure/reuse current single-reply runtime, freeze request order, physical-attempt/retry/load/GPU-wall/request-time caps and stopping rules; no old authorization transfer.",
+    "Use exact messages and input identities; raw history retrieval already computed with frozen B1; no state/gap or hidden evaluation fields.",
+    "Confirm the fresh interface/receipt/seal schema below in the same joint request. Researcher approval still required before any GPU use."
+  ],
+  "events": {
+    "b_interface": "B_SUPPLY_DIAGNOSTIC_INTERFACE_FOR_A.json",
+    "a_receipt": "A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json",
+    "b_seal": "B_SUPPLY_DIAGNOSTIC_SEALED_FOR_A.json",
+    "handoff_directory": "/opt/tokkio-data0/naa/20261129/handoff",
+    "seal_protocol": "naa-b-supply-diagnostic-sealed-v1",
+    "seal_required_fields": [
+      "protocol",
+      "result_kind",
+      "run_id",
+      "final",
+      "run_status",
+      "execution_head",
+      "manifest",
+      "bundle",
+      "a_material_freeze_sha256",
+      "export_summary",
+      "ledger",
+      "resource_receipt"
+    ],
+    "file_reference_schema": {
+      "path": "absolute path",
+      "sha256": "full file SHA-256"
+    },
+    "output_row_required": [
+      "material_position_id",
+      "model_input_sha256",
+      "request_sha256",
+      "status",
+      "output",
+      "output_sha256",
+      "finish_reason",
+      "input_tokens",
+      "output_tokens",
+      "generation_ns",
+      "first_token_latency_ns",
+      "terminal_ns"
+    ],
+    "technical_statuses": [
+      "completed",
+      "failed",
+      "timeout",
+      "not_executed"
+    ],
+    "main_arms": [
+      "context_only",
+      "actual_state_only",
+      "fixed_B1"
+    ],
+    "separate_reference_arm": "direct_source_reference",
+    "no_old_pilot_event_reuse": true,
+    "b_acknowledgment_pending": true,
+    "a_evaluation_root": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/model_evaluation_v1",
+    "seal_subdirectory": "seal-<full EXPORT_SUMMARY SHA256>"
+  },
+  "authority": {
+    "sole_execution_owner": "B",
+    "gpu_authorized": false,
+    "training_authorized": false,
+    "formal_test_answers_open": false,
+    "a_execution_manifest_created": false,
+    "a_watcher_started": false,
+    "b_receipt_claimed": false
+  }
+}
