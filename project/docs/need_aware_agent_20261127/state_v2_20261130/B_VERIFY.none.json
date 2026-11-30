@@ -1,0 +1,59 @@
+{
+ "protocol": "naa-state-v2-b-verify-v1",
+ "passed": true,
+ "failed": [],
+ "checks": {
+  "real_state_chain": {
+   "passed": true,
+   "detail": {
+    "writers": 8
+   }
+  },
+  "writer_requests_rebuilt_from_previous_state": {
+   "passed": true
+  },
+  "writer_transitions_replayed_with_the_same_decoder": {
+   "passed": true
+  },
+  "state_delivered_to_selector_and_generator_with_common_template": {
+   "passed": true,
+   "detail": {
+    "cells": 8
+   }
+  },
+  "decode_cap_per_call_kind": {
+   "passed": true,
+   "detail": {
+    "writer": [
+     1536
+    ],
+    "control": [
+     8
+    ],
+    "reply": [
+     384
+    ]
+   }
+  },
+  "every_position_once_or_retried_within_caps": {
+   "passed": true,
+   "detail": {
+    "attempts": 24,
+    "retries": 0
+   }
+  },
+  "cost_within_caps": {
+   "passed": true,
+   "detail": {
+    "gpu_seconds": 14.021,
+    "model_loads": 1,
+    "physical_attempts": 24,
+    "retries": 0
+   }
+  }
+ },
+ "writer_transitions": {
+  "model_parse_error": 8
+ },
+ "scope": "engineering/interface only; semantic quality is judged separately; A evaluation side never opened"
+}

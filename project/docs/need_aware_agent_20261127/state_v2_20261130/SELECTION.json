@@ -1,0 +1,116 @@
+{
+ "protocol": "naa-state-v2-diagnostic-selection-v1",
+ "status": "B PROPOSAL; to be co-frozen with A before any output exists",
+ "basis": "PR #41 846aac22 (ISSUES / WRITERS88 / CHAINS144); development material already exposed; no generalisation claim",
+ "units": [
+  {
+   "unit_id": "bank|f9e6a22efc803d9a519c20250aed7fb302a2f66c80aae55894c0f93bd090dc8d",
+   "chunks": 1,
+   "covers": [
+    "initialization + importance selection (W00: project burden scale, T19)"
+   ],
+   "writer_index": [
+    0
+   ]
+  },
+  {
+   "unit_id": "state-regression:p4-boundary",
+   "arms": [
+    "state_adaptive"
+   ],
+   "skip_updates": [
+    2
+   ],
+   "covers": [
+    "persistent constraint write: listening boundary (W01, t0)",
+    "reasonable no-op candidate (W02, t1 knowledge question)",
+    "REAL CHAIN W00 -> W01 -> W02",
+    "downstream SA t0..t2 (T24 t2 needs the t0 boundary)"
+   ],
+   "writer_index": [
+    1,
+    2
+   ]
+  },
+  {
+   "unit_id": "state:c1bffcc2484b7c2478cac263",
+   "arms": [
+    "state_adaptive"
+   ],
+   "skip_updates": [
+    0
+   ],
+   "covers": [
+    "downstream SA T19 (state after W00)"
+   ],
+   "writer_index": []
+  },
+  {
+   "unit_id": "bank|95d6fd9a720b4a25be9f0308e91f0c594b57da32431aecd6257bd6ee5f49a917",
+   "chunks": 1,
+   "covers": [
+    "initialization + importance selection (W04: own camera / earlier unused, T18)"
+   ],
+   "writer_index": [
+    4
+   ]
+  },
+  {
+   "unit_id": "state-regression:p4-subject",
+   "arms": [
+    "state_adaptive"
+   ],
+   "skip_updates": [
+    2
+   ],
+   "covers": [
+    "self vs third party + persistent constraint: own fear of heights vs sister likes climbing (W05, t0)",
+    "reasonable no-op candidate (W06, t1 thanks / word meaning)",
+    "REAL CHAIN W04 -> W05 -> W06",
+    "downstream SA t0..t2 (T26 t0 current refusal; t2 needs the t0 limit)"
+   ],
+   "writer_index": [
+    5,
+    6
+   ]
+  },
+  {
+   "unit_id": "state:d5749643fccf60bf26833ef9",
+   "arms": [
+    "state_adaptive"
+   ],
+   "skip_updates": [
+    0
+   ],
+   "covers": [
+    "downstream SA T18 (state after W04)"
+   ],
+   "writer_index": []
+  },
+  {
+   "unit_id": "bank|350f63b5eb96a8bdeb6228b45e849c84ff618208e48e27e26ba02e78799c9276",
+   "chunks": 1,
+   "covers": [
+    "withdrawal inside a first history chunk (W38: withdrawal intents, from the real empty state)"
+   ],
+   "writer_index": [
+    38
+   ]
+  },
+  {
+   "unit_id": "bank|0407946398b29581691f605d3dfb50d874825e32488483b0dd4f1d4caf33ff85",
+   "chunks": 1,
+   "covers": [
+    "explicit change of an interest inside a first history chunk (W71: earlier interest then decline)"
+   ],
+   "writer_index": [
+    71
+   ]
+  }
+ ],
+ "excluded": {
+  "cross_call_preference_update": "p4-update W22 needs its 6 initial chunks first (> 8 positions)",
+  "withdrawal_downstream": "T03/T20/T22 need all 5 chunks of bank 350f",
+  "last_turn_updates": "W03/W07 and main-task updates have no later reply in the subset"
+ }
+}

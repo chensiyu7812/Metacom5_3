@@ -68,6 +68,34 @@ STATE_CONTROL_NOTE = ('The companion will see the maintained user state below to
                       'Choose MS only when a good reply needs details from earlier conversations that this state and '
                       'the current conversation do not give.')
 
+# ---- v2 (B, 2026-11-30, after PR #41). ONE common Generator template for EVERY compared method (the original
+# autonomous arm included); the v1 strings above stay for replaying the earlier run. Evidence: G01 (current refusal
+# violated), G02 (drafts / general questions personalised, withdrawn content repeated), G03 (old change stated as
+# current), length stops before the core help.
+GENERATOR_TEMPLATES = ('v1', 'v2')
+GENERATOR_GUIDANCE_V2 = (
+    'How to answer:\n'
+    '1. Answer the current request first. If the user has refused or ruled something out, every suggestion must '
+    'respect it.\n'
+    '2. Apply the user\'s stated goals and constraints in the concrete advice itself.\n'
+    '3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the '
+    'user is drafting, translating or quoting (a draft is not a fact about the user).\n'
+    '4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n'
+    '5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say '
+    'that you will forget it.\n'
+    '6. Ask a short question only when an essential detail is missing. Answer a general question generally, without '
+    'bringing in unrelated personal history.\n'
+    '7. Be concise: give the core help completely, in about 200 words, before anything extra.')
+STATE_HEADER_V2 = ('Key items kept from the user\'s earlier messages (message numbers show where each came from; UNSURE '
+                   'items are not facts; WITHDRAWN topics must not be used or repeated; "not processed" ranges may hold '
+                   'changes that are not shown):')
+STATE_CONTROL_VERSION_V2 = 'naa-state-select-v2'
+STATE_CONTROL_NOTE_V2 = ('The companion will also see the key items below, kept from earlier conversations. They are '
+                         'brief. Choose MS when a good reply needs details from earlier conversations that neither these '
+                         'items nor the current conversation give, for example when the request depends on the user\'s '
+                         'own earlier situation, plans or people, or when a relevant item is too brief to act on. Choose '
+                         'STOP or RS when the current conversation and these items are enough.')
+
 
 # ------------------------------------------------------------------ history: frozen legal base + live turns
 def live_writer():
@@ -297,10 +325,11 @@ def catalog_text(memory_count, skills):
     return '\n'.join(lines), tuple(legal)
 
 
-def control_messages(query, recent, catalog, state_text=None):
+def control_messages(query, recent, catalog, state_text=None, template='v1'):
     system = CONTROL_SYSTEM + '\n\n' + catalog
     if state_text is not None:
-        system += '\n\n' + STATE_CONTROL_NOTE + '\n\n' + STATE_HEADER + '\n' + state_text
+        note, header = (STATE_CONTROL_NOTE_V2, STATE_HEADER_V2) if template == 'v2' else (STATE_CONTROL_NOTE, STATE_HEADER)
+        system += '\n\n' + note + '\n\n' + header + '\n' + state_text
     return [dict(role='system', content=system), *recent,
             dict(role='user', content='Current request from the user:\n' + query +
                  '\n\nWhich action should the companion take first? Answer with one action name only.')]
@@ -333,7 +362,7 @@ CALL_KEYS = ('request_sha256', 'model_input_sha256', 'g_id', 'logical_id', 'inpu
 
 
 def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), control=None, self_select=None,
-                  state_text=None):
+                  state_text=None, template='v1'):
     """Decision record. `control(messages) -> {'text', ...}` performs the one self-select call."""
     if policy not in NEED_POLICIES:
         raise ValueError('unknown need policy')
@@ -347,8 +376,9 @@ def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), contro
         if (policy in STATE_POLICIES) != (state_text is not None):
             raise ValueError('the state-aware selector needs the state text; the base selector must not see it')
         cat, legal = catalog_text(memory_count, skills)
-        msgs = control_messages(query, list(recent), cat, state_text)
-        record.update(control_version=STATE_CONTROL_VERSION if state_text is not None else CONTROL_VERSION,
+        msgs = control_messages(query, list(recent), cat, state_text, template)
+        record.update(control_version=(STATE_CONTROL_VERSION_V2 if template == 'v2' else STATE_CONTROL_VERSION)
+                      if state_text is not None else CONTROL_VERSION, generator_template=template,
                       legal_actions=list(legal), control_messages=msgs, control_messages_sha256=digest(msgs))
         out, err = None, None
         try:
@@ -382,15 +412,20 @@ def need_decision(policy, query, *, recent=(), memory_count=1, skills=(), contro
 
 
 # ------------------------------------------------------------------ agent
-def system_prompt(situation):
-    """Shared by every arm: WP2 base prompt + source identity contract + the historical J06 resource note."""
-    return WP2.system_prompt(situation) + '\n\n' + RESOURCE_NOTES.strip()
+def system_prompt(situation, template='v1'):
+    """Shared by every arm: WP2 base prompt + source identity contract + the historical J06 resource note
+    (+ the ONE common v2 guidance, identical for every compared method)."""
+    if template not in GENERATOR_TEMPLATES:
+        raise ValueError('unknown generator template')
+    base = WP2.system_prompt(situation) + '\n\n' + RESOURCE_NOTES.strip()
+    return base + '\n\n' + GENERATOR_GUIDANCE_V2 if template == 'v2' else base
 
 
-def compose(query, packed, skill, *, situation, recent=(), view='U0', state_text=None):
+def compose(query, packed, skill, *, situation, recent=(), view='U0', state_text=None, template='v1'):
     if view not in VIEWS:
         raise ValueError('unknown evidence view')
-    parts = [STATE_HEADER + '\n' + state_text] if state_text is not None else []
+    header = STATE_HEADER_V2 if template == 'v2' else STATE_HEADER
+    parts = [header + '\n' + state_text] if state_text is not None else []
     if packed is not None:
         units = list(packed.units)
         parts.append(R.render(units, 'raw') if view == 'U0' else
@@ -398,21 +433,23 @@ def compose(query, packed, skill, *, situation, recent=(), view='U0', state_text
     if skill is not None:
         parts.append(SKILL_HEADER + '\n' + skill['reading_text'])
     parts.append('Current request from the user:\n' + query)
-    return [dict(role='system', content=system_prompt(situation)), *recent,
+    return [dict(role='system', content=system_prompt(situation, template)), *recent,
             dict(role='user', content='\n\n'.join(parts))]
 
 
 class CompanionAgent:
     def __init__(self, history, generator, memory, *, skills=None, available_skill_ids=None, policy='visible_rule',
                  recent_turns=2, view='U0', control=None, cutoff_coordinate=None, self_select=None, state_text=None,
-                 state_sha256=None):
+                 state_sha256=None, template='v1'):
         self.history, self.generator, self.memory, self.skills = history, generator, memory, skills
         self.state_text, self.state_sha256 = state_text, state_sha256   # rendered valid_state (state arms only)
         if (policy in STATE_POLICIES) != (state_text is not None):
             raise ValueError('a user state is given to exactly the state arms')
         self.available = list(available_skill_ids if available_skill_ids is not None else
                               (skills.records if skills else []))
-        self.policy, self.recent, self.view = policy, recent_turns, view
+        if template not in GENERATOR_TEMPLATES:
+            raise ValueError('unknown generator template')
+        self.policy, self.recent, self.view, self.template = policy, recent_turns, view, template
         self.control, self.self_select = control, self_select
         self.cutoff_coordinate = cutoff_coordinate      # the task's own legal cutoff coordinate (telemetry only)
 
@@ -430,7 +467,7 @@ class CompanionAgent:
         skills =self.skills.catalog([s for s in self.available if s in self.skills.records]) if self.skills else []
         decision = need_decision(self.policy, query, recent=recent, memory_count=memory_count, skills=skills,
                                  control=self.control, self_select=self.self_select,
-                                 state_text=state_text)
+                                 state_text=state_text, template=self.template)
         t_dec = time.perf_counter_ns()
         packed, mstats = None, None
         if decision['memory']:                                  # STOP never builds a store or embeds anything
@@ -441,7 +478,8 @@ class CompanionAgent:
         else:
             skill, srec = None, (dict(requested=True, delivered=False, reason='no skill library')
                                  if decision['support'] else None)
-        msgs = compose(query, packed, skill, situation=h.situation, recent=recent, view=self.view, state_text=state_text)
+        msgs = compose(query, packed, skill, situation=h.situation, recent=recent, view=self.view, state_text=state_text,
+                       template=self.template)
         t_cmp = time.perf_counter_ns()
         out = self.generator(msgs)
         t_gen = time.perf_counter_ns()
@@ -455,7 +493,7 @@ class CompanionAgent:
         t_end = t_reload
         cut = h.offset + visible_live
         ttft = out.get('first_token_latency_ns')
-        trace = dict(version=COMPANION_VERSION, view=self.view, decision=decision, state=state_seen,
+        trace = dict(version=COMPANION_VERSION, view=self.view, generator_template=self.template, decision=decision, state=state_seen,
                      memory_ids=[x.unit_id for x in packed.units] if packed else [],
                      memory_hashes=[x.original_text_sha256 for x in packed.units] if packed else [],
                      evidence_tokens=packed.tokens if packed else 0, memory_stats=mstats,

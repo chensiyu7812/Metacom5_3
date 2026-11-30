@@ -1,0 +1,178 @@
+{
+ "protocol": "naa-state-v2-real-output-regression-v1",
+ "writers": 88,
+ "harness_errors": [],
+ "frozen_reproduced": true,
+ "frozen_accepted": 14,
+ "v2_accepted": 47,
+ "v2_accepted_nonempty": 34,
+ "v2_new_entry_statuses": {
+  "active": 57,
+  "unknown": 7
+ },
+ "transitions": [
+  {
+   "frozen": "model_operation_invalid",
+   "v2": "model_operation_invalid",
+   "n": 4
+  },
+  {
+   "frozen": "model_operation_invalid",
+   "v2": "validated_delta",
+   "n": 32
+  },
+  {
+   "frozen": "model_parse_error",
+   "v2": "model_operation_invalid",
+   "n": 9
+  },
+  {
+   "frozen": "model_parse_error",
+   "v2": "model_parse_error",
+   "n": 28
+  },
+  {
+   "frozen": "model_parse_error",
+   "v2": "validated_delta",
+   "n": 1
+  },
+  {
+   "frozen": "validated_delta",
+   "v2": "validated_delta",
+   "n": 14
+  }
+ ],
+ "v2_by_phase": {
+  "initial_history_construction": {
+   "validated_delta": 12,
+   "model_parse_error": 28,
+   "model_operation_invalid": 12
+  },
+  "post_reply_user_state_update": {
+   "validated_delta": 35,
+   "model_operation_invalid": 1
+  }
+ },
+ "v2_remaining_rejections": {
+  "legacy entry missing slot": 3,
+  "JSONDecodeError": 28,
+  "retract fields": 2,
+  "more than 8 operations; nothing is trimmed": 4,
+  "exact quote absent or ambiguous": 2,
+  "valid_until is host-only (null)": 1,
+  "ValueError": 1
+ },
+ "v2_remaining_rejection_detail": {
+  "JSONDecodeError: Expecting value: line 1 column 1 (char 0)": 13,
+  "more than 8 operations; nothing is trimmed": 4,
+  "legacy entry missing slot": 3,
+  "retract fields": 2,
+  "exact quote absent or ambiguous": 2,
+  "JSONDecodeError: Unterminated string starting at: line 216 column 21 (char 5299)": 1,
+  "JSONDecodeError: Expecting ',' delimiter: line 218 column 8 (char 5308)": 1,
+  "JSONDecodeError: Unterminated string starting at: line 159 column 17 (char 5626)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 1228 (char 1227)": 1,
+  "valid_until is host-only (null)": 1,
+  "JSONDecodeError: Expecting ',' delimiter: line 1 column 1838 (char 1837)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 221 column 1 (char 5255)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 219 column 11 (char 5269)": 1,
+  "JSONDecodeError: Unterminated string starting at: line 186 column 21 (char 5836)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 178 column 1 (char 5630)": 1,
+  "ValueError: withdrawal predates its target": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 198 column 1 (char 5484)": 1,
+  "JSONDecodeError: Expecting value: line 213 column 20 (char 5261)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 174 column 12 (char 5873)": 1,
+  "JSONDecodeError: Expecting property name enclosed in double quotes: line 220 column 33 (char 5303)": 1,
+  "JSONDecodeError: Unterminated string starting at: line 206 column 9 (char 5436)": 1,
+  "JSONDecodeError: Expecting ',' delimiter: line 186 column 1 (char 5551)": 1
+ },
+ "fence_normalized": 10,
+ "fence_normalized_then_accepted": 1,
+ "fenced_outputs": 23,
+ "length_terminated_outputs": 26,
+ "scope": "independent per-call replay on the real previous state; no chaining; host acceptance is not semantic correctness; the v1 wire is read through the declared v2 host contract",
+ "inputs": {
+  "run_writers_sha256": "6a6f2ae69fb50092bf23dd64698c91ff4a84c5ad08c733895756525e5e6c91ff",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "codec": {
+   "codec": "naa-state-ops-v2",
+   "render": "naa-state-render-v2",
+   "contract": "naa-valid-state-v1",
+   "prompt_sha256": "f0670c95033bba3de8f5bcd6f8219358b27d2b0922e34ee4b2a8738b6670ecee",
+   "op_keys": {
+    "add": [
+     [
+      "about",
+      "kind",
+      "op",
+      "slot",
+      "src",
+      "value"
+     ],
+     [
+      "basis",
+      "quote",
+      "unsure"
+     ]
+    ],
+    "update": [
+     [
+      "op",
+      "src",
+      "target",
+      "value"
+     ],
+     [
+      "kind",
+      "quote",
+      "unsure"
+     ]
+    ],
+    "retract": [
+     [
+      "op",
+      "src"
+     ],
+     [
+      "about",
+      "quote",
+      "slot",
+      "target"
+     ]
+    ],
+    "archive": [
+     [
+      "op",
+      "target"
+     ],
+     []
+    ]
+   },
+   "max_ops": 8,
+   "max_usable": 12,
+   "budget": 1536,
+   "failures": [
+    "call_failed",
+    "call_timeout",
+    "input_capacity",
+    "model_operation_invalid",
+    "model_parse_error",
+    "not_executed_budget"
+   ],
+   "envelope": "single complete markdown fence removed; nothing else repaired",
+   "host_fields": [
+    "entry_id",
+    "tombstone_id",
+    "source_sha256",
+    "char_start",
+    "char_end",
+    "speaker",
+    "valid_from",
+    "valid_until",
+    "supersedes(update)",
+    "unknown_reason(active)",
+    "archive_reason"
+   ]
+  }
+ }
+}
