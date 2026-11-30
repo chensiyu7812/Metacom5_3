@@ -1,0 +1,236 @@
+{
+ "protocol": "naa-b-state-interface-for-a-v1",
+ "utc": "2026-11-29T15:56:19.387607+00:00",
+ "from_side": "B",
+ "to": "A",
+ "status": "CPU integration; not approval",
+ "agrees_scope": {
+  "main_units": 24,
+  "regressions": 4,
+  "comparison_cells": 144,
+  "reused_original": 28,
+  "new_terminals": 116,
+  "controls": 116,
+  "initial_writers": 52,
+  "update_writers": 36,
+  "logical_positions": 320,
+  "old_408_rerun": false
+ },
+ "package": {
+  "exec_head": "9275cc6f166e35d1118713e39896aa08516e4cf6",
+  "exec_worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-joint-v2",
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/manifest",
+  "manifest_canonical_sha256": "faa7ee7f87ebc7ea91097829dc465fdae79635e2bb0131f4a1a4f63fcd6147e5",
+  "manifest_file_sha256": "23460f329b835d86a5514372baf460b0ed1ecbe20699695c3027a19880de01a2",
+  "b_receipt": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_PRERUN_RECEIPT.state-joint.json",
+   "sha256": "3c8658b1091965371577253ffae667bc0c246e1c3352c9794ed5febb548a8312"
+  },
+  "binding": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/JOINT_STATE_BINDING.json",
+   "sha256": "9e2d8d2ce8bfcfd60769d24614708c5878579a7f259faeed244392444b7593d0"
+  }
+ },
+ "state_contract": {
+  "modules": [
+   "data/valid_state.py (A, v1)",
+   "data/semantic_state_ops.py (A codec + B bounded_decoder)",
+   "data/state_failure.py (A frozen failure policy)",
+   "evaluation/state_joint_replay.py (A)"
+  ],
+  "selected_codec": "A semantic_state_ops: writer emits semantic operations citing source_order (+ optional exact quote); host binds source_id/SHA/offsets/speaker/valid_from; ambiguous/absent quote or undelivered source -> invalid",
+  "capacity": "bounded_decoder: 12 usable entries and 1536 visible tokens incl. unknown coverage; an over-capacity delta is an invalid model operation (atomic failure); identical in B runtime and A replay (decoder=bounded_decoder(count_tokens))",
+  "failure": "A FAILURE_POLICY: atomic failure_snapshot (input_capacity / call_failed / model_parse_error / model_operation_invalid), last valid snapshot kept, gap recorded, pre-gap usable entries become unknown, later positions continue",
+  "render": "state_failure.render_with_gaps(state, count_tokens, budget=1536); if a failure transition pushes it over the budget, that state-arm cell fails technically (recorded), no picking",
+  "writer_input_bound": "empty-state request + prior writers x 1.3 x 1536; an over-cap request is never sent (input_capacity failure)"
+ },
+ "decodes": {
+  "by_kind": {
+   "control": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 8,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "reply": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 384,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "writer": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 1536,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   }
+  },
+  "worker_rule": "load-time kind table; request must carry its kind and exactly that decode; tested through hf_worker._generate/_load"
+ },
+ "arms": {
+  "original_adaptive": "old selector + old reply conditions, no state (8 new cells; 28 reused by A)",
+  "state_only": "state-visible selector; raw memory forced OFF; RS from the selector",
+  "state_fixed": "state-visible selector; raw memory forced ON; RS from the selector",
+  "state_adaptive": "state-visible selector decides raw memory and RS"
+ },
+ "seal_format": {
+  "dir": "<run_root>/export",
+  "files": [
+   "EXPORT_SUMMARY.json",
+   "results.private.jsonl",
+   "writers.private.jsonl",
+   "attempts.private.jsonl",
+   "cost.json",
+   "manifest.json"
+  ],
+  "results_trace": [
+   "controller_action",
+   "controller_raw",
+   "controller_parse_failure",
+   "controller_fallback",
+   "state_snapshot_sha256",
+   "state_rendered",
+   "state_rendered_sha256",
+   "control_messages",
+   "reply_messages",
+   "history_read",
+   "skill_read",
+   "recovery",
+   "timing_ns"
+  ]
+ },
+ "events": {
+  "a_ready": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/A_STATE_JOINT_READY_FOR_B.json",
+   "protocol": "naa-state-joint-ready-v1",
+   "fields": [
+    "A_receipt{path,sha256}: naa-system-prerun-receipt-v1, side A, accepted_cpu_material_and_evaluation=true, executor.head, data.bundle_sha256, execution.manifest_sha256 (canonical), execution.runtime_sha256, execution.g_id, execution.caps_in_manifest, evaluation.policy_sha256",
+    "evaluation_config{path,sha256}",
+    "gpu_authorized=false",
+    "execution_head, manifest_file_sha256, bundle_sha256, material_freeze_sha256, evaluation_overlay_sha256, policy_sha256",
+    "watcher_pid only if a real watcher is running"
+   ]
+  },
+  "b_seal": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/B_STATE_JOINT_SEALED_FOR_A.json",
+   "protocol": "naa-state-joint-sealed-v1",
+   "fields": [
+    "final",
+    "result_kind",
+    "execution_head",
+    "manifest_sha256 (file bytes)",
+    "bundle_sha256",
+    "material_freeze_sha256",
+    "evaluation_overlay_sha256",
+    "policy_sha256",
+    "run_id",
+    "export_summary{path,sha256}",
+    "plus gpu_rc / export_rc / job_rc / approval / prerun_receipts / smoke_coverage"
+   ]
+  },
+  "rule": "exactly these two files; B never waits on anything else, A watches exactly the B seal path"
+ },
+ "a_changes_to_confirm": [
+  "semantic_state_ops.bounded_decoder (added): 12 usable / 1536 visible tokens incl. unknown coverage; over-capacity delta = invalid model operation",
+  "state_failure.render_with_gaps: each gap renders as {reason, first_order, last_order, semantic_coverage, messages(count)}; full ids/hashes stay in the snapshot (listing every id overflowed the visible budget after a few failed writers)"
+ ],
+ "measured_limitation_for_A": {
+  "finding": "semantic_writer_messages passes previous coverage_gaps with full source_ids/hashes to the next writer; in the all-writers-fail plumbing 6 of 88 later writers exceeded 12,000 input tokens and became input_capacity failures (max actual 11,938); all 116 cells still completed",
+  "b_action": "left unchanged (A-owned frozen codec); a compact gap view in writer requests would be a one-line A change and needs a package rebuild"
+ },
+ "a_actions": [
+  "confirm the two changes to A modules listed in a_changes_to_confirm; every other A module is byte-identical to c75ae1a4",
+  "note: the writer request is semantic_writer_messages (A code at exec HEAD); material_v4 blueprint ids / chunks / cutoffs / max_new_tokens=1536 verified unchanged",
+  "run the scoring conversion on the plumbing seals (/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-echo/seal and /opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-none/seal): state_seal.score(expected_kind=\"plumbing\", evaluation_policy=state_joint_policy.POLICY, spec_loader=effective_specs overlay, writer_replayer=lambda m,u,w: state_joint_replay.replay(m,u,w,messages_builder=semantic_writer_messages, decoder=bounded_decoder(count_tokens)), delivery_check=A) with binding /opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/JOINT_STATE_BINDING.json; tokenizer /opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b (files identical to the manifest binding)",
+  "then: A pre-run receipt bound to this package and A_STATE_JOINT_READY_FOR_B.json; B starts nothing before the researcher approves"
+ ],
+ "b_verified": {
+  "check": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_STATE_JOINT_CHECK.json",
+   "sha256": "e767286dea68d97661f72b65123ce9137fe0992756bef3ae9e1ff24f5d48a288"
+  },
+  "check_all_writers_failed": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_STATE_JOINT_CHECK.none.json",
+   "sha256": "1c6b9cb1a7aa7e7f676c162c1d7b2253e594972e63619f2c6ddc0aa158753f1b",
+   "passed_checks": [
+    "bundle_files",
+    "a_runtime_copies_equal_a_freeze",
+    "decode_cap_per_call_kind",
+    "smoke_window_covers_init_control_reply_update_and_reloaded_turn",
+    "seal_files_and_manifest_binding",
+    "every_attempt_claimed_once",
+    "a_replay_reconstructs_every_exported_snapshot",
+    "results_controller_route_state_delivery_reads_recovery",
+    "actual_wire_ids_decode_and_visible_state_A_delivery_checks",
+    "three_state_arms_share_state_budget_policy_rs_catalog",
+    "arm_routes_exercised",
+    "writer_actual_input_tokens_within_cap",
+    "regression_turn3_state_reflects_written_back_turn1"
+   ],
+   "failed_checks": [
+    "all_positions_once_no_failure"
+   ]
+  },
+  "sandbox_canary": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/SANDBOX_CANARY.state-joint.json",
+   "sha256": "1f4595aaada373634aea936c34af2dde00ceaf9ed493e915dad59685e12fed72"
+  },
+  "plumbing_seals": {
+   "echo": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-echo/seal",
+    "export_summary_sha256": "8fd049071719963bbc9d61ad6b1e93d317769be577f9323653b83d37bd7becf4",
+    "statuses": {
+     "results": {
+      "completed": 116
+     },
+     "writers": {
+      "completed": 88
+     }
+    }
+   },
+   "none": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/plumbing-none/seal",
+    "export_summary_sha256": "a0982c74a3318ae00e67b455382a69d03b550906fedcc6e9ff420333467f3719",
+    "statuses": {
+     "results": {
+      "completed": 116
+     },
+     "writers": {
+      "completed": 82,
+      "failed": 6
+     }
+    }
+   }
+  },
+  "tests": "218 need_aware CPU tests pass (incl. A state/seal/joint tests)",
+  "verifier_commit": "03706bef (b_state_verify.py only; the exec tree stays at the package HEAD)",
+  "all_writers_fail_expected_deviation": "all_positions_once_no_failure is false by design there: 6 never-sent writers (input_capacity)"
+ },
+ "not_claimed": "no model was run; plumbing states are mechanical placeholders; nothing about state quality or reply gains is established"
+}

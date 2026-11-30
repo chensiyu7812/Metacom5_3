@@ -1,0 +1,58 @@
+{
+ "protocol": "naa-b-state-candidate-for-a-v1",
+ "utc": "2026-11-29T14:09:46.452730+00:00",
+ "from_side": "B",
+ "package": {
+  "exec_head": "55b5f008fe557cd9b93e7cd1213a121c1299fac5",
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state/bundle-v1",
+  "bundle_sha256": "464df3d7ed2331cd4104984f8648009d1cb0a7efd77db4f4949f3d73433e533e",
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state/manifest-v1",
+  "manifest_sha256": "ae59d89608db1614468ca51fb3dda82f81546d5ac3c258a3f847011d5491d7a0",
+  "b_receipt": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state/B_PRERUN_RECEIPT.state-v1.json",
+   "sha256": "cec0680c417c03d613afc7dbe5c761b301aefc606e1c0599f7f4de715b4853be"
+  }
+ },
+ "design_doc": "project/docs/need_aware_agent_20261127/STATE_AWARE_CANDIDATE_20261129_ZH.md (branch work/naa-state-20261129)",
+ "arms": {
+  "new": [
+   "state_only",
+   "state_fixed_MS (PM60)",
+   "state_fixed_MS_RS (J06, P4)",
+   "state_adaptive"
+  ],
+  "joint2_pairs": {
+   "state_adaptive": {
+    "J06": "base_self_select",
+    "P4": "base_self_select",
+    "PM60": "base_self_select"
+   },
+   "state_fixed_MS": {
+    "PM60": "fixed_MS"
+   },
+   "state_fixed_MS_RS": {
+    "J06": "fixed_MS_RS",
+    "P4": "fixed_MS_RS"
+   },
+   "state_only": {
+    "J06": "fixed_STOP",
+    "P4": null,
+    "PM60": "fixed_STOP"
+   }
+  }
+ },
+ "a_actions": [
+  "decide with the researcher: package A (built, PM60+J06-24+P4-4, 524 positions, expected 6,849 / worst 8,969 GPU s) or B (PM = A's frozen 18 blind tasks + J06-24 + P4-4, ~285 positions, ~3,011 / ~4,839 GPU s); for B hand over a task-id-only JSON {\"task_ids\": [...]} and B rebuilds (new identity)",
+  "A CPU verification + A pre-run receipt bound to the chosen package",
+  "extend the frozen evaluation contract to the three state arms (pairs above) and review state_snapshots.private.jsonl: note vs source text, holder, change, withdrawal respected; report engineering recovery and semantic use separately",
+  "arm an evaluator on the new seal event path before launch"
+ ],
+ "outputs_for_a": [
+  "predictions.<family>.<policy>.jsonl",
+  "episodes.private.jsonl (trace: state delivered, state_update, recovery)",
+  "state_snapshots.private.jsonl",
+  "state_inits.private.jsonl",
+  "COST_RECEIPT.json (state section)"
+ ],
+ "not_claimed": "no model was run; plumbing states are all unknown; nothing about state quality or reply gains is established"
+}

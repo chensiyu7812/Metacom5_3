@@ -1,0 +1,142 @@
+{
+  "protocol": "naa-system-prerun-receipt-v1",
+  "side": "A",
+  "utc": "2026-11-29T16:44:11.771462+00:00",
+  "prepared_by": "Codex, NAA work line A; CPU verification only, not an independent human review or B signature",
+  "accepted_cpu_material_and_evaluation": true,
+  "gpu_authorized_by_this_receipt": false,
+  "training_authorized": false,
+  "executor": {
+    "head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+    "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-final-v1",
+    "clean": {
+      "clean": true,
+      "status": [],
+      "ignored_executable": []
+    }
+  },
+  "data": {
+    "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+    "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+    "material_freeze_sha256": "123f4c0c07823a446b6e0b8d0f7b16934958c21f7a5c97371b949b80b70d85dc",
+    "counts": {
+      "banks": 14,
+      "by_arm": {
+        "original_adaptive": 8,
+        "state_adaptive": 36,
+        "state_fixed": 36,
+        "state_only": 36
+      },
+      "by_kind": {
+        "control": 116,
+        "reply": 116,
+        "writer": 88
+      },
+      "by_mode": {
+        "candidates": 8,
+        "dynamic": 290,
+        "static": 22
+      },
+      "control_calls": 116,
+      "groups": 28,
+      "initial_writer_calls": 52,
+      "logical_positions": 320,
+      "new_terminals": 116,
+      "positions": 320,
+      "units": 42,
+      "update_writer_calls": 36
+    }
+  },
+  "execution": {
+    "manifest": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/manifest",
+    "manifest_sha256": "e85611f99568a3fbbe896462b6f563ff2aa6993173023e284fa8c9864a1a4984",
+    "manifest_file_sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d",
+    "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "caps_in_manifest": {
+      "backend_cap": 16384,
+      "consecutive_failure_stop": 3,
+      "input_cap": 12000,
+      "load_seconds": 900,
+      "max_attempts_per_request": 2,
+      "max_gpu_seconds": 12000.0,
+      "max_model_loads_per_model": 2,
+      "max_physical_calls": 360,
+      "max_retries_total": 40,
+      "per_model_gpu_seconds": 12000.0,
+      "request_seconds": 150,
+      "smoke_calls": 16,
+      "smoke_max_length_stops": 16,
+      "teardown_seconds": 10
+    },
+    "decode": {
+      "control": {
+        "do_sample": false,
+        "enable_thinking": false,
+        "eos_token_id": [
+          248044,
+          248046
+        ],
+        "max_new_tokens": 8,
+        "num_beams": 1,
+        "pad_token_id": 248044,
+        "repetition_penalty": 1.0,
+        "seed": 0,
+        "suppress_tokens": []
+      },
+      "reply": {
+        "do_sample": false,
+        "enable_thinking": false,
+        "eos_token_id": [
+          248044,
+          248046
+        ],
+        "max_new_tokens": 384,
+        "num_beams": 1,
+        "pad_token_id": 248044,
+        "repetition_penalty": 1.0,
+        "seed": 0,
+        "suppress_tokens": []
+      },
+      "writer": {
+        "do_sample": false,
+        "enable_thinking": false,
+        "eos_token_id": [
+          248044,
+          248046
+        ],
+        "max_new_tokens": 1536,
+        "num_beams": 1,
+        "pad_token_id": 248044,
+        "repetition_penalty": 1.0,
+        "seed": 0,
+        "suppress_tokens": []
+      }
+    },
+    "expected_gpu_s": 7866,
+    "worst_case_gpu_s": 11906
+  },
+  "evaluation": {
+    "policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+    "overlay_sha256": "d7e82e747cfbe6e5b1626b37aaafc5257e8c4a7093c619d2444362b392c4f089",
+    "config": {
+      "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/receiver/CONFIG.json",
+      "sha256": "3fcb4b0071ffd758ecff67713b75d247aacf2c87f31fa3dc594faa12735a8083"
+    }
+  },
+  "CPU_acceptance": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/CPU_ACCEPTANCE.json",
+    "sha256": "2a045ec24e87089d074132a76f395a4f247b469d695b3f56f4259c74ae610efd"
+  },
+  "B_original_integration_receipt": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/B_PRERUN_RECEIPT.state-joint.json",
+    "sha256": "3c8658b1091965371577253ffae667bc0c246e1c3352c9794ed5febb548a8312"
+  },
+  "B_original_receipt_scope": "9275cc6f only; preserved provenance, NOT a signature on this replacement",
+  "B_final_signature_status": "pending B adoption of replacement; A does not sign for B",
+  "limitations": [
+    "CPU echo/invalid writer output is not model capability.",
+    "Unknown remains unknown; no independent human review.",
+    "11906 seconds is an estimate, not guaranteed completion; hard caps remain12000/360/40/2."
+  ]
+}

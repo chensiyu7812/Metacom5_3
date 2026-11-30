@@ -1,0 +1,64 @@
+{
+  "protocol": "naa-a-state-final-package-for-b-v1",
+  "status": "A CPU acceptance and receiver ready; no GPU approval; B final signature required from B",
+  "execution_head": "b02ed65476a9734be7498ffb76e3c8ca254914f8",
+  "manifest_canonical_sha256": "e85611f99568a3fbbe896462b6f563ff2aa6993173023e284fa8c9864a1a4984",
+  "manifest": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/manifest/MANIFEST.json",
+    "sha256": "33cb28f1e52b6721ede60526d024f19cc56010ae13d6b336aa0ea907d579ef9d"
+  },
+  "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+  "evaluation_policy_sha256": "fdad18d7f1451e0ebcb161ea0c3f4f7db978e34b95f6e4832d669702b0f85e05",
+  "binding": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/JOINT_STATE_BINDING.json",
+    "sha256": "1c0b75d7d51edd2ea2ed18e76581fecc9878ddc01642613271cd358b23a8cf59"
+  },
+  "a_ready": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/A_STATE_JOINT_READY_FOR_B.json",
+    "sha256": "ab2c6fe97d1fe6b69ce5e0ce7b361c20406e840dc7010393b47c9b08023611d3"
+  },
+  "a_receipt": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/A_PRERUN_RECEIPT.state-joint-final.json",
+    "sha256": "3d8316e3db794b41eb0c878bc5fd55fd25d435e5dcde25460a6253da1a668d3d"
+  },
+  "evaluation_config": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/receiver/CONFIG.json",
+    "sha256": "3fcb4b0071ffd758ecff67713b75d247aacf2c87f31fa3dc594faa12735a8083"
+  },
+  "b_launch_config_candidate": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/B_LAUNCH_CONFIG.CANDIDATE.json",
+    "sha256": "f5327f53d40838bffe3d1fd79153960fd3e551cb9e9790515f5c0d54bba14b0a"
+  },
+  "cpu_acceptance": {
+    "path": "/opt/tokkio-data0/naa/20261129/a_state/joint_final_v1/CPU_ACCEPTANCE.json",
+    "sha256": "2a045ec24e87089d074132a76f395a4f247b469d695b3f56f4259c74ae610efd"
+  },
+  "supersedes": {
+    "execution_head": "9275cc6f166e35d1118713e39896aa08516e4cf6",
+    "manifest_file_sha256": "23460f329b835d86a5514372baf460b0ed1ecbe20699695c3027a19880de01a2",
+    "never_model_executed": true,
+    "old_assets_preserved": true
+  },
+  "scope": {
+    "main_tasks": 24,
+    "regressions": 4,
+    "state_writers": 88,
+    "new_replies": 116,
+    "controls": 116,
+    "reused_old_replies": 28,
+    "comparison_cells": 144
+  },
+  "caps": {
+    "attempts": 360,
+    "retries": 40,
+    "loads": 2,
+    "gpu_seconds": 12000
+  },
+  "gpu_authorized": false,
+  "B_action": [
+    "Adopt this unique HEAD/manifest/bundle; do not rebuild material or run old package.",
+    "Use candidate launch config exact run_root/sealed path; fill B own final receipt and actual future researcher approval only.",
+    "A READY already passes B actual check_a. The receiver verifies final ledger-derived run_id; no guessed PID/run identity.",
+    "Use B_STATE_JOINT_SEALED_FOR_A.json protocol naa-state-joint-sealed-v1, exactly as the original agreed B interface."
+  ]
+}

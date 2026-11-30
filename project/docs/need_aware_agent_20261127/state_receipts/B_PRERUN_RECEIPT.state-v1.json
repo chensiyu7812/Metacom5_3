@@ -1,0 +1,182 @@
+{
+ "protocol": "naa-system-prerun-receipt-v1",
+ "side": "B",
+ "utc": "2026-11-29T14:09:46.452730+00:00",
+ "prepared_by": "Claude Code (NAA work line B): independent CPU verification; not a researcher or human signature; not a GPU authorization",
+ "accepted_candidate_package": true,
+ "gpu_authorized_by_this_receipt": false,
+ "training_authorized": false,
+ "gold_read": false,
+ "basis": {
+  "a_results_commit": "fb7aee6151425400b78ae89c44f1d1f0c8d5a87d",
+  "a_results_doc": "project/docs/need_aware_agent_20261127/A_SYSTEM_JOINT2_RESULTS_20261129_ZH.md",
+  "researcher_decision": "2026-11-29: implement ONE state-aware need decision + adaptive memory candidate; bounded development run needs researcher approval before GPU",
+  "note": "the researcher message gave fb7aee61...c44f1d0f0c8d5a87d; the only object with prefix fb7aee61 is ...c44f1d1f0c8d5a87d (one-character typo)"
+ },
+ "executor": {
+  "head": "55b5f008fe557cd9b93e7cd1213a121c1299fac5",
+  "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-state-v1",
+  "clean": {
+   "clean": true,
+   "status": [],
+   "ignored_executable": []
+  }
+ },
+ "data": {
+  "bundle": "/opt/tokkio-data0/naa/20261129/agent_b/state/bundle-v1",
+  "bundle_sha256": "464df3d7ed2331cd4104984f8648009d1cb0a7efd77db4f4949f3d73433e533e",
+  "derived_from": {
+   "bundle_sha256": "3e6ac3921318072364ff843b97734502c2d77338d066e192825d41ea8b9d712d",
+   "path": "/opt/tokkio-data0/naa/20261129/a_system/joint/bundle"
+  },
+  "inherited_files_identical": true,
+  "plan": "naa-state-plan-v1",
+  "counts": {
+   "by_family": {
+    "J06": 72,
+    "P4": 36,
+    "PM60": 180
+   },
+   "by_policy": {
+    "J06|state_adaptive": 24,
+    "J06|state_fixed_MS_RS": 24,
+    "J06|state_only": 24,
+    "P4|state_adaptive": 4,
+    "P4|state_fixed_MS_RS": 4,
+    "P4|state_only": 4,
+    "PM60|state_adaptive": 60,
+    "PM60|state_fixed_MS": 60,
+    "PM60|state_only": 60
+   },
+   "control_calls": 96,
+   "init_state_calls": 116,
+   "init_units": 66,
+   "live_state_updates": 24,
+   "logical_positions": 524,
+   "terminals": 288,
+   "units": 330
+  },
+  "subsets": {
+   "j06_tasks": "all",
+   "pm_tasks": "all"
+  }
+ },
+ "execution": {
+  "manifest": "/opt/tokkio-data0/naa/20261129/agent_b/state/manifest-v1",
+  "manifest_sha256": "ae59d89608db1614468ca51fb3dda82f81546d5ac3c258a3f847011d5491d7a0",
+  "manifest_file_sha256": "17961a1864872c87dbc02c37a8f9227af941b5bd25ca002e0cd478f12cf9d644",
+  "positions_sha256": "0b9ead152bf188aa2f187c4bf6490bf065d4c0bce18eabc705d28155a51f1ee7",
+  "caps": {
+   "backend_cap": 16384,
+   "consecutive_failure_stop": 3,
+   "input_cap": 12000,
+   "load_seconds": 900,
+   "max_attempts_per_request": 2,
+   "max_gpu_seconds": 9000.0,
+   "max_model_loads_per_model": 1,
+   "max_physical_calls": 551,
+   "max_retries_total": 27,
+   "per_model_gpu_seconds": 9000.0,
+   "request_seconds": 120,
+   "smoke_calls": 16,
+   "smoke_max_length_stops": 16,
+   "teardown_seconds": 10
+  },
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "model": {
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "model_id": "Qwen/Qwen3.5-9B",
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "decode": {
+   "control": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 8,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   },
+   "reply": {
+    "do_sample": false,
+    "enable_thinking": false,
+    "eos_token_id": [
+     248044,
+     248046
+    ],
+    "max_new_tokens": 384,
+    "num_beams": 1,
+    "pad_token_id": 248044,
+    "repetition_penalty": 1.0,
+    "seed": 0,
+    "suppress_tokens": []
+   }
+  },
+  "versions": {
+   "binding": "naa-generator-binding-v1",
+   "bundle": "naa-system-bundle-v1",
+   "companion": "naa-companion-v3",
+   "control": "naa-self-select-v1",
+   "material": "naa-system-material-v2-isolated",
+   "plan": "naa-state-plan-v1",
+   "request": "naa-request-v1",
+   "run": "naa-system-run-v1",
+   "state": "naa-user-state-v1",
+   "state_control": "naa-state-select-v1",
+   "state_update": "naa-state-update-v1"
+  },
+  "expected_gpu_s": 6849,
+  "worst_case_gpu_s": 8969,
+  "throughput": {
+   "decode_tok_s": 21.425,
+   "load_s": 32.2,
+   "output_tokens_median": {
+    "J06|control": 2.0,
+    "J06|reply": 64.5,
+    "P4|control": 2.0,
+    "P4|reply": 159.0,
+    "PM60|control": 2.0,
+    "PM60|reply": 384.0
+   },
+   "overhead_s_per_call": 0.323,
+   "prefill_tok_s": 5244.6,
+   "results": 504,
+   "source": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint2-1/model",
+   "teardown_s": 1.48
+  }
+ },
+ "b_verified": {
+  "plumbing_check": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state/B_STATE_PLUMBING_CHECK.json",
+   "sha256": "6213c6d0c06166529b3ac513179657cb80977ce14770e699e798e3b5f22d018b"
+  },
+  "sandbox_canary": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/state/SANDBOX_CANARY.state-v1.json",
+   "sha256": "21003940ca7523b296c87e18ebaf11664892797f508474abd46caf5b153e0d95"
+  },
+  "plumbing_export_summary_sha256": "89fd5732d28569931f16d0a9b88c5c1b72b04d9ce6df3c9d1327e6c6110710e5",
+  "tests": "all need_aware CPU tests pass incl. 11 new state tests (tests/test_need_aware_state.py)"
+ },
+ "joint2_retained": {
+  "run_root": "/opt/tokkio-data0/naa/20261129/agent_b/system/runs/system-joint2-1",
+  "seal_sha256": "11d2d53fce4550abda47a4159cb0631d20fcab4d6c18da5969bf6c885bd7e1fe",
+  "note": "original autonomous agent and fixed comparators are these sealed results; not re-run"
+ },
+ "needs_before_run": [
+  "A pre-run receipt bound to this exec HEAD / bundle / manifest (or a rebuilt PM-18 package from A's id list)",
+  "A evaluation contract extended to state_only / state_fixed_* / state_adaptive and the state snapshots",
+  "researcher explicit GPU approval of this package and caps",
+  "a launcher config bound to this package (the joint2 conditional launcher is package-specific)"
+ ],
+ "b_commitments": [
+  "one launch from the frozen executor inside the bwrap sandbox; never relaunch",
+  "no change of tasks, arms, prompts, decode, caps or order after approval; no adjustment by reply quality",
+  "no automatic budget expansion after a failure"
+ ]
+}
