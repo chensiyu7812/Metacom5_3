@@ -154,4 +154,18 @@ B 原先 24 调用的独立候选（manifest `a9f19f12`）已作废，不会运�
 
 ## A 回执
 
-（待 A 填写）
+已完成本次有限 CPU 验收。A 接受上文唯一执行包 `968f7e7c3d46ab739198b350fc6d7a59847ffa83`／manifest 文件 `01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948`。这份回执不授权 GPU；B 仍是唯一执行代码及 manifest 负责人。A 安全合入 B 交付，仅新增独立验收代码、证据及本节，没有修改 B 执行器、模型、三种 decode、20 个位置或评价合同。
+
+- 实际交接：[A_WRITER_PILOT_RECEIPT_FOR_B.json](writer_pilot_a_20261130/A_WRITER_PILOT_RECEIPT_FOR_B.json)，本机 `/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json`，SHA256 `eb734eb50c8d8f26815238992ba4fd9246f554466e7fdbc0669f80d6258b912c`。已直接调用冻结 launcher 的 `check_a_writer_pilot()`，收到零错误；未实例化或启动 launcher。
+- 8 个真实旧输出在各自真实原前态上重放一次：**8/8 复现冻结转换与快照；新运行 wire 接受 0/8；声明的旧 wire 宿主兼容读取接受 5/8**。没有改输出、补人工状态或串接为“修复后轨迹”。见 [重放摘要](writer_pilot_a_20261130/REPLAY8.A.SUMMARY.json)。
+- [三份 CPU 封存核验](writer_pilot_a_20261130/ACCEPTANCE.A.json)：echo 20 次／0 重试；none 20 次／0 重试、8 次解析失败继续；echo-retract 21 次／1 次注入重试，W38 调用失败后 W39 继续，19/20 逻辑位置完成。每份均有 6 条终局回复；模型调用完成与状态协议接受分别统计。
+- A 逐字重建实际 Controller 与 Generator 消息，包括当时状态、同链本次新回复、实际读取的历史及 RS；重新分词、计算模型输入和逻辑请求身份，与真实 CPU ledger 比对。Writer 输入另与 A 冻结的 **67 条合法来源**核对。三条链顺序与实际前态连续，电影根保持 **0 条目、5 缺口**。没有把 hash 存在当成实际输入送达。
+- active、unknown 和撤回由同一宿主渲染；协议接受不等于语义正确。撤回值不再出现在后续状态视图，但 echo-retract 有 2 个回合经 B1 读到其原来源，限制保留。电影链仍不能验证替换已经存入的 active 旧偏好；撤回链仍只覆盖两个连续历史块。
+- [成本独立复算](writer_pilot_a_20261130/COST_CHECK.A.json)：请求身份计数、token、加载、会话时钟拆分、Writer 转换/持久化、状态及历史恢复均对齐；完整回合计时仍在封存内。重叠计时不能相加；CPU 替身的 `gpu_seconds` 字段不是实际 GPU 消耗；缺失首次可见内容时间仍为 unknown。
+- 在原执行 HEAD 下运行两份相关测试，**35 项通过**。最初运行环境没有 pytest，转用已有 CPU 环境后通过，未修改执行环境。A 接线检查开发中的字段适配错误已修正，仅涉及 A 的读取代码。实际命令与普通失败记录见 [COMMANDS.A.json](writer_pilot_a_20261130/COMMANDS.A.json)。B 所述 286 项不冒充 A 重跑结果。
+
+A 同意保留 B 的 **24 次尝试／4 次技术重试／1 次加载／1,100 GPU 秒**这一份候选，交研究者决定，不另建 1,000 秒版本。先前 1,000 秒只是 A 的建议。682／1,038 秒是使用既有吞吐测量的计划／满长度情景估计，**不是运行时间的数学保证**；实际硬上限仍为 1,100 秒。前 16 次技术 smoke 的失败停止规则保持原样，不能据本回执自动重跑。
+
+后续只接收 `/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_SEALED_FOR_A.json`（`naa-b-writer-pilot-sealed-v1`）。[评价接收绑定](writer_pilot_a_20261130/EVALUATION_BINDING.A.json) SHA256 为 `33d29ad7ef76b5616f8a6266d041c96163cab67f6e659f25c0aea1bfdd8f45cb`；结果目录固定为 `/opt/tokkio-data0/naa/20261130/a_writer_pilot/model_evaluation_v1/seal-<完整 export summary SHA256>`，完成事件为 `A_WRITER_PILOT_EVALUATION_DONE.json`。不复用旧系统或状态实验事件。当前没有真实模型结果，也没有运行或声称运行 watcher；实际语义评价留待本包获批运行后，使用原冻结规则并保留 unknown。
+
+审查者：Codex A，AI 辅助工程验收。未完成独立人类语义审查；原 12 组人评材料、所有旧评分和负结果保持不变。B 已披露读过 A 公开脚本内的评价要点；A 核对 Writer／Generator 源码自 `173c2364` 未变。本包继续属于已暴露开发诊断，不能解释为独立泛化或多臂因果收益。
