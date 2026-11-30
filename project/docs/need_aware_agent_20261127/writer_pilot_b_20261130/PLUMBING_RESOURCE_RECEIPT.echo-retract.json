@@ -1,0 +1,67 @@
+{
+  "actual": {
+    "by_kind": {
+      "control": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 0,
+        "input_tokens": 3124,
+        "length_stops": 0,
+        "output_tokens": 6
+      },
+      "reply": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 0,
+        "input_tokens": 15647,
+        "length_stops": 0,
+        "output_tokens": 6
+      },
+      "writer": {
+        "attempts": 9,
+        "completed": 7,
+        "generation_s": 0,
+        "input_tokens": 11635,
+        "length_stops": 0,
+        "output_tokens": 7
+      }
+    },
+    "gpu_seconds": 7.479,
+    "gpu_wall": {
+      "generation_s": 0,
+      "load_s": 0.034,
+      "note": "occupied-GPU wall = session elapsed (load + calls + in-session CPU work + teardown)",
+      "other_in_session_s": 7.419,
+      "teardown_s": 0.025
+    },
+    "model_loads": 1,
+    "physical_attempts": 21,
+    "positions": {
+      "completed": 19,
+      "not_completed": [
+        "ce612fec438b2e69b1b6558353c9ff7ede87e79de3e719610e63e8bea645514c|writer"
+      ],
+      "planned": 20
+    },
+    "technical_retries": 1
+  },
+  "approved_caps": {
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 1100.0,
+    "max_model_loads_per_model": 1,
+    "max_physical_calls": 24,
+    "max_retries_total": 4
+  },
+  "basis": "ledger session stamps (occupied-GPU wall incl. load and teardown); per-attempt tokens and generation time",
+  "ledger_head_sha256": "dd063570e19ee3276363d577c17fb6ff9a847c9e798d7ea9f5e508ee18fa741d",
+  "protocol": "naa-state-v2-resource-receipt-v1",
+  "result_kind": "plumbing",
+  "run_id": "naa-state-v2-plumbing:6b1b02e9c9ed8e3f143b8780",
+  "stops": [],
+  "within_caps": {
+    "gpu_seconds": true,
+    "loads": true,
+    "physical_attempts": true,
+    "retries": true
+  }
+}

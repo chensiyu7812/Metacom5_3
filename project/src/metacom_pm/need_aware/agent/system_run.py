@@ -29,6 +29,7 @@ from ..runtime.budget import GlobalStop, ModelStop, NAABatchBudget, RequestSkip,
 from ..runtime.runner import TEARDOWN_SECONDS, backend_dead, evaluate_smoke, smoke_state, validate_output, _close
 from . import companion as C
 from ..data import semantic_state_ops as SO
+from ..data import state_ops_v2 as S2
 from ..data import state_failure as SF
 from ..data import valid_state as VS
 from ..data.contracts import text_hash
@@ -242,6 +243,10 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
     binding = manifest['bindings'][label]
     decodes = manifest['decode']
     by_kind = manifest.get('decode_by_kind') is True        # state run: control 8 / reply 384 / writer 1536
+    # v2 (2026-11-30): the state codec and the ONE common Generator template are bound by the manifest; an older
+    # manifest (no codec / template) replays exactly the v1 path.
+    codec = 'v2' if (manifest.get('state_mechanism') or {}).get('codec') == S2.VERSION else 'v1'
+    template = manifest.get('generator_template', 'v1')
     budget = SystemBudget(manifest, approval, ledger)
     out = Path(out); (out / 'histories').mkdir(parents=True, exist_ok=True)
     episodes = out / 'episodes.private.jsonl'
@@ -288,12 +293,12 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
                 continue
             attempt = 1 + sum(e['event'] == 'UNIT_START' and e['unit_id'] == unit.unit_id for e in ledger.events)
             if unit.policy == STATE_BANK:
-                _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native)
+                _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native, codec=codec)
                 done_units += 1
                 continue
             if unit.policy == STATE_GROUP:
                 ok = _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills,
-                                  episodes, result_kind)
+                                  episodes, result_kind, codec=codec, template=template)
                 done_units += ok; failed_units += not ok
                 continue
             hdir = out / 'histories' / _safe(unit.unit_id); hdir.mkdir(parents=True, exist_ok=True)
@@ -309,7 +314,7 @@ def run(manifest, approval, ledger, backend_factory, *, units, bundle, out, nati
                                      available_skill_ids=unit.available_skill_ids, policy=unit.policy,
                                      recent_turns=unit.recent_turns, view='U0',
                                      control=generator(unit, state, 'control'),
-                                     cutoff_coordinate=unit.cutoff_coordinate)
+                                     cutoff_coordinate=unit.cutoff_coordinate, template=template)
             ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=str(hpath),
                        base_store=base.store_id, **sess.stamp())
             status = 'done'
@@ -371,13 +376,14 @@ def _load_snapshot(path, expect_sha256):
     return state
 
 
-def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, blueprint, phase, out, snap_path, native):
+def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, blueprint, phase, out, snap_path, native,
+            codec='v1'):
     """One writer position with the A codec and the frozen A failure policy: request built by
     semantic_writer_messages, actual call, host binding (bounded_decoder -> apply_delta); a malformed / invalid /
     over-capacity delta, a failed call or an over-cap request is the atomic failure transition (failure_snapshot:
     last valid snapshot kept, gap recorded, old usable entries no longer asserted as current). No retry by
     semantics, no reference state; the chain and every later position continue."""
-    msgs = SO.semantic_writer_messages(prev, delivered)
+    msgs = S2.writer_messages(prev, delivered) if codec == 'v2' else SO.semantic_writer_messages(prev, delivered)
     pos['pid'] = lambda kind: writer_position(blueprint)
     t0 = time.perf_counter_ns()
     out_row, status, failure, error = None, 'completed', None, None
@@ -389,8 +395,15 @@ def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, 
         status, failure = 'failed', 'call_failed'
     t1 = time.perf_counter_ns()
     rs = out_row['request_sha256'] if out_row else None
-    reason, state = failure, None
-    if status == 'completed':
+    reason, state, norm = failure, None, None
+    if status == 'completed' and codec == 'v2':
+        try:          # only ordinary model-output errors are caught; trusted integrity / host errors stop the run
+            delta, info = S2.decode(out_row['text'], prev, cutoff, rs, delivered, count_tokens=native.count)
+            state, norm = VS.apply_delta(prev, delta, records), info['normalization']
+        except (S2.ModelParseError, S2.ModelOperationError) as exc:
+            reason, error = S2.classify(exc), type(exc).__name__ + ': ' + str(exc)[:300]
+            norm = S2.normalize_envelope(out_row['text'])[1]
+    elif status == 'completed':
         try:
             delta = SO.bounded_decoder(native.count)(out_row['text'], prev, cutoff, rs, delivered)
             state = VS.apply_delta(prev, delta, records)
@@ -401,8 +414,9 @@ def _writer(unit, pos, call, ledger, sess, prev, *, delivered, records, cutoff, 
     t2 = time.perf_counter_ns()
     VS.save_snapshot(snap_path, state)
     row = dict(blueprint_id=blueprint, phase=phase, unit_id=unit.unit_id, status=status, failure_reason=failure,
-               transition=reason or 'validated_delta', decode_error=error,
+               transition=reason or 'validated_delta', decode_error=error, codec=codec, envelope_normalization=norm,
                output=out_row['text'] if out_row else None, finish_reason=out_row.get('finish_reason') if out_row else None,
+               delivered=[{k: r[k] for k in ('source_id', 'order', 'speaker', 'original_text_sha256')} for r in delivered],
                request_sha256=rs, logical_position=writer_position(blueprint), messages=msgs, messages_sha256=digest(msgs),
                wire=_wire_of(out_row), previous_sha256=prev['snapshot_sha256'], snapshot=state, snapshot_path=str(snap_path),
                call={k: out_row.get(k) for k in C.CALL_KEYS if k in out_row and k != 'input_ids'} if out_row else None,
@@ -421,7 +435,7 @@ def _wire_of(out_row):
     return {k: out_row.get(k) for k in ('messages', 'input_ids', 'g_id', 'decode', 'model_input_sha256')}
 
 
-def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
+def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native, codec='v1'):
     """Initial construction of one legal history's state, chunk by chunk (A's writer blueprints)."""
     recs = bundle.a_records(unit.store_ref)
     bank = bundle.a_bank(unit.store_ref)
@@ -430,6 +444,25 @@ def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
     if sdir.exists():
         raise GlobalStop('state directory already exists: ' + str(sdir))
     ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=None, base_store=unit.store_ref, **sess.stamp())
+    if 'seed' in unit.notes:
+        # selection v2: the bank starts from a RECORDED old snapshot (hash-bound in the plan, origin checked at
+        # manifest time). Used as recorded: no model call, no entry added, no unknown coverage removed.
+        state, seed = unit.notes['seed_snapshot'], unit.notes['seed']
+        VS.verify_snapshot(state)
+        if unit.turns or state['snapshot_sha256'] != seed['snapshot_sha256'] or state['origin'] != 'model_proposal' or \
+                (state['owner'], state['history_family']) != (bank['owner'], bank['history_family']):
+            raise GlobalStop('seed differs from the plan: ' + unit.unit_id)
+        sdir.mkdir(parents=True)
+        VS.save_snapshot(sdir / 'seed.json', state)
+        _load_snapshot(sdir / 'seed.json', seed['snapshot_sha256'])
+        ledger.add('STATE_SEED_LOADED', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / 'seed.json'),
+                   snapshot_sha256=state['snapshot_sha256'], entries=len(state['entries']),
+                   gaps=len(state.get('coverage_gaps', [])), model_calls=0, **sess.stamp())
+        ledger.add('STATE_BANK_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / 'seed.json'),
+                   snapshot_sha256=state['snapshot_sha256'], chunks=0, seeded=True,
+                   gaps=len(state.get('coverage_gaps', [])), **sess.stamp())
+        ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=None, **sess.stamp())
+        return
     state = VS.empty_state(bank['owner'], bank['history_family'])
     pos = dict(turn=0)
     call = generator(unit, pos, 'writer')
@@ -446,7 +479,7 @@ def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native):
         pos['turn'] = k
         state, _ = _writer(unit, pos, call, ledger, sess, state, delivered=delivered, records=recs, cutoff=bp['cutoff'],
                            blueprint=bid, phase='initial_history_construction', out=out, snap_path=sdir / f'c{k}.json',
-                           native=native)
+                           native=native, codec=codec)
     ledger.add('STATE_BANK_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / f'c{len(unit.turns) - 1}.json'),
                snapshot_sha256=state['snapshot_sha256'], chunks=len(unit.turns),
                gaps=len(state.get('coverage_gaps', [])), **sess.stamp())
@@ -462,7 +495,8 @@ def _live_ids(uid, arm):
     return lambda i: f'{uid}:u{i // 2}' if i % 2 == 0 else f'{uid}:{arm}:a{i // 2}'      # A's legal live source ids
 
 
-def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills, episodes, result_kind):
+def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, encoder, skills, episodes, result_kind,
+                 codec='v1', template='v1'):
     """All NEW arms of one A unit, turn by turn. Every arm-turn runs on objects rebuilt from disk (history chain,
     state snapshot by the ledger's hash, B1 memory, agent); after all arms answered turn t, ONE shared update writer
     reads the real user message of turn t. A failed arm stops only that arm's later turns."""
@@ -504,7 +538,8 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
             text, failure = None, None
             if state is not None:
                 try:
-                    text = SF.render_with_gaps(state, count_tokens=native.count, budget=SO.VISIBLE_BUDGET)
+                    text = (S2.render(state, count_tokens=native.count, budget=SO.VISIBLE_BUDGET) if codec == 'v2' else
+                            SF.render_with_gaps(state, count_tokens=native.count, budget=SO.VISIBLE_BUDGET))
                 except ValueError as exc:            # cannot happen after advance's capacity rule; recorded if it does
                     failure = 'state render: ' + str(exc)
             if failure:                              # the state cannot be delivered within its budget: recorded cell failure
@@ -518,7 +553,7 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
             agent = C.CompanionAgent(history, reply, memory, skills=skills, available_skill_ids=unit.available_skill_ids,
                                      policy=policy, recent_turns=unit.recent_turns, view='U0', control=control,
                                      cutoff_coordinate=unit.cutoff_coordinate, state_text=text,
-                                     state_sha256=snap_sha if state is not None else None)
+                                     state_sha256=snap_sha if state is not None else None, template=template)
             t3 = time.perf_counter_ns()
             recovery = dict(executed_by='objects rebuilt from disk for this turn', history_file=str(hpaths[arm]),
                             history_turns=len(history.turns), history_head=history.head(),
@@ -548,6 +583,8 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
                        state_sha256=snap_sha if policy in C.STATE_POLICIES else None,
                        terminal_ns=r['trace']['timing_ns']['terminal_total'], **sess.stamp())
         # the shared post-reply update: the real user message of turn t (never a reply, never the next query)
+        if t in unit.notes.get('skip_updates', ()):      # pre-declared in the plan (diagnostic subset), never decided here
+            continue
         bid = unit.notes['updates'][t]
         bp = upd[bid]
         order = unit.cutoff_coordinate + 2 * t
@@ -560,7 +597,7 @@ def _state_group(unit, attempt, bundle, out, ledger, sess, generator, native, en
         pos['pid'] = lambda kind: writer_position(bid)
         new, _ = _writer(unit, pos, writer, ledger, sess, prev, delivered=[rec], records={**recs, **live_users},
                          cutoff=order + 1, blueprint=bid, phase='post_reply_user_state_update', out=out,
-                         snap_path=sdir / f't{t + 1}.json', native=native)
+                         snap_path=sdir / f't{t + 1}.json', native=native, codec=codec)
         snap, snap_sha = sdir / f't{t + 1}.json', new['snapshot_sha256']
     ledger.add('UNIT_DONE' if ok else 'UNIT_FAILED', unit_id=unit.unit_id, history=str(sdir), **sess.stamp())
     return ok
