@@ -83,6 +83,9 @@ class Launcher:
         m = self.NS.load_manifest(self.cfg['manifest_dir'])
         if self.NS.digest(m) != self.cfg['manifest_sha256']:
             raise SystemExit('manifest identity differs from the approved corrected package')
+        f = self.cfg.get('manifest_file_sha256')
+        if f and sha(Path(self.cfg['manifest_dir']) / 'MANIFEST.json') != f:
+            raise SystemExit('manifest file bytes differ from the approved package')
         return m
 
     def check_a_state_joint(self, m, ready, ready_p):
@@ -107,6 +110,10 @@ class Launcher:
                   'policy_sha256'):
             want.append((ready.get(k), c[k] if k != 'execution_head' else c['executor_head'], 'A ready ' + k))
         bad += [name for got, exp, name in want if got != exp]
+        cp = c.get('a_receipt_copy')
+        if cp is not None:     # the run sandbox hides a_state/: the run reads a byte-identical copy of A's receipt
+            if not Path(cp).is_file() or sha(cp) != ready['A_receipt']['sha256']:
+                bad.append('A receipt copy differs from the receipt named by A ready')
         if 'watcher_pid' in ready:
             try:
                 os.kill(int(ready['watcher_pid']), 0)
@@ -202,7 +209,8 @@ class Launcher:
             max_retries_total=m['caps']['max_retries_total'], max_attempts_per_request=m['caps']['max_attempts_per_request'],
             terminals=m['counts'].get('new_terminals', 408), control_calls=m['counts'].get('control_calls', 96),
             logical_positions=m['counts'].get('logical_positions', 504),
-            prerun_receipts=dict(a=dict(path=a['ready']['A_receipt']['path'], sha256=a['ready']['A_receipt']['sha256']),
+            prerun_receipts=dict(a=dict(path=c.get('a_receipt_copy') or a['ready']['A_receipt']['path'],
+                                        sha256=a['ready']['A_receipt']['sha256']),
                                  b=dict(c['b_receipt'])),
             researcher=c['researcher'], decision_evidence=c['decision_evidence'],
             recovery_of=c.get('first_launch'),
@@ -211,7 +219,7 @@ class Launcher:
                                      device='GPU idle and exclusive lock free at approval time', admit_precheck=True),
             prepared_by=('B conditional launcher (independent program) from the recorded researcher instruction; '
                          'NOT a personal signature; no scope extension'),
-            scope=dict(model='original Qwen3.5-9B base only', budget='remaining envelope after the first technical stop',
+            scope=c.get('approval_scope') or dict(model='original Qwen3.5-9B base only', budget='remaining envelope after the first technical stop',
                        frozen='tasks, model inputs, decoding, comparisons and evaluation policy unchanged; no stop on reply quality',
                        excluded=['training', 'formal test', 'paid API', 'new research experiments', 'cap enlargement', 'relaunch']))
 
