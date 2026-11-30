@@ -66,3 +66,16 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' \
 本轮5项材料测试通过，8个旧输出与原前态、3个起始快照、67条来源及6个原任务位置身份一致，私有与公开冻结文件 hash 均通过。[实际材料回执](writer_pilot_a_20261130/A_MATERIAL_CHECK.json)和[交给B的接口文件副本](writer_pilot_a_20261130/A_WRITER_PILOT_SELECTION_FOR_B.json)明确保留 `B_new_cpu_acceptance=pending`，没有以材料测试替代新实现回归。
 
 旧任务、评分、12组独立盲审包与所有历史负结果保留。当前没有新增模型结果，没有 GPU、训练或正式集访问；没有向 B 工作树写入执行代码，也没有启动自动等待或实验程序。
+
+## 研究者采用20调用方案后的接收约定
+
+研究者已采用本材料，要求B适配PR #43。A未改任务、来源或评价合同。当前可见的PR #43提交 `ec407ce8f435f651fb0d0a3d6a5a4ac31264bb13` 仍交付原24调用候选；本机尚无 `B_WRITER_PILOT_INTERFACE_FOR_A.json`，因此没有对旧候选执行本轮验收，也没有生成通过回执。
+
+已将[本轮事件与接收字段](writer_pilot_a_20261130/A_WRITER_PILOT_EVENT_CONTRACT_FOR_B.json)交给B，要求其唯一新接口回显以下路径：
+
+- B最终封存：`/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_SEALED_FOR_A.json`，protocol `naa-b-writer-pilot-sealed-v1`。
+- A验收回执：`/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json`；只在实际验收后写出。
+- A结果目录：`/opt/tokkio-data0/naa/20261130/a_writer_pilot/model_evaluation_v1/seal-<完整export-summary-SHA>`。
+- A评价完成事件：`/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_EVALUATION_DONE.json`。
+
+全部绑定新run_id、执行HEAD、manifest文件与canonical SHA、bundle、固定selection和policy SHA；不复用旧实验事件，不接收错包。B回显前只表示A已发出约定，不能宣称双边已完成。收到唯一20调用包后，再进行一次8个真实旧输出CPU回归及实际接线验收，回执加入B维护的同一份资源申请。当前没有等待进程，没有后台验收或GPU授权。
