@@ -1,0 +1,64 @@
+{
+  "protocol": "naa-a-writer-pilot-selection-for-b-v1",
+  "side": "A",
+  "status": "selection_and_evaluation_frozen; awaiting B sole implementation for one CPU acceptance",
+  "gpu_authorized": false,
+  "execution_owner": "B only",
+  "scope": [
+    4,
+    5,
+    6,
+    7,
+    22,
+    23,
+    38,
+    39
+  ],
+  "planned": {
+    "writers": 8,
+    "controllers": 6,
+    "replies": 6,
+    "logical_calls": 20
+  },
+  "selection": {
+    "root": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1",
+    "freeze_path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/FREEZE.json",
+    "freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+    "policy_path": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/POLICY.json",
+    "policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371"
+  },
+  "runtime": {
+    "chains": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/runtime/chains.json",
+    "writers": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/runtime/writers8.private.jsonl",
+    "rule": "Only runtime subdirectory may reach inference. Actual new states must flow between steps; no old output or evaluation target in inference."
+  },
+  "cpu_regression": {
+    "cases": "/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/old_outputs8.private.jsonl",
+    "sha256": "d0588408a32dcc76cf3e4eb5a3e53d0ea919129df5b58e36f55cd05a934b4396",
+    "scope": "Exactly these 8 saved outputs on their actual original prestates. Use B sole new decoder without hand-editing outputs. Report structured acceptance/rejection, request/source/prestate/output bindings, resulting snapshots and costs. Never call this a repaired model trajectory; new Writer wire may be intentionally incompatible and must be disclosed."
+  },
+  "joint_request": "project/docs/need_aware_agent_20261127/WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md (B authors the sole executable request; A adds receipt to that same package)",
+  "package_from_B": "/opt/tokkio-data0/naa/20261129/handoff/B_WRITER_PILOT_INTERFACE_FOR_A.json",
+  "receipt_from_A": "/opt/tokkio-data0/naa/20261129/handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json",
+  "required_B_delivery": [
+    "unique committed execution HEAD and clean worktree; sole manifest/bundle file and canonical hashes",
+    "three decode tables; native token budgets and model identity; no new weights",
+    "chain/root bindings and actual state propagation; failure continuation and source-integrity behavior",
+    "CPU-only old-output replay entry point and actual input/state-delivery plumbing export; synthetic outputs identified",
+    "physical attempts, technical retries, loads, total GPU wall/teardown budget; one common resource request"
+  ],
+  "special_limits": [
+    "Movie chain starts from actual old empty entries and 5 gaps; do not invent prior active preference; deterministic schema migration must preserve unknown coverage.",
+    "Withdrawal chain is only first 2 contiguous history chunks; no claiming whole bank initialized.",
+    "Generate 6 real same-chain replies and use those in later recent context. Selected Writer calls happen after corresponding reply; W07 has no following reply and no benefit claim.",
+    "One candidate diagnostic, no new four-arm comparison or re-scoring old replies.",
+    "Original 12 human pairs and historical outputs/scores unchanged."
+  ],
+  "candidate_budget_for_B_to_cost": {
+    "physical_attempts": 24,
+    "technical_retries": 4,
+    "model_loads": 1,
+    "gpu_wall_seconds": 1000,
+    "status": "suggested ceiling only; B to verify in the sole manifest; not approval"
+  }
+}
