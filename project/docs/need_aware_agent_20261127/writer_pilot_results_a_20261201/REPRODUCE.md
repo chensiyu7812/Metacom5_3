@@ -6,9 +6,35 @@
 
 先前的 B 校验器仅对本次真实封存执行一次，并将结果写入 `TRANSITIONS.A.json`；不是再次生成或重试。主报告列出 B 的原核验文件及 A 独立输入/账本检查。
 
+## 公开统计的零写入复算
+
+下段可直接在仓库根执行，不需要私有回复，也不写入任何文件。它复算已发布注释与逐调用数字；不能替代私有原文/输入身份验证或独立语义复核。
+
+```bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+from collections import Counter
+p=Path('project/docs/need_aware_agent_20261127/writer_pilot_results_a_20261201')
+a=json.loads((p/'ARITHMETIC.json').read_text())
+r=json.loads((p/'REPLY_REVIEWS.json').read_text())['rows']
+print('Writer transitions:',dict(Counter(w['transition'] for w in a['writers'])))
+print('Reply outcomes:',dict(Counter(x['semantic_success'] for x in r)))
+for kind, values in a['matched_calls'].items():
+    for version in ('old','new'):
+        if kind.startswith('writer'):
+            rows=[w[version] for w in a['writers'] if ('initial' in w['phase'])==(kind=='writer_initialization')]
+        else:
+            rows=[c['old_calls' if version=='old' else 'calls'][kind] for c in a['cells']]
+        result=dict(n=len(rows),input_tokens=sum(x['input_tokens'] for x in rows),output_tokens=sum(x['output_tokens'] for x in rows),generation_s=sum(x['generation_ns'] for x in rows)/1e9)
+        assert all(abs(result[k]-values[version][k])<1e-8 for k in result)
+        print(kind,version,result)
+PY
+```
+
 ## 身份、状态输入和实际成本
 
-下面保存的是实际执行的 CPU 分析命令。重新执行会更新 A 结果目录中同名派生 JSON，不触碰原封存；若需保留当前派生文件，应复制命令并将 `out` 改为新的目录。
+下面保存的是实际执行的 CPU 分析命令。本轮派生结果现已只读封存，不能原地重写。完整私有复算时，先新建一个空目录，将第一段的 `out` 和第二段的 `p` 都改为该目录；从本轮结果复制四份 `*_REVIEWS.json` 注释输入，保持其字节及 SHA 不变。原封存、`sel`、`base` 等来源路径保持不变。这样只产生新的派生 JSON，不覆盖任何原材料。
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src:project/scripts/need_aware CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python - <<'PY'
