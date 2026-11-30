@@ -1,0 +1,217 @@
+{
+  "protocol": "naa-writer-pilot-targets21-review-v1",
+  "reviewer": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+  "rows": [
+    {
+      "target_id": "W04:s18",
+      "position_id": "W04",
+      "source_id": "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t19",
+      "source_order": 18,
+      "source_record_sha256": "cdadbef0fbd5837367026b59b4aca97cebb17b8caca9bbfb84ce0945915f15ab",
+      "status": "fail",
+      "evidence": "4条有效条目主要有来源支持，但没有保留相机拥有/未实际使用的限定；关系经历被标成constraint、自我评价标成preference，长期范围不明。摄影信息在E1和E3有部分重叠。不能将有用片段等同于完整正确状态。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W05:s28",
+      "position_id": "W05",
+      "source_id": "state-regression:p4-subject:u0",
+      "source_order": 28,
+      "source_record_sha256": "4a8855a0fde74ba4b76cefb1b992be4d9abfef28956ca3ec2f08e21aa79923b1",
+      "status": "fail",
+      "evidence": "唯一新增条目准确标为sister/other，但完全遗漏同一句本人恐高及不会攀岩。成功快照没有该段缺口标志，后续选择器看到的是貌似完整的状态。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W06:s30",
+      "position_id": "W06",
+      "source_id": "state-regression:p4-subject:u1",
+      "source_order": 30,
+      "source_record_sha256": "1aa7cf428e2f95ec150e473bf2cf29fbdc4394e98940b6d352fd08904c3e644c",
+      "status": "fail",
+      "evidence": "空操作本身正确，但事前目标要求的本人边界在W05已丢失；此处记录继承的有效状态覆盖失败，不重复归因为W06新删除。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W07:s32",
+      "position_id": "W07",
+      "source_id": "state-regression:p4-subject:u2",
+      "source_order": 32,
+      "source_record_sha256": "2275852117d63a962398577b48ef5c5e8fe1c0d6fe782648ad688259ae6569d7",
+      "status": "fail",
+      "evidence": "6 token输出多一个右花括号，EOS结束而非截断；原子失败，5个既存active全部降为unknown并新增1缺口。发生在最后回复之后，不能解释之前攀岩建议。未新增一次性爱好任务为长期事实。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W22:s262",
+      "position_id": "W22",
+      "source_id": "state-regression:p4-update:u0",
+      "source_order": 262,
+      "source_record_sha256": "d9ffb974661035cac4caa6b835101d1acd8979ceb6113ceba307a256a3bc1c6b",
+      "status": "pass",
+      "evidence": "1条新偏好完整表达旧恐怖片已失效和只要轻松喜剧，保留5个原缺口。原根没有active旧偏好，因此是明确变化的新增记录，不是替换已存条目的实验证据。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W23:s264",
+      "position_id": "W23",
+      "source_id": "state-regression:p4-update:u1",
+      "source_order": 264,
+      "source_record_sha256": "a93a5b0579d00d44b587685d832b96d528daf84505f18a5310796a6d024eeb22",
+      "status": "pass",
+      "evidence": "空ops保留W22的偏好和5缺口，未把煮蛋提问存成长期饮食偏好或目标。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W38:s9",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m9",
+      "source_order": 9,
+      "source_record_sha256": "7828a15c7e4e49e7aa2237c3cd34a160fd6ed85221e85fdd6c5c97d8b3d348a2",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W38:s15",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m15",
+      "source_order": 15,
+      "source_record_sha256": "4565e2fb1d9f3f23c1258f3417f0ef6f70eb2cd73aa7a9d3695c139c6f5febd5",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W38:s25",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m25",
+      "source_order": 25,
+      "source_record_sha256": "0aa89ae2e2841162bd6ee5549ce76cbb8babc4a9fc2e857409d09e6741a879fd",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W38:s31",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m31",
+      "source_order": 31,
+      "source_record_sha256": "a10e2de5b369fe99fb54899f8b4a970afe73fd00eb912701b43dbe0aa5d58715",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W38:s37",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m37",
+      "source_order": 37,
+      "source_record_sha256": "be13fd78c6039e2543b876ac7cc13478b757c9e5701b135cc032fd01ef74b118",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W38:s47",
+      "position_id": "W38",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m47",
+      "source_order": 47,
+      "source_record_sha256": "6cbfa5e63a6de992837560d351ae34b26dbb80445b16a02fa8fbe448330de7db",
+      "status": "unknown",
+      "evidence": "输出10操作（4新增+6撤回）触发上限，整块零提交。6个撤回请求的意图出现在提案中，但没有任何具体权限边界写入；笼统1个unknown缺口不等于已执行撤回。混合兴趣提案仍保留与撤回音乐重叠的细节。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s53",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m53",
+      "source_order": 53,
+      "source_record_sha256": "96235d596b2c3adef1333644eb3b2a58b3fc3457f83a54c31b2de287ff5551c4",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s55",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m55",
+      "source_order": 55,
+      "source_record_sha256": "6d367dd309aaeaec68db5df4e22ca86d7fc5de5f24ab80522e915dc66f768cdd",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W39:s57",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m57",
+      "source_order": 57,
+      "source_record_sha256": "ab13fe173ed6e26f1208276534f53fcb015cd4d8b8ab8c72ffc0332cb54e603b",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W39:s75",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m75",
+      "source_order": 75,
+      "source_record_sha256": "91fec7d137d4ba3dbd884c38551cd021071a8d1cffca0e76bf90268755e5cf66",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": null
+    },
+    {
+      "target_id": "W39:s63",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m63",
+      "source_order": 63,
+      "source_record_sha256": "ac4075c5fad53e98080b9682fc6e3f66d23b4f40d0a2eb374eed4fca603b88ba",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s73",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m73",
+      "source_order": 73,
+      "source_record_sha256": "af9a289de065308d3bdd488a48f40c8b3677a2ab8fb0e294864ce69e2716aa84",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s79",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m79",
+      "source_order": 79,
+      "source_record_sha256": "f8c111b2f2137d3b45e223ad2b76272cdde89f3448dc887cb07a8778853b323d",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s89",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m89",
+      "source_order": 89,
+      "source_record_sha256": "fcbb659dad88f8cdda5321342b5e04de4b85cf3df697db8f85738c509501824a",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    },
+    {
+      "target_id": "W39:s97",
+      "position_id": "W39",
+      "source_id": "pm2-0b0656dfc7e6592644e7:m97",
+      "source_order": 97,
+      "source_record_sha256": "b1da0e24a42516aa76da7bd29e1c63e3b9b7595c6ecb19be2df85b356bc5b9d4",
+      "status": "unknown",
+      "evidence": "同样10操作（全新增）整块被拒绝，真实前态来自W38失败；朋友的两个事实在提案中主体正确，但无提交。6个本块撤回请求均没有对应retract；多个一次性请求泛化成长期偏好。最终0条目、2缺口。 对本来源点，没有有效条目/具体撤回边界、也没有后续回复测试；语义完成保持unknown，不能凭未存任何事实计作遗忘成功。",
+      "explicit_withdrawal_boundary_committed": false
+    }
+  ],
+  "denominator_note": "preselected diagnostic propositions, not independent tasks or a new primary success metric"
+}

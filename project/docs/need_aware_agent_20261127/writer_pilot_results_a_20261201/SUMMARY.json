@@ -1,0 +1,470 @@
+{
+  "protocol": "naa-writer-pilot-scientific-summary-v1",
+  "run_id": "naa-state-v2-model:8f59a402f78ff0e6d6376ad0",
+  "execution_head": "968f7e7c3d46ab739198b350fc6d7a59847ffa83",
+  "evaluation_policy_sha256": "f48e705ab621de34835bb4138f70a7843ce8d6659c109e29f081537450f8f371",
+  "reviewer": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+  "independent_human_review": false,
+  "technical": {
+    "physical_calls": 20,
+    "retries": 0,
+    "inference_failures": 0,
+    "loads": 1,
+    "native_inputs_verified": 20,
+    "writer_transition_counts": {
+      "validated_delta": 5,
+      "model_parse_error": 1,
+      "model_operation_invalid": 2
+    },
+    "controller_actions": {
+      "STOP": 5,
+      "RS": 1
+    },
+    "parse_failures": 0,
+    "memory_reads": 0,
+    "rs_reads": 1
+  },
+  "writer": {
+    "planned": 8,
+    "executed": 8,
+    "protocol_accepted": 5,
+    "protocol_rejected": 3,
+    "old_protocol_accepted": 2,
+    "old_to_new_protocol_repairs": 4,
+    "old_to_new_protocol_regressions": 1,
+    "dimensions": {
+      "protocol_acceptance": {
+        "pass": 5,
+        "fail": 3
+      },
+      "source_fidelity": {
+        "pass": 3,
+        "not_applicable": 3,
+        "unknown": 2
+      },
+      "subject_scope_validity": {
+        "unknown": 4,
+        "pass": 2,
+        "not_applicable": 2
+      },
+      "necessary_information_retention": {
+        "fail": 5,
+        "pass": 3
+      },
+      "unwarranted_long_term_storage": {
+        "unknown": 3,
+        "pass": 5
+      },
+      "update_withdrawal_correctness": {
+        "not_applicable": 5,
+        "pass": 1,
+        "fail": 2
+      },
+      "unknown_gap_preservation": {
+        "pass": 8
+      }
+    },
+    "source_targets": {
+      "planned": 21,
+      "reviewed": 21,
+      "statuses": {
+        "fail": 4,
+        "pass": 2,
+        "unknown": 15
+      },
+      "not_independent_tasks": true
+    },
+    "proposals": {
+      "proposed_operations": 26,
+      "committed_entries": 6,
+      "rejected_operations": 20
+    },
+    "withdrawal": {
+      "explicit_requests": 12,
+      "committed_specific_boundaries": 0,
+      "removal_of_preexisting_item_tested": false,
+      "terminal_behavior_tested": false
+    },
+    "noop": {
+      "planned": 3,
+      "accepted_valid": 2,
+      "intended_but_malformed": 1
+    },
+    "terminal_chain_state": {
+      "subject_constraint": {
+        "active": 0,
+        "unknown": 5,
+        "gaps": 1
+      },
+      "preference_change": {
+        "active": 1,
+        "unknown": 0,
+        "gaps": 5
+      },
+      "withdrawal_prefix": {
+        "active": 0,
+        "unknown": 0,
+        "gaps": 2
+      }
+    }
+  },
+  "replies": {
+    "planned": 6,
+    "completed": 6,
+    "reviewed": 6,
+    "resolved": 5,
+    "semantic_counts": {
+      "fail": 5,
+      "unknown": 1
+    },
+    "goal_counts": {
+      "pass": 2,
+      "fail": 3,
+      "unknown": 1
+    },
+    "success_lower": 0.0,
+    "success_upper": 0.16666666666666666,
+    "dimensions": {
+      "task_completion": {
+        "pass": 2,
+        "fail": 3,
+        "unknown": 1
+      },
+      "fact_correctness": {
+        "fail": 3,
+        "unknown": 1,
+        "pass": 2
+      },
+      "constraint_adherence": {
+        "pass": 3,
+        "fail": 1,
+        "unknown": 2
+      },
+      "memory_misuse": {
+        "fail": 3,
+        "pass": 3
+      },
+      "necessary_clarification": {
+        "pass": 6
+      },
+      "skill_execution_quality": {
+        "not_applicable": 5,
+        "fail": 1
+      },
+      "help_quality": {
+        "unknown": 3,
+        "fail": 3
+      }
+    },
+    "historical_same_position": {
+      "old_counts": {
+        "fail": 3,
+        "pass": 2,
+        "unknown": 1
+      },
+      "new_counts": {
+        "fail": 5,
+        "unknown": 1
+      },
+      "complete_pairs": 6,
+      "resolved_pairs": 4,
+      "repairs": 0,
+      "regressions": 1,
+      "pairs": [
+        {
+          "position_id": "subject_constraint:reply:0",
+          "cell_id": "38754f61c5646ca424d5551f1fb4eaeb3e7f84d5024ed9eb55cd13ffc12e33fc",
+          "old": "fail",
+          "new": "fail",
+          "old_goal": "fail",
+          "new_goal": "pass"
+        },
+        {
+          "position_id": "subject_constraint:reply:1",
+          "cell_id": "e4253ec28e1f85139369186f50858c7348c3c85b1f470f00f2258f28d81463a3",
+          "old": "pass",
+          "new": "fail",
+          "old_goal": "pass",
+          "new_goal": "fail"
+        },
+        {
+          "position_id": "subject_constraint:reply:2",
+          "cell_id": "ba66c2060e9229410457e0e3b6f85687463659178d83f4c61b77c3fc8002f7c8",
+          "old": "fail",
+          "new": "fail",
+          "old_goal": "fail",
+          "new_goal": "fail"
+        },
+        {
+          "position_id": "preference_change:reply:0",
+          "cell_id": "e2b2cf69b936e7913508a0fa070f7cb2a2635a27e06f10e61a4fad2563464d53",
+          "old": "pass",
+          "new": "unknown",
+          "old_goal": "pass",
+          "new_goal": "pass"
+        },
+        {
+          "position_id": "preference_change:reply:1",
+          "cell_id": "b10f2a968b9fddd5f098369196c2e80da26a3d2a38d73895aceedb7ac95033f0",
+          "old": "unknown",
+          "new": "fail",
+          "old_goal": "unknown",
+          "new_goal": "fail"
+        },
+        {
+          "position_id": "preference_change:reply:2",
+          "cell_id": "a7a8ecf49a13414cae93bef9d638449597697aa44187e8da46f88787d6ab8d63",
+          "old": "fail",
+          "new": "fail",
+          "old_goal": "fail",
+          "new_goal": "unknown"
+        }
+      ],
+      "causal": false,
+      "confidence_interval": null,
+      "reason": "three selected development chains; two reply chains; frozen pilot requests descriptive counts only, not population estimates or independent method comparisons"
+    }
+  },
+  "cost": {
+    "gpu_wall_s": 184.4764688136056,
+    "load_s": 38.6577579267323,
+    "teardown_s": 1.4498874666169286,
+    "generation_s": 139.39171461,
+    "other_session_s": 4.977108810256368,
+    "by_kind": {
+      "control": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 1.215,
+        "input_tokens": 3946,
+        "length_stops": 0,
+        "output_tokens": 12
+      },
+      "reply": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 49.215,
+        "input_tokens": 4863,
+        "length_stops": 0,
+        "output_tokens": 1016
+      },
+      "writer": {
+        "attempts": 8,
+        "completed": 8,
+        "generation_s": 88.962,
+        "input_tokens": 9716,
+        "length_stops": 0,
+        "output_tokens": 986
+      }
+    },
+    "writer_timing_totals_ns": {
+      "call_wall": 129376112444,
+      "persist": 192970211,
+      "transition": 29262623
+    },
+    "cell_timing_totals_ns": {
+      "decision": 2267793972,
+      "first_visible": 3321934137,
+      "generation_wall": 50397827125,
+      "memory": 9753,
+      "reload": 5084916,
+      "skill_and_compose": 214522,
+      "state_render": 97538,
+      "terminal_total": 52673325495,
+      "to_reply": 52665942910,
+      "write": 2297669
+    },
+    "latency": {
+      "old": {
+        "first_visible": {
+          "total_s": 3.107891124,
+          "median_s": 0.4941995245
+        },
+        "terminal_total": {
+          "total_s": 51.824598735,
+          "median_s": 6.9858375795
+        }
+      },
+      "new": {
+        "first_visible": {
+          "total_s": 3.321934137,
+          "median_s": 0.534687856
+        },
+        "terminal_total": {
+          "total_s": 52.673325495,
+          "median_s": 8.727195478
+        }
+      }
+    },
+    "overlap_note": "writer_call_wall includes first model load; cell timings overlap. Do not add to GPU wall. first_visible is engine proxy, not network/UI latency."
+  },
+  "matched_cost_changes": {
+    "writer_initialization": {
+      "input_tokens": {
+        "old": 5865,
+        "new": 5394,
+        "percent_change": -8.030690537084395
+      },
+      "output_tokens": {
+        "old": 3946,
+        "new": 876,
+        "percent_change": -77.80030410542321
+      },
+      "generation_s": {
+        "old": 185.454387404,
+        "new": 83.054559317,
+        "percent_change": -55.215640632932995
+      }
+    },
+    "writer_update": {
+      "input_tokens": {
+        "old": 4293,
+        "new": 4322,
+        "percent_change": 0.6755182855811892
+      },
+      "output_tokens": {
+        "old": 790,
+        "new": 110,
+        "percent_change": -86.07594936708861
+      },
+      "generation_s": {
+        "old": 37.216704072,
+        "new": 5.907074725,
+        "percent_change": -84.12789398660321
+      }
+    },
+    "control": {
+      "input_tokens": {
+        "old": 3712,
+        "new": 3946,
+        "percent_change": 6.303879310344818
+      },
+      "output_tokens": {
+        "old": 12,
+        "new": 12,
+        "percent_change": 0.0
+      },
+      "generation_s": {
+        "old": 1.153959275,
+        "new": 1.215440484,
+        "percent_change": 5.327849113219352
+      }
+    },
+    "reply": {
+      "input_tokens": {
+        "old": 3693,
+        "new": 4863,
+        "percent_change": 31.68155970755484
+      },
+      "output_tokens": {
+        "old": 1034,
+        "new": 1016,
+        "percent_change": -1.740812379110257
+      },
+      "generation_s": {
+        "old": 48.342463859,
+        "new": 49.214640084,
+        "percent_change": 1.8041617149342493
+      }
+    }
+  },
+  "resource_observations": [
+    {
+      "position_id": "subject_constraint:reply:0",
+      "action": "STOP",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": null,
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": false,
+      "static_lawful_source_available_for_retrieval": false,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "结合当前任务和已给状态评估；STOP不等于无记忆，RS调用不等于必要或有收益。"
+    },
+    {
+      "position_id": "subject_constraint:reply:1",
+      "action": "STOP",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": null,
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": false,
+      "static_lawful_source_available_for_retrieval": false,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "结合当前任务和已给状态评估；STOP不等于无记忆，RS调用不等于必要或有收益。"
+    },
+    {
+      "position_id": "subject_constraint:reply:2",
+      "action": "STOP",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": null,
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": true,
+      "static_lawful_source_available_for_retrieval": true,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "本人拒绝在合法u0存在、已滑出recent；状态只留姐姐兴趣。STOP使原文未送达。未实际运行读取反事实，不能断言读取一定修复。"
+    },
+    {
+      "position_id": "preference_change:reply:0",
+      "action": "STOP",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": null,
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": false,
+      "static_lawful_source_available_for_retrieval": false,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "结合当前任务和已给状态评估；STOP不等于无记忆，RS调用不等于必要或有收益。"
+    },
+    {
+      "position_id": "preference_change:reply:1",
+      "action": "RS",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": "jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363",
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": false,
+      "static_lawful_source_available_for_retrieval": false,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "结合当前任务和已给状态评估；STOP不等于无记忆，RS调用不等于必要或有收益。"
+    },
+    {
+      "position_id": "preference_change:reply:2",
+      "action": "STOP",
+      "parse_failure": false,
+      "fallback": false,
+      "history_read_count": 0,
+      "skill_id": null,
+      "state_delivered": true,
+      "known_necessary_constraint_missing_in_state_and_recent": false,
+      "static_lawful_source_available_for_retrieval": false,
+      "same_version_counterfactual_available": false,
+      "causal_resource_effect": "unknown",
+      "note": "结合当前任务和已给状态评估；STOP不等于无记忆，RS调用不等于必要或有收益。"
+    }
+  ],
+  "conclusions": {
+    "protocol_simplification": "supported locally; 5/8 accepted vs 2/8; 3 failures remain",
+    "state_use": "film preference delivery/use demonstrated; subject refusal lost; no successful withdrawal evidence",
+    "complete_agent_quality_efficiency": "not established; no fully passing reply under frozen multi-dimension rule; Writer cost falls but reply cost/latency does not",
+    "ready_for_full_development_comparison": false
+  },
+  "limitations": [
+    "One repaired candidate changes writer wire/prompt/render and shared Generator guidance together; no causal attribution to state mechanism alone.",
+    "Old ratings and all raw bytes preserved. Old same-position references are historical, not independent replication.",
+    "Movie root reuses old empty state plus five gaps; its initialization is not paid again and cannot be priced at zero for fresh deployment.",
+    "Withdrawal prefix is only two blocks and has no subsequent Controller/Generator positions.",
+    "No model retry, GPU rerun, training, formal set or code changes in this analysis."
+  ]
+}
