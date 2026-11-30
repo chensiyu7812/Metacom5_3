@@ -443,6 +443,25 @@ def _state_bank(unit, attempt, bundle, out, ledger, sess, generator, native, cod
     if sdir.exists():
         raise GlobalStop('state directory already exists: ' + str(sdir))
     ledger.add('UNIT_START', unit_id=unit.unit_id, attempt=attempt, history=None, base_store=unit.store_ref, **sess.stamp())
+    if 'seed' in unit.notes:
+        # selection v2: the bank starts from a RECORDED old snapshot (hash-bound in the plan, origin checked at
+        # manifest time). Used as recorded: no model call, no entry added, no unknown coverage removed.
+        state, seed = unit.notes['seed_snapshot'], unit.notes['seed']
+        VS.verify_snapshot(state)
+        if unit.turns or state['snapshot_sha256'] != seed['snapshot_sha256'] or state['origin'] != 'model_proposal' or \
+                (state['owner'], state['history_family']) != (bank['owner'], bank['history_family']):
+            raise GlobalStop('seed differs from the plan: ' + unit.unit_id)
+        sdir.mkdir(parents=True)
+        VS.save_snapshot(sdir / 'seed.json', state)
+        _load_snapshot(sdir / 'seed.json', seed['snapshot_sha256'])
+        ledger.add('STATE_SEED_LOADED', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / 'seed.json'),
+                   snapshot_sha256=state['snapshot_sha256'], entries=len(state['entries']),
+                   gaps=len(state.get('coverage_gaps', [])), model_calls=0, **sess.stamp())
+        ledger.add('STATE_BANK_DONE', unit_id=unit.unit_id, store_ref=unit.store_ref, snapshot=str(sdir / 'seed.json'),
+                   snapshot_sha256=state['snapshot_sha256'], chunks=0, seeded=True,
+                   gaps=len(state.get('coverage_gaps', [])), **sess.stamp())
+        ledger.add('UNIT_DONE', unit_id=unit.unit_id, history=None, **sess.stamp())
+        return
     state = VS.empty_state(bank['owner'], bank['history_family'])
     pos = dict(turn=0)
     call = generator(unit, pos, 'writer')

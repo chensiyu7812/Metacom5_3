@@ -634,9 +634,10 @@ def cmd_run(a):
         ledger = Ledger(run_root / 'plumbing', manifest_sha256=msha)
         fails = set(a.inject_failure or [])
         from metacom_pm.need_aware.runtime.backend import declared_decodes, kind_decodes
-        cls = ScriptedWriterPlumbing if a.plumbing_writer == 'echo' else PlumbingBackend
+        cls = ScriptedWriterPlumbing if a.plumbing_writer.startswith('echo') else PlumbingBackend
+        extra = dict(retract=True) if a.plumbing_writer == 'echo-retract' else {}
         factory = lambda label, **kw: cls(manifest['bindings'][label], fail_on=fails, decodes=declared_decodes(manifest),
-                                          kinds=kind_decodes(manifest))
+                                          kinds=kind_decodes(manifest), **extra)
         enc = _encoder(bundle) if not a.no_encoder else None
         summary = SR.run(manifest, approval, ledger, factory, units=units, bundle=bundle, out=run_root / 'plumbing_out',
                          native=native, encoder=enc, result_kind='plumbing')
@@ -802,16 +803,17 @@ class ScriptedWriterPlumbing:
     (subject and status unknown -- it asserts nothing about the user; explicit archive when the stated capacity
     would be exceeded), and control outputs cycling through the legal actions so every arm route is exercised."""
 
-    def __init__(self, spec, **kw):
+    def __init__(self, spec, retract=False, **kw):
         from metacom_pm.need_aware.runtime.backend import PlumbingBackend
         self.inner = PlumbingBackend(spec, **kw)       # same admission rules as the real worker
         self.load, self.close = self.inner.load, self.inner.close
+        self.retract = retract
 
     def generate(self, request, seconds):
         out = self.inner.generate(request, seconds)
         kind = request.get('kind')
         if kind == 'writer' and request['messages'][0]['content'] == S2.WRITER_PROMPT:
-            out['text'] = _echo_v2(request['messages'][1]['content'])
+            out['text'] = _echo_v2(request['messages'][1]['content'], retract=self.retract)
         elif kind == 'writer':
             payload = json.loads(request['messages'][1]['content'])
             ops = []
@@ -833,22 +835,30 @@ class ScriptedWriterPlumbing:
         return out
 
 
-def _echo_v2(user_text):
+def _echo_v2(user_text, retract=False):
     """CPU stand-in writer output in the v2 wire: unsure placeholders (asserting nothing about the user) for the
-    first two new messages, an explicit archive when the stated capacity would be exceeded."""
+    first two new messages, an explicit archive when the stated capacity would be exceeded. retract=True
+    (echo-retract, withdrawal plumbing only): the placeholders are ACTIVE synthetic values '<m{n}>' (so they are
+    visible in the state text) and the first kept item is retracted citing the first new message, so the pipeline
+    shows a value going from visible to withdrawn. Synthetic CPU text, never a model result or a user fact."""
     import re
     msgs = [(int(m.group(1)), m.group(2)) for m in re.finditer(r'^\[message (\d+)\] (.*)$', user_text, re.M)]
     kept = re.findall(r'^- (E\d+) \[[^\]]*\] (?!WITHDRAWN)', user_text, re.M)
     ops = []
+    if retract and kept and msgs:
+        ops.append(dict(op='retract', target=kept[0], src=[msgs[0][0]]))
+        kept = kept[1:]
     for n, text in msgs[:2]:
         words = text.split()
         quote = next((' '.join(words[:k]) for k in range(3, len(words) + 1) if text.count(' '.join(words[:k])) == 1), None)
-        op = dict(op='add', about='unknown', kind='fact', slot=f'cpu-plumbing-{n}', value='CPU plumbing placeholder',
-                  src=[n], unsure='CPU plumbing interface test only')
+        op = (dict(op='add', about='self', kind='fact', slot=f'cpu-plumbing-{n}', value=f'CPU plumbing value <m{n}>', src=[n])
+              if retract else
+              dict(op='add', about='unknown', kind='fact', slot=f'cpu-plumbing-{n}', value='CPU plumbing placeholder',
+                   src=[n], unsure='CPU plumbing interface test only'))
         if quote:
             op['quote'] = quote
         ops.append(op)
-    over = len(kept) + len(ops) - SO.MAX_USABLE
+    over = len(kept) + sum(o['op'] == 'add' for o in ops) - SO.MAX_USABLE
     return json.dumps(dict(ops=[dict(op='archive', target=i) for i in kept[:max(over, 0)]] + ops))
 
 
@@ -1354,6 +1364,8 @@ def throughput(ledger_dir):
 
 # ------------------------------------------------------------------ state v2 diagnostic subset (B, 2026-11-30)
 SELECTION_PROTOCOL = 'naa-state-v2-diagnostic-selection-v1'
+# v2 (2026-11-30, A writer pilot PR #42): a bank may instead start from a hash-bound RECORDED old snapshot (seed)
+SELECTION_PROTOCOLS = (SELECTION_PROTOCOL, 'naa-state-v2-diagnostic-selection-v2')
 V2_PLAN_VERSION = 'naa-state-v2-diagnostic-plan-v1'
 
 
@@ -1367,10 +1379,30 @@ def plan_units(manifest, manifest_dir, bundle):
     return [SM.Unit(**r) for r in jl(f)]
 
 
-def subset_plan(bundle, selection):
+def _seed(bundle, u, x, base_dir):
+    """A recorded old snapshot as the real start of a bank (selection v2): hash-bound file, verified snapshot, same
+    owner / history family, covering the WHOLE bank (its cutoff = the last chunk's cutoff). It is used as recorded:
+    no entry added, no unknown/gap removed, no reference state (origin must be a model proposal). Where it was
+    recorded is checked separately (seed_origin) against the run that wrote it."""
+    spec = x['seed']
+    f = Path(base_dir) / spec['file']
+    if sha(f) != spec['file_sha256']:
+        raise SystemExit('seed file differs from the selection: ' + spec['file'])
+    state = json.loads(f.read_text())
+    VS.verify_snapshot(state)
+    bank, bps = bundle.a_bank(u.store_ref), bundle.a_writer_initial(u.store_ref)
+    if state['snapshot_sha256'] != spec['snapshot_sha256'] or state['origin'] != 'model_proposal' or \
+            (state['owner'], state['history_family']) != (bank['owner'], bank['history_family']) or \
+            state['cutoff'] != bps[-1]['cutoff']:
+        raise SystemExit('seed is not a recorded whole-bank snapshot of this bank: ' + u.unit_id)
+    return state
+
+
+def subset_plan(bundle, selection, base_dir=None):
     """Pre-declared subset of the frozen plan. Banks: a PREFIX of their chunks (a later chunk always sees the real
-    state of the earlier ones). Groups: chosen arms, every scripted turn, updates omitted only where declared."""
-    if selection.get('protocol') != SELECTION_PROTOCOL:
+    state of the earlier ones), or (selection v2) zero chunks + a recorded seed snapshot of the whole bank.
+    Groups: chosen arms, every scripted turn, updates omitted only where declared."""
+    if selection.get('protocol') not in SELECTION_PROTOCOLS:
         raise SystemExit('selection protocol')
     by_id = {u.unit_id: u for u in bundle.plan}
     out, banks_done = [], {}
@@ -1378,13 +1410,24 @@ def subset_plan(bundle, selection):
         u = by_id[x['unit_id']]
         if u.policy == SM.STATE_BANK:
             n = x['chunks']
+            if 'seed' in x:
+                if selection['protocol'] == SELECTION_PROTOCOL or n != 0 or base_dir is None:
+                    raise SystemExit('a seeded bank runs zero chunks (selection v2 only)')
+                state = _seed(bundle, u, x, base_dir)
+                notes = dict(u.notes, chunk_prefix=0, chunks_total=len(u.turns), seed_snapshot=state,
+                             seed=dict(file_sha256=x['seed']['file_sha256'], snapshot_sha256=state['snapshot_sha256'],
+                                       entries=len(state['entries']), coverage_gaps=len(state.get('coverage_gaps', [])),
+                                       cutoff=state['cutoff']))
+                out.append(SM.Unit(**{**u.__dict__, 'turns': [], 'notes': notes}))
+                banks_done[u.store_ref] = True
+                continue
             if not 1 <= n <= len(u.turns):
                 raise SystemExit('bank chunk prefix')
             out.append(SM.Unit(**{**u.__dict__, 'turns': u.turns[:n], 'notes': dict(u.notes, chunk_prefix=n, chunks_total=len(u.turns))}))
             banks_done[u.store_ref] = n == len(u.turns)
         elif u.policy == SM.STATE_GROUP:
             if not banks_done.get(u.store_ref):
-                raise SystemExit('a group needs its COMPLETE bank earlier in the selection: ' + u.unit_id)
+                raise SystemExit('a group needs its COMPLETE (or recorded-seed) bank earlier in the selection: ' + u.unit_id)
             arms = x['arms']
             if not arms or set(arms) - set(u.notes['arms']):
                 raise SystemExit('selected arms must be new arms of the unit')
@@ -1397,7 +1440,123 @@ def subset_plan(bundle, selection):
             out.append(SM.Unit(**{**u.__dict__, 'notes': notes}))
         else:
             raise SystemExit('selection holds bank or group units only')
+    for unit, x in zip(out, selection['units']):         # A pilot chain name (bookkeeping only; never a model input)
+        if x.get('chain_id'):
+            unit.notes['pilot_chain'] = x['chain_id']
     return out
+
+
+def seed_origin(bundle, units, origin_run):
+    """Each seed must be the snapshot an earlier B run actually recorded after the bank's LAST chunk, and the one
+    that run's first group writer actually read (so it is the real old start, not a constructed one)."""
+    rows = jl(Path(origin_run) / 'model_out/writers.private.jsonl')
+    by_bid = {r['blueprint_id']: (i, r) for i, r in enumerate(rows)}
+    out = []
+    for u in units:
+        if u.policy != SM.STATE_BANK or 'seed' not in u.notes:
+            continue
+        seed = u.notes['seed_snapshot']
+        bids = [w['request_blueprint_id'] for w in bundle.a_writer_initial(u.store_ref)]
+        if any(b not in by_bid for b in bids):
+            raise SystemExit('origin run did not process every chunk of ' + u.unit_id)
+        i, last = by_bid[bids[-1]]
+        readers = [(j, r['blueprint_id']) for j, r in enumerate(rows)
+                   if r['phase'] == 'post_reply_user_state_update' and r['previous_sha256'] == seed['snapshot_sha256']]
+        if last['snapshot'] != seed or not readers:
+            raise SystemExit('seed is not the recorded last-chunk snapshot read by the origin run: ' + u.unit_id)
+        out.append(dict(unit_id=u.unit_id, snapshot_sha256=seed['snapshot_sha256'], origin_writer_index=i,
+                        origin_blueprint_id=bids[-1], origin_transitions=[by_bid[b][1]['transition'] for b in bids],
+                        read_by_origin_writers=[dict(index=j, blueprint_id=b) for j, b in readers],
+                        origin_writers_sha256=sha(Path(origin_run) / 'model_out/writers.private.jsonl')))
+    return out
+
+
+def _label_map(rows):
+    return {r['original_blueprint_id']: r['position_id'] for r in rows}
+
+
+def planned_sequence(units, labels):
+    """Execution order of the plan in A's chain alphabet: W<i> writer, C<t>/G<t> controller/generator of turn t."""
+    seq = {}
+    for u in units:
+        chain = (u.notes.get('pilot_chain') or u.store_ref)
+        s = seq.setdefault(chain, [])
+        if u.policy == SM.STATE_BANK:
+            s += [labels.get(b, 'W?' + b[:8]) for b in u.turns]
+            continue
+        for t in range(len(u.turns)):
+            for arm in u.notes['arms']:
+                s += [f'C{t}', f'G{t}'] if len(u.notes['arms']) == 1 else [f'C{t}:{arm}', f'G{t}:{arm}']
+            if t not in u.notes.get('skip_updates', ()):
+                b = u.notes['updates'][t]
+                s.append(labels.get(b, 'W?' + b[:8]))
+    return seq
+
+
+def pilot_binding(bundle, units, runtime_dir, freeze_file):
+    """Cross-check of A's frozen pilot runtime (PR #42) against the executed plan BEFORE any output: file hashes as
+    frozen, chain order / roots / owners / cutoffs / user turns, every writer's delivered legal user records and
+    cutoff, history records = bundle records. Evaluation files of A are never opened here."""
+    rt, freeze = Path(runtime_dir), json.loads(Path(freeze_file).read_text())
+    bad = []
+    for name, h in freeze['private_files'].items():
+        if name.startswith('runtime/') and sha(rt / name.split('/', 1)[1]) != h:
+            bad.append('hash ' + name)
+    chains = json.loads((rt / 'chains.json').read_text())
+    rows = jl(rt / 'writers8.private.jsonl')
+    labels = _label_map(rows)
+    seq = planned_sequence(units, labels)
+    by_unit = {u.unit_id: u for u in units}
+    planned = {}                                       # blueprint -> (phase, delivered, cutoff) exactly as the run builds them
+    for u in units:
+        if u.policy == SM.STATE_BANK:
+            recs = bundle.a_records(u.store_ref)
+            for bid, bp in zip(u.turns, bundle.a_writer_initial(u.store_ref)):
+                planned[bid] = ('initial_history_construction', [recs[r['source_id']] for r in bp['legal_user_records']], bp['cutoff'])
+        else:
+            for t, q in enumerate(u.turns):
+                if t in u.notes.get('skip_updates', ()):
+                    continue
+                order = u.cutoff_coordinate + 2 * t
+                rec = dict(source_id=f'{u.unit_id}:u{t}', owner_id=u.owner, speaker='user', order=order,
+                           original_text=q, original_text_sha256=text_hash(q))
+                planned[u.notes['updates'][t]] = ('post_reply_user_state_update', [rec], order + 1)
+    key = lambda r: (r['source_id'], r['order'], r['speaker'], r['original_text'], r['original_text_sha256'])
+    for r in rows:
+        p = planned.get(r['original_blueprint_id'])
+        if p is None or p[0] != r['phase'] or p[2] != r['cutoff'] or [key(x) for x in p[1]] != [key(x) for x in r['legal_user_records']]:
+            bad.append('writer ' + r['position_id'])
+    if set(planned) != set(labels):
+        bad.append('writer set')
+    roots = {}
+    for c in chains:
+        units_c = [u for u in units if u.notes.get('pilot_chain') == c['chain_id']]
+        if seq.get(c['chain_id']) != c['sequence']:
+            bad.append('sequence ' + c['chain_id'])
+        bank = next((u for u in units_c if u.policy == SM.STATE_BANK), None)
+        b = bundle.a_bank(bank.store_ref)
+        root = bank.notes['seed_snapshot'] if 'seed' in bank.notes else VS.empty_state(b['owner'], b['history_family'])
+        seed_file = json.loads((rt / c['seed_file']).read_text())
+        if root['snapshot_sha256'] != c['seed_snapshot_sha256'] or seed_file != root:
+            bad.append('root ' + c['chain_id'])
+        roots[c['chain_id']] = dict(snapshot_sha256=root['snapshot_sha256'], recorded_seed='seed' in bank.notes,
+                                    entries=len(root['entries']), coverage_gaps=len(root.get('coverage_gaps', [])))
+        if c.get('unit_id'):
+            g = by_unit.get(c['unit_id'])
+            if g is None or g.notes.get('pilot_chain') != c['chain_id'] or list(g.turns) != c['user_turns'] or \
+                    g.owner != c['owner'] or g.cutoff_coordinate != c['cutoff']:
+                bad.append('group ' + c['chain_id'])
+            hist = jl(rt / c['history_file'])
+            recs = bundle.a_records(g.store_ref)
+            if sha(rt / c['history_file']) != c['history_sha256'] or any(recs.get(h['source_id']) != h for h in hist) or \
+                    len(hist) != len(recs):
+                bad.append('history ' + c['chain_id'])
+    return dict(protocol='naa-writer-pilot-binding-v1', passed=not bad, failed=bad, freeze_sha256=sha(freeze_file),
+                runtime_files={n: h for n, h in freeze['private_files'].items() if n.startswith('runtime/')},
+                sequence=seq, labels=labels, roots=roots,
+                writers={r['position_id']: dict(blueprint_id=r['original_blueprint_id'], phase=r['phase'], cutoff=r['cutoff'],
+                                                sources=len(r['legal_user_records'])) for r in rows},
+                note='A evaluation/ files (old outputs, targets, reply contracts, POLICY) are not opened by B')
 
 
 def _state_mechanism_v2(bundle):
@@ -1423,10 +1582,19 @@ def cmd_state_v2_manifest(a):
     t0 = time.monotonic()
     bundle = SM.Bundle(a.bundle)
     selection = json.loads(Path(a.selection).read_text())
-    units = subset_plan(bundle, selection)
+    units = subset_plan(bundle, selection, base_dir=Path(a.selection).parent)
     out = Path(a.out)
     if out.exists():
         raise SystemExit('manifest dir exists')
+    seeded = [u for u in units if 'seed' in u.notes]
+    if seeded and not a.seed_origin_run:
+        raise SystemExit('a recorded seed needs --seed-origin-run (where it was recorded)')
+    origins = seed_origin(bundle, units, a.seed_origin_run) if seeded else []
+    binding_a = None
+    if a.a_pilot_runtime:
+        binding_a = pilot_binding(bundle, units, a.a_pilot_runtime, a.a_pilot_freeze)
+        if not binding_a['passed']:
+            raise SystemExit('A pilot runtime differs from the plan: ' + json.dumps(binding_a['failed']))
     b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
     tok_files = _qwen_files_ok(b)
     native = M.NativeTokenizer(b)
@@ -1511,8 +1679,19 @@ def cmd_state_v2_manifest(a):
     NA.jsonl(out / 'positions.jsonl', positions)
     NA.jsonl(out / 'plan.jsonl', [u.__dict__ for u in units])
     (out / 'SELECTION.json').write_text(Path(a.selection).read_text())
+    extra = {}
+    if origins:
+        NA.jdump(out / 'SEED_ORIGIN.json', dict(protocol='naa-seed-origin-v1', seeds=origins))
+        extra['seeds'] = dict(file='SEED_ORIGIN.json', sha256=sha(out / 'SEED_ORIGIN.json'),
+                              rule=('recorded old snapshot used as recorded: no entry added, no gap removed, no reference '
+                                    'state; same snapshot contract (naa-valid-state-v1) so no schema migration is applied'))
+    if binding_a:
+        NA.jdump(out / 'PILOT_BINDING.json', binding_a)
+        extra['a_pilot'] = dict(binding_file='PILOT_BINDING.json', binding_sha256=sha(out / 'PILOT_BINDING.json'),
+                                freeze_sha256=binding_a['freeze_sha256'], handoff_sha256=a.a_pilot_handoff_sha256,
+                                runtime_files=binding_a['runtime_files'])
     manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False, utc=now(),
-                    scope=('NAA state v2 bounded diagnostic (researcher 2026-11-30, after PR #41): at most 8 real writer '
+                    scope=selection.get('scope') or ('NAA state v2 bounded diagnostic (researcher 2026-11-30, after PR #41): at most 8 real writer '
                            'positions in real chains + predeclared downstream controller/generator positions; base '
                            'Qwen3.5-9B; development material already exposed; no generalisation claim'),
                     bundle=dict(path=str(Path(a.bundle).resolve()), sha256=sha(Path(a.bundle) / 'BUNDLE.json')),
@@ -1534,7 +1713,8 @@ def cmd_state_v2_manifest(a):
                                   run=SR.SYSTEM_RUN_VERSION, plan=V2_PLAN_VERSION, bundle=SM.BUNDLE_VERSION,
                                   request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION),
                     executor_checkout_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-                    order_rule='selection order: each bank (chunk prefix) before any group that reads it')
+                    order_rule='selection order: each bank (chunk prefix or recorded seed) before any group that reads it',
+                    **extra)
     manifest['scope_sha256'] = digest({k: manifest[k] for k in ('positions_sha256', 'model_order', 'caps', 'versions')})
     NA.jdump(out / 'MANIFEST.json', manifest)
     est = dict(manifest_sha256=digest(manifest), manifest_file_sha256=sha(out / 'MANIFEST.json'), counts=counts, caps=caps,
@@ -1593,11 +1773,14 @@ def cmd_state_v2_export(a):
                                                           if t not in u.notes.get('skip_updates', ())]
         for bid in bids:
             w = wrows.get(bid)
-            writers.append(dict(blueprint_id=bid, unit_id=u.unit_id, status='not_executed') if w is None else
-                           {k: w.get(k) for k in ('blueprint_id', 'unit_id', 'phase', 'status', 'transition', 'decode_error',
-                                                  'codec', 'envelope_normalization', 'output', 'finish_reason', 'messages',
-                                                  'messages_sha256', 'request_sha256', 'previous_sha256', 'snapshot',
-                                                  'wire', 'timing_ns')})
+            writers.append(dict(blueprint_id=bid, unit_id=u.unit_id,      # a call made but the step cut by a stop: 'stopped'
+                                status='stopped' if per_pos.get(SM.writer_position(bid)) else 'not_executed') if w is None else
+                           {**{k: w.get(k) for k in ('blueprint_id', 'unit_id', 'phase', 'status', 'transition', 'decode_error',
+                                                     'codec', 'envelope_normalization', 'output', 'finish_reason', 'messages',
+                                                     'messages_sha256', 'request_sha256', 'previous_sha256', 'snapshot',
+                                                     'wire', 'timing_ns')},
+                            # host acceptance is protocol acceptance only; B never judges meaning (A reviews it)
+                            'protocol_acceptance': w.get('transition') == 'validated_delta', 'semantic_status': 'not_judged_by_B'})
     cells = []
     for u in units:
         if u.policy != SM.STATE_GROUP:
@@ -1606,7 +1789,9 @@ def cmd_state_v2_export(a):
             for t, cid in enumerate(u.notes['cells'][arm]):
                 e = eps.get(cid)
                 if e is None:
-                    cells.append(dict(cell_id=cid, unit_id=u.unit_id, arm=arm, turn=t, status='not_executed'))
+                    called = any(per_pos.get(SM.arm_position(u.unit_id, arm, t, k)) for k in ('control', 'reply'))
+                    cells.append(dict(cell_id=cid, unit_id=u.unit_id, arm=arm, turn=t,
+                                      status='stopped' if called else 'not_executed'))
                     continue
                 tr, d = e['trace'], e['trace']['decision']
                 cells.append(dict(cell_id=cid, unit_id=u.unit_id, arm=arm, turn=t, status='completed', reply=e['reply'],
@@ -1619,12 +1804,28 @@ def cmd_state_v2_export(a):
                                   reply_finish_reason=tr['generator_call'].get('finish_reason'),
                                   reply_output_tokens=tr['generator_call'].get('output_tokens'),
                                   generator_template=tr.get('generator_template'), recovery=tr['recovery'],
-                                  timing_ns=tr['timing_ns']))
+                                  timing_ns=tr['timing_ns'], semantic_status='not_judged_by_B'))
+    seeds = [{k: e[k] for k in ('unit_id', 'snapshot_sha256', 'entries', 'gaps', 'model_calls')}
+             for e in ev if e['event'] == 'STATE_SEED_LOADED']
+    for u in units:                         # every planned failure / unexecuted position stays in the seal
+        if 'seed' in u.notes and u.unit_id not in {x['unit_id'] for x in seeds}:
+            seeds.append(dict(unit_id=u.unit_id, snapshot_sha256=u.notes['seed']['snapshot_sha256'], status='not_executed'))
     out.mkdir(parents=True)
     NA.jsonl(out / 'writers.private.jsonl', writers)
     NA.jsonl(out / 'cells.private.jsonl', cells)
     NA.jsonl(out / 'attempts.private.jsonl', list(attempts.values()))
     shutil.copyfile(Path(a.manifest_dir) / 'MANIFEST.json', out / 'manifest.json')
+    sess = defaultdict(dict)                 # occupied-GPU wall per session: load / generation / teardown / the rest
+    for e in ev:
+        if e.get('session_id') and e['event'] in ('LOAD_START', 'LOAD_OK', 'TEARDOWN_START', 'MODEL_SESSION_END'):
+            sess[e['session_id']][e['event']] = e['session_elapsed_s']
+    load_s = sum(x['LOAD_OK'] - x['LOAD_START'] for x in sess.values() if 'LOAD_OK' in x and 'LOAD_START' in x)
+    tear_s = sum(x['MODEL_SESSION_END'] - x['TEARDOWN_START'] for x in sess.values() if 'MODEL_SESSION_END' in x and 'TEARDOWN_START' in x)
+    gen_s = sum(x['generation_s'] or 0 for x in attempts.values())
+    wns = lambda k: sum((w.get('timing_ns') or {}).get(k, 0) for w in writers)
+    cns = lambda k: sum((c.get('recovery') or {}).get('timing_ns', {}).get(k, 0) for c in cells if c['status'] == 'completed')
+    planned = [p['position'] for p in manifest['positions']]
+    settled = {x['position'] for x in attempts.values() if x['status'] == 'completed'}
     cost = dict(protocol='naa-state-v2-cost-v1', run_id=run_id, physical_attempts=len(attempts),
                 retries=sum(n - 1 for n in per_pos.values()), gpu_seconds=round(ledger.gpu_seconds(), 3),
                 model_loads=sum(ledger.model_loads().values()),
@@ -1634,6 +1835,15 @@ def cmd_state_v2_export(a):
                                  length_stops=sum(x['finish_reason'] == 'length' for x in v))
                          for k, v in ((k, [x for x in attempts.values() if x['kind'] == k]) for k in ('writer', 'control', 'reply'))},
                 writer_transitions=dict(Counter(w.get('transition', 'not_executed') for w in writers)),
+                positions=dict(planned=len(planned), completed=len(settled & set(planned)),
+                               not_completed=sorted(set(planned) - settled)),
+                gpu_wall=dict(load_s=round(load_s, 3), generation_s=round(gen_s, 3), teardown_s=round(tear_s, 3),
+                              other_in_session_s=round(ledger.gpu_seconds() - load_s - gen_s - tear_s, 3),
+                              note='occupied-GPU wall = session elapsed (load + calls + in-session CPU work + teardown)'),
+                cpu_ns=dict(writer_call_wall=wns('call_wall'), writer_transition=wns('transition'), writer_persist=wns('persist'),
+                            cell_history_reload=cns('history_reload'), cell_state_load=cns('state_load'),
+                            cell_render_memory_agent_build=cns('render_memory_agent_build')),
+                seeds=seeds,
                 stops=[e for e in ev if e['event'] in ('GLOBAL_STOP', 'MODEL_STOP')],
                 smoke=[e for e in ev if e['event'] in ('SMOKE_PASSED', 'SMOKE_FAILED')])
     NA.jdump(out / 'cost.json', cost)
@@ -1718,7 +1928,7 @@ def main():
         x.add_argument('--' + k, required=True)
     x.add_argument('--approval'); x.add_argument('--plumbing', action='store_true'); x.add_argument('--no-encoder', action='store_true')
     x.add_argument('--inject-failure', action='append')
-    x.add_argument('--plumbing-writer', choices=('none', 'echo'), default='none',
+    x.add_argument('--plumbing-writer', choices=('none', 'echo', 'echo-retract'), default='none',
                    help='echo: CPU stand-in writer that emits syntactically valid compact operations (interface test only)')
     e = s.add_parser('export')
     for k in ('manifest-dir', 'bundle', 'run-root', 'out'):
@@ -1744,6 +1954,9 @@ def main():
     v.add_argument('--max-retries', type=int, default=6); v.add_argument('--max-loads', type=int, default=1, choices=(1, 2))
     v.add_argument('--max-gpu-seconds', type=float, default=2000)
     v.add_argument('--evaluation-overlay-sha256', required=True)
+    v.add_argument('--seed-origin-run', default=None, help='B run that recorded the seed snapshots (selection v2)')
+    v.add_argument('--a-pilot-runtime', default=None); v.add_argument('--a-pilot-freeze', default=None)
+    v.add_argument('--a-pilot-handoff-sha256', default=None)
     ve = s.add_parser('state-v2-export')
     for k in ('manifest-dir', 'bundle', 'run-root', 'out'):
         ve.add_argument('--' + k, required=True)
