@@ -1,0 +1,255 @@
+{
+ "protocol": "naa-system-manifest-v1",
+ "authorized": false,
+ "research_qualified": false,
+ "scope": "NAA writer pilot (researcher 2026-11-30 after PR #42/#43): A's frozen 8 Writer positions in 3 real chains (W04-W07 subject/constraint; W22-W23 preference change from the recorded old state; W38-W39 withdrawal prefix) + 6 Controller + 6 Generator of T26/T27 (state_adaptive); state v2 codec and the ONE common Generator template; base Qwen3.5-9B; exposed development material; one candidate diagnostic, no arm comparison, no generalisation claim",
+ "bundle": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_v4/bundle",
+  "sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458"
+ },
+ "state_mechanism": {
+  "budget": 1536,
+  "codec": "naa-state-ops-v2",
+  "contract": "naa-valid-state-v1",
+  "envelope": "single complete markdown fence removed; nothing else repaired",
+  "failures": [
+   "call_failed",
+   "call_timeout",
+   "input_capacity",
+   "model_operation_invalid",
+   "model_parse_error",
+   "not_executed_budget"
+  ],
+  "host_fields": [
+   "entry_id",
+   "tombstone_id",
+   "source_sha256",
+   "char_start",
+   "char_end",
+   "speaker",
+   "valid_from",
+   "valid_until",
+   "supersedes(update)",
+   "unknown_reason(active)",
+   "archive_reason"
+  ],
+  "legal_skill_catalog_sha256": "dc330cf322097ea5506c2b9f39c0c1b23fc21ec1b030e53a339dedf5bcac61c1",
+  "max_ops": 8,
+  "max_usable": 12,
+  "op_keys": {
+   "add": [
+    [
+     "about",
+     "kind",
+     "op",
+     "slot",
+     "src",
+     "value"
+    ],
+    [
+     "basis",
+     "quote",
+     "unsure"
+    ]
+   ],
+   "archive": [
+    [
+     "op",
+     "target"
+    ],
+    []
+   ],
+   "retract": [
+    [
+     "op",
+     "src"
+    ],
+    [
+     "about",
+     "quote",
+     "slot",
+     "target"
+    ]
+   ],
+   "update": [
+    [
+     "op",
+     "src",
+     "target",
+     "value"
+    ],
+    [
+     "kind",
+     "quote",
+     "unsure"
+    ]
+   ]
+  },
+  "prompt_sha256": "f0670c95033bba3de8f5bcd6f8219358b27d2b0922e34ee4b2a8738b6670ecee",
+  "render": "naa-state-render-v2",
+  "rs_mechanism_sha256": "41b4d4eede77f32a749f6a343ecbc675a2d84053dc96563e7dcd02f31c8aa9a6",
+  "state_budget": 1536,
+  "state_production_policy_sha256": "3ca2b9762fe50a2d02c7896511c595be45480957cba9105c0ac4730e69c69b4d"
+ },
+ "generator_template": "v2",
+ "generator_template_sha256": "354b5a6bdbd302ff98973bb80a4839db5481bd6fb2cc2cbe54373088fe3ea9f0",
+ "plan_sha256": "2a9b5c4730a8c15be2f3c292e11f3796695bd5d2f9d0166bc1c46f4261882f5c",
+ "plan_version": "naa-state-v2-diagnostic-plan-v1",
+ "selection_sha256": "0b281f0939f275573a29ce1a469bf072ce8d942deb4ddbf91b09dabd6ca6a53c",
+ "decode": {
+  "control": {
+   "do_sample": false,
+   "enable_thinking": false,
+   "eos_token_id": [
+    248044,
+    248046
+   ],
+   "max_new_tokens": 8,
+   "num_beams": 1,
+   "pad_token_id": 248044,
+   "repetition_penalty": 1.0,
+   "seed": 0,
+   "suppress_tokens": []
+  },
+  "reply": {
+   "do_sample": false,
+   "enable_thinking": false,
+   "eos_token_id": [
+    248044,
+    248046
+   ],
+   "max_new_tokens": 384,
+   "num_beams": 1,
+   "pad_token_id": 248044,
+   "repetition_penalty": 1.0,
+   "seed": 0,
+   "suppress_tokens": []
+  },
+  "writer": {
+   "do_sample": false,
+   "enable_thinking": false,
+   "eos_token_id": [
+    248044,
+    248046
+   ],
+   "max_new_tokens": 1536,
+   "num_beams": 1,
+   "pad_token_id": 248044,
+   "repetition_penalty": 1.0,
+   "seed": 0,
+   "suppress_tokens": []
+  }
+ },
+ "decode_by_kind": true,
+ "caps": {
+  "backend_cap": 16384,
+  "consecutive_failure_stop": 3,
+  "input_cap": 12000,
+  "load_seconds": 900,
+  "max_attempts_per_request": 2,
+  "max_gpu_seconds": 1100.0,
+  "max_model_loads_per_model": 1,
+  "max_physical_calls": 24,
+  "max_retries_total": 4,
+  "per_model_gpu_seconds": 1100.0,
+  "request_seconds": 150,
+  "smoke_calls": 16,
+  "smoke_max_length_stops": 16,
+  "teardown_seconds": 10
+ },
+ "counts": {
+  "by_kind": {
+   "control": 6,
+   "reply": 6,
+   "writer": 8
+  },
+  "by_mode": {
+   "dynamic": 18,
+   "static": 2
+  },
+  "control_calls": 6,
+  "logical_positions": 20,
+  "new_terminals": 6,
+  "positions": 20,
+  "units": 5,
+  "writer_phases": {
+   "initial_history_construction": 3,
+   "post_reply_user_state_update": 5
+  }
+ },
+ "positions_sha256": "487e43e199d40315e4429f82de4ad006234dd4aeedce3172ceca1b667723c51f",
+ "versions": {
+  "binding": "naa-generator-binding-v1",
+  "bundle": "naa-system-bundle-v1",
+  "companion": "naa-companion-v3",
+  "control": "naa-self-select-v1",
+  "plan": "naa-state-v2-diagnostic-plan-v1",
+  "request": "naa-request-v1",
+  "run": "naa-system-run-v1",
+  "state_contract": "naa-valid-state-v1",
+  "state_control": "naa-state-select-v2",
+  "state_render": "naa-state-render-v2",
+  "state_wire": "naa-state-ops-v2"
+ },
+ "executor_checkout_head": "94d3a008b33fe1bc38987f794359a46e7dd72f51",
+ "order_rule": "selection order: each bank (chunk prefix or recorded seed) before any group that reads it",
+ "seeds": {
+  "file": "SEED_ORIGIN.json",
+  "rule": "recorded old snapshot used as recorded: no entry added, no gap removed, no reference state; same snapshot contract (naa-valid-state-v1) so no schema migration is applied",
+  "sha256": "c5ad259479e1d249fc885fa9d75d0645f827beea38e7e9457181c4bc53dc7bdf"
+ },
+ "a_pilot": {
+  "binding_file": "PILOT_BINDING.json",
+  "binding_sha256": "57b3c0440ecd068d9fad27de5ee427f03ec537a655d18ee7702109d37a2e1ee7",
+  "freeze_sha256": "c837700c29187325e17e265a5406d66d58a78a6bf87127bd8a39d017ee3dc5b4",
+  "handoff_sha256": "649ed06d0dca6dcca4dae7d95aef9ffa882a55d5e6b3362b6027f49d6d17ada5",
+  "runtime_files": {
+   "runtime/chains.json": "c45e5c44422a26ee10a3e208a3b1e3db69b27bf7aacf8bf6396d8cb0a31b2419",
+   "runtime/history_preference_change.jsonl": "fc63dce38c1808a67928fc11d1de7780dd15847d082afe7bb77c364bea550139",
+   "runtime/history_subject_constraint.jsonl": "f1c34b67e1e0f1769375615dc3469c1cf6c16e84fd7c212bc4cf154c7fb33f4b",
+   "runtime/seed_preference_change.json": "ffaf477363b392f09d0290d65a1c45c5019f3e06361bf9611d2c058fde3797a8",
+   "runtime/seed_subject_constraint.json": "445e1beddb5977bf261a3fe0cdc261b3559aa60083b00e55070bc2b446ee33e4",
+   "runtime/seed_withdrawal_prefix.json": "83e5be915f3d04d10851a6c718e1a2591a7cc861517582572f62e2d3c672d3c9",
+   "runtime/writers8.private.jsonl": "26344fefc4e14355f108f0d1b2fa2c40de1c2913ba4fa5f52059209a735e726a"
+  }
+ },
+ "scope_sha256": "75984a2e0f6dc188f89dbbcc572e775ddc79d833683a9dbb82669ee304cb5a1a",
+ "runtime": {
+  "base_prefix": "/opt/tokkio-data0/tokkio_envs/paper1-mistral-vllm-py312",
+  "distributions": 191,
+  "distributions_sha256": "1d0fc8c473b5f322319310b20743aba26f03435c82afbd22013598f0d7572184",
+  "packages": {
+   "safetensors": "0.8.0",
+   "tokenizers": "0.23.2",
+   "torch": "2.7.1+cu128",
+   "transformers": "5.17.0"
+  },
+  "python": "3.12.14",
+  "python_executable": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+  "python_resolved": "/opt/tokkio-data0/tokkio_envs/paper1-mistral-vllm-py312/bin/python3.12",
+  "python_sha256": "dd7300e1e616161c0e24efdc0073798e1560b107f890a2b9bcfaf9feef213827",
+  "worker_module": "metacom_pm.need_aware.runtime.hf_worker"
+ },
+ "model": {
+  "model_id": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+  "files_sha256": {
+   "chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+   "config.json": "d0883072e01861ed0b2d47be3c16c36a8e81c224c7ffaa310c6558fb3f932b05",
+   "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+   "model.safetensors-00001-of-00004.safetensors": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e",
+   "model.safetensors-00002-of-00004.safetensors": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330",
+   "model.safetensors-00003-of-00004.safetensors": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec",
+   "model.safetensors-00004-of-00004.safetensors": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6",
+   "model.safetensors.index.json": "26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5",
+   "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+   "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+   "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+   "video_preprocessor_config.json": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+   "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+  }
+ },
+ "manifest_canonical_sha256": "eb24f94b31bf3faec360c309145b2fe9ae30eb1b42c1fad5662d493eca9e3a08",
+ "manifest_file_sha256": "b2454558876aeee44d343dbee8f566336a4449efa8cd3b2b35d2659a16722430"
+}

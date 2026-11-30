@@ -1,0 +1,88 @@
+{
+  "by_kind": {
+    "control": {
+      "attempts": 6,
+      "completed": 6,
+      "generation_s": 0,
+      "input_tokens": 3106,
+      "length_stops": 0,
+      "output_tokens": 6
+    },
+    "reply": {
+      "attempts": 6,
+      "completed": 6,
+      "generation_s": 0,
+      "input_tokens": 15549,
+      "length_stops": 0,
+      "output_tokens": 6
+    },
+    "writer": {
+      "attempts": 8,
+      "completed": 8,
+      "generation_s": 0,
+      "input_tokens": 9508,
+      "length_stops": 0,
+      "output_tokens": 8
+    }
+  },
+  "cpu_ns": {
+    "cell_history_reload": 2534083,
+    "cell_render_memory_agent_build": 8988811,
+    "cell_state_load": 4001785,
+    "writer_call_wall": 5084969902,
+    "writer_persist": 1625588744,
+    "writer_transition": 34058061
+  },
+  "gpu_seconds": 21.255,
+  "gpu_wall": {
+    "generation_s": 0,
+    "load_s": 0.199,
+    "note": "occupied-GPU wall = session elapsed (load + calls + in-session CPU work + teardown)",
+    "other_in_session_s": 20.788,
+    "teardown_s": 0.269
+  },
+  "model_loads": 1,
+  "physical_attempts": 20,
+  "positions": {
+    "completed": 20,
+    "not_completed": [],
+    "planned": 20
+  },
+  "protocol": "naa-state-v2-cost-v1",
+  "retries": 0,
+  "run_id": "naa-state-v2-plumbing:8d63ecc34728c9f1e707a005",
+  "seeds": [
+    {
+      "entries": 0,
+      "gaps": 5,
+      "model_calls": 0,
+      "snapshot_sha256": "43d8d389502cc39baeafbd413b8b99b6622e96321a2dfdfc923c0a24eea306fa",
+      "unit_id": "bank|0ad3f33421f04f243bf0db89a1ca8fdce2e7d506f9bd9c0a03cdad48cafce780"
+    }
+  ],
+  "smoke": [
+    {
+      "calls": 16,
+      "empty_outputs": 0,
+      "event": "SMOKE_PASSED",
+      "event_sha256": "c0456915dc6ea4914577e2420c009293cf953d3b061a5cac46fb04d8d6deccb3",
+      "failures": [],
+      "generation_s_median": null,
+      "length_stops": 0,
+      "manifest_sha256": "eb24f94b31bf3faec360c309145b2fe9ae30eb1b42c1fad5662d493eca9e3a08",
+      "model_label": "Qwen35",
+      "output_tokens_per_s_median": null,
+      "peak_reserved_bytes_max": 0,
+      "previous_event_sha256": "2daef2e7820ae14ca575f7f528db2d33d23493814926c50b50d76ba9d3df2630",
+      "results": 16,
+      "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected",
+      "seq": 71,
+      "utc": "2026-11-30T13:35:26.751229+00:00",
+      "version": "naa-ledger-v1"
+    }
+  ],
+  "stops": [],
+  "writer_transitions": {
+    "validated_delta": 8
+  }
+}

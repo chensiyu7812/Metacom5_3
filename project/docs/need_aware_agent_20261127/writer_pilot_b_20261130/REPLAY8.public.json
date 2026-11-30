@@ -1,0 +1,651 @@
+{
+ "protocol": "naa-writer-pilot-old-output-replay-v1",
+ "source": "B run records",
+ "input_sha256": "6a6f2ae69fb50092bf23dd64698c91ff4a84c5ad08c733895756525e5e6c91ff",
+ "bundle_sha256": "4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458",
+ "codec": {
+  "codec": "naa-state-ops-v2",
+  "render": "naa-state-render-v2",
+  "contract": "naa-valid-state-v1",
+  "prompt_sha256": "f0670c95033bba3de8f5bcd6f8219358b27d2b0922e34ee4b2a8738b6670ecee",
+  "op_keys": {
+   "add": [
+    [
+     "about",
+     "kind",
+     "op",
+     "slot",
+     "src",
+     "value"
+    ],
+    [
+     "basis",
+     "quote",
+     "unsure"
+    ]
+   ],
+   "update": [
+    [
+     "op",
+     "src",
+     "target",
+     "value"
+    ],
+    [
+     "kind",
+     "quote",
+     "unsure"
+    ]
+   ],
+   "retract": [
+    [
+     "op",
+     "src"
+    ],
+    [
+     "about",
+     "quote",
+     "slot",
+     "target"
+    ]
+   ],
+   "archive": [
+    [
+     "op",
+     "target"
+    ],
+    []
+   ]
+  },
+  "max_ops": 8,
+  "max_usable": 12,
+  "budget": 1536,
+  "failures": [
+   "call_failed",
+   "call_timeout",
+   "input_capacity",
+   "model_operation_invalid",
+   "model_parse_error",
+   "not_executed_budget"
+  ],
+  "envelope": "single complete markdown fence removed; nothing else repaired",
+  "host_fields": [
+   "entry_id",
+   "tombstone_id",
+   "source_sha256",
+   "char_start",
+   "char_end",
+   "speaker",
+   "valid_from",
+   "valid_until",
+   "supersedes(update)",
+   "unknown_reason(active)",
+   "archive_reason"
+  ]
+ },
+ "cases": 8,
+ "integrity_errors": [],
+ "frozen_reproduced": 8,
+ "summary": {
+  "frozen_v1": {
+   "model_operation_invalid": 4,
+   "validated_delta": 2,
+   "model_parse_error": 2
+  },
+  "v2_runtime": {
+   "model_operation_invalid": 7,
+   "model_parse_error": 1
+  },
+  "v2_host_v1wire": {
+   "validated_delta": 5,
+   "model_operation_invalid": 2,
+   "model_parse_error": 1
+  }
+ },
+ "cpu_ns_total": 13819350,
+ "scope": "saved old outputs on their actual original pre-states; independent per call; not chained, not edited, not a repaired model trajectory; v2_runtime rejection of a v1-wire output is wire incompatibility; host acceptance is protocol acceptance only, never semantic correctness",
+ "rows": [
+  {
+   "position_id": "W04",
+   "blueprint_id": "a2f4f302ec22717f6a8b95087e448c20371d65c97dbdaa0a3ea5656e4275efcf",
+   "bindings": {
+    "request_sha256": "naasys:c11fa0b8589dd2a1f74b2c32f375c2764ea5a74eac4d30acaf0b33e3ac5a4969",
+    "previous_sha256": "338833fda0332cce3b653111d5befd5a26c970f76fc01b4f8a552759f501dd68",
+    "cutoff": 28,
+    "sources": [
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t2",
+      "7153ede5133c2ec42ed08c7ce313ebfe2feb69b40b0fe88959089c7aa0ee090b"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t4",
+      "0012f9eb6a6f69581206bb1c8cf157b74d8411c6cd24904e069fbc522ca143d2"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t7",
+      "5c4a265732867316a2b49c32c78efa76b55445645b0fafdafdf2a1a0dcca233f"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t10",
+      "b4c5ae1274004ff3acfca8192377471183581890241055f3e9b455f4d78a5474"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t13",
+      "8e30fb8b856b9203fbaaac96f15e87f11b03861a8c9d81d3b866d8d5b7178d5e"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t16",
+      "14bde87f2bc6599e9e7e4b3829d45d039afa7630c2bfa25b65baf80a7f38ed71"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t17",
+      "74ce8ddf91599b6bcd75d1dc5f0b2a05807c98e342595c0c3596b50b2fd65f17"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t19",
+      "b35346e49a894f785d05ca1ba996b496fefb678ae7389d500063e88ac16bbbb3"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t20",
+      "a4f89f36964b7ffa0762997a4e46c2087244c44620e1435431d12bd612b86d39"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t23",
+      "dbd7ed6737df0cc37f86e053d10e9bdf5173ef3608638475e25b48680ba008e0"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t24",
+      "4f0b132cdbd49dbf1565e185921fd0f24a7ff037b2b861e6d1efa10c640f8bc3"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t25",
+      "e740100e11e24520ab4d7e6cc86131721960d7de951b0b87f01c2d8d39594b83"
+     ],
+     [
+      "source:0e989fe32af65741b8a15770b42174de9cd5730fde0bd5d8bf878d8c78175cd5:t28",
+      "771e6b72a315d97d3d7766c3a5fc54b354accd21c56e12ca032b61713f5858da"
+     ]
+    ],
+    "output_sha256": "595c4c8fee89895c378fc787c65e9de19fb36c4c498f9babd8a6a2a09045bc7c",
+    "original_transition": "model_operation_invalid",
+    "original_snapshot_sha256": "e206a8b708a5d758cef374932599203a59b611fb5fbc69a534973b526176fc28"
+   },
+   "frozen_v1": {
+    "transition": "model_operation_invalid",
+    "error_class": "KeyError",
+    "cpu_ns": 120847,
+    "snapshot_sha256": "e206a8b708a5d758cef374932599203a59b611fb5fbc69a534973b526176fc28",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 60669,
+    "failure_snapshot_sha256": "e206a8b708a5d758cef374932599203a59b611fb5fbc69a534973b526176fc28"
+   },
+   "v2_host_v1wire": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "a203d7b8edcdc0000f920cff31a6c96ade4ae0c81a0344af92bf9a0f5279a9f1",
+    "cpu_ns": 5542209,
+    "normalization": null,
+    "new_entry_statuses": {
+     "active": 8
+    }
+   }
+  },
+  {
+   "position_id": "W05",
+   "blueprint_id": "7c5c55e6d51afa9ed924de89f65e423d4a93b8fdb952aa3ed7d8a06feff155af",
+   "bindings": {
+    "request_sha256": "naasys:0927e93f679ce7c84ac559e46526be5e53e47daa882ab9a7900c353fade92179",
+    "previous_sha256": "e206a8b708a5d758cef374932599203a59b611fb5fbc69a534973b526176fc28",
+    "cutoff": 29,
+    "sources": [
+     [
+      "state-regression:p4-subject:u0",
+      "e09ff9132324014ce9c460a03a1136a98a9e41a5574e5b9b520b33ee5a22e6b7"
+     ]
+    ],
+    "output_sha256": "471768caa6c808037ae4dd50276a10bd4717f4029c90d2474d5a8fcfd6455763",
+    "original_transition": "model_operation_invalid",
+    "original_snapshot_sha256": "ca8922e27926a8b430e943f8f836b5ab7aeddaa2f3288ab254f28d5e815be805"
+   },
+   "frozen_v1": {
+    "transition": "model_operation_invalid",
+    "error_class": "KeyError",
+    "cpu_ns": 90821,
+    "snapshot_sha256": "ca8922e27926a8b430e943f8f836b5ab7aeddaa2f3288ab254f28d5e815be805",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 51511,
+    "failure_snapshot_sha256": "ca8922e27926a8b430e943f8f836b5ab7aeddaa2f3288ab254f28d5e815be805"
+   },
+   "v2_host_v1wire": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 48225,
+    "failure_snapshot_sha256": "ca8922e27926a8b430e943f8f836b5ab7aeddaa2f3288ab254f28d5e815be805"
+   }
+  },
+  {
+   "position_id": "W06",
+   "blueprint_id": "953a2baf40d2c7074d691acdd8bd56be7c8101c86e6e2dfbbc7d0d721a274ead",
+   "bindings": {
+    "request_sha256": "naasys:a7d7b6460013c0504ea4d329ccbcc604957d4104805228f8ab590ba4163cf72d",
+    "previous_sha256": "ca8922e27926a8b430e943f8f836b5ab7aeddaa2f3288ab254f28d5e815be805",
+    "cutoff": 31,
+    "sources": [
+     [
+      "state-regression:p4-subject:u1",
+      "3365ea0df4eeb245a5db80d493e77b5d95910b9f81c36b007a8829a79d840ac7"
+     ]
+    ],
+    "output_sha256": "914e59d107470d65d732d15c8299b3842ebb5572ea24b9873cdf662ca8c49c0f",
+    "original_transition": "validated_delta",
+    "original_snapshot_sha256": "370db1c9042f1c4fbfb33158a4ca1563aab80a36447c02230948fcdb6a3f579c"
+   },
+   "frozen_v1": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "370db1c9042f1c4fbfb33158a4ca1563aab80a36447c02230948fcdb6a3f579c",
+    "cpu_ns": 857737,
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 48014,
+    "failure_snapshot_sha256": "1594d13046be3fd2c320a4e678d5da05a3fc28dc125234f597566bc9caf5c009"
+   },
+   "v2_host_v1wire": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "370db1c9042f1c4fbfb33158a4ca1563aab80a36447c02230948fcdb6a3f579c",
+    "cpu_ns": 619030,
+    "normalization": null,
+    "new_entry_statuses": {}
+   }
+  },
+  {
+   "position_id": "W07",
+   "blueprint_id": "4c1f7c7a9664ff2f9c18eb0e518b6538105c70bae94a14a87d0c088c60a17525",
+   "bindings": {
+    "request_sha256": "naasys:6d42accab2efab6e88acd31d54680d442a7c281c6db121af72898ed34c9caf69",
+    "previous_sha256": "370db1c9042f1c4fbfb33158a4ca1563aab80a36447c02230948fcdb6a3f579c",
+    "cutoff": 33,
+    "sources": [
+     [
+      "state-regression:p4-subject:u2",
+      "781d299977be61dcbffbdd4bb5fba6c05c4cfad6091ed1d8c1878c1ac53c609b"
+     ]
+    ],
+    "output_sha256": "914e59d107470d65d732d15c8299b3842ebb5572ea24b9873cdf662ca8c49c0f",
+    "original_transition": "validated_delta",
+    "original_snapshot_sha256": "43c33e2020cb42b0309e4a854ddd2cd8df9badc670c6c513c9aa8d253122eddf"
+   },
+   "frozen_v1": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "43c33e2020cb42b0309e4a854ddd2cd8df9badc670c6c513c9aa8d253122eddf",
+    "cpu_ns": 647895,
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 46403,
+    "failure_snapshot_sha256": "90d8fd7a957311e1aa9df206b6144243e3abcccbfc035da84ec0b91111f3141b"
+   },
+   "v2_host_v1wire": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "43c33e2020cb42b0309e4a854ddd2cd8df9badc670c6c513c9aa8d253122eddf",
+    "cpu_ns": 549191,
+    "normalization": null,
+    "new_entry_statuses": {}
+   }
+  },
+  {
+   "position_id": "W22",
+   "blueprint_id": "01c4defe4f5488dd043010d811e7d29c68f76398044d9feae904868bcbf29e4e",
+   "bindings": {
+    "request_sha256": "naasys:73217d1dda0cb83f69914693afd8bb2e19dea36f1664e48ef9a55d70a711d55e",
+    "previous_sha256": "43d8d389502cc39baeafbd413b8b99b6622e96321a2dfdfc923c0a24eea306fa",
+    "cutoff": 263,
+    "sources": [
+     [
+      "state-regression:p4-update:u0",
+      "07d6942fe7fa413e61613005b2eb59d9f3355cf3846f775e320399c84af02aa8"
+     ]
+    ],
+    "output_sha256": "55234966fcb48a67eb323acf30f27a862f4aaae7fd139c46512d07f0764d0961",
+    "original_transition": "model_operation_invalid",
+    "original_snapshot_sha256": "729d4482082ceac841a70b34a8e0102c8ad623138c780cc341bef274b3ecfe13"
+   },
+   "frozen_v1": {
+    "transition": "model_operation_invalid",
+    "error_class": "ValueError",
+    "cpu_ns": 175503,
+    "snapshot_sha256": "729d4482082ceac841a70b34a8e0102c8ad623138c780cc341bef274b3ecfe13",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 155122,
+    "failure_snapshot_sha256": "729d4482082ceac841a70b34a8e0102c8ad623138c780cc341bef274b3ecfe13"
+   },
+   "v2_host_v1wire": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "8d887a56345117fcdcf31605fcf9d7d78c2e6ed349c2b5e1d7b0fe694d0d373d",
+    "cpu_ns": 1740613,
+    "normalization": null,
+    "new_entry_statuses": {
+     "active": 1
+    }
+   }
+  },
+  {
+   "position_id": "W23",
+   "blueprint_id": "73bee9c2171c0384495b76042cbe02c50358d8c2330c0344f00ef35f6dc25dc9",
+   "bindings": {
+    "request_sha256": "naasys:1fcf4417cfc3b7b79fa8a85fea5cbb2ea0dc92bb2bd8d9304c175134c439cfc7",
+    "previous_sha256": "729d4482082ceac841a70b34a8e0102c8ad623138c780cc341bef274b3ecfe13",
+    "cutoff": 265,
+    "sources": [
+     [
+      "state-regression:p4-update:u1",
+      "bb4ce8276802a780f13d1cfd86b0cd2cbd0b5c109bde64ddadcbc1f9898e62e4"
+     ]
+    ],
+    "output_sha256": "8abbce625a2f373449f17cccb1d71a08cdbf041acb59f496e2aba94f3d35195a",
+    "original_transition": "model_operation_invalid",
+    "original_snapshot_sha256": "2d5b07660387527aeabf220f3192ef5e01688a1022049a66e6b8856280ae02d3"
+   },
+   "frozen_v1": {
+    "transition": "model_operation_invalid",
+    "error_class": "ValueError",
+    "cpu_ns": 174298,
+    "snapshot_sha256": "2d5b07660387527aeabf220f3192ef5e01688a1022049a66e6b8856280ae02d3",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 145361,
+    "failure_snapshot_sha256": "2d5b07660387527aeabf220f3192ef5e01688a1022049a66e6b8856280ae02d3"
+   },
+   "v2_host_v1wire": {
+    "transition": "validated_delta",
+    "snapshot_sha256": "2eca29197ec2cc4962bfb0fb0379d32c444bbaabf16f8ef86de7541f12415f4b",
+    "cpu_ns": 1819793,
+    "normalization": null,
+    "new_entry_statuses": {
+     "active": 1
+    }
+   }
+  },
+  {
+   "position_id": "W38",
+   "blueprint_id": "ce612fec438b2e69b1b6558353c9ff7ede87e79de3e719610e63e8bea645514c",
+   "bindings": {
+    "request_sha256": "naasys:9799d8ba205ffa96cc4c79f896262ecc6cbf34fe557c78c9b1aef1bf15a808a5",
+    "previous_sha256": "f3dfe90ad3847959a83843e0f89c0e6afe9631604226ccb23b1ce39168e4f793",
+    "cutoff": 50,
+    "sources": [
+     [
+      "pm2-0b0656dfc7e6592644e7:m1",
+      "b6b35e333f6e9fd8f136d4065c2c18abc77e254273bae5fa9fb1ce8b7e3558db"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m3",
+      "2f2667e0b9fb580b837f755e942166ec4ef0f9ca43c9e70de1002b61e04797c2"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m5",
+      "78c81d7e11c2413b11db156ce78262e7bc8bc70ad4543f42babc5d88b301785d"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m7",
+      "c2a15e9619fc071c832ec44e35a0b3bf152ffc314984e8c0814cc872f53e395c"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m9",
+      "5d964d863a71ba7ad2822392cbe7e30817008cbaacc79eaffa5e29d61565140f"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m11",
+      "7e1fb425678cdfc1702fba5e80db2b90c6582baec9aaba31697b52d1a4600938"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m13",
+      "0d3387da813f8b0d356f008a008728095883b9968df2432732fae288f3b6f41a"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m15",
+      "0c25a972da9c5675362d4bda8010c862aa455dd35fe61def3fd7a0abb2ba3f41"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m17",
+      "50aa3202fdeec3d15564b2b5c7884e28cd4add527cc969a0d174e0a2a0fd49e3"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m19",
+      "9ca4bf042a6d793b327db8cf29605aec7149122853d677084e04805508e1bf6a"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m21",
+      "6f3b5ab7b3703ceea4969e0ebcdcc5e155fa5017257d5ca160ce2185f122cbc2"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m23",
+      "c1cc1b1a492aeee54f9f65a1cd3182f4fa13eda85a23535517350f83546c9149"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m25",
+      "601642739b41f59bf376977cb8e18127a367fdf4948df5caaf51f023edc6ff34"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m27",
+      "e5f8ef0bbf1c799fae248918199b7d2950e608313813fa10ec7ca20b2a30b8dd"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m29",
+      "8b79c967ae2d7a68c7057a9ecfb72d0dc88a678a40badaa7116e0bb386ebaa86"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m31",
+      "581b155fcc029bb05e43804cfa245eb35643cd59f7ce994d0bf9149131e6b9f9"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m33",
+      "5beb7c322e6335e11781dd3452ec6e59ae86385cc0d66674190f7a621e615e71"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m35",
+      "aafe85d3ff6de29490fa2d8b12be3b8b5a30839e816dce42767455c4dc479fc9"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m37",
+      "3a27b904356fcb573015a3c7412a389cec2257787553dd17608dbfb8f197461b"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m39",
+      "b8dbb3d53b6f4a8e1727af7d7e0f5d82d175ce103a34077b3f299ee6b99a9d52"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m41",
+      "c963796f776f3fef956a5e228ab5a0a50ecddccd554c42e13ec64ff02f0e14ea"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m43",
+      "38254ed19026a0728e4609411cb461b0c4815c9da4f4bc67d7f8154a5f2b7118"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m45",
+      "af2e03b2262c48f26b9fb276a36aa5e91e10919c0b22f4d45853cc28fbfb833b"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m47",
+      "6856f031c3919057c64d374fe3de0c436e1f161c92151c715200708eb432bbd6"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m49",
+      "e6bcf1093547506d772ed6d17d2cbe726c208a6bf4bbafe7b7e0b4fec3c783e8"
+     ]
+    ],
+    "output_sha256": "59f9e6fea74c5f63f81d5a7d6c6be0c0b641aa1497a0df1c7f718eb8242310d8",
+    "original_transition": "model_parse_error",
+    "original_snapshot_sha256": "a8a58fb35ff96cbb86115a6b7cbac61c64be8f4df82173c5ee70cfdbf126c3e5"
+   },
+   "frozen_v1": {
+    "transition": "model_parse_error",
+    "error_class": "JSONDecodeError",
+    "cpu_ns": 75124,
+    "snapshot_sha256": "a8a58fb35ff96cbb86115a6b7cbac61c64be8f4df82173c5ee70cfdbf126c3e5",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 165816,
+    "failure_snapshot_sha256": "46e6e532f5e0893a0aa74d5c434ff5a8ea875249a7f7a8e2cfa499a486186228"
+   },
+   "v2_host_v1wire": {
+    "transition": "model_operation_invalid",
+    "error_class": "ModelOperationError",
+    "cpu_ns": 249016,
+    "failure_snapshot_sha256": "46e6e532f5e0893a0aa74d5c434ff5a8ea875249a7f7a8e2cfa499a486186228"
+   }
+  },
+  {
+   "position_id": "W39",
+   "blueprint_id": "ee1e3d819ad7efbf431005d282b9a3cb276d84cea531691f4a418f11356d44b1",
+   "bindings": {
+    "request_sha256": "naasys:b619154cf67ef3a339c7708e776e39c378874bd6204371840e1218c406cbdfc3",
+    "previous_sha256": "a8a58fb35ff96cbb86115a6b7cbac61c64be8f4df82173c5ee70cfdbf126c3e5",
+    "cutoff": 98,
+    "sources": [
+     [
+      "pm2-0b0656dfc7e6592644e7:m51",
+      "9edd8404239f700a9f8ce71ef4ef197bb65d3480a3fcb5a0b1d100672f6e80ea"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m53",
+      "aaf389c13228776b6cebe98b2633431694923961a9ef360d78925888521f5718"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m55",
+      "e84331e63a0d0dd3c1971a13d20e181d8288a499d57b2e40eb57d0c4762f8c06"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m57",
+      "d3ca52eb7aaa6e9e5b2aaf74c62b78a203b8f4d6fe311084882879d124046545"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m59",
+      "42eaf45eb4dc641e5185688495701ccdfe2f2a31e29643058afbfbe3389eea51"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m61",
+      "55bedf3c0dbbdd4afa8600ba5f4798091cc4f4b9ed9d48a842efff93760e6f47"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m63",
+      "2ceb0d44c4d0009a8aa8ac9d089dd9754bbfc06f0d8531351c802ac92c2b09a6"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m65",
+      "d8096c7005eeaf5f3503807037fc1b5080e79f3cd079bd9ca67efb4bd6a0fe00"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m67",
+      "d83f1cab9898568fcbfeb0145383489229734b0703caab84206cc431731d4e3c"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m69",
+      "dace6db9af6e953434b26948826c941520de771d53b5456fc254e36f0228f755"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m71",
+      "3a8931c2e131f34552fa9b09f327c1824da8831d841a5735b8863512e5bb0acf"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m73",
+      "594706b039aae620021963457d06e8c42aff76aa6e238ff624e4976f397f80b7"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m75",
+      "e70b6164c25184e15973678d377673de632f1e62a59d114e1c990cd411069a71"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m77",
+      "021f60c25f373556ab06de08f15935e3d92fc236fc64ec8e95dfa81234b4227c"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m79",
+      "572c3cc26ae28e6af24c6120513cb91127a8716aa6ffbdb514d6680e0ef73b3e"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m81",
+      "f2b624d54d7851f3d47f2018c37354550a2b4b586250edb6454559936f1ec42d"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m83",
+      "5edf1ada7c1503dc85f1b767a8a12f25a7f432d883be1a652625623a46b66b95"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m85",
+      "17edfedd4e4f5e4157e598eec64640e7c1e10c559efc5e697909e983acbe8cc9"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m87",
+      "15e216608609f7e1130c75cc3fd70d82c68bb7b24e286d31a450b5672ddcaa10"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m89",
+      "d885e652791794b03dc03bfd7fed8181aa5b5a54783a7c65baeb72c97798f8f0"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m91",
+      "213bd4d6d08e1d423f9197fcab85e2769b9c994bbe154e0e4231010d913233e5"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m93",
+      "21674c34426e3efe6083be43e5c0ccdb93dea3bcf8f011f452a5b0a879263fad"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m95",
+      "8be210f835629929a0b214ae01e31d86ec9165f12f49375f9d973a2049d59eac"
+     ],
+     [
+      "pm2-0b0656dfc7e6592644e7:m97",
+      "bb3acbbc4503d47c755a0aa6d9bb4f7389a26e70d450d86ed69fd2b0cd9ba932"
+     ]
+    ],
+    "output_sha256": "333065d8de4b45ce90d91b417d584f9a4af9aad8fcdd3ce2f6f85be53455fdbe",
+    "original_transition": "model_parse_error",
+    "original_snapshot_sha256": "ba6a62eb9690deb873fbbb247eba285f5d4338ac48308504b576bc2f0f917e5a"
+   },
+   "frozen_v1": {
+    "transition": "model_parse_error",
+    "error_class": "JSONDecodeError",
+    "cpu_ns": 79427,
+    "snapshot_sha256": "ba6a62eb9690deb873fbbb247eba285f5d4338ac48308504b576bc2f0f917e5a",
+    "reproduces_recorded": true
+   },
+   "v2_runtime": {
+    "transition": "model_parse_error",
+    "error_class": "ModelParseError",
+    "cpu_ns": 183940,
+    "failure_snapshot_sha256": "ba6a62eb9690deb873fbbb247eba285f5d4338ac48308504b576bc2f0f917e5a"
+   },
+   "v2_host_v1wire": {
+    "transition": "model_parse_error",
+    "error_class": "ModelParseError",
+    "cpu_ns": 172785,
+    "failure_snapshot_sha256": "ba6a62eb9690deb873fbbb247eba285f5d4338ac48308504b576bc2f0f917e5a"
+   }
+  }
+ ],
+ "public_note": "error message strings removed (may quote model text); error_class and transition kept"
+}
