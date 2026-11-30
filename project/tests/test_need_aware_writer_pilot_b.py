@@ -157,3 +157,20 @@ def test_echo_retract_plumbing_hides_the_withdrawn_value_and_the_verifier_catche
     assert not [v for v in V.withdrawn_values(st2) if v in text]
     assert [v for v in V.withdrawn_values(st2) if v in text + '\n- CPU plumbing value <m1>']
     assert V.withdrawn_sources(st2) == {f'{FAM}:m1'}            # raw history may still hold it (reported limitation)
+
+
+def test_outer_launcher_accepts_only_an_A_pilot_receipt_naming_this_package(tmp_path):
+    import b_conditional_launch as BL
+    cfg = dict(executor_head='h' * 40, manifest_file_sha256='f' * 64, manifest_sha256='c' * 64, bundle_sha256='b' * 64,
+               selection_freeze_sha256='s' * 64, policy_sha256='p' * 64)
+    L = object.__new__(BL.Launcher); L.cfg = cfg
+    good = dict(protocol='naa-a-writer-pilot-receipt-v1', side='A', accepted=True, gpu_authorized=False,
+                **{k: cfg[ck] for k, ck in BL.Launcher.PILOT_RECEIPT_KEYS})
+    f = tmp_path / 'A_WRITER_PILOT_RECEIPT_FOR_B.json'
+    f.write_text(json.dumps(good))
+    a, bad = L.check_a_writer_pilot(f)
+    assert bad == [] and a['ready']['A_receipt']['sha256'] == hashlib.sha256(f.read_bytes()).hexdigest()
+    for k, v in (('gpu_authorized', True), ('accepted', False), ('execution_head', 'x' * 40), ('manifest_file_sha256', 'a9f19f12'),
+                 ('protocol', 'naa-system-prerun-receipt-v1')):
+        f.write_text(json.dumps(dict(good, **{k: v})))
+        assert L.check_a_writer_pilot(f)[1], k

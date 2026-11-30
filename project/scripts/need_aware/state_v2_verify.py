@@ -85,6 +85,7 @@ def main(bundle_dir, manifest_dir, run_root, seal, out):
                     continue
                 ctrl_sys, rep = c['control_messages'][0]['content'], c['reply_messages']
                 deliv_ok.append(c['state_text'] == text and c['state_snapshot_sha256'] == state['snapshot_sha256']
+                                and c.get('state_snapshot') == state
                                 and ctrl_sys.endswith(C.STATE_HEADER_V2 + '\n' + text) and C.STATE_CONTROL_NOTE_V2 in ctrl_sys
                                 and (C.STATE_HEADER_V2 + '\n' + text) in rep[-1]['content']
                                 and rep[0]['content'].endswith(C.GENERATOR_GUIDANCE_V2) and c['generator_template'] == 'v2')
@@ -176,7 +177,9 @@ def _order(run_root, kind, units, pilot):
 def _one(w, prev, delivered, records, cutoff, native, chain_ok, req_ok, replay_ok, leak):
     if w['status'] in ('not_executed', 'stopped'):       # after a recorded stop: nothing to replay
         return prev
-    chain_ok.append(w['previous_sha256'] == prev['snapshot_sha256'])
+    chain_ok.append(w['previous_sha256'] == prev['snapshot_sha256'] and w.get('previous_snapshot') == prev
+                    and [(d['source_id'], d['original_text_sha256']) for d in w.get('delivered') or []]
+                    == [(r['source_id'], r['original_text_sha256']) for r in delivered])
     msgs = S2.writer_messages(prev, delivered)
     req_ok.append(w['messages_sha256'] == digest(msgs) and w['messages'] == msgs)
     leak += [v for v in withdrawn_values(prev) if v in msgs[-1]['content'].split('[message ')[0]]

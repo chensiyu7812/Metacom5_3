@@ -50,7 +50,8 @@ FORBIDDEN = ('/opt/tokkio-data0/naa/20261128/a_response', '/opt/tokkio-data0/naa
              '/opt/tokkio-data0/naa/20261129/a_system/system_release/evaluation',
              '/opt/tokkio-data0/naa/20261129/a_system/supervision_repair',
              '/opt/tokkio-data0/naa/20261129/a_system/isolation',
-             '/opt/tokkio-data0/naa/20261129/a_state')          # the joint state run reads B's bundle copies only
+             '/opt/tokkio-data0/naa/20261129/a_state',          # the joint state run reads B's bundle copies only
+             '/opt/tokkio-data0/naa/20261130')                  # A writer pilot (runtime copy + evaluation side)
 # Text scan of bundle bytes: concrete private roots (a user's message may legitimately mention some /home/x path)
 FORBIDDEN_TEXT = tuple(p for p in FORBIDDEN if p != '/home') + ('/home/tokkio',)
 # Evaluation-side JSON keys / file names (natural words such as "gold" in a dialogue are not keys)
@@ -525,7 +526,8 @@ def cmd_sandbox_check(a):
     targets = [str(canary), *[p + '/x' for p in FORBIDDEN],
                '/opt/tokkio-data0/naa/20261128/a_response/agent_system/evaluation/specs.private.jsonl',
                '/opt/tokkio-data0/naa/20261128/a_response/development_frozen/evaluation',
-               '/opt/tokkio-data0/naa/20261128/a_response/joint_release/FREEZE.json']
+               '/opt/tokkio-data0/naa/20261128/a_response/joint_release/FREEZE.json',
+               '/opt/tokkio-data0/naa/20261130/a_writer_pilot/selection_v1/evaluation/POLICY.json']
     env = sandbox_env(run_root, ROOT)
     cmd = [*argv, '--clearenv', *sum((['--setenv', k, v] for k, v in env.items()), []), '--',
            sys.executable, '-c', probe_code, json.dumps(targets), str(Path(a.bundle).resolve()), M.MODELS['Qwen35'].path]
@@ -1749,6 +1751,7 @@ def cmd_state_v2_export(a):
     eps = {e['cell_id']: e for e in jl(run_out / 'episodes.private.jsonl')} if (run_out / 'episodes.private.jsonl').exists() else {}
     wrows = {w['blueprint_id']: w for w in jl(run_out / 'writers.private.jsonl')} if (run_out / 'writers.private.jsonl').exists() else {}
     ev = ledger.events
+    ledger_dir = root / ('model' if kind == 'model' else 'plumbing')
     run_id = f'naa-state-v2-{kind}:' + ev[0]['event_sha256'][:24]
     attempts, open_ = {}, {}
     for e in ev:
@@ -1767,6 +1770,13 @@ def cmd_state_v2_export(a):
             else:
                 x.update(error=e.get('error'))
     per_pos = Counter(x['position'] for x in attempts.values())
+    known = {}                              # every state this run could read: roots (empty genesis / recorded seed) + outputs
+    for u in units:
+        if u.policy == SM.STATE_BANK:
+            b = bundle.a_bank(u.store_ref)
+            root_state = u.notes['seed_snapshot'] if 'seed' in u.notes else VS.empty_state(b['owner'], b['history_family'])
+            known[root_state['snapshot_sha256']] = root_state
+    known.update({w['snapshot']['snapshot_sha256']: w['snapshot'] for w in wrows.values() if w.get('snapshot')})
     writers = []
     for u in units:
         bids = u.turns if u.policy == SM.STATE_BANK else [b for t, b in enumerate(u.notes['updates'])
@@ -1779,6 +1789,8 @@ def cmd_state_v2_export(a):
                                                      'codec', 'envelope_normalization', 'output', 'finish_reason', 'messages',
                                                      'messages_sha256', 'request_sha256', 'previous_sha256', 'snapshot',
                                                      'wire', 'timing_ns')},
+                            'delivered': w.get('delivered'), 'previous_snapshot': known.get(w.get('previous_sha256')),
+                            'call': w.get('call'), 'failure_reason': w.get('failure_reason'),
                             # host acceptance is protocol acceptance only; B never judges meaning (A reviews it)
                             'protocol_acceptance': w.get('transition') == 'validated_delta', 'semantic_status': 'not_judged_by_B'})
     cells = []
@@ -1804,6 +1816,12 @@ def cmd_state_v2_export(a):
                                   reply_finish_reason=tr['generator_call'].get('finish_reason'),
                                   reply_output_tokens=tr['generator_call'].get('output_tokens'),
                                   generator_template=tr.get('generator_template'), recovery=tr['recovery'],
+                                  state_snapshot=known.get((tr['state'] or {}).get('snapshot_sha256')),
+                                  recent_messages=tr.get('recent_messages'), skill=tr.get('skill'),
+                                  calls={k: {x: v.get(x) for x in ('logical_id', 'request_sha256', 'model_input_sha256', 'input_tokens',
+                                                                   'output_tokens', 'finish_reason', 'generation_ns',
+                                                                   'first_token_latency_ns', 'decode')}
+                                         for k, v in (('control', d.get('control_call') or {}), ('reply', tr['generator_call']))},
                                   timing_ns=tr['timing_ns'], semantic_status='not_judged_by_B'))
     seeds = [{k: e[k] for k in ('unit_id', 'snapshot_sha256', 'entries', 'gaps', 'model_calls')}
              for e in ev if e['event'] == 'STATE_SEED_LOADED']
@@ -1847,16 +1865,35 @@ def cmd_state_v2_export(a):
                 stops=[e for e in ev if e['event'] in ('GLOBAL_STOP', 'MODEL_STOP')],
                 smoke=[e for e in ev if e['event'] in ('SMOKE_PASSED', 'SMOKE_FAILED')])
     NA.jdump(out / 'cost.json', cost)
+    (out / 'ledger').mkdir()                 # the raw hash-chained ledger, byte copies
+    for f in sorted(ledger_dir.glob('LEDGER*.jsonl')):
+        shutil.copyfile(f, out / 'ledger' / f.name)
+    receipt = dict(protocol='naa-state-v2-resource-receipt-v1', run_id=run_id, result_kind=kind,
+                   approved_caps={k: manifest['caps'][k] for k in ('max_physical_calls', 'max_retries_total', 'max_model_loads_per_model',
+                                                                    'max_gpu_seconds', 'max_attempts_per_request')},
+                   actual=dict(physical_attempts=cost['physical_attempts'], technical_retries=cost['retries'],
+                               model_loads=cost['model_loads'], gpu_seconds=cost['gpu_seconds'], gpu_wall=cost['gpu_wall'],
+                               by_kind=cost['by_kind'], positions=cost['positions']),
+                   within_caps=dict(physical_attempts=cost['physical_attempts'] <= manifest['caps']['max_physical_calls'],
+                                    retries=cost['retries'] <= manifest['caps']['max_retries_total'],
+                                    loads=cost['model_loads'] <= manifest['caps']['max_model_loads_per_model'],
+                                    gpu_seconds=cost['gpu_seconds'] <= manifest['caps']['max_gpu_seconds']),
+                   stops=[e.get('reason') for e in cost['stops']], ledger_head_sha256=ledger.prev,
+                   basis='ledger session stamps (occupied-GPU wall incl. load and teardown); per-attempt tokens and generation time')
+    NA.jdump(out / 'RESOURCE_RECEIPT.json', receipt)
     files = {k: dict(path=p, sha256=sha(out / p)) for k, p in (('writers', 'writers.private.jsonl'), ('cells', 'cells.private.jsonl'),
-             ('attempts', 'attempts.private.jsonl'), ('cost', 'cost.json'), ('manifest', 'manifest.json'))}
+             ('attempts', 'attempts.private.jsonl'), ('cost', 'cost.json'), ('manifest', 'manifest.json'),
+             ('resource_receipt', 'RESOURCE_RECEIPT.json'))}
+    files.update({'ledger/' + f.name: dict(path='ledger/' + f.name, sha256=sha(f)) for f in sorted((out / 'ledger').iterdir())})
     head = dict(protocol='naa-state-v2-seal-v1', result_kind=kind, final=bool(a.final), utc=now(), run_id=run_id,
                 manifest_sha256=files['manifest']['sha256'], manifest_canonical_sha256=digest(manifest),
                 execution_code_sha=manifest['executor_checkout_head'], bundle_sha256=sha(Path(a.bundle) / 'BUNDLE.json'),
                 ledger_head_sha256=ledger.prev, files=files, gold_read=False,
                 statuses=dict(writers=dict(Counter(w['status'] for w in writers)), cells=dict(Counter(c['status'] for c in cells))))
     NA.jdump(out / 'EXPORT_SUMMARY.json', head)
-    for f in out.iterdir():
-        os.chmod(f, 0o444)
+    for f in [*out.iterdir(), *(out / 'ledger').iterdir()]:
+        if f.is_file():
+            os.chmod(f, 0o444)
     print(json.dumps(dict(run_id=run_id, statuses=head['statuses'], cost={k: cost[k] for k in (
         'physical_attempts', 'retries', 'gpu_seconds', 'model_loads', 'writer_transitions')}), indent=1))
 
