@@ -1,6 +1,6 @@
 # NAA 状态 v2 候选：必要工程修复、精简 Writer、共同 Generator 模板与有界真实验证申请
 
-> **2026-11-30 更新**：研究者采用 A 冻结的验证范围（PR #42）。本文第 6、7 节的 24 调用独立候选及其资源申请（manifest `a9f19f12`）**作废，不运行**。现行唯一执行包和资源申请见 [WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md](WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md)（执行 HEAD `94d3a008`）。本文的方法修复部分仍然有效。
+> **2026-11-30 更新**：研究者采用 A 冻结的验证范围（PR #42）。本文第 6、7 节的 24 调用独立候选及其资源申请（manifest `a9f19f12`）**作废，不运行**。现行唯一执行包和资源申请见 [WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md](WRITER_PILOT_JOINT_REQUEST_20261130_ZH.md)（执行 HEAD `968f7e7c`）。本文的方法修复部分仍然有效。
 
 2026-11-30（日本时间）。依据研究者对 PR #41（`846aac22fd5c5a773464d6ec0b88290a5bf6ee6c`，[事后报告](STATE_POSTMORTEM_20261130_ZH.md)）的分析指令。执行代码修改由 B 负责；A 负责材料、语义合同、证据审查和一次独立 CPU 验收。**本轮未使用 GPU，未训练，未解封正式集，未运行任何新模型推理。**
 

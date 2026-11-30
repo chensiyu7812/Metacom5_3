@@ -1,0 +1,65 @@
+{
+  "actual": {
+    "by_kind": {
+      "control": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 0,
+        "input_tokens": 3106,
+        "length_stops": 0,
+        "output_tokens": 6
+      },
+      "reply": {
+        "attempts": 6,
+        "completed": 6,
+        "generation_s": 0,
+        "input_tokens": 15549,
+        "length_stops": 0,
+        "output_tokens": 6
+      },
+      "writer": {
+        "attempts": 8,
+        "completed": 8,
+        "generation_s": 0,
+        "input_tokens": 9508,
+        "length_stops": 0,
+        "output_tokens": 8
+      }
+    },
+    "gpu_seconds": 4.398,
+    "gpu_wall": {
+      "generation_s": 0,
+      "load_s": 0.245,
+      "note": "occupied-GPU wall = session elapsed (load + calls + in-session CPU work + teardown)",
+      "other_in_session_s": 4.128,
+      "teardown_s": 0.025
+    },
+    "model_loads": 1,
+    "physical_attempts": 20,
+    "positions": {
+      "completed": 20,
+      "not_completed": [],
+      "planned": 20
+    },
+    "technical_retries": 0
+  },
+  "approved_caps": {
+    "max_attempts_per_request": 2,
+    "max_gpu_seconds": 1100.0,
+    "max_model_loads_per_model": 1,
+    "max_physical_calls": 24,
+    "max_retries_total": 4
+  },
+  "basis": "ledger session stamps (occupied-GPU wall incl. load and teardown); per-attempt tokens and generation time",
+  "ledger_head_sha256": "85868598d3dc83248007ceb7edd4746fbb95e9b965ad5b3829782e951af36aff",
+  "protocol": "naa-state-v2-resource-receipt-v1",
+  "result_kind": "plumbing",
+  "run_id": "naa-state-v2-plumbing:6543b6b19d463a6c0a3c1e86",
+  "stops": [],
+  "within_caps": {
+    "gpu_seconds": true,
+    "loads": true,
+    "physical_attempts": true,
+    "retries": true
+  }
+}

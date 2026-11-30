@@ -2,7 +2,7 @@
 
 2026-11-30 JST。依据研究者对 PR #42／#43 的指令：采用 A 冻结的验证范围（PR #42，`81b7c7e1`，FREEZE `c837700c`），由 B 做必要接线和一次 CPU 验收。本文件是**资源申请**，本身不构成批准。截至本文件，没有启动 GPU、训练或正式集，也没有新的模型调用。
 
-B 原先 24 调用的独立候选（manifest `a9f19f12`）已作废，不会运行。
+B 原先 24 调用的独立候选（manifest `a9f19f12`）已作废，不会运行。本包首版（`94d3a008`／manifest `b2454558`）在交给 A 之前，为满足 A 22:21 的事件合同（见第 7 节）而被取代，从未交付、从未运行；现行唯一版本为下文的 `968f7e7c`。
 
 ## 1. 范围（与 A 冻结一致，未扩大）
 
@@ -65,15 +65,15 @@ B 原先 24 调用的独立候选（manifest `a9f19f12`）已作废，不会运�
 - 不按语义重试，不注入参考状态，不按输出质量挑选结果。
 - **技术 smoke 窗口为前 16 次 attempt**。窗口内只要出现任何失败的 attempt 或空输出，在第 16 次时触发 `MODEL_STOP`；其余位置记为 stopped 或 not_executed，不会自动重跑。所以 4 次技术重试实际上只在最后约 4 次调用中有用；窗口内出现故障时，需要研究者重新批准才能再跑。
 
-## 4. B 的一次 CPU 验收（执行 HEAD `94d3a008`，干净执行工作树）
+## 4. B 的一次 CPU 验收（执行 HEAD `968f7e7c`，干净执行工作树）
 
-- **测试**：need_aware 共 285 项通过（原 274 项，加上 pilot 新增 11 项）。
+- **测试**：need_aware 共 286 项通过（原 274 项，加上 pilot 新增 12 项，其中 1 项针对 launcher 的 A 回执检查）。
 - **CPU plumbing**：三次全部通过 `state_v2_verify` v2，输出均为合成文本，不是模型结果。
   - `echo`：20/20 完成，8 个 Writer 全部 validated；
   - `none`：20/20 完成，8 次 parse 失败均按原子失败继续；
   - `echo-retract`：在 W38 注入调用失败。结果是 19/20 完成、1 次技术重试，W38 记为 `call_failed`，W39 在真实的失败快照上继续；有 3 个撤回到达了后续交付，都只显示主题、不显示原值。同一次运行中，有 2 个回合的 B1 检索读到了含被撤回来源的原始历史，这正是第 3 节所述限制的实际例子。
 - **篡改探测**：5/5 被检出，包括改状态文本、改上一轮回复、改 Writer 前态、改 Writer 输出、重新插入撤回原值。
-- **沙箱 canary**：通过。
+- **沙箱 canary**：通过。A 的 pilot 目录 `/opt/tokkio-data0/naa/20261130`（含 runtime 副本与 evaluation）已列为沙箱禁止根，canary 确认沙箱内不可见。
 - **8 个旧输出的 CPU 重放**（`writer_pilot_replay.py`，用 B 自己的运行记录；每个输出在其真实原前态上独立重放，**不是修复后的模型轨迹**）：
   - 冻结 v1 解码器复现了 8/8 原记录的转换和快照；
   - v2 运行时解码器 0/8 接受：旧输出是 v1 wire，与新 wire 不兼容，属预期，已如实披露；
@@ -108,31 +108,48 @@ B 原先 24 调用的独立候选（manifest `a9f19f12`）已作废，不会运�
 
 | 项目 | 值 |
 |---|---|
-| 执行 HEAD | `94d3a008b33fe1bc38987f794359a46e7dd72f51`（分支 `work/naa-state-v2-20261130`，PR #43；干净执行工作树 `Metacom5_3-naa-exec-writer-pilot`） |
-| manifest | canonical `eb24f94b31bf3faec360c309145b2fe9ae30eb1b42c1fad5662d493eca9e3a08`；文件 `b2454558876aeee44d343dbee8f566336a4449efa8cd3b2b35d2659a16722430` |
+| 执行 HEAD | `968f7e7c3d46ab739198b350fc6d7a59847ffa83`（分支 `work/naa-state-v2-20261130`，PR #43；干净执行工作树 `Metacom5_3-naa-exec-writer-pilot2`） |
+| manifest | canonical `5175f2556254877e33f3f7fdeeea148f76f6b2bb96ad01a55587ef812dce816a`；文件 `01c048bf89e832f50241718530c28409667486bf8bc845aa3f7ccf1ed0587948` |
 | plan／positions | `2a9b5c47…`／`487e43e1…` |
 | PILOT_BINDING／SEED_ORIGIN／SELECTION | `57b3c044…`／`c5ad2594…`／`0b281f09…` |
 | bundle | `4f0e45bfdaa72fd24f218855f269b537f52e3e8ba98fdd1b6eb859abcdf27458`（未改） |
 | 模型 | Qwen/Qwen3.5-9B，revision `c2022362…`，g_id `naag:Qwen35:8ab8d77b…`；不新增任何权重 |
 | decode | control 8／reply 384／writer 1536，greedy；按调用类型绑定 |
-| A 冻结 | handoff `649ed06d…`；FREEZE `c837700c…`；policy `f48e705a…` |
+| A 冻结 | handoff `649ed06d…`；事件合同 `39839a69…`；FREEZE `c837700c…`；policy `f48e705a…` |
+| B 预运行回执／launch 配置候选 | `95a2a89d…`／`e2eae976…`（候选中研究者字段为空，launcher 拒绝启动） |
+| 外层 launcher | 同一 HEAD 内 `project/scripts/need_aware/b_conditional_launch.py`，sha `6e1cee27…` |
 
-私有包：`/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v1/`（manifest、三份 plumbing 封存、B_VERIFY、REPLAY8.B、TAMPER、SANDBOX_CANARY）。公开统计：[writer_pilot_b_20261130/](writer_pilot_b_20261130/)，均不含原文。
+私有包：`/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/package_v2/`（manifest、三份 plumbing 封存、B_VERIFY、REPLAY8.B、TAMPER、SANDBOX_CANARY、receipts／B_PRERUN_RECEIPT、launch／LAUNCH_CONFIG.CANDIDATE）。公开统计：[writer_pilot_b_20261130/](writer_pilot_b_20261130/)，均不含原文。
 
-## 7. 批准后的执行（批准前不做）
+## 7. A 事件合同的对应（`A_WRITER_PILOT_EVENT_CONTRACT_FOR_B.json`）
 
-1. B 写入研究者的授权记录。
-2. 用外层 launcher 启动一次：执行 HEAD `94d3a008`，manifest 文件 `b2454558`，导出命令 `state-v2-export`。
-3. 由独立程序完成运行、导出和封存，B 再运行 `state_v2_verify.py`，然后交给 A。
+- **A 回执 → 启动条件**：launcher 以 `handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json` 作为 A 的就绪文件。它必须满足：protocol `naa-a-writer-pilot-receipt-v1`、side `A`、`accepted: true`、`gpu_authorized: false`，并逐字等于以下 6 项：`execution_head`、`manifest_file_sha256`、`manifest_canonical_sha256`、`bundle_sha256`、`selection_freeze_sha256`、`policy_sha256`。任一不符即不启动。
+- **B 封存事件**：运行结束后，launcher 原子写入 `handoff/B_WRITER_PILOT_SEALED_FOR_A.json`，protocol `naa-b-writer-pilot-sealed-v1`。包含 A 要求的 12 个字段，另加 `run_status`（finished／stopped／failed／failed_no_export）和 `stops`。运行停止或失败时同样写出，不会丢失。
+- **导出内容**：
+  - Writer：实际消息与原始输出、完整前态与后态、交付记录（source_id／order／hash）、请求和 token 身份、失败原因；
+  - 回合：Controller 消息与原始动作、Generator 消息与回复、交付的状态文本和完整快照、B1 读取与 RS、recent 消息、两次调用各自的 token 与身份；
+  - 成本：每次 attempt 的类型与请求、按类型统计的 token 和时间、加载／生成／teardown／其他会话内时间、CPU 计时、原始 ledger 的字节副本，以及 `RESOURCE_RECEIPT.json`（批准上限对照实际用量）。
+- **CPU 演练**：
+  - launcher 用合成的 A 回执和研究者记录 dry-run，全部条件通过（含 admit：manifest、bundle、上限、模型、干净 HEAD、运行环境、两份回执）；
+  - 研究者字段为空的候选配置被拒绝（`refused_no_recorded_researcher_approval`）；
+  - 用 plumbing 导出测试封存事件写入，12 个字段齐全。
+  - 以上均未写入批准文件，也未启动任何作业。
+- **A 的 8 个旧输出回归**：入口为 `writer_pilot_replay.py --a-cases`，规则见第 4 节。
+
+## 8. 批准后的执行（批准前不做）
+
+1. B 把研究者的批准记录写入 launch 配置（只填研究者字段，其余不变）。
+2. 外层 launcher 启动一次：执行 HEAD `968f7e7c`，manifest 文件 `01c048bf`，导出命令 `state-v2-export`。
+3. 由独立程序完成运行、导出和封存，并写出封存事件；B 运行 `state_v2_verify.py` 后交给 A。
 4. 失败、停止和成本全部保留，不重跑。
 
-## 8. 请 A 完成的事项
+## 9. 请 A 完成的事项
 
 1. 对**本版本**做一次独立 CPU 验收：
    - `writer_pilot_replay.py --a-cases <old_outputs8.private.jsonl> --bundle <bundle> --manifest-dir <manifest>`；
    - 核对 `PILOT_BINDING.json`；
    - 用 A 自己的检查核对三份 plumbing 封存里的状态传递和 6 个回复位置的输入接线。
-2. 出具 `handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json`，只绑定执行 HEAD `94d3a008` 和 manifest 文件 `b2454558`，并在下方附上回执。
+2. 出具 `handoff/A_WRITER_PILOT_RECEIPT_FOR_B.json`（字段见第 7 节），只绑定执行 HEAD `968f7e7c` 和 manifest 文件 `01c048bf`，并在下方附上回执。
 3. 如对预算上限（1,100 秒，或改为 3 次重试／1,000 秒）有意见，请写入回执，由研究者决定。
 
 ## A 回执
