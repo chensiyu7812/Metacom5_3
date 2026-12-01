@@ -53,7 +53,15 @@ class NAABatchBudget:
         self.max_loads = caps['max_model_loads_per_model']
         self.models = tuple(approval['models'])
         share = caps.get('per_model_gpu_seconds') or self.max_gpu_seconds / max(1, len(self.models))
-        self.per_model_seconds = min(share, approval.get('per_model_gpu_seconds', share))
+        if isinstance(share, dict):
+            # RC-WP1 (2026-12-01): a separate, independently computed share per model ({label: seconds}); the
+            # scalar form (one common share) is unchanged for every earlier manifest.
+            granted = approval.get('per_model_gpu_seconds', share)
+            if not isinstance(granted, dict) or set(share) < set(self.models) or set(granted) < set(self.models):
+                raise GlobalStop('per-model GPU share table must name every approved model')
+            self.per_model_seconds = {m: min(share[m], granted[m]) for m in self.models}
+        else:
+            self.per_model_seconds = min(share, approval.get('per_model_gpu_seconds', share))
         self.ledger = ledger
 
     def state(self):
@@ -66,7 +74,8 @@ class NAABatchBudget:
         """(global, model) remaining GPU seconds: earlier sessions + the live session's elapsed time."""
         total = self.ledger.gpu_seconds(exclude_session=session_id) + session_elapsed_s
         own = self.ledger.gpu_seconds(model_label, exclude_session=session_id) + session_elapsed_s
-        return self.max_gpu_seconds - total, self.per_model_seconds - own
+        cap = self.per_model_seconds[model_label] if isinstance(self.per_model_seconds, dict) else self.per_model_seconds
+        return self.max_gpu_seconds - total, cap - own
 
     def claim_load(self, model_label):
         if model_label not in self.models:

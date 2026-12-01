@@ -1,0 +1,90 @@
+{
+  "protocol": "naa-rc-a-cpu-evidence-v1",
+  "plan_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+  "reviewed_code_commit": "9f477ec9",
+  "status": "CPU_REVISIONS_REQUESTED",
+  "independent_rc_tests": {
+    "passed": 44,
+    "failed": 0,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src <naa-cpu-py311>/bin/python -m pytest -q -p no:cacheprovider -o addopts= project/tests/test_naa_rc_wp0.py project/tests/test_naa_rc_wp0_b.py"
+  },
+  "synthetic_entrypoint_failures": [
+    "RC-A7: release-audit document argument shape AttributeError",
+    "RC-A8: compile-wp1 missing independent release/source bindings",
+    "RC-A9: parse_plan malformed cid TypeError"
+  ],
+  "isolation": {
+    "synthetic_only": true,
+    "git_object_canary_readable": true,
+    "actual_gold_opened": false,
+    "status": "RC-A5_OPEN"
+  },
+  "model_byte_audit": {
+    "Qwen35": {
+      "files": 13,
+      "bytes": 19329302904,
+      "all_previous_hashes_match": true
+    },
+    "G0e": {
+      "files": 7,
+      "bytes": 23951746871,
+      "all_previous_hashes_match": true
+    }
+  },
+  "preparation_failures": [
+    {
+      "action": "full worktree checkout on system disk",
+      "error": "No space left on device",
+      "resolution": "Git did not retain registered worktree; new sparse checkout on data disk; historical assets untouched"
+    },
+    {
+      "action": "pytest in existing model env",
+      "error": "No module named pytest",
+      "resolution": "Used existing CPU env; model env unchanged"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "MODEL_BYTE_AUDIT.json",
+      "sha256": "59f49e577f9ff5509455fd4ba841bcfd0eddb93ef4ab03215e82338d75f98f63",
+      "bytes": 4866
+    },
+    {
+      "name": "ISOLATION_AUDIT.json",
+      "sha256": "add92ed2984861c98108055d61547694fb63abc3da0446be3c39d84a364c394c",
+      "bytes": 416
+    },
+    {
+      "name": "A_9f477ec9_TESTS.xml",
+      "sha256": "bc9acc83ec617cea8db799730d88ecb2f546a0f8ef33026302bfd62e62712997",
+      "bytes": 5363
+    },
+    {
+      "name": "A_9f477ec9_CLI_REVIEW.json",
+      "sha256": "b8f939d7261600bc169a10e1b2b2147f24c468845c9e74c9e343c295535b75bf",
+      "bytes": 976
+    },
+    {
+      "name": "reproduce_a_review.py",
+      "sha256": "6377cd1ce3dee80f3e13722dc0340330fabbdbe442778842b08f025ed26d4d80",
+      "bytes": 5224
+    },
+    {
+      "name": "REPLAY.json",
+      "sha256": "b608c434746b76f667283c49a883ddefed597b55559255770b4efb07acf60c3b",
+      "bytes": 8189
+    }
+  ],
+  "model_loads": 0,
+  "model_calls": 0,
+  "training_steps": 0,
+  "paid_api_calls": 0,
+  "formal_test_payloads_opened": 0,
+  "semantic_success_claim": false,
+  "independent_replay": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python /opt/tokkio-data0/naa/20261201/rc_wp0_joint_cpu/reproduce_a_review.py --repo /opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-rc-b",
+    "code_tree": "b5e7515638a7f2b74327c3cc2ad049ca832c8d56",
+    "same_four_issues_reproduced": true,
+    "allowed_runtime_canary_readable": true
+  }
+}

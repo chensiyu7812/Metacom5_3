@@ -1,0 +1,123 @@
+{
+ "protocol": "naa-rc-b-asset-map-v1",
+ "plan_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+ "b_code_commit": "9f477ec9",
+ "complements": "wp0/ASSET_MAP.json (A, content side)",
+ "code_reuse_map_checked": {
+  "paths": 37,
+  "missing": 0,
+  "naa_cpu_tests_passed": 351,
+  "rc_tests_passed": 44
+ },
+ "known_code_gaps_confirmed": [
+  {
+   "where": "agent/companion.py:301",
+   "what": "SupportSkills.for_action raises on >1 legally available skill"
+  },
+  {
+   "where": "agent/companion.py:312",
+   "what": "catalog_text exposes title + entry line only"
+  },
+  {
+   "where": "scripts/need_aware/naa_system.py:457 bwrap_argv",
+   "what": "binds the whole git common dir read-only into the worker sandbox (A RC-A5); RC run package must not reuse it unchanged"
+  }
+ ],
+ "rs_assets": [
+  {
+   "id": "naa_runtime_skill",
+   "records": 1,
+   "sha256": "ef6df88cd0eb7c33b322a032197b9318a0d954ed62ff9253281965da698491e3",
+   "source": "SAMHSA TIP35 ch6.s2.1",
+   "professional_approval": false
+  },
+  {
+   "id": "journal_tip35_candidates",
+   "records": 6,
+   "sha256": "ab33d38152137905b04b45f36758f1f5556e89fe2bb17d344f4ed5e78040f5e6",
+   "review_status": "unverified",
+   "records_with_offline_only_case_ids": 6
+  },
+  {
+   "id": "paper1_esconv_cards_and_atomic_moves",
+   "records": {
+    "strategy_source_cards": 12169,
+    "atomic_moves": 15061
+   },
+   "level": "case/move, LLM-extracted from ESConv; not procedure; not a runtime library"
+  }
+ ],
+ "legacy_span_audit": {
+  "spans": 23,
+  "file_hash_ok": 23,
+  "paragraph_hash_ok": 23,
+  "verbatim": 12,
+  "normalised": 6,
+  "absent": 5,
+  "private_rows": "/opt/tokkio-data0/naa/20261201/agent_b_rc/legacy_rs_audit.private.jsonl",
+  "private_rows_sha256": "dd6f41c8b769d36e02ce27113c1b6668b33133cfd1848aac4db4a8167e487275",
+  "matches_A_span_text_unresolved": 5
+ },
+ "local_sources": {
+  "TIP35_ch3_sites.html": "4ac626852f88220f66fa95e12c32d0da3d3e10ff2b794535b4419eef9ca53cf5",
+  "TIP35_ch6_sites.html": "f2ee19ac9a3f1d884ba7354c56d5edb5b1cb352d44021306f041f8cf3ee430ed",
+  "AnnoMI-full.csv": "3b60fec5e9d83cbb18ade0e412fb9afaef3b81724748a5d715f844bdd7432c9f",
+  "note": "TIP35_ncbi.pdf is a 21 KB HTML page (failed PDF download), not a source PDF"
+ },
+ "models": {
+  "G0": {
+   "label": "Qwen35",
+   "model_id": "Qwen/Qwen3.5-9B",
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+   "bytes_audit": "A MODEL_BYTE_AUDIT matches_previous",
+   "native_tokens": {
+    "d0_chat": 390,
+    "system": 349,
+    "legacy_skill_block": 404
+   },
+   "measured_rates": {
+    "source": "supply-1 2026-12-01",
+    "prefill_tok_s": 4850.1,
+    "decode_tok_s": 21.209,
+    "load_s": 38.66,
+    "first_call_warmup_s": 33.06,
+    "per_call_overhead_s": 0.257
+   }
+  },
+  "Gref_candidate": {
+   "label": "G0e",
+   "model_id": "google/gemma-4-12B-it",
+   "revision": "707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7",
+   "bytes_audit": "A MODEL_BYTE_AUDIT matches_previous",
+   "native_tokens": {
+    "d0_chat": 396,
+    "system": 354,
+    "legacy_skill_block": 407
+   },
+   "peak_reserved_gb_w3": 29.9,
+   "load_s_w3": 59.4,
+   "open_reply_decode_rate": "NOT_MEASURED (W3 was MCQ only)",
+   "assumed_stronger": false
+  },
+  "Qwen3.5-27B": {
+   "on_disk": false,
+   "bf16_gb": 54,
+   "fits_A6000_48GB_bf16": false,
+   "quant_libs_in_hf_runner_env": [],
+   "status": "not recommended for WP1; needs download + backend change + separate approval"
+  }
+ },
+ "environment": {
+  "runner_python": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python -> paper1-mistral-vllm-py312 (torch 2.7.1+cu128, transformers 5.17.0)",
+  "cpu_tests": "/opt/tokkio-data0/tokkio_envs/naa-cpu-py311 with PYTHONPATH=project/src, -p no:cacheprovider"
+ },
+ "hardware_2026_12_01_1600": {
+  "gpus": [
+   "RTX A6000 48GB idle",
+   "RTX A4500 20GB idle"
+  ],
+  "root_fs_free_gb": "~1 (100% used)",
+  "opt_free_gb": 186
+ },
+ "authorizes": "nothing"
+}
