@@ -1,0 +1,205 @@
+{
+  "protocol": "naa-a-wp2-model-stop-cpu-repro-v1",
+  "code_commit": "101fbfc4a2c683bb2413416eb97ebf2bc2a55252",
+  "code_sha256": {
+    "project/scripts/need_aware/rc_wp2_b.py": "391028d1c0df8d6dd4bc0508d9c171be04d9e18a0dc3e4156976f487e37da07f",
+    "project/src/metacom_pm/need_aware/runtime/runner.py": "12a4755d27a30b7b928360838cd864b51793e74e86d734bd9488b51f6d5cc85a"
+  },
+  "scope": "CPU synthetic fixture with toy tokenizer and B PlumbingBackend; no real model or data",
+  "synthetic_calls_only": true,
+  "gpu_calls": 0,
+  "setup": {
+    "positions": 2,
+    "static_rows": 6,
+    "logical_total": 10,
+    "smoke_calls": 4,
+    "injected_failure_logical_id": "g1:a|P|plan|Qwen35",
+    "synthetic_smoke_window": "4 instead of production 16; same stop control path"
+  },
+  "stage_summaries": {
+    "stage1": {
+      "status": "STOPPED",
+      "model_stops": {
+        "Qwen35": "technical smoke failed"
+      },
+      "global_stop": null,
+      "stop_reason": "Qwen35: technical smoke failed",
+      "physical_calls": 4,
+      "gpu_seconds": 0.5182194779627025,
+      "completed_unique": 3,
+      "pending_logical": [
+        "g2:a|S|final|Qwen35",
+        "g2:a|P|plan|Qwen35",
+        "g2:a|SA|plan|Qwen35"
+      ],
+      "result_kind": "plumbing"
+    },
+    "stage2": {
+      "status": "FINISHED",
+      "model_stops": {},
+      "global_stop": null,
+      "stop_reason": null,
+      "physical_calls": 9,
+      "gpu_seconds": 0.9943038779310882,
+      "completed_unique": 8,
+      "pending_logical": [],
+      "result_kind": "plumbing"
+    }
+  },
+  "first_model_stop": {
+    "seq": 21,
+    "event": "MODEL_STOP",
+    "model_label": "Qwen35",
+    "reason": "technical smoke failed"
+  },
+  "new_loads_after_model_stop": 1,
+  "physical_calls_after_model_stop": 5,
+  "static_calls_after_model_stop": [
+    "g2:a|S|final|Qwen35",
+    "g2:a|P|plan|Qwen35",
+    "g2:a|SA|plan|Qwen35"
+  ],
+  "derived_calls_after_model_stop": [
+    "g1:a|P|final|Qwen35",
+    "g1:a|SA|final|Qwen35"
+  ],
+  "retained_events": [
+    {
+      "seq": 1,
+      "event": "LOAD_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 3,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|S|final|Qwen35"
+    },
+    {
+      "seq": 6,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|P|plan|Qwen35"
+    },
+    {
+      "seq": 10,
+      "event": "LOAD_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 12,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|P|plan|Qwen35"
+    },
+    {
+      "seq": 15,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|SA|plan|Qwen35"
+    },
+    {
+      "seq": 18,
+      "event": "SMOKE_FAILED",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 21,
+      "event": "MODEL_STOP",
+      "model_label": "Qwen35",
+      "reason": "technical smoke failed",
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 23,
+      "event": "STAGE_END",
+      "model_label": null,
+      "reason": null,
+      "stage": 1,
+      "logical_id": null
+    },
+    {
+      "seq": 24,
+      "event": "DERIVED",
+      "model_label": null,
+      "reason": null,
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 28,
+      "event": "LOAD_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": null
+    },
+    {
+      "seq": 30,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g2:a|S|final|Qwen35"
+    },
+    {
+      "seq": 33,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g2:a|P|plan|Qwen35"
+    },
+    {
+      "seq": 36,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g2:a|SA|plan|Qwen35"
+    },
+    {
+      "seq": 39,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|P|final|Qwen35"
+    },
+    {
+      "seq": 43,
+      "event": "ATTEMPT_START",
+      "model_label": "Qwen35",
+      "reason": null,
+      "stage": null,
+      "logical_id": "g1:a|SA|final|Qwen35"
+    },
+    {
+      "seq": 49,
+      "event": "STAGE_END",
+      "model_label": null,
+      "reason": null,
+      "stage": 2,
+      "logical_id": null
+    }
+  ],
+  "authorization": "No authorization was created; fixture approval is only the existing CPU plumbing dictionary"
+}
