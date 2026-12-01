@@ -28,7 +28,17 @@ from ..agent.retrieval import _BM25, _GE2Config
 from ..data.contracts import digest, text_hash
 from .contracts import Evidence, exact
 
-PROTOCOL = 'naa-rc-skill-release-v1'
+PROTOCOL_V1 = 'naa-rc-skill-release-v1'      # historical / audit only: never runtime-legal
+PROTOCOL = 'naa-rc-skill-release-v2'         # researcher adjustment 2026-12-01 evening (three statuses)
+STATUSES_V1 = ('draft', 'rejected', 'qualified', 'retired')
+EXPLORATORY, REVIEWED = 'exploratory_candidate', 'reviewed_research_skill'
+STATUSES = ('draft', 'rejected', EXPLORATORY, REVIEWED, 'retired')
+REVIEW_FIELDS_V1 = ('reviewer_id', 'kind', 'role', 'decision', 'evidence_ref')
+REVIEW_FIELDS = REVIEW_FIELDS_V1 + ('scope',)
+REVIEW_KINDS = ('human', 'ai')
+DECISIONS = ('accept', 'revise', 'reject')
+ROLES = ('source_fidelity', 'researcher_use_confirmation', 'source_reviewer', 'independent_reviewer')
+HUMAN_ROLES = ('researcher_use_confirmation', 'source_reviewer', 'independent_reviewer')
 RENDER_VERSION = 'naa-rc-skill-render-v1'
 RIGHTS = ('research', 'inference', 'training', 'adaptation', 'redistribution')
 SKILL_FIELDS = ('skill_id', 'version', 'family_id', 'status', 'content_type', 'purpose',
@@ -41,7 +51,8 @@ SOURCED_KINDS = ('quotation', 'adaptation')
 UNSOURCED_KINDS = ('safety_guardrail', 'research_assumption')
 STEP_KINDS = SOURCED_KINDS + UNSOURCED_KINDS
 MODES = ('S1', 'S2', 'S3')
-NORMALISATION = 'html-tags-stripped+entities+typographic-quotes-dashes+fi-fl-ligatures+whitespace-v1'
+NORMALISATION = ('html-tags-stripped+entities+typographic-quotes-dashes+fi-fl-ligatures+whitespace'
+                 '+no-space-inside-brackets-or-before-closing-punctuation-v2')
 
 
 def method_digest(skill):
@@ -59,7 +70,11 @@ def normalise(text):
     for a, b in (('’', "'"), ('‘', "'"), ('“', '"'), ('”', '"'), ('–', '-'),
                  ('—', '-'), ('ﬁ', 'fi'), ('ﬂ', 'fl'), (' ', ' ')):
         text = text.replace(a, b)
-    return re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'\s+', ' ', text)
+    # v2 (RC-D1): a tag boundary can leave "Chapter 3 )." -- spacing next to punctuation only; no word is touched.
+    text = re.sub(r'\s+([)\]},.;:!?])', r'\1', text)
+    text = re.sub(r'([(\[{])\s+', r'\1', text)
+    return text.strip()
 
 
 def _join(items):
@@ -76,8 +91,9 @@ class SkillProvider:
         'text': extracted text}}. Without both (or if any span is not located) the structure is still checked but no
         skill is legal, so catalog() is empty and load()/render() refuse."""
         exact(release, ('protocol', 'release_id', 'status', 'skills', 'sources'))
-        if release['protocol'] != PROTOCOL or release['status'] not in ('draft', 'released'):
+        if release['protocol'] not in (PROTOCOL, PROTOCOL_V1) or release['status'] not in ('draft', 'released'):
             raise ValueError('skill release protocol/status')
+        self.protocol = release['protocol']
         self._release = deepcopy(release)
         self.release_id = release['release_id']
         self.release_sha256 = digest(release)
@@ -103,7 +119,7 @@ class SkillProvider:
             key = (s['skill_id'], s['version'])
             if key in self._skills or s['method_sha256'] != method_digest(s):
                 raise ValueError('method duplicate/hash mismatch')
-            if s['status'] not in ('draft', 'rejected', 'qualified', 'retired'):
+            if s['status'] not in (STATUSES if self.protocol == PROTOCOL else STATUSES_V1):
                 raise ValueError('skill status')
             if s['content_type'] != 'procedure' or s['risk_class'] != 'low_risk_text_support':
                 raise ValueError('runtime accepts low-risk procedures only')
@@ -133,8 +149,16 @@ class SkillProvider:
             if not any(step['kind'] in SOURCED_KINDS for step in s['steps']):
                 raise ValueError('a procedure needs at least one source-bound step')
             for review in s['reviews']:
-                exact(review, ('reviewer_id', 'kind', 'role', 'decision', 'evidence_ref'))
-            if s['status'] == 'qualified':
+                exact(review, REVIEW_FIELDS if self.protocol == PROTOCOL else REVIEW_FIELDS_V1)
+                if self.protocol == PROTOCOL:
+                    if (review['kind'] not in REVIEW_KINDS or review['role'] not in ROLES
+                            or review['decision'] not in DECISIONS or not review['reviewer_id'] or not review['evidence_ref']):
+                        raise ValueError('review kind/role/decision/identity')
+                    if review['role'] in HUMAN_ROLES and review['kind'] != 'human':
+                        raise ValueError('an AI review can never hold a human role')
+            if self.protocol == PROTOCOL:
+                self._check_status(s)
+            elif s['status'] == 'qualified':
                 reviews = [r for r in s['reviews'] if r['kind'] == 'human'
                            and r['decision'] == 'accept' and r['evidence_ref'] and r['reviewer_id']]
                 primary = {r['reviewer_id'] for r in reviews if r['role'] == 'source_reviewer'}
@@ -145,6 +169,28 @@ class SkillProvider:
         self.document_check = self.verify_documents(documents) if documents is not None else None
         self.admitted = (expected_sha256 is not None and self.document_check is not None
                          and self.document_check['all_located'])
+
+    @staticmethod
+    def _accepted(skill, role, kind=None):
+        return [r for r in skill['reviews'] if r['role'] == role and r['decision'] == 'accept'
+                and (kind is None or r['kind'] == kind)]
+
+    def _check_status(self, s):
+        """v2 status requirements (researcher 2026-12-01): structure, rights and span location are checked elsewhere;
+        here only the recorded reviews. Records are taken as written -- the code cannot make a review real."""
+        if s['status'] not in (EXPLORATORY, REVIEWED):
+            return
+        if any(r['decision'] == 'reject' for r in s['reviews']):
+            raise ValueError('a rejected review blocks exploratory/reviewed status')
+        if not self._accepted(s, 'source_fidelity'):
+            raise ValueError('exploratory/reviewed status needs an accepted source-fidelity cross-check (human or AI)')
+        if not any(r['scope'] for r in self._accepted(s, 'researcher_use_confirmation', 'human')):
+            raise ValueError('exploratory/reviewed status needs the researcher confirmation for a named experiment')
+        if s['status'] == REVIEWED:
+            primary = {r['reviewer_id'] for r in self._accepted(s, 'source_reviewer', 'human')}
+            independent = {r['reviewer_id'] for r in self._accepted(s, 'independent_reviewer', 'human')}
+            if not any(a != b for a in primary for b in independent):
+                raise ValueError('reviewed_research_skill requires distinct human source/independent reviews')
 
     # ------------------------------------------------------------------ host checks
     def verify_documents(self, documents):
@@ -172,8 +218,13 @@ class SkillProvider:
                     all_located=all(v in ('verbatim', 'normalised') for v in out.values()))
 
     def _legal(self, skill, scope, mode='S2'):
-        if (not self.admitted or self._release['status'] != 'released' or skill['status'] != 'qualified'
-                or skill['skill_id'] in scope.revoked_ids):
+        """v2 only. The experiment (scope.experiment) admits a declared set of statuses; the researcher confirmation must
+        name that experiment."""
+        if (not self.admitted or self.protocol != PROTOCOL or self._release['status'] != 'released'
+                or skill['status'] not in scope.admit_statuses or skill['skill_id'] in scope.revoked_ids):
+            return False
+        if not any(r['scope'] == scope.experiment
+                   for r in self._accepted(skill, 'researcher_use_confirmation', 'human')):
             return False
         for ref in skill['source_spans']:
             s = self._sources[ref]
@@ -188,7 +239,7 @@ class SkillProvider:
     def catalog(self, scope):
         return [dict(skill_id=s['skill_id'], version=s['version'], family_id=s['family_id'], purpose=s['purpose'],
                      entry_conditions=s['entry_conditions'], exclusions=s['exclusions'],
-                     required_inputs=s['required_inputs'], risk_class=s['risk_class'],
+                     required_inputs=s['required_inputs'], risk_class=s['risk_class'], status=s['status'],
                      availability='legal_not_semantically_qualified_for_task')
                 for _, s in sorted(self._skills.items()) if self._legal(s, scope)]
 
@@ -248,6 +299,21 @@ class SkillProvider:
                 'Allowed changes: ' + _join(skill['allowed_adaptations'])]
         return '\n'.join(head), body, '\n'.join(tail)
 
+    def preview(self, skill_id, version, *, mode='S2', count_tokens=None):
+        """Review-pack only: the exact S1/S2 text a Generator WOULD see, for any status (draft included). Never called
+        by the compiler or runner; the result is marked preview_only and carries no delivery trace."""
+        if mode not in ('S1', 'S2'):
+            raise ValueError('preview covers S1/S2 (S3 needs a real packet)')
+        try:
+            skill = self._skills[(skill_id, version)]
+        except KeyError as exc:
+            raise ValueError('unknown skill/version') from exc
+        head, body, tail = self._views(skill, mode)
+        text = head + '\n' + body + '\n' + tail
+        return dict(preview_only=True, runtime_legal=False, skill_id=skill_id, version=version, status=skill['status'],
+                    mode=mode, text=text, tokens=count_tokens(text) if count_tokens else None,
+                    step_provenance={k: sum(x['kind'] == k for x in skill['steps']) for k in STEP_KINDS})
+
     def render(self, skill_id, version, scope, *, mode='S2', bound_inputs=None, delivered=None,
                count_tokens, budget, selected_step_ids=None, user_declined=False):
         """bound_inputs (S3 only): {slot: Evidence}. delivered: {evidence_id: {'label': 'H3', 'identity': ...}} for
@@ -285,6 +351,7 @@ class SkillProvider:
         tokens = count_tokens(text)
         kinds = {k: sum(s['kind'] == k for s in skill['steps']) for k in STEP_KINDS}
         trace = dict(delivered=tokens <= budget, mode=mode, render_version=RENDER_VERSION, skill_id=skill_id,
+                     skill_status=skill['status'], experiment=scope.experiment,
                      version=version, family_id=skill['family_id'], release_sha256=self.release_sha256,
                      method_sha256=skill['method_sha256'],
                      source_spans={r: self._sources[r]['span_sha256'] for r in skill['source_spans']},

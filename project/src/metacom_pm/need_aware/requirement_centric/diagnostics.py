@@ -14,7 +14,7 @@ B revision (2026-12-01) of A's draft:
   * PositionMaterial is the strict A->B row; compile_position() emits every logical request of one position once
     (C reuses D0 Act and MK reuses D1 Act, as in wp1_slots()).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 
 from ..agent.companion import compose
@@ -251,6 +251,9 @@ class PositionMaterial:
             raise ValueError('WP1: at most one [skill_id, version] per position')
         if row['block'] == 'joint' and (not skills or not ev['d1']):
             raise ValueError('joint positions need both legal memory (d1) and one qualified skill')
+        if bool(ev['d2n']) != bool(ev['d2h']) or (not ev['d2n'] and note is not None):
+            raise ValueError('D2n/D2h are both present or both omitted (no legal matched background); '
+                             'D3 builds on D2h and is then omitted too')
         know = tuple(KnowItem.parse(k) for k in row['know_items'])
         if not 1 <= len(know) <= MAX_KNOW_ITEMS or len({k.know_id for k in know}) != len(know):
             raise ValueError('1-4 distinct Know items per position')
@@ -258,16 +261,23 @@ class PositionMaterial:
                    Supply(ev['d1'], ev['d2n'], ev['d2h'], note), skills, know)
 
 
-def compile_position(material, *, skill_provider, count_tokens, chat_count_tokens, input_cap):
-    """All logical requests of one position (model-agnostic), each exactly once."""
+def compile_position(material, *, skill_provider, count_tokens, chat_count_tokens, input_cap, experiment,
+                     admit_statuses):
+    """All logical requests of one position (model-agnostic), each exactly once. experiment / admit_statuses come
+    from the joint freeze (not from A's per-position material): which skill statuses this experiment may deliver."""
     m = material
+    if not experiment or not admit_statuses:
+        raise ValueError('the freeze must name the experiment and the admitted skill statuses')
+    scope = replace(m.scope, experiment=experiment, admit_statuses=frozenset(admit_statuses))
     key = m.skills[0] if m.skills else None
-    plan = [('Know', c) for c in KNOW_CONDITIONS] + [('Act', c) for c in ACT_CONDITIONS if c != 'D3' or m.supply.explanation]
+    d2 = bool(m.supply.d2n)          # A: positions without a legal matched background omit D2n/D2h (and D3) up front
+    keep = lambda c: (c not in ('D2n', 'D2h', 'D3') or d2) and (c != 'D3' or m.supply.explanation)
+    plan = [('Know', c) for c in KNOW_CONDITIONS if keep(c)] + [('Act', c) for c in ACT_CONDITIONS if keep(c)]
     if m.block == 'joint':
         plan += [('Act', c) for c in JOINT_EXTRA]
     rows = []
     for phase, cond in plan:
-        msgs, trace = compile_diagnostic(m.task, m.supply, m.scope, condition=cond, phase=phase, situation=m.situation,
+        msgs, trace = compile_diagnostic(m.task, m.supply, scope, condition=cond, phase=phase, situation=m.situation,
                                          count_tokens=count_tokens, chat_count_tokens=chat_count_tokens,
                                          input_cap=input_cap, skill_provider=skill_provider, skill_key=key,
                                          know_items=m.know_items if phase == 'Know' else None)
@@ -280,17 +290,20 @@ def compile_position(material, *, skill_provider, count_tokens, chat_count_token
     return rows
 
 
-def wp1_slots(task_ids, joint_task_ids, model_labels=('Qwen35', 'G0e'), *, d3_ineligible=()):
-    """Count logical calls exactly once. C/MK reuse D0/D1 Act; no added GPU calls."""
+def wp1_slots(task_ids, joint_task_ids, model_labels=('Qwen35', 'G0e'), *, d3_ineligible=(), d2_ineligible=()):
+    """Count logical calls exactly once. C/MK reuse D0/D1 Act; no added GPU calls. d2_ineligible positions have no
+    legal matched background: D2n/D2h (Know and Act) and D3 are omitted for them before any run."""
     if (len(set(task_ids)) != len(task_ids) or not set(joint_task_ids) <= set(task_ids)
-            or not set(d3_ineligible) <= set(task_ids) or len(set(model_labels)) != len(model_labels)):
+            or not set(d3_ineligible) <= set(task_ids) or not set(d2_ineligible) <= set(task_ids)
+            or len(set(model_labels)) != len(model_labels)):
         raise ValueError('slot IDs/subset')
     result = []
     for model in model_labels:
         for task in task_ids:
             for phase, conditions in (('Know', KNOW_CONDITIONS), ('Act', ACT_CONDITIONS)):
                 for condition in conditions:
-                    if condition == 'D3' and task in d3_ineligible:
+                    if (condition == 'D3' and task in d3_ineligible) or (
+                            condition in ('D2n', 'D2h', 'D3') and task in d2_ineligible):
                         continue
                     result.append(dict(task_id=task, model=model, phase=phase, condition=condition,
                                        max_new_tokens=OUTPUT_CAP[phase]))

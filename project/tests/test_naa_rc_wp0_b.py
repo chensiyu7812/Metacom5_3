@@ -15,8 +15,21 @@ SRC = 'Ask which box the person means. Offer one small option. Stop when the per
 DOC = '<p>Intro.</p><p>Ask which box the person means.  Offer one small option. Stop when the person declines.</p>'
 
 
+def rv(i, role, kind='human', decision='accept', scope=''):
+    return dict(reviewer_id=i, role=role, kind=kind, decision=decision, evidence_ref='SYNTHETIC', scope=scope)
+
+
+# SYNTHETIC review records for tests only -- never a real review
+EXPLORATORY_REVIEWS = [rv('ai1', 'source_fidelity', 'ai'), rv('res', 'researcher_use_confirmation', scope='EXP1')]
+REVIEWS = dict(exploratory=EXPLORATORY_REVIEWS,
+               reviewed=EXPLORATORY_REVIEWS + [rv('rv1', 'source_reviewer'), rv('rv2', 'independent_reviewer')])
+
+
 def skill(sid='fx1', **kw):
-    s = dict(skill_id=sid, version='v1', family_id='FX', status='qualified', content_type='procedure',
+    level = kw.get('level', 'reviewed')
+    s = dict(skill_id=sid, version='v1', family_id='FX', status=dict(exploratory='exploratory_candidate',
+                                                                    reviewed='reviewed_research_skill')[level],
+             content_type='procedure',
              purpose='Help organise a requested box task.', entry_conditions=['The user asks for help with a box task.'],
              required_inputs=['which box'], exclusions=['The user only wants to talk.'],
              stop_conditions=['The user declines.'],
@@ -26,8 +39,7 @@ def skill(sid='fx1', **kw):
                          kind='safety_guardrail')],
              execution_checks=['The reply names one concrete option.'], allowed_adaptations=['Wording only.'],
              risk_class='low_risk_text_support', source_spans=['sp1'],
-             reviews=[dict(reviewer_id=i, role=r, kind='human', decision='accept', evidence_ref='SYNTHETIC')
-                      for i, r in (('rv1', 'source_reviewer'), ('rv2', 'independent_reviewer'))])
+             reviews=REVIEWS[kw.pop('level', 'reviewed')])
     s.update(kw)
     s['method_sha256'] = method_digest(s)
     return s
@@ -37,7 +49,7 @@ def release(*skills, doc=DOC):
     src = dict(span_id='sp1', source_id='fx-src', document_sha256=text_hash(doc), extracted_text_sha256=text_hash(doc),
                locator='fixture p2', text=SRC, span_sha256=text_hash(SRC),
                rights={k: dict(status='allowed', evidence='SYNTHETIC') for k in RIGHTS})
-    return dict(protocol='naa-rc-skill-release-v1', release_id='SYNTHETIC', status='released',
+    return dict(protocol='naa-rc-skill-release-v2', release_id='SYNTHETIC', status='released',
                 skills=list(skills or [skill()]), sources=[src])
 
 
@@ -50,7 +62,9 @@ def admit(r, doc=DOC):
 
 
 def scope(**kw):
-    return LegalScope(**{**dict(owner='u', cutoff=10, permitted_sources=frozenset({'fx-src'})), **kw})
+    return LegalScope(**{**dict(owner='u', cutoff=10, permitted_sources=frozenset({'fx-src'}),
+                                admit_statuses=frozenset({'exploratory_candidate', 'reviewed_research_skill'}),
+                                experiment='EXP1'), **kw})
 
 
 def ev(key, order, text, speaker='user'):
@@ -232,9 +246,13 @@ def test_position_material_fails_closed(change):
 def test_compile_position_matches_slot_schedule():
     p = admit(release())
     kw = dict(skill_provider=p, count_tokens=len, chat_count_tokens=lambda ms: len(json.dumps(ms)), input_cap=10**6)
+    kw.update(experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'})
     joint = D.compile_position(D.PositionMaterial.parse(material()), **kw)
     personal = D.compile_position(D.PositionMaterial.parse(material(block='personal', skills=[], d3_note=None,
                                                                     category='time_update_negation')), **kw)
+    assert {r['trace']['skill_trace']['skill_status'] for r in joint if r['trace']['skill_trace']} == {'reviewed_research_skill'}
+    with pytest.raises(ValueError):           # formal-stage admission: a different experiment id is not confirmed
+        D.compile_position(D.PositionMaterial.parse(material()), **dict(kw, experiment='OTHER'))
     assert len(joint) == 10 and len(personal) == 7
     slots = D.wp1_slots(['g1:a', 'g1:b'], ['g1:a'], model_labels=('Qwen35',), d3_ineligible=['g1:b'])
     assert len(slots) == len(joint) + len(personal)
@@ -258,3 +276,113 @@ def test_plan_contract():
     bad['relations'][0]['role'] = 'MAYBE'
     assert parse_plan(bad, {'m1'})[1] == 'relation_fields'
     assert parse_plan(dict(good, extra=1), {'m1'}) == (None, 'unexpected_or_missing_fields')
+
+
+# ------------------------------------------------------------------ v2 statuses (researcher 2026-12-01 evening)
+def test_exploratory_and_reviewed_statuses():
+    explo = skill(level='exploratory')
+    p = admit(release(explo))
+    assert [c['status'] for c in p.catalog(scope())] == ['exploratory_candidate']
+    assert p.catalog(scope(admit_statuses=frozenset({'reviewed_research_skill'}))) == []   # formal stage refuses it
+    assert p.catalog(scope(experiment='EXP2')) == []                                        # confirmation is per experiment
+    _, tr = p.render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
+    assert tr['skill_status'] == 'exploratory_candidate' and tr['experiment'] == 'EXP1'
+
+
+@pytest.mark.parametrize('reviews', [
+    [rv('ai1', 'source_fidelity', 'ai')],                                                    # no researcher confirmation
+    [rv('res', 'researcher_use_confirmation', scope='EXP1')],                                # no fidelity cross-check
+    [rv('ai1', 'source_fidelity', 'ai'), rv('res', 'researcher_use_confirmation', 'ai', scope='EXP1')],  # AI as human
+    [rv('ai1', 'source_fidelity', 'ai', 'reject'), rv('res', 'researcher_use_confirmation', scope='EXP1')],
+    [rv('ai1', 'source_fidelity', 'ai'), rv('res', 'researcher_use_confirmation', scope='')],
+])
+def test_exploratory_requirements_fail_closed(reviews):
+    s = skill(level='exploratory')
+    s['reviews'] = reviews
+    s['method_sha256'] = method_digest(s)
+    with pytest.raises(ValueError):
+        SkillProvider(release(s))
+
+
+def test_reviewed_needs_two_distinct_humans_and_v1_never_runtime():
+    s = skill()
+    s['reviews'] = EXPLORATORY_REVIEWS + [rv('rv1', 'source_reviewer'), rv('rv1', 'independent_reviewer')]
+    s['method_sha256'] = method_digest(s)
+    with pytest.raises(ValueError):
+        SkillProvider(release(s))
+    s['reviews'] = EXPLORATORY_REVIEWS + [rv('rv1', 'source_reviewer'), rv('ai2', 'independent_reviewer', 'ai')]
+    s['method_sha256'] = method_digest(s)
+    with pytest.raises(ValueError):
+        SkillProvider(release(s))
+    old = skill(status='draft', reviews=[])
+    r1 = dict(release(old), protocol='naa-rc-skill-release-v1')
+    assert admit(r1).catalog(scope()) == [] and admit(r1).protocol == 'naa-rc-skill-release-v1'
+
+
+def test_preview_any_status_never_legal():
+    d = skill(status='draft', reviews=[])
+    p = SkillProvider(release(d))
+    pv = p.preview('fx1', 'v1', count_tokens=len)
+    assert pv['preview_only'] and not pv['runtime_legal'] and pv['status'] == 'draft' and 'Steps:' in pv['text']
+    assert p.catalog(scope()) == []
+    with pytest.raises(ValueError):
+        p.render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
+
+
+def test_normalisation_v2_closing_punctuation():
+    assert normalise('in Chapter 3 ). Next ( see x )') == 'in Chapter 3). Next (see x)'
+    assert normalise('not   a <b>word</b> , changed') == 'not a word, changed'
+
+
+def test_plan_contract_malformed_types():
+    good = dict(requirements=[dict(rid='r1', goal='plan', beneficiary='self', strength='hard')],
+                relations=[dict(rid='r1', cid=['m1'], role='SUPPORT', qualification='')],
+                unresolved=[], reply_mode='direct_help')
+    assert parse_plan(good, {'m1'}) == (None, 'relation_field_types')
+    assert parse_plan(dict(good, reply_mode=['x'], relations=[]), {'m1'})[0] is None
+    assert parse_plan(dict(good, relations=[]), ['m1', ['bad']])[0] is not None
+
+
+def test_cli_release_audit_and_compile_need_pinned_digest_and_documents(tmp_path):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location('rc_prepare', Path(__file__).parents[1] / 'scripts/need_aware/rc_prepare.py')
+    rc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rc)
+    raw = tmp_path / 'doc.html'
+    raw.write_text(DOC)
+    txt = tmp_path / 'doc.txt'
+    txt.write_text(DOC)
+    man = tmp_path / 'docs.json'
+    man.write_text(json.dumps(dict(protocol='naa-rc-source-documents-manifest-v1', documents=[dict(
+        document_sha256=text_hash(DOC), raw_path=str(raw), extracted_text_path=str(txt),
+        extracted_text_sha256=text_hash(DOC), extraction='identity (synthetic)')])))
+    rel = release(skill(level='exploratory'))
+    relp = tmp_path / 'release.json'
+    relp.write_text(json.dumps(rel))
+    matp = tmp_path / 'material.jsonl'
+    matp.write_text(json.dumps(material()) + '\n')
+    out = tmp_path / 'rows.jsonl'
+    rc.main(['release-audit', '--release', str(relp), '--documents-manifest', str(man), '--expected-release-sha256',
+             digest(rel), '--permitted-source', 'fx-src', '--experiment', 'EXP1', '--admit', 'exploratory_candidate'])
+    base = ['compile-wp1', '--material', str(matp), '--release', str(relp), '--documents-manifest', str(man),
+            '--experiment', 'EXP1', '--admit', 'exploratory_candidate', '--out', str(out)]
+    rc.main(base + ['--expected-release-sha256', digest(rel)])
+    assert len(out.read_text().splitlines()) == 10
+    with pytest.raises(SystemExit):
+        rc.main(base + ['--expected-release-sha256', '0' * 64])
+    txt.write_text(DOC + ' tampered')
+    with pytest.raises(SystemExit):
+        rc.main(base + ['--expected-release-sha256', digest(rel)])
+
+
+def test_position_without_matched_background_omits_d2_and_d3():
+    p = admit(release())
+    kw = dict(skill_provider=p, count_tokens=len, chat_count_tokens=lambda ms: len(json.dumps(ms)), input_cap=10**6,
+              experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'})
+    rows = D.compile_position(D.PositionMaterial.parse(material(d2n=[], d2h=[], d3_note=None)), **kw)
+    assert sorted(r['condition'] for r in rows) == ['D0', 'D1', 'D1', 'K', 'M']          # Know D1 + Act D0/D1/M/K
+    assert len(D.wp1_slots(['g1:a'], ['g1:a'], ('m',), d3_ineligible=['g1:a'], d2_ineligible=['g1:a'])) == len(rows)
+    for bad in (dict(d2n=[]), dict(d2n=[], d2h=[])):                                       # one-sided / D3 without D2h
+        with pytest.raises(ValueError):
+            D.PositionMaterial.parse(material(**bad))

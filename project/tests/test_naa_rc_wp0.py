@@ -24,7 +24,7 @@ def release():
                   extracted_text_sha256=text_hash(DOC), locator='fixture section',
                   text='Ask which box. Stop when declined.', span_sha256=text_hash('Ask which box. Stop when declined.'),
                   rights={k: dict(status='allowed', evidence='SYNTHETIC TEST ONLY') for k in RIGHTS})
-    skill = dict(skill_id='fixture1', version='v1', family_id='fixture-family', status='qualified',
+    skill = dict(skill_id='fixture1', version='v1', family_id='fixture-family', status='reviewed_research_skill',
                  content_type='procedure', purpose='Organise a requested box task.',
                  entry_conditions=['User requests this fixture task.'], required_inputs=['box'],
                  exclusions=['Only listening requested.'], stop_conditions=['User declines.'],
@@ -32,18 +32,25 @@ def release():
                         dict(step_id='s2', text='Stop when declined.', source_span='span1', kind='quotation')],
                  execution_checks=['Check the chosen box is the one requested.'],
                  allowed_adaptations=['Wording only.'], risk_class='low_risk_text_support', source_spans=['span1'],
-                 reviews=[dict(reviewer_id=i, role=role, kind='human', decision='accept', evidence_ref='TEST FIXTURE')
-                          for i, role in [('fake-reviewer-1', 'source_reviewer'), ('fake-reviewer-2', 'independent_reviewer')]])
+                 # B v2: SYNTHETIC review records (test fixture only, never a real review)
+                 reviews=[dict(reviewer_id=i, role=role, kind=kind, decision='accept', evidence_ref='TEST FIXTURE',
+                               scope=sc)
+                          for i, role, kind, sc in [('fake-reviewer-1', 'source_reviewer', 'human', ''),
+                                                    ('fake-reviewer-2', 'independent_reviewer', 'human', ''),
+                                                    ('fake-ai', 'source_fidelity', 'ai', ''),
+                                                    ('fake-researcher', 'researcher_use_confirmation', 'human', 'TEST-EXP')]])
     skill['method_sha256'] = method_digest(skill)
     second = deepcopy(skill)
     second.update(skill_id='fixture2', purpose='Another box option.')
     second['method_sha256'] = method_digest(second)
-    return dict(protocol='naa-rc-skill-release-v1', release_id='SYNTHETIC_TEST_ONLY', status='released',
+    return dict(protocol='naa-rc-skill-release-v2', release_id='SYNTHETIC_TEST_ONLY', status='released',
                 skills=[skill, second], sources=[source])
 
 
 def scope(**kw):
-    return LegalScope(**dict(dict(owner='u', cutoff=5, permitted_sources=frozenset({'fixture-source'})), **kw))
+    return LegalScope(**dict(dict(owner='u', cutoff=5, permitted_sources=frozenset({'fixture-source'}),
+                                  admit_statuses=frozenset({'exploratory_candidate', 'reviewed_research_skill'}),
+                                  experiment='TEST-EXP'), **kw))
 
 
 def task():

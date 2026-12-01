@@ -48,6 +48,10 @@ class LegalScope:
     permitted_sources: frozenset
     revoked_ids: frozenset = frozenset()
     memory_allowed: bool = True
+    # B v2 (researcher 2026-12-01): which skill statuses this experiment admits, and its id (the researcher's use
+    # confirmation must name it). Default = formal stage: reviewed research skills only.
+    admit_statuses: frozenset = frozenset({'reviewed_research_skill'})
+    experiment: str = ''
 
 
 @dataclass(frozen=True)
@@ -105,6 +109,7 @@ def parse_plan(obj, candidate_ids):
     """Returns (plan, None) or (None, reason). Candidate IDs come from the host pool; unknown IDs reject the whole plan
     (no partial use), so an illegal reference can never reach the reply."""
     try:
+        candidate_ids = {c for c in candidate_ids if isinstance(c, str)}
         exact(obj, ('requirements', 'relations', 'unresolved', 'reply_mode'))
         reqs, rels = obj['requirements'], obj['relations']
         if not isinstance(reqs, list) or not 1 <= len(reqs) <= MAX_REQUIREMENTS:
@@ -112,7 +117,8 @@ def parse_plan(obj, candidate_ids):
         rids = []
         for r in reqs:
             exact(r, ('rid', 'goal', 'beneficiary', 'strength'))
-            if (not isinstance(r['rid'], str) or not r['rid'] or r['rid'] in rids or r['strength'] not in STRENGTHS
+            if (not isinstance(r['rid'], str) or not r['rid'] or r['rid'] in rids or not isinstance(r['strength'], str)
+                    or r['strength'] not in STRENGTHS
                     or any(not isinstance(r[k], str) or not r[k].strip() or len(r[k]) > MAX_TEXT for k in ('goal', 'beneficiary'))):
                 return None, 'requirement_fields'
             rids.append(r['rid'])
@@ -121,6 +127,8 @@ def parse_plan(obj, candidate_ids):
         seen = set()
         for x in rels:
             exact(x, ('rid', 'cid', 'role', 'qualification'))
+            if not all(isinstance(x[k], str) for k in ('rid', 'cid', 'role')):
+                return None, 'relation_field_types'
             if x['rid'] not in rids:
                 return None, 'unknown_requirement'
             if x['cid'] not in candidate_ids:
@@ -133,8 +141,10 @@ def parse_plan(obj, candidate_ids):
         un = obj['unresolved']
         if not isinstance(un, list) or any(not isinstance(u, str) or len(u) > MAX_TEXT for u in un):
             return None, 'unresolved_fields'
-        if obj['reply_mode'] not in REPLY_MODES:
+        if not isinstance(obj['reply_mode'], str) or obj['reply_mode'] not in REPLY_MODES:
             return None, 'reply_mode'
         return obj, None
     except ValueError:
         return None, 'unexpected_or_missing_fields'
+    except TypeError:                     # RC-A9: any malformed type is a recorded parse failure, never a crash
+        return None, 'malformed_types'

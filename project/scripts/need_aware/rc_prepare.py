@@ -6,6 +6,12 @@
                  fields and their local source files: structure, hashes and span location only (no qualification)
   compile-wp1    A's position material + release -> every WP1 logical request once (messages, hashes, native tokens)
                  and the planned / strict-worst GPU estimate from measured rates. Writes a private requests file.
+                 Admission is never bypassed: the frozen release digest, the documents manifest, the experiment id and
+                 the admitted statuses are required arguments (RC-A8).
+  preview        review-pack renders (S1/S2 exactly as G would see them + native tokens) for ANY status; marked
+                 preview_only; the compiler never uses this path.
+Documents manifest = A's naa-rc-source-documents-manifest-v1: documents[{document_sha256, raw_path,
+extracted_text_path, extracted_text_sha256, extraction}] (RC-A4/A7: original bytes and extracted text kept apart).
 """
 import argparse
 import hashlib
@@ -16,7 +22,7 @@ import sys
 from metacom_pm.need_aware.data.contracts import digest
 from metacom_pm.need_aware.requirement_centric import diagnostics as D
 from metacom_pm.need_aware.requirement_centric.contracts import LegalScope
-from metacom_pm.need_aware.requirement_centric.providers import SKILL_FIELDS, SkillProvider, normalise
+from metacom_pm.need_aware.requirement_centric.providers import NORMALISATION, SKILL_FIELDS, SkillProvider, normalise
 
 STATUS = dict(authorized=False, model_calls=0, training_steps=0, formal_tests_opened=0, network=False)
 # Measured on this A6000 (supply-1 run, 2026-12-01, Qwen3.5-9B, same runner/worker); G0e has no open-reply measurement.
@@ -33,16 +39,74 @@ def jl(path):
     return [json.loads(x) for x in Path(path).read_text().splitlines() if x.strip()]
 
 
-# ------------------------------------------------------------------ release audit
+# ------------------------------------------------------------------ documents / release audit
+def load_documents(manifest_path):
+    """{document_sha256: {'raw': bytes, 'text': str}} from A's manifest; every hash is re-checked here."""
+    m = json.loads(Path(manifest_path).read_text())
+    if m.get('protocol') != 'naa-rc-source-documents-manifest-v1':
+        raise SystemExit('not a source documents manifest')
+    docs, problems = {}, []
+    for d in m['documents']:
+        raw = Path(d['raw_path']).read_bytes()
+        text = Path(d['extracted_text_path']).read_text(encoding='utf-8')
+        if hashlib.sha256(raw).hexdigest() != d['document_sha256']:
+            problems.append(d['document_sha256'][:12] + ': raw bytes differ')
+        if hashlib.sha256(text.encode()).hexdigest() != d['extracted_text_sha256']:
+            problems.append(d['document_sha256'][:12] + ': extracted text differs')
+        docs[d['document_sha256']] = dict(raw=raw, text=text)
+    if problems:
+        raise SystemExit('documents manifest does not match the files: ' + '; '.join(problems))
+    return docs, sha(manifest_path)
+
+
+def provider_from(a):
+    release = json.loads(a.release.read_text())
+    docs, manifest_sha = load_documents(a.documents_manifest)
+    try:
+        return SkillProvider(release, expected_sha256=a.expected_release_sha256, documents=docs), manifest_sha
+    except ValueError as exc:
+        raise SystemExit('release refused: ' + str(exc))
+
+
 def cmd_release_audit(a):
-    provider = SkillProvider(json.loads(a.release.read_text()))
-    scope = LegalScope('cpu-audit', 0, frozenset(a.permitted_source))
-    out = dict(protocol='naa-rc-cpu-audit-v1', release_sha256=provider.release_sha256,
-               legal_procedures=len(provider.catalog(scope)), status='CPU_ONLY_NOT_A_RUN_REQUEST', **STATUS)
-    if a.documents:
-        docs = {sha(p): Path(p).read_text(encoding='utf-8') for p in a.documents}
-        out['documents'] = provider.verify_documents(docs)
+    release = json.loads(a.release.read_text())
+    docs, manifest_sha = load_documents(a.documents_manifest) if a.documents_manifest else (None, None)
+    provider = SkillProvider(release, expected_sha256=a.expected_release_sha256, documents=docs)
+    scope = LegalScope('cpu-audit', 0, frozenset(a.permitted_source), admit_statuses=frozenset(a.admit),
+                       experiment=a.experiment or '')
+    statuses = {}
+    for s in release['skills']:
+        statuses[s['status']] = statuses.get(s['status'], 0) + 1
+    out = dict(protocol='naa-rc-cpu-audit-v2', release_protocol=provider.protocol, release_status=release['status'],
+               release_sha256=provider.release_sha256, expected_release_sha256=a.expected_release_sha256,
+               skill_statuses=statuses, admitted=provider.admitted, documents_manifest_sha256=manifest_sha,
+               documents=provider.document_check, legal_procedures=len(provider.catalog(scope)),
+               experiment=a.experiment, admit_statuses=sorted(a.admit), status='CPU_ONLY_NOT_A_RUN_REQUEST', **STATUS)
     print(json.dumps(out, sort_keys=True))
+
+
+def cmd_preview(a):
+    release = json.loads(a.release.read_text())
+    provider = SkillProvider(release)
+    count = lambda t: len(t.split())
+    label = 'WHITESPACE_TOY_NOT_NATIVE'
+    if a.native:
+        from metacom_pm.need_aware.runtime import models as M
+        count, label = M.NativeTokenizer(M.MODELS[a.native]).count, 'native:' + a.native
+    a.out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for s in release['skills']:
+        for mode in ('S2', 'S1'):
+            p = provider.preview(s['skill_id'], s['version'], mode=mode, count_tokens=count)
+            name = f"{s['skill_id'].replace(':', '_')}.{mode}.PREVIEW.txt"
+            (a.out / name).write_text('PREVIEW ONLY - not a runtime delivery; status=' + p['status'] + '\n\n'
+                                      + p['text'] + '\n')
+            rows.append({k: p[k] for k in ('skill_id', 'version', 'status', 'mode', 'tokens', 'step_provenance')}
+                        | dict(file=name, text_sha256=hashlib.sha256(p['text'].encode()).hexdigest()))
+    (a.out / 'PREVIEW_INDEX.json').write_text(json.dumps(dict(protocol='naa-b-rc-skill-preview-v1', counter=label,
+                                                             release_sha256=provider.release_sha256, rows=rows,
+                                                             preview_only=True, **STATUS), indent=1) + '\n')
+    print(json.dumps(dict(out=str(a.out), rows=len(rows), counter=label), sort_keys=True))
 
 
 # ------------------------------------------------------------------ legacy audit
@@ -118,7 +182,10 @@ def estimate(rows, rates, *, plan_output, request_seconds=90, teardown_reserve=1
 
 
 def cmd_compile_wp1(a):
-    provider = SkillProvider(json.loads(a.release.read_text()))
+    provider, manifest_sha = provider_from(a)
+    if not provider.admitted:
+        raise SystemExit('release not admitted (digest or source documents); nothing compiled: '
+                         + json.dumps(provider.document_check))
     if a.native:
         from metacom_pm.need_aware.runtime import models as M
         native = M.NativeTokenizer(M.MODELS[a.native])
@@ -129,11 +196,13 @@ def cmd_compile_wp1(a):
     if len({p.position_id for p in positions}) != len(positions):
         raise SystemExit('duplicate position_id')
     rows = [r for p in positions for r in D.compile_position(p, skill_provider=provider, count_tokens=count,
-                                                             chat_count_tokens=chat, input_cap=a.input_cap)]
+                                                             chat_count_tokens=chat, input_cap=a.input_cap,
+                                                             experiment=a.experiment, admit_statuses=a.admit)]
     for r in rows:
         r['input_tokens'] = r['trace']['input_tokens']
     slots = D.wp1_slots([p.position_id for p in positions], [p.position_id for p in positions if p.block == 'joint'],
-                        model_labels=('one',), d3_ineligible=[p.position_id for p in positions if not p.supply.explanation])
+                        model_labels=('one',), d3_ineligible=[p.position_id for p in positions if not p.supply.explanation],
+                        d2_ineligible=[p.position_id for p in positions if not p.supply.d2n])
     if len(slots) != len(rows):
         raise SystemExit('compiled rows differ from the slot schedule')
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -142,18 +211,31 @@ def cmd_compile_wp1(a):
     print(json.dumps(dict(protocol='naa-b-rc-wp1-compile-v1', positions=len(positions), logical_rows_per_model=len(rows),
                           by_phase={ph: sum(r['phase'] == ph for r in rows) for ph in ('Know', 'Act')},
                           counter=('native:' + a.native) if a.native else 'WHITESPACE_TOY_NOT_NATIVE',
-                          release_sha256=provider.release_sha256, material_sha256=sha(a.material),
+                          release_sha256=provider.release_sha256, documents_manifest_sha256=manifest_sha,
+                          normalisation=NORMALISATION, experiment=a.experiment, admit_statuses=sorted(a.admit),
+                          skill_statuses_delivered=sorted({r['trace']['skill_trace']['skill_status'] for r in rows
+                                                           if r['trace']['skill_trace']}),
+                          material_sha256=sha(a.material),
                           out=str(a.out), out_sha256=sha(a.out), qwen35_estimate=est, **STATUS), sort_keys=True))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
+    statuses = ('exploratory_candidate', 'reviewed_research_skill')
     p = sub.add_parser('release-audit')
     p.add_argument('--release', type=Path, required=True)
     p.add_argument('--permitted-source', action='append', default=[])
-    p.add_argument('--documents', nargs='*', default=[])
+    p.add_argument('--documents-manifest', type=Path)
+    p.add_argument('--expected-release-sha256')
+    p.add_argument('--experiment')
+    p.add_argument('--admit', action='append', choices=statuses, default=[])
     p.set_defaults(func=cmd_release_audit)
+    p = sub.add_parser('preview')
+    p.add_argument('--release', type=Path, required=True)
+    p.add_argument('--native', choices=('Qwen35', 'G0e'))
+    p.add_argument('--out', type=Path, required=True)
+    p.set_defaults(func=cmd_preview)
     p = sub.add_parser('legacy-audit')
     p.add_argument('--records', type=Path, nargs='+', required=True)
     p.add_argument('--source-file', nargs='+', required=True)
@@ -162,6 +244,10 @@ def main(argv=None):
     p = sub.add_parser('compile-wp1')
     p.add_argument('--material', type=Path, required=True)
     p.add_argument('--release', type=Path, required=True)
+    p.add_argument('--documents-manifest', type=Path, required=True)
+    p.add_argument('--expected-release-sha256', required=True)
+    p.add_argument('--experiment', required=True)
+    p.add_argument('--admit', action='append', choices=statuses, required=True)
     p.add_argument('--native', choices=('Qwen35', 'G0e'))
     p.add_argument('--input-cap', type=int, default=12000)
     p.add_argument('--plan-know', type=int, default=48)
