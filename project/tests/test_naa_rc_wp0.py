@@ -4,15 +4,24 @@ import json
 
 import pytest
 
-from metacom_pm.need_aware.data.contracts import text_hash
+from metacom_pm.need_aware.data.contracts import digest, text_hash
 from metacom_pm.need_aware.requirement_centric.contracts import Evidence, LegalScope, RuntimeTask
-from metacom_pm.need_aware.requirement_centric.diagnostics import Supply, compile_diagnostic, wp1_slots
+from metacom_pm.need_aware.requirement_centric.diagnostics import KnowItem, Supply, compile_diagnostic, wp1_slots
 from metacom_pm.need_aware.requirement_centric.providers import SkillProvider, method_digest, RIGHTS
 from metacom_pm.rl1v3.semcap.identity import classify_source
 
 
+DOC = 'Fixture document. Ask which box. Stop when declined. End.'
+
+
+def admit(r):
+    # B (RC-A1/A4): admission needs the host-pinned release digest and the located source documents.
+    return SkillProvider(r, expected_sha256=digest(r), documents={text_hash(DOC): dict(raw=DOC.encode(), text=DOC)})
+
+
 def release():
-    source = dict(span_id='span1', source_id='fixture-source', document_sha256='a'*64, locator='fixture section',
+    source = dict(span_id='span1', source_id='fixture-source', document_sha256=text_hash(DOC),
+                  extracted_text_sha256=text_hash(DOC), locator='fixture section',
                   text='Ask which box. Stop when declined.', span_sha256=text_hash('Ask which box. Stop when declined.'),
                   rights={k: dict(status='allowed', evidence='SYNTHETIC TEST ONLY') for k in RIGHTS})
     skill = dict(skill_id='fixture1', version='v1', family_id='fixture-family', status='qualified',
@@ -51,7 +60,7 @@ def render(provider, **kw):
 
 
 def test_multi_candidate_none_and_no_gold_routing():
-    p = SkillProvider(release())
+    p = admit(release())
     result = p.shortlist(task(), scope())
     assert len(result['candidates']) == 2 and result['none_allowed'] and result['applicability'] == 'unknown'
     assert p.render(None, None, scope(), count_tokens=len, budget=1)[0] is None
@@ -92,17 +101,18 @@ def test_permissions_rechecked_on_load_and_render(change):
         sc = scope(permitted_sources=frozenset())
     else:
         r['status'] = 'draft'
-    p = SkillProvider(r)
+    p = admit(r)
     assert p.catalog(sc) == []
     with pytest.raises(ValueError):
         p.render('fixture1', 'v1', sc, count_tokens=len, budget=5000)
 
 
 def test_same_source_views_and_no_step_pruning_or_silent_truncation():
-    p = SkillProvider(release())
+    p = admit(release())
     raw, raw_trace = render(p, mode='S1')
     structured, s2 = render(p, mode='S2')
-    bound, s3 = render(p, mode='S3', bound_inputs={'box': evidence()})
+    bound, s3 = render(p, mode='S3', bound_inputs={'box': evidence()},
+                       delivered={'e1': dict(label='H1', identity=evidence().identity)})
     assert raw_trace['source_spans'] == s2['source_spans'] == s3['source_spans']
     assert s2['base_content_sha256'] == s3['base_content_sha256']
     assert structured['reading_text'] in bound['reading_text']
@@ -139,15 +149,18 @@ def test_revoked_memory_and_assistant_provenance():
         evidence().validate(scope(revoked_ids=frozenset({'e1'})))
     with pytest.raises(ValueError):
         evidence().validate(scope(memory_allowed=False))
-    p = SkillProvider(release())
-    out, _ = render(p, mode='S3', bound_inputs={'box': evidence(speaker='assistant')})
-    assert '"speaker": "assistant"' in out['reading_text']
+    p = admit(release())
+    e = evidence(speaker='assistant')
+    out, tr = render(p, mode='S3', bound_inputs={'box': e}, delivered={'e1': dict(label='H1', identity=e.identity)})
+    # B: the binding points to the delivered record (whose reader line carries the speaker label); no copied text.
+    assert '- box: see record H1' in out['reading_text'] and 'I prefer the blue box.' not in out['reading_text']
+    assert tr['binding'] == {'box': evidence(speaker='assistant').identity}
 
 
 def supplies():
     key = evidence()
-    return Supply((key,), (key, evidence('n', 'Neutral short note.')),
-                  (key, evidence('h', 'Old plan for a box.')), 'Respect the current request; retain uncertainty.')
+    return Supply((key,), (key, evidence('n', 'Neutral short note.', order=2)),
+                  (key, evidence('h', 'Old plan for a box.', order=2)), 'Respect the current request; retain uncertainty.')
 
 
 def compile_(condition, phase='Act', **kw):
@@ -169,23 +182,27 @@ def test_diagnostic_invariants_and_same_d3_raw_evidence():
     with pytest.raises(ValueError):
         Supply(supplies().d1, supplies().d2n, (evidence(text='Changed source'),)).validate(scope(), len)
     with pytest.raises(ValueError):
-        Supply(supplies().d1, supplies().d2n, (*supplies().d2h, evidence('long', 'x'*300))).validate(scope(), len)
+        Supply(supplies().d1, supplies().d2n, (*supplies().d2h, evidence('long', 'x'*300, order=3))).validate(scope(), len)
+
+
+def kq(text):
+    return (KnowItem('k1', text, ('yes', 'no', 'unknown')),)
 
 
 def test_know_act_isolation_and_diagnostics_not_deployable():
     with pytest.raises(ValueError):
-        compile_('D3', 'Know', know_question='Question?')
+        compile_('D3', 'Know', know_items=kq('Question?'))
     with pytest.raises(ValueError):
-        compile_('D1', 'Act', know_question='KNOW CANARY')
+        compile_('D1', 'Act', know_items=kq('KNOW CANARY'))
     with pytest.raises(ValueError):
         compile_('D1', deployment=True)
     with pytest.raises(ValueError):
         compile_('K')
-    p = SkillProvider(release())
+    p = admit(release())
     _, k = compile_('K', skill_provider=p, skill_key=('fixture1', 'v1'))
     _, d0 = compile_('D0', skill_provider=p, skill_key=('fixture1', 'v1'))
     assert k['actual_skill'] and not d0['actual_skill']
-    know, _ = compile_('D1', 'Know', know_question='KNOW CANARY')
+    know, _ = compile_('D1', 'Know', know_items=kq('KNOW CANARY'))
     act, _ = compile_('D1')
     assert 'KNOW CANARY' in str(know) and 'KNOW CANARY' not in str(act)
 

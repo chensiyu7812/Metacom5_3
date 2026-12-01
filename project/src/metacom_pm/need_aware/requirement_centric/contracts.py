@@ -91,3 +91,50 @@ def validate_evidence(items, scope):
 def evidence_text(items):
     # Exact text, no whitespace normalisation or truncation; assistant is not user report.
     return '\n\n'.join(f'[{e.evidence_id}; message {e.order}; said by {e.speaker}]\n{e.text}' for e in items)
+
+
+# ------------------------------------------------------------------ R2A plan contract (WP2 interface only; B 2026-12-01)
+# MASTER_PLAN 5.1/5.3: one compact model output, validated structurally (never semantically). Not used by WP1.
+ROLES = ('SUPPORT', 'CONSTRAIN', 'UPDATE_OR_CONTRAST', 'NOT_APPLICABLE', 'UNKNOWN')
+STRENGTHS = ('hard', 'soft')
+REPLY_MODES = ('direct_help', 'conditional_help', 'clarify', 'listen')   # provisional; A/researcher freeze the set
+MAX_REQUIREMENTS, MAX_RELATIONS, MAX_TEXT = 4, 16, 200
+
+
+def parse_plan(obj, candidate_ids):
+    """Returns (plan, None) or (None, reason). Candidate IDs come from the host pool; unknown IDs reject the whole plan
+    (no partial use), so an illegal reference can never reach the reply."""
+    try:
+        exact(obj, ('requirements', 'relations', 'unresolved', 'reply_mode'))
+        reqs, rels = obj['requirements'], obj['relations']
+        if not isinstance(reqs, list) or not 1 <= len(reqs) <= MAX_REQUIREMENTS:
+            return None, 'requirements_count'
+        rids = []
+        for r in reqs:
+            exact(r, ('rid', 'goal', 'beneficiary', 'strength'))
+            if (not isinstance(r['rid'], str) or not r['rid'] or r['rid'] in rids or r['strength'] not in STRENGTHS
+                    or any(not isinstance(r[k], str) or not r[k].strip() or len(r[k]) > MAX_TEXT for k in ('goal', 'beneficiary'))):
+                return None, 'requirement_fields'
+            rids.append(r['rid'])
+        if not isinstance(rels, list) or len(rels) > MAX_RELATIONS:
+            return None, 'relations_count'
+        seen = set()
+        for x in rels:
+            exact(x, ('rid', 'cid', 'role', 'qualification'))
+            if x['rid'] not in rids:
+                return None, 'unknown_requirement'
+            if x['cid'] not in candidate_ids:
+                return None, 'unknown_candidate'
+            if x['role'] not in ROLES or not isinstance(x['qualification'], str) or len(x['qualification']) > MAX_TEXT:
+                return None, 'relation_fields'
+            if (x['rid'], x['cid']) in seen:
+                return None, 'duplicate_relation'
+            seen.add((x['rid'], x['cid']))
+        un = obj['unresolved']
+        if not isinstance(un, list) or any(not isinstance(u, str) or len(u) > MAX_TEXT for u in un):
+            return None, 'unresolved_fields'
+        if obj['reply_mode'] not in REPLY_MODES:
+            return None, 'reply_mode'
+        return obj, None
+    except ValueError:
+        return None, 'unexpected_or_missing_fields'
