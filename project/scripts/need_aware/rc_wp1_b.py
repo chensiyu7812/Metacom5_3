@@ -211,9 +211,13 @@ def cmd_manifest(a):
     if not freeze.get('evaluation_policy_sha256'):
         raise SystemExit('A FREEZE must bind its evaluation policy by hash (B never opens it)')
     rt = {Path(k).name: v for k, v in freeze['runtime_files'].items()}
-    for p in (a.positions, a.release, a.documents_manifest):
+    frozen_release = a.release if a.proposal else a.base_release
+    if not a.proposal and not (a.base_release and a.confirmation_record):
+        raise SystemExit('a run manifest needs --base-release (A-frozen) and --confirmation-record (verbatim researcher record)')
+    for p in (a.positions, frozen_release, a.documents_manifest):
         if rt.get(Path(p).name) != sha(p):
             raise SystemExit('runtime file not bound by the A FREEZE: ' + str(p))
+    confirmation = None if a.proposal else check_confirmed_release(a.base_release, a.release, a.confirmation_record)
     # ---- skills: admission never bypassed
     docs, docs_sha = RP.load_documents(a.documents_manifest)
     release = json.loads(Path(a.release).read_text())
@@ -324,6 +328,7 @@ def cmd_manifest(a):
                          normalisation=NORMALISATION, document_check=provider.document_check,
                          delivered_statuses=sorted({r['skill_trace']['skill_status'] for r in rows if r['skill_trace']}),
                          skills=skills_used),
+             confirmation=confirmation,
              condition_applicability=dict(path=freeze.get('condition_applicability', {}).get('path'),
                                           sha256=freeze.get('condition_applicability', {}).get('sha256'),
                                           checked_per_position=applicability is not None),
@@ -360,6 +365,37 @@ def cmd_manifest(a):
     print(json.dumps({k: summary[k] for k in ('manifest_file_sha256', 'manifest_canonical_sha256', 'requests_sha256',
                                               'counts')}, indent=1))
     print(json.dumps({k: budget_all[k] for k in ('planned_gpu_s', 'worst_gpu_s', 'per_model_cap_s')}, indent=1))
+
+
+def check_confirmed_release(base_path, release_path, record_path):
+    """The run release may differ from the A-frozen release ONLY by genuine use confirmations: added human
+    researcher_use_confirmation reviews that cite this verbatim record, the status they unlock, and release_id/status.
+    Sources and every skill's content digest are identical."""
+    base, rel = json.loads(Path(base_path).read_text()), json.loads(Path(release_path).read_text())
+    record = json.loads(Path(record_path).read_text())
+    if record.get('kind') != RP.RECORD_KIND or not record.get('instruction_text'):
+        raise SystemExit('confirmation record is not a verbatim recorded researcher instruction')
+    cite = f'researcher-record:{sha(record_path)}:'
+    if base['sources'] != rel['sources'] or base['protocol'] != rel['protocol']:
+        raise SystemExit('confirmed release changed sources / protocol')
+    bs = {(x['skill_id'], x['version']): x for x in base['skills']}
+    if set(bs) != {(x['skill_id'], x['version']) for x in rel['skills']}:
+        raise SystemExit('confirmed release changed the skill set')
+    confirmed = []
+    for x in rel['skills']:
+        b = bs[(x['skill_id'], x['version'])]
+        added = [r for r in x['reviews'] if r not in b['reviews']]
+        if (content_digest(x) != content_digest(b) or any(r not in x['reviews'] for r in b['reviews'])
+                or any(r['role'] != 'researcher_use_confirmation' or r['kind'] != 'human' or not r['evidence_ref'].startswith(cite)
+                       for r in added)):
+            raise SystemExit('confirmed release differs beyond genuine use confirmations: ' + x['skill_id'])
+        if added:
+            confirmed.append(dict(skill=f"{x['skill_id']}@{x['version']}", experiments=sorted({r['scope'] for r in added}),
+                                  status=x['status']))
+        elif x['status'] != b['status']:
+            raise SystemExit('status changed without a confirmation: ' + x['skill_id'])
+    return dict(base_release=ref(base_path), record=ref(record_path), researcher=record.get('researcher'),
+                instruction_sha256=text_hash(record['instruction_text']), confirmed=confirmed)
 
 
 class _ProposalRenderer:
@@ -874,6 +910,8 @@ def cmd_approval(a):
     record = json.loads(rec.read_text())
     if not record.get('instruction_text') or record.get('kind') != 'verbatim researcher instruction recorded by B (not a signature)':
         raise SystemExit('researcher record is not a verbatim recorded instruction')
+    if (m.get('confirmation') or {}).get('record', {}).get('sha256') != sha(rec):
+        raise SystemExit('one decision: the run approval must cite the same verbatim record as the skill use confirmations')
     receipt = json.loads(Path(a.a_receipt).read_text())
     exp = expected_receipt(a.manifest_dir)
     bad = [k for k, v in exp.items() if receipt.get(k) != v]
@@ -963,6 +1001,8 @@ def main(argv=None):
     m.add_argument('--plan-know', type=int, default=48); m.add_argument('--plan-act', type=int, default=169)
     m.add_argument('--proposal', action='store_true', help='RC-A10: complete NON-EXECUTABLE proposal (draft skills allowed)')
     m.add_argument('--from-proposal', help='run manifest: must reproduce this proposal exactly')
+    m.add_argument('--base-release', help='run manifest: the A-frozen release the confirmations were added to')
+    m.add_argument('--confirmation-record', help='run manifest: the verbatim researcher record used by confirm-use')
     r = s.add_parser('run'); r.add_argument('--manifest-dir', required=True); r.add_argument('--run-root', required=True)
     r.add_argument('--approval'); r.add_argument('--plumbing', action='store_true'); r.add_argument('--inject-failure', action='append')
     x = s.add_parser('export'); x.add_argument('--manifest-dir', required=True); x.add_argument('--run-root', required=True)
