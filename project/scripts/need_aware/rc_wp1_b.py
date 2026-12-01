@@ -357,6 +357,12 @@ def cmd_manifest(a):
                    requests_sha256=m['requests_sha256'], executor_checkout_head=head, export_tree_sha256=att['tree_sha256'],
                    counts=counts, budget=budget_all, caps=caps, cpu_seconds=m['cpu_seconds'])
     if a.proposal:
+        summary['a_receipt_binds'] = dict(
+            protocol=A_RECEIPT_PROTOCOL, side='A', accepted=True, gpu_authorized=False,
+            execution_head=att['exec_sha'], export_tree_sha256=att['tree_sha256'],
+            proposal_manifest_file_sha256=summary['manifest_file_sha256'], proposal_requests_sha256=m['requests_sha256'],
+            a_freeze_sha256=a.freeze_sha256, frozen_release_file_sha256=sha(a.release),
+            evaluation_policy_sha256=freeze['evaluation_policy_sha256'])
         summary.update(executable=False, skills=skills_used,
                        note='NON-EXECUTABLE PROPOSAL: run/approval/job refuse it; after genuine confirmation the run manifest '
                             'must reproduce every request identity here exactly (--from-proposal)')
@@ -891,11 +897,13 @@ def cmd_sandbox_check(a):
 
 
 def expected_receipt(manifest_dir):
+    """A signs the PROPOSAL the researcher sees (before the one approval); the run manifest is bound to that proposal
+    mechanically (match_proposal + check_confirmed_release), so the receipt carries over without a second signature."""
     m = load_manifest(manifest_dir)
     return dict(execution_head=m['executor_checkout_head'], export_tree_sha256=m['export']['tree_sha256'],
-                manifest_file_sha256=sha(Path(manifest_dir) / 'MANIFEST.json'), manifest_canonical_sha256=digest(m),
-                requests_sha256=m['requests_sha256'], a_freeze_sha256=m['a_material']['freeze']['sha256'],
-                release_sha256=m['skills']['release']['canonical_sha256'],
+                proposal_manifest_file_sha256=m['proposal']['sha256'], proposal_requests_sha256=m['proposal']['requests_sha256'],
+                a_freeze_sha256=m['a_material']['freeze']['sha256'],
+                frozen_release_file_sha256=m['confirmation']['base_release']['sha256'],
                 evaluation_policy_sha256=m['a_material']['evaluation_policy_sha256'])
 
 
