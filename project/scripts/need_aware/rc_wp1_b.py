@@ -695,7 +695,9 @@ def cmd_sandbox_check(a):
     gc = git_common_dir()
     targets = [str(canary), *[p + '/x' for p in FORBIDDEN], str(gc / 'objects'), str(gc / 'HEAD'), str(ROOT / '.git'),
                str(ROOT / 'project/data'), str(ROOT / 'project/src/metacom_pm/__init__.py'),
-               '/opt/tokkio-data0/naa/20261201/rc_wp0_a', str(Path(m['export']['export_root']).parent.parent)]
+               '/opt/tokkio-data0/naa/20261201/rc_wp0_a', m['a_material']['freeze']['path'], m['a_material']['positions']['path'],
+               m['skills']['release']['path'], m['skills']['documents_manifest']['path']]
+    # (a parent directory of a bind mount exists as an empty skeleton inside bwrap; listing it is not a leak)
     argv = run_argv(m, a.manifest_dir, run_root)
     env = rc_env(run_root, m['export']['export_root'], gc)
     for d in ('tmp', 'home', 'cache'):
