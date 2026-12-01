@@ -1,0 +1,79 @@
+{
+  "protocol": "naa-rcwp1-a-sealed-analysis-v1",
+  "experiment": "RC-WP1-exploratory-v2",
+  "executed_code_sha": "2ba071efb845889206e4d5ab9cf4e6ccff61a089",
+  "master_plan_sha": "3d5652e37ff23786769f7425496f798212960ce8",
+  "proposal_sha256": "d10900651341dd6c6ac77301725d68700c3ff6a20bd100268262955c1ae78fe9",
+  "run_id": "naa-rc-wp1-model:0d2c575d77f3e57b445b5275",
+  "outputs_sha256": "839dadd5abd44d159632ef6b02d1c711469f5473aad0d024282febcf139ec80f",
+  "formal_manifest_sha256": "344c9802a708bff6e9b16831535fbda87dd9e39fd9ffddcf8123a9df547b6ab7",
+  "evaluation_contract_sha256": "0fe840473cff03a78d97b14937341cbc315cc70f50c7f101fba6cf3b85efa33d",
+  "task_contract_sha256": "75d2c8f57d44294c35599f63aceaf396e441fed2cb0dad479fb8a7476b2097a3",
+  "blind_first_pass": {
+    "protocol": "naa-rcwp1-ai-blind-first-pass-lock-v1",
+    "locked_at_utc": "2026-12-01T13:17:46.624148+00:00",
+    "rows": 404,
+    "files": {
+      "personal": {
+        "rows": 128,
+        "items": 752,
+        "sha256": "7d1f7a5296691fc79cdfd53bdc95365b04305b62b1e3c835facb081d0851b2be"
+      },
+      "information": {
+        "rows": 168,
+        "items": 1848,
+        "sha256": "979fea2c2ad209c7e23cab38ba57ee8426ee3f4e2c269ce5ba7e42ec6c4508e2"
+      },
+      "other_skills": {
+        "rows": 108,
+        "items": 1144,
+        "sha256": "8183b85337ca838b6e42f4c5ab58a541777ab929d2fe0925b065ce1615d85fc0"
+      }
+    },
+    "mapping_not_read_by_semantic_reviewers": true,
+    "human_reviews": 0,
+    "no_scoring_criterion_changes": true
+  },
+  "evaluation_lock": {
+    "protocol": "naa-rcwp1-ai-evaluation-lock-v1",
+    "locked_at_utc": "2026-12-01T13:20:14.445045+00:00",
+    "act_rows": 404,
+    "act_item_decisions": 3744,
+    "first_pass_lock_sha256": "b504280db1fce1f8e2dc539dcc1f2fb8eb7e6e1d847c26913dffcaaaf9eee72c",
+    "final_act_sha256": "7b05ae82dd936edad079522696f3f9e0c3cefe0f880e98b277dbdae619639c01",
+    "adjudication_sha256": "f49e02869068ff3702cc50a65c4bd2a8088424c425924730781d6eba6f9bdc3e",
+    "changed_items_before_unblinding": 9,
+    "know_scores_sha256": "57eceb34bfa8bd57865b5a95b5a9ba70313eeb40ab95c33132169e6b0b0f1a02",
+    "criterion_changed": false,
+    "model_condition_mapping_read": false,
+    "human_reviews": 0
+  },
+  "human_reviews": 0,
+  "new_generation_calls": 0,
+  "known_limitations": [
+    "AI-only semantic scoring; not independent human review",
+    "Exposed development histories; 24 groups share 16 owners",
+    "First-pass label masking does not prevent inference from delivered content",
+    "Public numerical reproduction starts from AI judgments; semantic re-audit requires authorized private evidence",
+    "One length-limited response retained"
+  ],
+  "public_inputs": {
+    "act_items.csv": "514ae65a254b1bc6744bb45b3acf113dfc2bbcdfa8f0feda4d506385ba24a752",
+    "blind_adjudications.csv": "91d66be3589a956a3195bdc78c9e2a36a75081a54c02b4ba31d0d843f708be92",
+    "calls.csv": "003ccb0139cc0cc238966c014d283f8ac14f2d9ccee7f80704a5d419452a2c1a",
+    "case_evidence.csv": "22a164563b710ed35f47bc08aceebabd9063715a4d5975c42e874c3d5d76f473",
+    "case_index.csv": "f8b8ceea39613d25cbb6b927edd980a2bfc9f246d3519ceadade51406e8a1787",
+    "know_items.csv": "866981f36eabde8922a37f0ca4eb27e617eea32683f287fa37feb4d81ad329f9",
+    "know_unparsed_diagnostic.csv": "328229246e91088993a95b1d3ad412ac80f7f02c71a9cc50311f14d13d9a6507",
+    "paired_contract.json": "bc34509eef6c268ec9b29b8aec942b265de8eeafac83bb3af581ead346734a93",
+    "positions.csv": "3de0e86d7e720a262f868b8e09007e341ee41dd448937aed1ec8bc506d00e2e2",
+    "resource_receipt.json": "39f6fb800cceecc191a1603e1030ab69a676cb01e3e71a94ec763d1757ad7e33"
+  },
+  "case_excerpts": {
+    "cases": 15,
+    "excerpts": 56,
+    "all_checked_against_sealed_output": true,
+    "explicit_identity_redactions": 1,
+    "private_check_sha256": "7ddbc1615c8de5efa6ee08a8c066651932bfdfe55926cba20409b41bd098ab4b"
+  }
+}
