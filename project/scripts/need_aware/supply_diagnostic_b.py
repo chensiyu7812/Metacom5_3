@@ -327,7 +327,8 @@ def cmd_manifest(a):
     tok_files = NS._qwen_files_ok(b)
     binding = json.loads(json.dumps({**b.__dict__, 'g_id': b.g_id}))
     a_bind = json.loads((material / 'runtime/MODEL_BINDING.json').read_text())
-    diff = sorted(k for k in a_bind if a_bind[k] != binding.get(k))
+    full = dict(binding, decode=json.loads(json.dumps(b.decode())))     # A records the binding's default decode too
+    diff = sorted(k for k in set(a_bind) | set(full) if a_bind.get(k) != full.get(k))
     if diff:
         raise SystemExit('A MODEL_BINDING differs from the B inventory binding: ' + str(diff))
     decode = json.loads(json.dumps(b.decode(REPLY_MAX_NEW_TOKENS)))
