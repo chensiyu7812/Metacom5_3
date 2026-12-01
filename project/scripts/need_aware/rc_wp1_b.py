@@ -929,9 +929,11 @@ def cmd_approval(a):
     if bad:
         raise SystemExit('not approved (nothing written): ' + json.dumps(bad))
     caps = m['caps']
+    # RC-A11: A's receipt binds the pre-approval proposal; the approval binds the actual confirmed run manifest/release.
     ap = dict(protocol=APPROVAL_PROTOCOL, authorized=True, created_utc=now(), manifest_sha256=digest(m),
-              manifest_file_sha256=exp['manifest_file_sha256'], requests_sha256=m['requests_sha256'],
-              a_freeze_sha256=exp['a_freeze_sha256'], release_sha256=exp['release_sha256'],
+              manifest_file_sha256=sha(Path(a.manifest_dir) / 'MANIFEST.json'), requests_sha256=m['requests_sha256'],
+              a_freeze_sha256=exp['a_freeze_sha256'], release_sha256=m['skills']['release']['canonical_sha256'],
+              frozen_release_file_sha256=exp['frozen_release_file_sha256'],
               executor_checkout_head=m['executor_checkout_head'], export_tree_sha256=exp['export_tree_sha256'],
               runtime_sha256=digest(m['runtime']), models=list(MODEL_ORDER),
               g_ids={k: m['bindings'][k]['g_id'] for k in MODEL_ORDER},
