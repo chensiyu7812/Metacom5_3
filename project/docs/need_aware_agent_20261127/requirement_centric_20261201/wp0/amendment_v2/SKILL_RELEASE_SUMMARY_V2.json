@@ -1,0 +1,111 @@
+{
+  "protocol": "naa-rc-a-content-projection-check-v2",
+  "code_sha": "b61efd13dcc094f16a23dc2994fe6b3b6f3044c6",
+  "provider_sha256": "4f6232516ad0a34dcc4b21a54e86b2a30bb10920bd9c1a8a2b1ecadc824b847f",
+  "baseline_scope": "actual GENERATOR_GUIDANCE_V2 common guidance; no unguided-G assumption",
+  "v2_parser_implemented": true,
+  "v2_schema_parse_passed": true,
+  "preview_renderer": "B SkillProvider.preview(mode=S2); no parallel renderer",
+  "mechanical_source_verification": {
+    "normalisation": "html-tags-stripped+entities+typographic-quotes-dashes+fi-fl-ligatures+whitespace+no-space-inside-brackets-or-before-closing-punctuation-v2",
+    "spans": {
+      "NHS_PROBLEM_SOLVING:v2:section-1": "verbatim",
+      "NHS_PROBLEM_SOLVING:v2:section-2": "verbatim",
+      "NHS_PROBLEM_SOLVING:v2:section-3": "verbatim",
+      "NHS_PROBLEM_SOLVING:v2:section-4": "verbatim",
+      "NHS_PROBLEM_SOLVING:v2:section-7": "verbatim",
+      "SAMHSA_TIP35:v2:change-strategies-complete": "verbatim",
+      "SAMHSA_TIP35:v2:epe-complete": "verbatim",
+      "WHO_DWM:v2:core": "verbatim",
+      "WHO_DWM:v2:exercise-and-cautions": "verbatim",
+      "WHO_DWM:v2:summary": "verbatim"
+    },
+    "all_located": true
+  },
+  "release_sha256": "f4ec5c21359a0dd2cd0c518d96ccb56db9f4f73cedfdb82506ad515829e4defe",
+  "release_file_sha256": "563a135f144708626b858ff6615637f4d6ee3c9063980d4f668f0271a646f0d9",
+  "source_count": 10,
+  "document_count": 4,
+  "skills": 3,
+  "content_ready_proposed_for_exploration_count": 3,
+  "exploratory_candidate_count": 0,
+  "reviewed_research_skill_count": 0,
+  "use_confirmations": 0,
+  "runtime_admitted_count": 0,
+  "model_calls": 0,
+  "training_runs": 0,
+  "normalisation": "full-source extraction with punctuation-space-only canonicalization for HTML; exact word and non-whitespace-character preservation asserted; PDF pdftotext-layout unchanged",
+  "legacy_v1_unchanged": true,
+  "limitations": [
+    "AI content/source review is not professional clinical review or researcher use confirmation.",
+    "B v2 parser/preview and mechanical source verification passed on draft data; none of these establishes researcher approval or runtime admission.",
+    "The researcher must confirm concrete versions and uses; separate execution approval remains required.",
+    "S1 raw-source delivery is not within the proposed RC-WP1 use. Full TIP35/WHO context includes clinical/breathing text beyond S2; future S0-S3 requires an explicitly shared nonclinical information set and common conditions, with full contexts remaining evidence sidecars.",
+    "Single-turn source adaptations have no measured incremental effect."
+  ],
+  "skills_summary": [
+    {
+      "skill_id": "draft:tip35-information-and-small-plan-v1",
+      "version": "review-v2",
+      "family_id": "PERMISSION_INFORMATION_EXCHANGE",
+      "status": "draft",
+      "method_sha256": "7de3015bea2a6f8cb531091b4276e50f307974ae0139513b2e9154211993b208",
+      "use_confirmation": "pending",
+      "runtime_admitted": false
+    },
+    {
+      "skill_id": "draft:nhs-practical-problem-solving-v1",
+      "version": "review-v2",
+      "family_id": "PROBLEM_SCOPE_PLAN",
+      "status": "draft",
+      "method_sha256": "c8aeb8367e5000848af2aab714d869facb51edf352e2b0def183e90f9be7f159",
+      "use_confirmation": "pending",
+      "runtime_admitted": false
+    },
+    {
+      "skill_id": "draft:who-dwm-everyday-grounding-v2",
+      "version": "review-v2",
+      "family_id": "PRESENT_ATTENTION",
+      "status": "draft",
+      "method_sha256": "6e21106c2ea7df459bf82cb25a7d244f426278c89565c224654b5594bbbe98ec",
+      "use_confirmation": "pending",
+      "runtime_admitted": false
+    }
+  ],
+  "private_readable_packet": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/review_v2/SKILL_PACKAGE_ZH.md",
+  "rights_scope": "A bounded noncommercial text-only research licence assessment; separate per-source conditions in the private attribution file and source audit. Training rights not assessed.",
+  "native_s2_body_tokens": [
+    {
+      "skill_id": "draft:tip35-information-and-small-plan-v1",
+      "tokenizer": "G0e",
+      "tokens": 468
+    },
+    {
+      "skill_id": "draft:nhs-practical-problem-solving-v1",
+      "tokenizer": "G0e",
+      "tokens": 451
+    },
+    {
+      "skill_id": "draft:who-dwm-everyday-grounding-v2",
+      "tokenizer": "G0e",
+      "tokens": 515
+    },
+    {
+      "skill_id": "draft:tip35-information-and-small-plan-v1",
+      "tokenizer": "Qwen35",
+      "tokens": 460
+    },
+    {
+      "skill_id": "draft:nhs-practical-problem-solving-v1",
+      "tokenizer": "Qwen35",
+      "tokens": 446
+    },
+    {
+      "skill_id": "draft:who-dwm-everyday-grounding-v2",
+      "tokenizer": "Qwen35",
+      "tokens": 506
+    }
+  ],
+  "native_count_scope": "native tokenizer.json backend, add_special_tokens=False; text body only, not chat-template total",
+  "native_initial_failure_preserved": true
+}
