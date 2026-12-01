@@ -415,3 +415,38 @@ def test_confirm_use_only_from_a_recorded_instruction(tmp_path):
     rec.write_text(json.dumps(dict(base, confirmed=[dict(skill_id='fx1', version='v1', experiment='EXP1')])))
     with pytest.raises(SystemExit):
         rc.main(['confirm-use', '--release', str(rel), '--record', str(rec), '--release-id', 'R4', '--out', str(tmp_path / 'o4.json')])
+
+
+def test_proposal_render_same_text_without_any_confirmation():
+    from metacom_pm.need_aware.requirement_centric.providers import content_digest
+    d = skill(status='draft', reviews=[rv('ai1', 'source_fidelity', 'ai')])
+    p = admit(dict(release(d), status='draft'))
+    assert p.catalog(scope()) == []
+    out, tr = p.proposal_render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
+    assert tr['proposal_only'] and tr['missing_before_runtime'] == [
+        'researcher_use_confirmation:EXP1', 'status_admitted_by_experiment', 'release_status_released']
+    assert all(r['kind'] == 'ai' for r in d['reviews'])                    # nothing was added
+    confirmed = skill(status='exploratory_candidate', reviews=EXPLORATORY_REVIEWS)
+    out2, tr2 = admit(release(confirmed)).render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
+    assert out2['reading_text'] == out['reading_text'] and tr2['content_sha256'] == tr['content_sha256'] == content_digest(d)
+    for bad in (skill(status='draft', reviews=[]), skill(status='rejected', reviews=[])):   # no fidelity / rejected
+        with pytest.raises(ValueError):
+            admit(dict(release(bad), status='draft')).proposal_render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
+    with pytest.raises(ValueError):                                         # rights / sources still enforced
+        p.proposal_render('fx1', 'v1', scope(permitted_sources=frozenset()), count_tokens=len, budget=5000)
+
+
+def test_budget_per_model_shares():
+    from metacom_pm.need_aware.runtime.budget import NAABatchBudget
+    class L:
+        events = []
+        def gpu_seconds(self, label=None, exclude_session=None):
+            return {None: 150., 'A': 100., 'B': 50.}[label]
+    m = dict(caps=dict(max_physical_calls=9, max_gpu_seconds=1000., max_attempts_per_request=2, max_retries_total=1,
+                       max_model_loads_per_model=2, per_model_gpu_seconds={'A': 300., 'B': 700.}),
+             requests=[dict(request_sha256='r', model_label='A', status='ready')], counts=dict(physical_unique=1))
+    b = NAABatchBudget(m, dict(max_physical_calls=9, max_gpu_seconds=1000., models=['A', 'B']), L())
+    assert b.seconds_left('A') == (850., 200.) and b.seconds_left('B') == (850., 650.)
+    scalar = NAABatchBudget(dict(m, caps=dict(m['caps'], per_model_gpu_seconds=400.)),
+                            dict(max_physical_calls=9, max_gpu_seconds=1000., models=['A', 'B']), L())
+    assert scalar.seconds_left('B') == (850., 350.)                        # historical scalar form unchanged

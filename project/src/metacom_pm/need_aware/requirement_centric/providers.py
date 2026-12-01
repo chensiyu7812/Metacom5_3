@@ -59,6 +59,15 @@ def method_digest(skill):
     return digest({k: v for k, v in skill.items() if k != 'method_sha256'})
 
 
+CONTENT_EXCLUDED = ('status', 'reviews', 'method_sha256')
+
+
+def content_digest(skill):
+    """Content-only identity: everything the method says and binds, without its status / review records. A genuine
+    use confirmation changes status + reviews only, so a proposal and its confirmed release share this digest."""
+    return digest({k: v for k, v in skill.items() if k not in CONTENT_EXCLUDED})
+
+
 def _strings(value, *, nonempty=True):
     return (isinstance(value, list) and (bool(value) or not nonempty)
             and all(isinstance(x, str) and bool(x.strip()) for x in value))
@@ -220,11 +229,34 @@ class SkillProvider:
     def _legal(self, skill, scope, mode='S2'):
         """v2 only. The experiment (scope.experiment) admits a declared set of statuses; the researcher confirmation must
         name that experiment."""
-        if (not self.admitted or self.protocol != PROTOCOL or self._release['status'] != 'released'
-                or skill['status'] not in scope.admit_statuses or skill['skill_id'] in scope.revoked_ids):
+        if self._release['status'] != 'released' or skill['status'] not in scope.admit_statuses:
             return False
         if not any(r['scope'] == scope.experiment
                    for r in self._accepted(skill, 'researcher_use_confirmation', 'human')):
+            return False
+        return self._legal_sources(skill, scope, mode)
+
+    def proposal_missing(self, skill, scope, mode='S2'):
+        """RC-A10: what still separates this skill from runtime legality for scope.experiment. Every source, rights,
+        location, structure and fidelity check must already hold; only the genuine researcher use confirmation (and the
+        resulting status / release state) may be missing. Raises if anything else is missing."""
+        if skill['status'] not in ('draft', EXPLORATORY, REVIEWED):
+            raise ValueError('a rejected / retired skill is never proposed')
+        if not self._legal_sources(skill, scope, mode):
+            raise ValueError('proposal refused: release digest, located documents, permitted source or rights')
+        if any(r['decision'] == 'reject' for r in skill['reviews']) or not self._accepted(skill, 'source_fidelity'):
+            raise ValueError('proposal refused: no accepted source-fidelity cross-check')
+        missing = []
+        if not any(r['scope'] == scope.experiment for r in self._accepted(skill, 'researcher_use_confirmation', 'human')):
+            missing.append('researcher_use_confirmation:' + scope.experiment)
+        if skill['status'] not in scope.admit_statuses:
+            missing.append('status_admitted_by_experiment')
+        if self._release['status'] != 'released':
+            missing.append('release_status_released')
+        return missing
+
+    def _legal_sources(self, skill, scope, mode):
+        if not self.admitted or self.protocol != PROTOCOL or skill['skill_id'] in scope.revoked_ids:
             return False
         for ref in skill['source_spans']:
             s = self._sources[ref]
@@ -322,6 +354,30 @@ class SkillProvider:
             return None, dict(delivered=False, reason='user_declined' if user_declined else 'NONE',
                               release_sha256=self.release_sha256)
         skill = self.load(skill_id, version, scope, mode=mode)
+        return self._render(skill, scope, mode=mode, bound_inputs=bound_inputs, delivered=delivered,
+                            count_tokens=count_tokens, budget=budget, selected_step_ids=selected_step_ids)
+
+    def proposal_render(self, skill_id, version, scope, *, mode='S2', bound_inputs=None, delivered=None,
+                        count_tokens, budget, selected_step_ids=None, user_declined=False):
+        """RC-A10 (non-executable proposal only): the SAME render core as render(), for a skill whose only missing
+        items are the genuine use confirmation / status. The trace says proposal_only and lists what is missing. No
+        record is created. A run manifest never uses this path (rc_wp1_b refuses proposal manifests)."""
+        if skill_id is None or user_declined:
+            return None, dict(delivered=False, reason='user_declined' if user_declined else 'NONE',
+                              release_sha256=self.release_sha256, proposal_only=True)
+        if mode not in MODES:
+            raise ValueError('view mode')
+        try:
+            skill = deepcopy(self._skills[(skill_id, version)])
+        except KeyError as exc:
+            raise ValueError('unknown skill/version') from exc
+        missing = self.proposal_missing(skill, scope, mode)
+        out, trace = self._render(skill, scope, mode=mode, bound_inputs=bound_inputs, delivered=delivered,
+                                  count_tokens=count_tokens, budget=budget, selected_step_ids=selected_step_ids)
+        return out, dict(trace, proposal_only=True, missing_before_runtime=missing)
+
+    def _render(self, skill, scope, *, mode, bound_inputs, delivered, count_tokens, budget, selected_step_ids):
+        skill_id, version = skill['skill_id'], skill['version']
         if selected_step_ids is not None and list(selected_step_ids) != [s['step_id'] for s in skill['steps']]:
             raise ValueError('WP0 does not prune method steps')
         bound_inputs = bound_inputs or {}
@@ -353,7 +409,7 @@ class SkillProvider:
         trace = dict(delivered=tokens <= budget, mode=mode, render_version=RENDER_VERSION, skill_id=skill_id,
                      skill_status=skill['status'], experiment=scope.experiment,
                      version=version, family_id=skill['family_id'], release_sha256=self.release_sha256,
-                     method_sha256=skill['method_sha256'],
+                     method_sha256=skill['method_sha256'], content_sha256=content_digest(skill),
                      source_spans={r: self._sources[r]['span_sha256'] for r in skill['source_spans']},
                      step_ids=[s['step_id'] for s in skill['steps']], step_provenance=kinds,
                      body_sha256=text_hash(body), base_content_sha256=text_hash(base), rendered_sha256=text_hash(text),

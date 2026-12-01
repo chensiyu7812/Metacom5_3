@@ -40,9 +40,10 @@ import naa_agent as NA  # noqa: E402
 import naa_system as NS  # noqa: E402
 import rc_prepare as RP  # noqa: E402
 import supply_diagnostic_b as SD  # noqa: E402
+from metacom_pm.need_aware.agent import companion as C  # noqa: E402
 from metacom_pm.need_aware.data.contracts import digest, text_hash  # noqa: E402
 from metacom_pm.need_aware.requirement_centric import diagnostics as D  # noqa: E402
-from metacom_pm.need_aware.requirement_centric.providers import NORMALISATION, SkillProvider  # noqa: E402
+from metacom_pm.need_aware.requirement_centric.providers import NORMALISATION, SkillProvider, content_digest  # noqa: E402
 from metacom_pm.need_aware.runtime import models as M  # noqa: E402
 from metacom_pm.need_aware.runtime import requests as Q  # noqa: E402
 from metacom_pm.need_aware.runtime.ledger import Ledger  # noqa: E402
@@ -55,6 +56,7 @@ EXPORT_PATHS = ('project/src', 'project/scripts/need_aware')
 MODEL_ORDER = ('Qwen35', 'G0e')
 ATTEST_PROTOCOL = 'naa-rc-exec-export-attestation-v1'
 MANIFEST_PROTOCOL = 'naa-rc-wp1-manifest-v1'
+PROPOSAL_PROTOCOL = 'naa-rc-wp1-proposal-v1'     # RC-A10: complete, non-executable request proposal
 APPROVAL_PROTOCOL = 'naa-rc-wp1-approval-v1'
 A_RECEIPT_PROTOCOL = 'naa-a-rc-wp1-receipt-v1'
 EXPORT_PROTOCOL = 'naa-b-rc-wp1-export-v1'
@@ -143,6 +145,14 @@ def verify_export(export_root, attestation):
                 files=len(got), tree_sha256=digest(got))
 
 
+def code_unchanged_since(commit):
+    """The attested commit is HEAD or an ancestor of it AND no exported path changed since (later commits may only
+    touch documents). The code identity of a package is the attested commit + its export tree hash."""
+    anc = subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT).returncode == 0
+    same = subprocess.run(['git', 'diff', '--quiet', commit, 'HEAD', '--', *EXPORT_PATHS], cwd=ROOT).returncode == 0
+    return anc and same
+
+
 def cmd_attest(a):
     out = Path(a.out)
     if out.exists():
@@ -189,8 +199,8 @@ def cmd_manifest(a):
         raise SystemExit('manifest dir exists (one sole package; never overwritten)')
     att = json.loads(Path(a.attestation).read_text())
     head = git('rev-parse', 'HEAD', text=True).strip()
-    if att.get('protocol') != ATTEST_PROTOCOL or att['exec_sha'] != head or not NS.executor_clean(ROOT)['clean']:
-        raise SystemExit('manifest must be built from the attested, clean commit')
+    if att.get('protocol') != ATTEST_PROTOCOL or not code_unchanged_since(att['exec_sha']) or not NS.executor_clean(ROOT)['clean']:
+        raise SystemExit('manifest must be built from a clean checkout whose code equals the attested commit')
     if verify_export(att['export_root'], att) != dict(ok=True, files=att['files'], tree_sha256=att['tree_sha256']):
         raise SystemExit('export tree differs from its attestation')
     # ---- A freeze: runtime files only (evaluation files are never opened by B)
@@ -210,7 +220,13 @@ def cmd_manifest(a):
     provider = SkillProvider(release, expected_sha256=a.expected_release_sha256, documents=docs)
     if not provider.admitted:
         raise SystemExit('release not admitted: ' + json.dumps(provider.document_check))
+    if a.proposal and a.from_proposal:
+        raise SystemExit('--proposal and --from-proposal are exclusive')
+    renderer = _ProposalRenderer(provider) if a.proposal else provider
+    if not a.proposal and not a.from_proposal:
+        raise SystemExit('a run manifest is built only from a proposal the researcher has seen (--from-proposal)')
     positions = [D.PositionMaterial.parse(r) for r in jl(a.positions)]
+    applicability = check_applicability(a, freeze, positions)
     if len({p.position_id for p in positions}) != len(positions):
         raise SystemExit('duplicate position_id')
     # ---- models
@@ -224,11 +240,17 @@ def cmd_manifest(a):
     q, g = natives['Qwen35'], natives['G0e']
     logical = []
     for p in positions:
-        logical += D.compile_position(p, skill_provider=provider, count_tokens=q.count,
+        logical += D.compile_position(p, skill_provider=renderer, count_tokens=q.count,
                                       chat_count_tokens=lambda ms: len(q.chat_ids(ms)), input_cap=CAPS_FIXED['input_cap'],
                                       experiment=a.experiment, admit_statuses=a.admit)
         if p.supply.d2n:
             p.supply.validate(p.scope, g.count)            # D2n/D2h length / position rule on the second tokenizer too
+    compiled = {}
+    for r in logical:
+        compiled.setdefault(r['position_id'], set()).add(f"{r['condition']}.{r['phase']}")
+    if applicability is not None and compiled != applicability:
+        raise SystemExit('compiled conditions differ from A condition applicability: '
+                         + json.dumps(sorted(k for k in set(compiled) | set(applicability) if compiled.get(k) != applicability.get(k))))
     slots = D.wp1_slots([p.position_id for p in positions], [p.position_id for p in positions if p.block == 'joint'],
                         model_labels=('one',), d3_ineligible=[p.position_id for p in positions if not p.supply.explanation],
                         d2_ineligible=[p.position_id for p in positions if not p.supply.d2n])
@@ -266,11 +288,11 @@ def cmd_manifest(a):
     per_model = {label: ceil100(budget[label]['worst_gpu_s']) for label in MODEL_ORDER}
     retries = max(4, math.ceil(0.02 * len(rows)))
     caps = dict(CAPS_FIXED, max_physical_calls=len(rows) + retries, max_retries_total=retries,
-                max_gpu_seconds=sum(per_model.values()), per_model_gpu_seconds=max(per_model.values()))
+                max_gpu_seconds=sum(per_model.values()), per_model_gpu_seconds=dict(per_model))
     budget_all = dict(per_model=budget, per_model_cap_s=per_model, planned_gpu_s=round(sum(b['planned_gpu_s'] for b in budget.values()), 1),
                       worst_gpu_s=round(sum(b['worst_gpu_s'] for b in budget.values()), 1),
-                      cap_rule='per-model strict worst case (incl. one reload + technical retry) rounded up to 100 s; '
-                               'global cap = sum; per-model share = the larger model cap')
+                      cap_rule='each model has its OWN share = its strict worst case (incl. one reload + technical retry) '
+                               'rounded up to 100 s (runtime.budget per-model table); global cap = sum of the shares')
     out.mkdir(parents=True)
     shutil.copyfile(a.attestation, out / 'EXPORT_ATTESTATION.json')     # the sandbox reads this copy only
     jsonl(out / 'requests.private.jsonl', rows)
@@ -280,7 +302,15 @@ def cmd_manifest(a):
                   joint_positions=sum(p.block == 'joint' for p in positions),
                   d3_positions=sum(bool(p.supply.explanation) for p in positions),
                   d2_positions=sum(bool(p.supply.d2n) for p in positions), **dedupe)
-    m = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False, utc=now(),
+    skills_used = {}
+    for r in rows:
+        t = r['skill_trace']
+        if t:
+            skills_used[f"{t['skill_id']}@{t['version']}"] = dict(content_sha256=t['content_sha256'], status=t['skill_status'],
+                                                                  rendered_sha256=t['rendered_sha256'], tokens_qwen_counter=t['tokens'],
+                                                                  missing_before_runtime=t.get('missing_before_runtime', []))
+    m = dict(protocol=PROPOSAL_PROTOCOL if a.proposal else MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
+             executable=not a.proposal, utc=now(),
              scope=('RC-WP1 exploratory capability diagnostic (MASTER_PLAN section 7): Know D1/D2n/D2h, Act D0/D1/D2n/D2h/D3, '
                     '+ Act M/K on joint positions; G0 then G0e; no Writer / Controller / state / training'),
              experiment=a.experiment, admit_statuses=sorted(a.admit),
@@ -291,8 +321,12 @@ def cmd_manifest(a):
                                       canonical_sha256=provider.release_sha256, protocol=provider.protocol),
                          documents_manifest=dict(path=str(Path(a.documents_manifest).resolve()), sha256=docs_sha),
                          normalisation=NORMALISATION, document_check=provider.document_check,
-                         delivered_statuses=sorted({r['skill_trace']['skill_status'] for r in rows if r['skill_trace']})),
-             executor_checkout_head=head, export=dict(attestation=ref(out / 'EXPORT_ATTESTATION.json'),
+                         delivered_statuses=sorted({r['skill_trace']['skill_status'] for r in rows if r['skill_trace']}),
+                         skills=skills_used),
+             condition_applicability=dict(path=freeze.get('condition_applicability', {}).get('path'),
+                                          sha256=freeze.get('condition_applicability', {}).get('sha256'),
+                                          checked_per_position=applicability is not None),
+             executor_checkout_head=att['exec_sha'], built_at_head=head, export=dict(attestation=ref(out / 'EXPORT_ATTESTATION.json'),
                                                       export_root=att['export_root'],
                                                       files=att['files'], tree_sha256=att['tree_sha256']),
              model_order=list(MODEL_ORDER),
@@ -308,23 +342,108 @@ def cmd_manifest(a):
                                           'position_id', 'input_tokens')} for r in rows],
              budget=budget_all, forbidden_roots=list(FORBIDDEN),
              wire='worker receives only request_sha256, g_id, messages, input_ids, decode', cpu_seconds=None)
+    if a.from_proposal:
+        m['proposal'] = match_proposal(a.from_proposal, m, rows)
     m['scope_sha256'] = digest({k: m[k] for k in ('requests_sha256', 'model_order', 'caps', 'decode_variants')})
     m['cpu_seconds'] = round(time.monotonic() - t0, 2)
     jdump(out / 'MANIFEST.json', m, 0o444)
     summary = dict(manifest_file_sha256=sha(out / 'MANIFEST.json'), manifest_canonical_sha256=digest(m),
                    requests_sha256=m['requests_sha256'], executor_checkout_head=head, export_tree_sha256=att['tree_sha256'],
                    counts=counts, budget=budget_all, caps=caps, cpu_seconds=m['cpu_seconds'])
+    if a.proposal:
+        summary.update(executable=False, skills=skills_used,
+                       note='NON-EXECUTABLE PROPOSAL: run/approval/job refuse it; after genuine confirmation the run manifest '
+                            'must reproduce every request identity here exactly (--from-proposal)')
+        write_skill_texts(out, rows)
     jdump(out / 'MANIFEST_SUMMARY.json', summary)
     print(json.dumps({k: summary[k] for k in ('manifest_file_sha256', 'manifest_canonical_sha256', 'requests_sha256',
                                               'counts')}, indent=1))
     print(json.dumps({k: budget_all[k] for k in ('planned_gpu_s', 'worst_gpu_s', 'per_model_cap_s')}, indent=1))
 
 
-def load_manifest(d):
+class _ProposalRenderer:
+    """compile_position() calls .render(); for a proposal that is the provider's proposal_render (same render core,
+    every check except the genuine use confirmation). No review record is created anywhere."""
+    def __init__(self, provider):
+        self.render = provider.proposal_render
+
+
+def check_applicability(a, freeze, positions):
+    """A's per-position condition table (bound by the FREEZE): compiled conditions must equal it exactly."""
+    ca = freeze.get('condition_applicability')
+    if not ca:
+        return None
+    if sha(ca['path']) != ca['sha256']:
+        raise SystemExit('condition applicability file differs from the A FREEZE')
+    table = {r['position_id']: set(r['allowed_after_freeze']) for r in jl(ca['path'])}
+    if set(table) != {p.position_id for p in positions}:
+        raise SystemExit('condition applicability names other positions')
+    return table
+
+
+PROPOSAL_MATCH = ('logical_id', 'request_sha256', 'input_tokens', 'model_label', 'phase', 'condition', 'max_new_tokens')
+
+
+def match_proposal(proposal_dir, m, rows):
+    """The run manifest may differ from the researcher-seen proposal ONLY by the skills' status/review records and the
+    release digest: same export tree, same A positions / documents / applicability, same content digest and rendered
+    text for every skill, and the same request identities, token counts and caps."""
+    pm = json.loads((Path(proposal_dir) / 'MANIFEST.json').read_text())
+    if pm.get('protocol') != PROPOSAL_PROTOCOL or sha(Path(proposal_dir) / pm['requests_file']) != pm['requests_sha256']:
+        raise SystemExit('not an intact RC-WP1 proposal')
+    prows = jl(Path(proposal_dir) / pm['requests_file'])
+    bad = []
+    for k in ('executor_checkout_head', 'experiment', 'admit_statuses', 'caps', 'decode_variants', 'model_order'):
+        if pm[k] != m[k]:
+            bad.append(k)
+    if pm['export']['tree_sha256'] != m['export']['tree_sha256']:
+        bad.append('export tree')
+    for k in ('positions',):
+        if pm['a_material'][k]['sha256'] != m['a_material'][k]['sha256']:
+            bad.append('A ' + k)
+    if pm['skills']['documents_manifest']['sha256'] != m['skills']['documents_manifest']['sha256']:
+        bad.append('documents manifest')
+    if pm['a_material']['evaluation_policy_sha256'] != m['a_material']['evaluation_policy_sha256']:
+        bad.append('evaluation policy hash')
+    for key, s in m['skills']['skills'].items():
+        ps = pm['skills']['skills'].get(key)
+        if not ps or ps['content_sha256'] != s['content_sha256'] or ps['rendered_sha256'] != s['rendered_sha256']:
+            bad.append('skill content ' + key)
+    if set(pm['skills']['skills']) != set(m['skills']['skills']):
+        bad.append('skill set')
+    pick = lambda rs: [{k: r[k] for k in PROPOSAL_MATCH} for r in rs]
+    if pick(prows) != pick(rows):
+        bad.append('request identities / order / token counts')
+    if bad:
+        raise SystemExit('run manifest differs from the proposal the researcher saw: ' + json.dumps(bad))
+    return dict(path=str((Path(proposal_dir) / 'MANIFEST.json').resolve()), sha256=sha(Path(proposal_dir) / 'MANIFEST.json'),
+                canonical_sha256=digest(pm), requests_sha256=pm['requests_sha256'], matched=list(PROPOSAL_MATCH))
+
+
+def write_skill_texts(out, rows):
+    """The exact English skill block G receives (one per skill), for the researcher's review pack."""
+    d = out / 'skill_texts'; d.mkdir()
+    seen = {}
+    for r in rows:
+        t = r['skill_trace']
+        if not t or t['skill_id'] in seen:
+            continue
+        user = r['messages'][-1]['content']
+        start = user.index(C.SKILL_HEADER)
+        end = user.rindex(D.CURRENT)
+        block = user[start:end].rstrip()
+        name = t['skill_id'].replace(':', '_') + '@' + t['version'] + '.txt'
+        (d / name).write_text(block + '\n')
+        seen[t['skill_id']] = dict(file=name, sha256=text_hash(block), rendered_sha256=t['rendered_sha256'])
+    jdump(d / 'INDEX.json', seen)
+
+
+def load_manifest(d, *, allow_proposal=False):
     d = Path(d)
     m = json.loads((d / 'MANIFEST.json').read_text())
-    if m.get('protocol') != MANIFEST_PROTOCOL or m.get('authorized') is not False:
-        raise SystemExit('not an RC-WP1 manifest (a manifest is never an authorization)')
+    ok = {MANIFEST_PROTOCOL, PROPOSAL_PROTOCOL} if allow_proposal else {MANIFEST_PROTOCOL}
+    if m.get('protocol') not in ok or m.get('authorized') is not False:
+        raise SystemExit('not an executable RC-WP1 manifest (a proposal never runs; a manifest is never an authorization)')
     if sha(d / m['requests_file']) != m['requests_sha256']:
         raise SystemExit('requests file differs from manifest')
     return m
@@ -380,8 +499,13 @@ def admit(manifest, approval, export_root):
     require(approval.get('a_freeze_sha256') == manifest['a_material']['freeze']['sha256'], 'A material identity')
     require(approval.get('release_sha256') == manifest['skills']['release']['canonical_sha256'], 'skill release identity')
     caps = manifest['caps']
-    for k in ('max_physical_calls', 'max_gpu_seconds', 'max_retries_total', 'per_model_gpu_seconds'):
+    for k in ('max_physical_calls', 'max_gpu_seconds', 'max_retries_total'):
         require(isinstance(approval.get(k), (int, float)) and 0 <= approval[k] <= caps[k], 'approved ' + k)
+    pm = approval.get('per_model_gpu_seconds')
+    require(isinstance(pm, dict) and set(pm) == set(MODEL_ORDER)
+            and all(0 < pm[x] <= caps['per_model_gpu_seconds'][x] for x in MODEL_ORDER), 'approved per-model GPU seconds')
+    require(bool(manifest.get('proposal')) and approval.get('proposal_sha256') == manifest['proposal']['sha256'],
+            'approval names the proposal the researcher saw')
     require(approval.get('models') == list(MODEL_ORDER), 'approved model labels')
     require(approval.get('g_ids') == {k: manifest['bindings'][k]['g_id'] for k in MODEL_ORDER}, 'approved model identities')
     require(bool(approval.get('researcher')) and bool(approval.get('decision_evidence')), 'researcher evidence missing')
@@ -689,7 +813,7 @@ def cmd_sandbox_check(a):
     roots, the repository checkout (incl. evaluator-only data committed there) and the git common dir; prove the export,
     the manifest and both models are readable and the export matches its attestation. Paths are named, never opened
     outside."""
-    m = load_manifest(a.manifest_dir)
+    m = load_manifest(a.manifest_dir, allow_proposal=True)
     run_root = Path(a.run_root)
     canary = Path(a.canary_dir) / 'CANARY_SHOULD_NOT_BE_READABLE.txt'
     canary.parent.mkdir(parents=True, exist_ok=True)
@@ -764,7 +888,8 @@ def cmd_approval(a):
               runtime_sha256=digest(m['runtime']), models=list(MODEL_ORDER),
               g_ids={k: m['bindings'][k]['g_id'] for k in MODEL_ORDER},
               max_physical_calls=caps['max_physical_calls'], max_retries_total=caps['max_retries_total'],
-              max_gpu_seconds=caps['max_gpu_seconds'], per_model_gpu_seconds=caps['per_model_gpu_seconds'],
+              max_gpu_seconds=caps['max_gpu_seconds'], per_model_gpu_seconds=dict(caps['per_model_gpu_seconds']),
+              proposal_sha256=m['proposal']['sha256'],
               prerun_receipts=dict(a=ref(a.a_receipt), b=ref(a.b_receipt)), researcher=record['researcher'],
               decision_evidence=dict(kind=record['kind'], **ref(rec), instruction_sha256=text_hash(record['instruction_text'])),
               prepared_by='B from the recorded researcher instruction; NOT a personal signature; no scope extension',
@@ -833,6 +958,8 @@ def main(argv=None):
     m.add_argument('--inventory', default='/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json')
     m.add_argument('--qwen-rates-ledger', default='/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/runs/supply-1/model')
     m.add_argument('--plan-know', type=int, default=48); m.add_argument('--plan-act', type=int, default=169)
+    m.add_argument('--proposal', action='store_true', help='RC-A10: complete NON-EXECUTABLE proposal (draft skills allowed)')
+    m.add_argument('--from-proposal', help='run manifest: must reproduce this proposal exactly')
     r = s.add_parser('run'); r.add_argument('--manifest-dir', required=True); r.add_argument('--run-root', required=True)
     r.add_argument('--approval'); r.add_argument('--plumbing', action='store_true'); r.add_argument('--inject-failure', action='append')
     x = s.add_parser('export'); x.add_argument('--manifest-dir', required=True); x.add_argument('--run-root', required=True)
