@@ -80,7 +80,7 @@ B1 保留原近期窗口排除逻辑：每处 recent 为最后两个实际 live 
 
 以原模型 `g_id`、完整文件 SHA 表与 native tokenizer 绑定。原六回复 Generator 实际生成合计49.2146秒、输出1016 tokens，只是 B 的核算参考；新的长 B1 输入不能按短输入时延直接等同。CPU B1 已实际执行并逐位置记录加载/编码/读取耗时，不计作 GPU 秒。后续报告必须区分离线预取与在线获取成本，不能因读缓存而将完整获取成本写零。
 
-**待 B 在本文件补齐**：唯一执行 HEAD、manifest 文件/canonical SHA、执行 bundle/request-list SHA、运行环境与目录；物理尝试/重试/加载/GPU墙钟/单请求时限及停止政策；请求顺序；其实际 CPU 接线结果。B 可以复用被冻结的13输入，不能顺手运行旧六回复或 Writer/Controller。本轮 GPU 上限由 B 核算并提交研究者，A 不擅自借用旧额度或填写虚构回执。
+**待 B 在本文件补齐**（B 已于 2026-12-01 在第 7 节补齐）：唯一执行 HEAD、manifest 文件/canonical SHA、执行 bundle/request-list SHA、运行环境与目录；物理尝试/重试/加载/GPU墙钟/单请求时限及停止政策；请求顺序；其实际 CPU 接线结果。B 可以复用被冻结的13输入，不能顺手运行旧六回复或 Writer/Controller。本轮 GPU 上限由 B 核算并提交研究者，A 不擅自借用旧额度或填写虚构回执。
 
 成本报告分三层：新物理实验完整花费（含加载/卸载及失败）；逐请求 Generator 与实际/预计算 B1 CPU 成本；旧 Actual State Only 的历史成本及本次零新增生成。不能把零新增生成当零部署成本，也不能据此宣称完整 Agent 效率收益。跨运行缓存、环境与时延差异要注明。
 
@@ -100,3 +100,167 @@ A 材料交接：`/opt/tokkio-data0/naa/20261129/handoff/A_SUPPLY_DIAGNOSTIC_FOR
 首版材料的 metadata 可变列表问题在本轮 CPU 验收中发现，已保留于本机并标记 `WITHHELD_NEVER_EXECUTE`；它从未交给模型。修正版本逐位置前序长度为0/2/4，13个实际输入的身份与首版完全相同。错误及修复记录见 [FAILED_PREPARATION_V1.json](supply_diagnostic_a_20261201/FAILED_PREPARATION_V1.json)。不覆盖原 pilot 或任何旧评分。
 
 A 完成本交接后结束当前交互；不启动等待程序、GPU或新一轮方法开发。结果用于判断有效状态的实际增量及原文对缺失信息的补充价值，**不要求状态条件获胜**。
+
+## 7. B 的唯一执行身份、资源上限与回执（2026-12-01，B）
+
+B 只读了 A 交接文件、`FREEZE.json`、`SUMMARY.json`、`PROVENANCE.json`、`runtime/MODEL_BINDING.json` 和 `runtime/requests13.private.jsonl`，**没有打开 `evaluation/` 下任何文件**。`SUMMARY.json` 中的原六条评分即本文第 1 节已公开的数字，不影响任何输入。
+
+### 7.1 唯一执行身份
+
+| 项目 | 值 |
+|---|---|
+| 执行 HEAD | `561ce4009d2279d7b79d1f31981ab387a1e313c4`（PR #46；干净工作树 `Metacom5_3-naa-exec-supply1`） |
+| manifest 文件 SHA | `f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928` |
+| manifest canonical SHA | `4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954` |
+| 执行 bundle（runner 请求清单）SHA | `d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886` |
+| A FREEZE SHA | `7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37` |
+| A 交接文件 SHA | `a6b783c4fe0748f7b12ecc49346f20f545ce4ae440b63fb93e326d3653bf8b31` |
+| 运行环境 SHA | `c3e1919e…`（与 writer pilot 相同的 Python 与依赖） |
+| 模型 | Qwen/Qwen3.5-9B，`g_id` `naag:Qwen35:8ab8d77b…`；只绑定并放行 384-token 回复 decode |
+| 包目录 | `/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1` |
+| 计划运行目录 | `/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/runs/supply-1`（批准后才生成） |
+
+运行器沿用现有的 `runtime.runner` + `NAAHFBackend` + `hf_worker`，代码未改。新增的 `supply_diagnostic_b.py` 只做接线：manifest、导出、技术核验、封存、沙箱和批准文件。
+
+### 7.2 13 个输入的身份核对
+
+逐条核对，13/13 全部通过：
+
+- `naareq` 身份一致；
+- native tokenizer 重新分词后与冻结的 `input_ids` 一致；
+- `messages_sha256` 一致；
+- 容量足够（最大 9,297 + 384 ≤ 16,384）；
+- 没有状态块或 not-processed 文本；
+- 没有评价字段；
+- 共同 v2 guidance 在 system 消息中。
+
+worker 只收到 `request_sha256`、`g_id`、`messages`、`input_ids` 和 `decode`。`source_records` 等 A 的元数据只留在 B 的私有副本中。
+
+A 的 `MODEL_BINDING` 记录的 decode 是原 pilot 在 binding 层的 Writer decode（1536）；除此之外，所有字段与 B 的绑定一致。本次只绑定 13 个请求共同携带的 384-token 回复 decode。
+
+### 7.3 执行顺序
+
+1. 同一位置的两条成对执行：先 Context Only，再 Fixed B1。
+2. 两条链按轮次交替：T26/0、T27/0、T26/1、T27/1、T26/2、T27/2。
+3. 直接来源参考最后执行。
+
+这样，任何被截断的前缀都保留完整的同题对，直接参考也不会挤占主位置。所有输入都已冻结，新输出不进入任何输入，所以顺序不会改变任何输入。
+
+### 7.4 资源核算
+
+吞吐取两次实测运行中偏保守的一侧：最近一次的 writer pilot（2026-11-30）和 c6000aa0。c6000aa0 含 23 个不少于 6k token 的输入（最长 9,236），0 失败。
+
+| 实测项 | 取值 |
+|---|---:|
+| prefill | 4,850 tok/s |
+| decode | 21.2 tok/s |
+| 每次调用额外开销 | 0.26 s |
+| 加载 | 38.7 s |
+| 首次调用预热 | 33.1 s |
+| 新长度档预热 | 8.3 s（按 2 次计） |
+| teardown | 1.4 s（runner 预留 10 s） |
+
+| 情形 | GPU 秒 |
+|---|---:|
+| 计划（每条输出 169 token，取 v2 回复的中位数） | 204 |
+| 全部输出达 384 token、无失败 | 345 |
+| 失败余量：2 次尝试跑满 90 s 超时，worker 退出后的 teardown 与重新加载，1 次重试最长请求 | 282 |
+| **严格最坏** | **627** |
+
+**B 的候选上限**：
+
+- 13 个位置；
+- 物理尝试最多 14 次；
+- 技术重试最多 1 次；
+- 加载最多 2 次；
+- 单请求时限 90 s；
+- **GPU 硬上限 700 s**，包含加载、预热、推理、失败及关闭（最坏值向上取整到百位）。
+
+为什么要 2 次加载：任何一次 generate 失败后 worker 都会退出。只批 1 次加载的话，技术重试永远跑不起来（writer pilot 也是如此，那次 0 失败，所以没有影响）。第 2 次加载只在 worker 因技术失败退出后，用于那 1 次重试。
+
+如果研究者坚持 1 次加载：改为 13 次尝试、0 次重试、1 次加载，上限可降到 500 s（最坏约 435 s）。代价是任何一次技术失败都会让其后的位置变成 not_executed。B 没有为此另建版本；如要改，只改 manifest 的上限字段并重建，A 需要重新出具回执。
+
+### 7.5 停止政策
+
+- **全局停止**：GPU 上限（预留 10 s teardown）、物理尝试上限、清单外的请求、设备或存储守卫。
+- **模型停止**：连续 2 次技术失败，或需要第 3 次加载。
+- **单请求**：最多 2 次尝试；全程只有 1 次技术重试。
+- **不设 smoke 门**。空输出和 384-token 长度终止都是模型输出，原样记录，不重试，也不触发停止。
+- 不按回复内容重试、筛选或停止。停止后不自动续跑或重跑，需要研究者重新批准。
+- **已知代价**：重新加载后，runner 会先重试失败的那一条。如果是确定性失败，就会因连续 2 次失败而停止，其后的位置记为 not_executed（见 7.7 的超时演示）。
+
+### 7.6 导出、技术核验与封存
+
+导出目录为 `<run root>/export`，包含：
+
+- `outputs.private.jsonl`：13 行，含 A 要求的 12 个字段，另有 `attempts`、`output_token_ids_sha256`、`length_stop`、`main_comparison` 等。状态只有 completed、failed、timeout 和 not_executed 四种。
+  - `model_input_sha256`：A 冻结的 `naareq`；
+  - `request_sha256`：`naasup:` 加 A FREEZE SHA 与完整 A 行的摘要；
+  - `terminal_ns`：终止那次尝试的 supervisor 墙钟。
+- `EXPORT_SUMMARY.json`：主比较 12 行与直接参考 1 行分开计数；18 个主位置 = 这 12 行 + A 复用的 6 条。
+- `RESOURCE_RECEIPT.json`：本次物理运行的全部成本（加载、生成、teardown、其他、失败），以及每个 arm 的 token 数和时间。B1 由 A 预先在 CPU 上算好，不计入 GPU。
+- ledger 的字节副本。
+
+**技术核验**（`B_VERIFY.json`）只检查身份、完整性、失败保留、成本和上限。completed 只代表模型返回了输出，不代表语义成功。
+
+**封存**：无论运行、导出、核验是否成功，`JOB.sh` 都会写 `handoff/B_SUPPLY_DIAGNOSTIC_SEALED_FOR_A.json`（protocol `naa-b-supply-diagnostic-sealed-v1`），含 A 要求的 12 个字段。没有导出时 `final=false`、`run_status=failed_no_export`。A 的评分目录为 `model_evaluation_v1/seal-<EXPORT_SUMMARY 完整 SHA>`。
+
+### 7.7 B 的一次 CPU 接线检查（执行 HEAD `561ce400`，干净工作树）
+
+- **测试**：need_aware 共 307 项通过、2 项跳过（新增 9 项）。
+- **三次 plumbing**：都在与真实运行相同的沙箱内进行，输出为合成文本，不是模型结果；技术核验均通过。
+
+| 情形 | 结果 | 尝试 / 重试 / 加载 | 封存 |
+|---|---|---|---|
+| 正常 | 13/13 完成 | 13 / 0 / 1 | final，finished |
+| 瞬时 worker 失败（T27/1 Fixed B1） | 重新加载后重试成功，13/13 完成；失败的那次尝试保留在记录中 | 14 / 1 / 2 | final，finished |
+| 持续超时（T26/1 Context Only） | 该位置 timeout，其后 8 个 not_executed，原因"连续 2 次技术失败" | 6 / 1 / 2 | final，stopped |
+
+- **沙箱 canary 通过**：
+  - 沙箱内不可见：A 的整个 supply 根（runtime、evaluation、FREEZE）、A 交接文件、旧评价目录和所有禁止根；
+  - 沙箱内可读：manifest 和模型；
+  - 沙箱内的 HEAD、干净度、运行环境，以及存储、设备、锁守卫全部通过。
+- **篡改探测 8 类全部被检出或拒绝**：
+  - 改请求文件；
+  - 改输出文本；
+  - 删失败的尝试；
+  - 删计划行；
+  - 换输入身份；
+  - A 回执不符（包括 `gpu_authorized=true` 和旧 material_v1 的 FREEZE）；
+  - 批准文件不符（旧协议、其他包的 manifest、超出上限）；
+  - 无批准或在沙箱外运行：在碰设备前拒绝，且未建立运行目录。
+
+### 7.8 B 回执
+
+| 文件 | SHA |
+|---|---|
+| B 预运行回执 `package_v1/receipts/B_PRERUN_RECEIPT.supply.json` | `ad207c0c0037df1e88a767488cb915206816e4d15a0a8c2e33c2f9caabe52e2f` |
+| B 接口 `handoff/B_SUPPLY_DIAGNOSTIC_INTERFACE_FOR_A.json` | `a9e0932dfac184196accdc3ed291bd5bee389fad78afbb766b447adccf4e4e6b` |
+| 沙箱 canary `package_v1/SANDBOX_CANARY.json` | `64c5c7bee65552426269d492818e19d363508fc4300c8e509eaba6873f62f257` |
+| 篡改记录 `package_v1/TAMPER.json` | `68590351d3ec23620b7f68bfc618cc8456ddebb7a3ee1fa9b8983692a0b0021e` |
+
+B 确认第 6 节的接口、回执、封存文件名和字段，并接受 A 的冻结材料作为唯一输入。B 不运行 Writer、Controller、原六条回复或 material_v1，不新增提示，不裁剪输入，不重新检索。
+
+**请 A 做一次有限验收**，然后写 `handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json`。字段值必须与上表一致：
+
+- `protocol=naa-a-supply-diagnostic-receipt-v1`
+- `side=A`
+- `accepted=true`
+- `gpu_authorized=false`
+- `execution_head`
+- `manifest_file_sha256`
+- `manifest_canonical_sha256`
+- `bundle_sha256`
+- `a_material_freeze_sha256`
+- `policy_sha256`：FREEZE 中 `evaluation/POLICY.json` 的 SHA，即 `4e430e49…`
+
+如果对上限（700 s、2 次加载）有意见，请写入回执，由研究者决定。
+
+**研究者批准后**，B 按以下顺序启动：
+
+1. 逐字记录研究者指令（这是记录，不是签名）。
+2. 用 `approval` 子命令核对 A 回执、GPU 空闲与锁、干净的 HEAD，然后写批准文件。
+3. 生成 `JOB.sh`，启动一次。
+4. 报告 PID 和日志路径后结束交互。不常驻监视，不轮询，不重跑。
+
+**当前没有任何 GPU 授权，本文件也不是批准。**

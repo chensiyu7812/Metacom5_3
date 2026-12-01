@@ -1,0 +1,47 @@
+{
+ "checks": {
+  "all_failures_retained": true,
+  "caps_respected": true,
+  "cost_recorded_equals_ledger": true,
+  "cost_split_sums_to_wall": true,
+  "direct_reference_separate": true,
+  "every_planned_position_exactly_once": true,
+  "inputs_frozen_before_run": true,
+  "ledger_byte_copy": true,
+  "ledger_chain_and_manifest_binding": true,
+  "manifest_identity": true,
+  "no_writer_controller_or_state_events": true,
+  "only_manifest_requests_sent": true,
+  "output_identity_and_finish_reason": true,
+  "requests_are_A_frozen_rows_unchanged": true,
+  "seal_fields_available": true,
+  "technical_statuses_only": true
+ },
+ "completion": {
+  "completed": 4,
+  "direct_source_reference": {
+   "not_executed": 1
+  },
+  "failed": 0,
+  "main_new": {
+   "completed": 4,
+   "not_executed": 7,
+   "timeout": 1
+  },
+  "not_executed": 8,
+  "planned": 13,
+  "run_status": "stopped",
+  "timeout": 1
+ },
+ "export_summary": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/export/EXPORT_SUMMARY.json",
+  "sha256": "fab8990a9a9c7bc9cbb50fac066a3fb2850da45bc4fa812a6f30206ca7e5356c"
+ },
+ "notes": [],
+ "passed": true,
+ "protocol": "naa-b-supply-diagnostic-verify-v1",
+ "result_kind": "plumbing",
+ "run_id": "naa-supply-diagnostic-plumbing:1eb45fee01018a182d09a919",
+ "scope": "technical acceptance only: identities, completeness, failure retention, cost and caps. A completed row is a returned model output, never a semantic success; B does not judge any reply",
+ "utc": "2026-12-01T03:14:38.071389+00:00"
+}
