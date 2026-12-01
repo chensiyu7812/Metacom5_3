@@ -1,0 +1,36 @@
+{
+ "protocol": "naa-rc-b-receipt-v1",
+ "status": "B_CPU_READY_AWAITING_A_MATERIAL_NOT_A_RUN_REQUEST",
+ "plan_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+ "b_branch": "work/naa-rc-wp0-b-20261201",
+ "b_code_commit": "9f477ec9",
+ "a_draft_import_commit": "be64231d",
+ "tests": {
+  "rc": 44,
+  "naa_total": 351,
+  "failed": 0,
+  "semantic_claim": false
+ },
+ "a_review_items": {
+  "RC-A1": "done",
+  "RC-A2": "done",
+  "RC-A3": "done",
+  "RC-A4": "done (contract field extracted_text_sha256)",
+  "RC-A5": "open: fix in RC run package before any GPU",
+  "RC-A6": "done"
+ },
+ "blockers": [
+  "A frozen 48-position material + evaluation contract",
+  "qualified skill release (0 human reviews; >=2 distinct human reviewers required)",
+  "RC-A5 sandbox fix",
+  "native-token compile of the real material",
+  "researcher decisions in B_WP0_AUDIT_ZH.md section 7"
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "training_steps": 0,
+ "paid_api_calls": 0,
+ "formal_test_opened": false,
+ "gold_read": false,
+ "authorizes": "nothing"
+}
