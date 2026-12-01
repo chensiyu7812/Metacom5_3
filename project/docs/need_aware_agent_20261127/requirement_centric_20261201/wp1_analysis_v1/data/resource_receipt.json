@@ -1,0 +1,143 @@
+{
+ "actual": {
+  "gpu_wall_s": 4804.474,
+  "model_loads": 2,
+  "model_loads_by_model": {
+   "G0e": 1,
+   "Qwen35": 1
+  },
+  "physical_attempts": 588,
+  "technical_retries": 0
+ },
+ "all_within_caps": true,
+ "budget_reference": {
+  "planned_gpu_s": 5525.5,
+  "worst_gpu_s": 12727.5
+ },
+ "by_model": {
+  "G0e": {
+   "calls": 294,
+   "generation_s": 2686.446,
+   "output_tokens": 36050
+  },
+  "Qwen35": {
+   "calls": 294,
+   "generation_s": 1902.621,
+   "output_tokens": 38481
+  }
+ },
+ "caps": {
+  "load_seconds": 300,
+  "max_attempts_per_request": 2,
+  "max_gpu_seconds": 12800.0,
+  "max_model_loads_per_model": 2,
+  "max_physical_calls": 600,
+  "max_retries_total": 12,
+  "request_seconds": 90
+ },
+ "cpu": {
+  "b1_supply": "no retrieval in RC-WP1: A froze the supplied records; prompt compilation is host CPU",
+  "model_byte_verification_s": 45.58
+ },
+ "gpu_wall_split": {
+  "generation_s": 4589.062,
+  "load_s": 79.627,
+  "other_in_session_s": 132.598,
+  "teardown_s": 3.186
+ },
+ "protocol": "naa-b-rc-wp1-resource-receipt-v1",
+ "scope": "this physical run only: GPU wall = occupied-device session time incl. load, warm-up, generation, failures and teardown, both models",
+ "sessions": [
+  {
+   "end_reason": "queue drained",
+   "generation_s": 1902.6212459950002,
+   "load": "LOAD_OK",
+   "load_s": 38.429865506943315,
+   "session_id": "sess-79da7dced0bd",
+   "teardown_s": 1.4170230417512357,
+   "wall_s": 2008.0079315369949
+  },
+  {
+   "end_reason": "queue drained",
+   "generation_s": 2686.4411142000013,
+   "load": "LOAD_OK",
+   "load_s": 41.197230871766806,
+   "session_id": "sess-f9533d4359d5",
+   "teardown_s": 1.7691796142607927,
+   "wall_s": 2796.4656193177216
+  }
+ ],
+ "tokens": {
+  "by_arm": {
+   "Act:D0": {
+    "calls": 96,
+    "generation_s": 834.846,
+    "input_tokens": 39868,
+    "output_tokens": 13861
+   },
+   "Act:D1": {
+    "calls": 96,
+    "generation_s": 896.236,
+    "input_tokens": 87622,
+    "output_tokens": 15024
+   },
+   "Act:D2h": {
+    "calls": 44,
+    "generation_s": 387.487,
+    "input_tokens": 51166,
+    "output_tokens": 6437
+   },
+   "Act:D2n": {
+    "calls": 44,
+    "generation_s": 381.046,
+    "input_tokens": 50720,
+    "output_tokens": 6234
+   },
+   "Act:D3": {
+    "calls": 28,
+    "generation_s": 298.904,
+    "input_tokens": 38791,
+    "output_tokens": 4867
+   },
+   "Act:K": {
+    "calls": 48,
+    "generation_s": 527.119,
+    "input_tokens": 43614,
+    "output_tokens": 8655
+   },
+   "Act:M": {
+    "calls": 48,
+    "generation_s": 572.136,
+    "input_tokens": 34298,
+    "output_tokens": 9370
+   },
+   "Know:D1": {
+    "calls": 96,
+    "generation_s": 364.297,
+    "input_tokens": 105868,
+    "output_tokens": 5094
+   },
+   "Know:D2h": {
+    "calls": 44,
+    "generation_s": 164.217,
+    "input_tokens": 59544,
+    "output_tokens": 2504
+   },
+   "Know:D2n": {
+    "calls": 44,
+    "generation_s": 162.779,
+    "input_tokens": 59098,
+    "output_tokens": 2485
+   }
+  },
+  "input_total": 570589,
+  "length_stops": 1,
+  "output_total": 74531
+ },
+ "within_caps": {
+  "gpu_wall_s": true,
+  "model_loads": true,
+  "physical_attempts": true,
+  "technical_retries": true
+ }
+}
