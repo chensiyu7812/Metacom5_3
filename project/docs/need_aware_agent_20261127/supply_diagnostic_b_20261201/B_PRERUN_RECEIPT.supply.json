@@ -1,0 +1,117 @@
+{
+ "a_material_freeze_sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37",
+ "accepted_cpu_wiring": true,
+ "bundle": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/manifest/requests.private.jsonl",
+  "sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886"
+ },
+ "evaluation_opened_by_B": false,
+ "execution_head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+ "gpu_authorized": false,
+ "identity_checks": {
+  "native_retokenized": 13,
+  "problems": 0,
+  "rows": 13
+ },
+ "manifest": {
+  "canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+  "file": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/manifest/MANIFEST.json",
+   "sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928"
+  }
+ },
+ "plumbing": {
+  "normal": {
+   "actual": {
+    "gpu_wall_s": 1.162,
+    "model_loads": 1,
+    "physical_attempts": 13,
+    "technical_retries": 0
+   },
+   "result_kind": "plumbing (synthetic text, never a model result)",
+   "run_status": "finished",
+   "seal": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/normal/SEAL_EVENT.plumbing.json",
+    "sha256": "b9b04fce8d33aea2550aff1db3028bd794c878330e83f9f0b03a479bf3af56f8"
+   },
+   "status_counts": {
+    "completed": 13
+   },
+   "stops": [],
+   "verify": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/normal/B_VERIFY.json",
+    "sha256": "daefed798648b46d1103c894338514886a6b8995f340ada4d4eb0c2d56cb0967"
+   },
+   "verify_passed": true
+  },
+  "timeout": {
+   "actual": {
+    "gpu_wall_s": 0.735,
+    "model_loads": 2,
+    "physical_attempts": 6,
+    "technical_retries": 1
+   },
+   "result_kind": "plumbing (synthetic text, never a model result)",
+   "run_status": "stopped",
+   "seal": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/SEAL_EVENT.plumbing.json",
+    "sha256": "18ed7847fbc787daa273fd979ee3a3f40b4429bf70bc943280af5a7b785963f3"
+   },
+   "status_counts": {
+    "completed": 4,
+    "not_executed": 8,
+    "timeout": 1
+   },
+   "stops": [
+    "2 consecutive failures"
+   ],
+   "verify": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/B_VERIFY.json",
+    "sha256": "3a5685634089461cc6458d0714f9b86af34a58857c84ce4aa1a20b0e726418ab"
+   },
+   "verify_passed": true
+  },
+  "transient": {
+   "actual": {
+    "gpu_wall_s": 1.295,
+    "model_loads": 2,
+    "physical_attempts": 14,
+    "technical_retries": 1
+   },
+   "result_kind": "plumbing (synthetic text, never a model result)",
+   "run_status": "finished",
+   "seal": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/transient/SEAL_EVENT.plumbing.json",
+    "sha256": "356126ad6f57bcbb800742370c78ea6803e1a6ec2949f57b715352fd7f161877"
+   },
+   "status_counts": {
+    "completed": 13
+   },
+   "stops": [],
+   "verify": {
+    "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/transient/B_VERIFY.json",
+    "sha256": "28c389d83701078cc76412ce4eeff33b1d81ffef82ebcf13ce87d3fcdb6cf206"
+   },
+   "verify_passed": true
+  }
+ },
+ "protocol": "naa-b-supply-diagnostic-prerun-receipt-v1",
+ "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+ "sandbox_canary": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/SANDBOX_CANARY.json",
+  "sha256": "64c5c7bee65552426269d492818e19d363508fc4300c8e509eaba6873f62f257"
+ },
+ "scope": "CPU wiring only: identities, order, runner paths, export, verify, seal, sandbox. Not a model result and not an approval.",
+ "side": "B",
+ "tamper": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/TAMPER.json",
+  "sha256": "68590351d3ec23620b7f68bfc618cc8456ddebb7a3ee1fa9b8983692a0b0021e"
+ },
+ "tests": {
+  "command": "pytest tests -k need_aware (naa-cpu-py311)",
+  "new": "test_need_aware_supply_diagnostic_b.py: 9",
+  "result": "307 passed, 2 skipped"
+ },
+ "utc": "2026-12-01T03:16:03.463631+00:00",
+ "writer_controller_state_calls": 0
+}

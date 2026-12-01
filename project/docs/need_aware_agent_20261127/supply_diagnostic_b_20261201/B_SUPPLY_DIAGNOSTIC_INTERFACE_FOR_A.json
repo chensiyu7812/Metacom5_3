@@ -1,0 +1,358 @@
+{
+ "a_material": {
+  "evaluation_files_opened_by_B": false,
+  "freeze": {
+   "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/FREEZE.json",
+   "sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37"
+  },
+  "handoff": {
+   "path": "/opt/tokkio-data0/naa/20261129/handoff/A_SUPPLY_DIAGNOSTIC_FOR_B.json",
+   "sha256": "a6b783c4fe0748f7b12ecc49346f20f545ce4ae440b63fb93e326d3653bf8b31"
+  },
+  "requests": {
+   "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/runtime/requests13.private.jsonl",
+   "sha256": "9a5d547d69b027ad4b286b7e653a9f5786a1ba768fc37f4040e3b0c18cd4451c"
+  },
+  "root": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2",
+  "superseded_material_v1_never_executed": true
+ },
+ "a_next": "one bounded acceptance of this package and A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json; the researcher approval is still required before any GPU use",
+ "a_receipt_expected": {
+  "a_material_freeze_sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37",
+  "accepted": true,
+  "bundle_sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886",
+  "execution_head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+  "gpu_authorized": false,
+  "manifest_canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+  "manifest_file_sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928",
+  "path": "/opt/tokkio-data0/naa/20261129/handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json",
+  "policy_sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607",
+  "protocol": "naa-a-supply-diagnostic-receipt-v1",
+  "side": "A"
+ },
+ "b_prerun_receipt": {
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/receipts/B_PRERUN_RECEIPT.supply.json",
+  "sha256": "ad207c0c0037df1e88a767488cb915206816e4d15a0a8c2e33c2f9caabe52e2f"
+ },
+ "budget": {
+  "calls": 13,
+  "cap_rule": "strict worst case rounded up to the next hundred seconds",
+  "failure_allowance_gpu_s": 282.0,
+  "gpu_cap_s": 700.0,
+  "input_tokens_max": 9297,
+  "input_tokens_total": 36562,
+  "plan_output_tokens_each": 169,
+  "planned_gpu_s": 204.1,
+  "rates": {
+   "decode_tok_s": 21.209,
+   "first_call_warmup_s": 33.06,
+   "load_s": 38.66,
+   "new_length_warmup_s": 8.27,
+   "per_call_overhead_s": 0.257,
+   "prefill_tok_s": 4850.1,
+   "teardown_s": 1.42
+  },
+  "terms": {
+   "load": 38.66,
+   "planned_calls": 114.5,
+   "teardown_reserve": 10,
+   "warmups": 49.6,
+   "worst_calls": 246.3
+  },
+  "worst_gpu_s": 626.5,
+  "worst_output_tokens_each": 384,
+  "worst_without_failure_gpu_s": 344.5
+ },
+ "budget_sources": [
+  "/opt/tokkio-data0/naa/20261129/agent_b/writer_pilot/runs/writer-pilot-1/model (latest real run)",
+  "/opt/tokkio-data0/naa/20261129/agent_b/state_joint_final_v1/runs/state-joint-final-1/model (c6000aa0; 23 inputs >= 6k, max 9,236)"
+ ],
+ "bundle": {
+  "note": "B private runner copy of A requests13: every A row unchanged (a_row_sha256 per row) + runner fields",
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/manifest/requests.private.jsonl",
+  "sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886"
+ },
+ "caps": {
+  "backend_cap": 16384,
+  "consecutive_failure_stop": 2,
+  "input_cap": 12000,
+  "load_seconds": 300,
+  "max_attempts_per_request": 2,
+  "max_gpu_seconds": 700.0,
+  "max_model_loads_per_model": 2,
+  "max_physical_calls": 14,
+  "max_retries_total": 1,
+  "request_seconds": 90,
+  "smoke_calls": 0,
+  "teardown_seconds": 10
+ },
+ "competing_versions": 0,
+ "cpu_acceptance": {
+  "plumbing": {
+   "normal": {
+    "actual": {
+     "gpu_wall_s": 1.162,
+     "model_loads": 1,
+     "physical_attempts": 13,
+     "technical_retries": 0
+    },
+    "result_kind": "plumbing (synthetic text, never a model result)",
+    "run_status": "finished",
+    "seal": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/normal/SEAL_EVENT.plumbing.json",
+     "sha256": "b9b04fce8d33aea2550aff1db3028bd794c878330e83f9f0b03a479bf3af56f8"
+    },
+    "status_counts": {
+     "completed": 13
+    },
+    "stops": [],
+    "verify": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/normal/B_VERIFY.json",
+     "sha256": "daefed798648b46d1103c894338514886a6b8995f340ada4d4eb0c2d56cb0967"
+    },
+    "verify_passed": true
+   },
+   "timeout": {
+    "actual": {
+     "gpu_wall_s": 0.735,
+     "model_loads": 2,
+     "physical_attempts": 6,
+     "technical_retries": 1
+    },
+    "result_kind": "plumbing (synthetic text, never a model result)",
+    "run_status": "stopped",
+    "seal": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/SEAL_EVENT.plumbing.json",
+     "sha256": "18ed7847fbc787daa273fd979ee3a3f40b4429bf70bc943280af5a7b785963f3"
+    },
+    "status_counts": {
+     "completed": 4,
+     "not_executed": 8,
+     "timeout": 1
+    },
+    "stops": [
+     "2 consecutive failures"
+    ],
+    "verify": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/B_VERIFY.json",
+     "sha256": "3a5685634089461cc6458d0714f9b86af34a58857c84ce4aa1a20b0e726418ab"
+    },
+    "verify_passed": true
+   },
+   "transient": {
+    "actual": {
+     "gpu_wall_s": 1.295,
+     "model_loads": 2,
+     "physical_attempts": 14,
+     "technical_retries": 1
+    },
+    "result_kind": "plumbing (synthetic text, never a model result)",
+    "run_status": "finished",
+    "seal": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/transient/SEAL_EVENT.plumbing.json",
+     "sha256": "356126ad6f57bcbb800742370c78ea6803e1a6ec2949f57b715352fd7f161877"
+    },
+    "status_counts": {
+     "completed": 13
+    },
+    "stops": [],
+    "verify": {
+     "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/transient/B_VERIFY.json",
+     "sha256": "28c389d83701078cc76412ce4eeff33b1d81ffef82ebcf13ce87d3fcdb6cf206"
+    },
+    "verify_passed": true
+   }
+  },
+  "sandbox_canary": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/SANDBOX_CANARY.json",
+   "sha256": "64c5c7bee65552426269d492818e19d363508fc4300c8e509eaba6873f62f257"
+  },
+  "tamper": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/TAMPER.json",
+   "sha256": "68590351d3ec23620b7f68bfc618cc8456ddebb7a3ee1fa9b8983692a0b0021e"
+  },
+  "tests": "need_aware 307 passed, 2 skipped (new 9)"
+ },
+ "disclosures": [
+  "Any failed generate ends the worker process. With one load the technical retry could never run (also true of the writer pilot, which had 0 failures). This package allows 2 loads only so the 1 technical retry is real.",
+  "The runner retries a failed request first after the reload; a deterministic failure therefore stops the run (2 consecutive failures) and the later positions stay not_executed. Shown by the timeout plumbing run.",
+  "No smoke gate for 13 calls; empty outputs and length stops are model outputs, recorded and never retried.",
+  "A MODEL_BINDING records the pilot binding-level writer decode (1536); this run binds and admits only the 384 reply decode all 13 requests carry; every other binding field is equal.",
+  "source_records (A legal-source metadata) stay in the private runner copy; the worker receives only request_sha256, g_id, messages, input_ids, decode.",
+  "Execution order cannot change any input (frozen inputs, no output enters a later input); greedy decoding, batch 1.",
+  "B read A runtime/requests13, MODEL_BINDING, FREEZE, SUMMARY, PROVENANCE and the handoff; never evaluation/, contracts, reused replies, POLICY content or scores. B also read the public SUPPLY_DIAGNOSTIC_REQUEST document of PR #45."
+ ],
+ "execution": {
+  "branch": "work/naa-supply-diagnostic-b-20261201",
+  "gpu_uuid": "GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+  "head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+  "lock": "/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock",
+  "planned_run_root": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/runs/supply-1",
+  "pr": 46,
+  "python": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+  "runner": "metacom_pm.need_aware.runtime.runner (unchanged)",
+  "runtime_sha256": "c3e1919e150dd3402e109410e06bcd68c174ab98578e19cb415c718802badc7b",
+  "sandbox": "bwrap whitelist (manifest, model, code, run root, approval, receipts); A supply root not mounted",
+  "worker": "metacom_pm.need_aware.runtime.hf_worker (unchanged)",
+  "worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-exec-supply1"
+ },
+ "export": {
+  "definitions": {
+   "model_input_sha256": "naareq identity exactly as frozen by A",
+   "not_executed": "never attempted (run stopped before it)",
+   "output_sha256": "sha256 of UTF-8 output text",
+   "request_sha256": "naasup: digest of A FREEZE SHA + the full frozen A row",
+   "terminal_ns": "supervisor wall time of the terminal attempt (start to result/failure event)",
+   "timeout": "failed attempt that hit the 90 s per-request deadline"
+  },
+  "dir": "<run root>/export",
+  "files": [
+   "EXPORT_SUMMARY.json",
+   "outputs.private.jsonl",
+   "RESOURCE_RECEIPT.json",
+   "ledger/LEDGER.001.jsonl"
+  ],
+  "main_vs_reference": "main_comparison=true for the 12 new main rows; the direct source reference row is separate",
+  "output_row_extra": [
+   "position_id",
+   "arm",
+   "diagnostic_only",
+   "main_comparison",
+   "exec_order",
+   "a_row_sha256",
+   "output_token_ids_sha256",
+   "max_new_tokens",
+   "length_stop",
+   "input_tokens_observed",
+   "attempts",
+   "result_kind",
+   "run_id"
+  ],
+  "output_row_required": [
+   "material_position_id",
+   "model_input_sha256",
+   "request_sha256",
+   "status",
+   "output",
+   "output_sha256",
+   "finish_reason",
+   "input_tokens",
+   "output_tokens",
+   "generation_ns",
+   "first_token_latency_ns",
+   "terminal_ns"
+  ],
+  "technical_statuses": [
+   "completed",
+   "failed",
+   "timeout",
+   "not_executed"
+  ]
+ },
+ "gpu_authorized": false,
+ "identity_checks": {
+  "binding_note": "A MODEL_BINDING equals this binding on every field; its decode (max_new_tokens 1536) is the original pilot's binding-level writer decode. This run binds and admits only the 384-token reply decode carried by all 13 requests",
+  "capacity_fits": 13,
+  "common_v2_guidance_present": 13,
+  "messages_sha256": 13,
+  "naareq_identity": 13,
+  "native_retokenized": 13,
+  "no_evaluation_fields": 13,
+  "no_state_or_gap_text": 13,
+  "rows": 13,
+  "wire": "the worker receives only request_sha256 (= naareq model input identity), g_id, messages, input_ids, decode; A metadata such as source_records stays in this private copy"
+ },
+ "launch_after_approval": [
+  "B records the researcher instruction verbatim (receipts/RESEARCHER_INSTRUCTION_RECORD.supply.json; not a signature)",
+  "supply_diagnostic_b.py approval: checks the A receipt against a_receipt_expected, idle GPU + free lock, clean HEAD; writes authorization/SUPPLY_APPROVAL.json (0444)",
+  "supply_diagnostic_b.py job: writes RUN.sh (sandbox) + JOB.sh (run -> export -> verify -> seal)",
+  "B starts JOB.sh once, detached; reports PID and log paths; no watcher, no polling, no relaunch"
+ ],
+ "manifest": {
+  "canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+  "dir": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/manifest",
+  "file": {
+   "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/manifest/MANIFEST.json",
+   "sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928"
+  },
+  "scope_sha256": "0aadc9716d96f6eabda906802669a52da482db3f39af0d937097e1495b774c93"
+ },
+ "protocol": "naa-b-supply-diagnostic-interface-v1",
+ "scope": {
+  "actual_state_only_reused_by_A": 6,
+  "controller": 0,
+  "direct_source_reference": 1,
+  "execution_order": [
+   "subject_constraint:reply:0|context_only",
+   "subject_constraint:reply:0|fixed_B1",
+   "preference_change:reply:0|context_only",
+   "preference_change:reply:0|fixed_B1",
+   "subject_constraint:reply:1|context_only",
+   "subject_constraint:reply:1|fixed_B1",
+   "preference_change:reply:1|context_only",
+   "preference_change:reply:1|fixed_B1",
+   "subject_constraint:reply:2|context_only",
+   "subject_constraint:reply:2|fixed_B1",
+   "preference_change:reply:2|context_only",
+   "preference_change:reply:2|fixed_B1",
+   "subject_constraint:reply:2|direct_source_reference"
+  ],
+  "main_new": 12,
+  "main_positions": 18,
+  "new_generator_calls": 13,
+  "new_state": 0,
+  "order_rule": "Same-position pairs (context_only then fixed_B1); positions alternate between the two chains by turn (T26/0, T27/0, T26/1, ...); the separate direct source reference runs last. Any truncated prefix therefore keeps complete same-position pairs with both chains balanced, and the reference can never displace a main position. Inputs are frozen and no output enters any later input, so the order cannot change any model input.",
+  "writer": 0
+ },
+ "seal": {
+  "a_evaluation_root": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/model_evaluation_v1",
+  "always_written": "JOB.sh runs seal after run/export/verify whatever their exit codes; final=false and run_status=failed_no_export when no export exists",
+  "bundle_field": "{path, sha256} of the runner request list",
+  "extra_fields": [
+   "utc",
+   "status_counts",
+   "stops",
+   "seal_subdirectory",
+   "a_evaluation_root",
+   "b_technical_verify",
+   "exit_codes",
+   "run_root",
+   "approval",
+   "observer_notes",
+   "a_action"
+  ],
+  "file_reference_schema": {
+   "path": "absolute path",
+   "sha256": "full file SHA-256"
+  },
+  "ledger_field": "{path, sha256} of the byte copy export/ledger/LEDGER.001.jsonl",
+  "manifest_field": "{path, sha256 (file), canonical_sha256}",
+  "path": "/opt/tokkio-data0/naa/20261129/handoff/B_SUPPLY_DIAGNOSTIC_SEALED_FOR_A.json",
+  "protocol": "naa-b-supply-diagnostic-sealed-v1",
+  "required_fields": [
+   "protocol",
+   "result_kind",
+   "run_id",
+   "final",
+   "run_status",
+   "execution_head",
+   "manifest",
+   "bundle",
+   "a_material_freeze_sha256",
+   "export_summary",
+   "ledger",
+   "resource_receipt"
+  ],
+  "seal_subdirectory": "seal-<full EXPORT_SUMMARY SHA256>"
+ },
+ "side": "B",
+ "sole_execution_package": true,
+ "status": "cpu_wiring_accepted_by_B; awaiting one A receipt and the researcher approval; no GPU run",
+ "stop_policy": "GlobalStop (nothing else runs): GPU wall cap with a 10 s teardown reserve, physical attempt cap, a request outside the manifest, device/storage guard. ModelStop: 2 consecutive technical failures, or a needed load beyond the 2-load cap (the 2nd load exists only to retry after the worker exited on a technical failure). RequestSkip: 2 attempts per request, 1 technical retry in total. No smoke gate (13 calls). Empty outputs and 384-token length stops are model outputs: recorded, never retried, never a stop reason. No retry or stop ever depends on reply content. A stopped run is never resumed or relaunched without a new researcher approval.",
+ "utc": "2026-12-01T03:16:43.579034+00:00",
+ "verify": {
+  "output": "<run root>/B_VERIFY.json",
+  "scope": "technical only: identities, completeness, failure retention, cost, caps; never semantic",
+  "script": "supply_diagnostic_b.py verify --check-a-material"
+ }
+}

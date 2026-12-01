@@ -1,0 +1,72 @@
+{
+ "budget": {
+  "calls": 13,
+  "cap_rule": "strict worst case rounded up to the next hundred seconds",
+  "failure_allowance_gpu_s": 282.0,
+  "gpu_cap_s": 700.0,
+  "input_tokens_max": 9297,
+  "input_tokens_total": 36562,
+  "plan_output_tokens_each": 169,
+  "planned_gpu_s": 204.1,
+  "rates": {
+   "decode_tok_s": 21.209,
+   "first_call_warmup_s": 33.06,
+   "load_s": 38.66,
+   "new_length_warmup_s": 8.27,
+   "per_call_overhead_s": 0.257,
+   "prefill_tok_s": 4850.1,
+   "teardown_s": 1.42
+  },
+  "terms": {
+   "load": 38.66,
+   "planned_calls": 114.5,
+   "teardown_reserve": 10,
+   "warmups": 49.6,
+   "worst_calls": 246.3
+  },
+  "worst_gpu_s": 626.5,
+  "worst_output_tokens_each": 384,
+  "worst_without_failure_gpu_s": 344.5
+ },
+ "caps": {
+  "backend_cap": 16384,
+  "consecutive_failure_stop": 2,
+  "input_cap": 12000,
+  "load_seconds": 300,
+  "max_attempts_per_request": 2,
+  "max_gpu_seconds": 700.0,
+  "max_model_loads_per_model": 2,
+  "max_physical_calls": 14,
+  "max_retries_total": 1,
+  "per_model_gpu_seconds": 700.0,
+  "request_seconds": 90,
+  "smoke_calls": 0,
+  "smoke_max_length_stops": 0,
+  "teardown_seconds": 10
+ },
+ "cpu_seconds": 8.55,
+ "execution_order": [
+  "subject_constraint:reply:0|context_only",
+  "subject_constraint:reply:0|fixed_B1",
+  "preference_change:reply:0|context_only",
+  "preference_change:reply:0|fixed_B1",
+  "subject_constraint:reply:1|context_only",
+  "subject_constraint:reply:1|fixed_B1",
+  "preference_change:reply:1|context_only",
+  "preference_change:reply:1|fixed_B1",
+  "subject_constraint:reply:2|context_only",
+  "subject_constraint:reply:2|fixed_B1",
+  "preference_change:reply:2|context_only",
+  "preference_change:reply:2|fixed_B1",
+  "subject_constraint:reply:2|direct_source_reference"
+ ],
+ "executor_checkout_head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+ "identity_checks": {
+  "native_retokenized": 13,
+  "problems": 0,
+  "rows": 13
+ },
+ "manifest_canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+ "manifest_file_sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928",
+ "requests_sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886"
+}

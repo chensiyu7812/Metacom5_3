@@ -1,0 +1,33 @@
+{
+ "T1_request_file_changed": "refused: request file differs from manifest",
+ "T2_output_text_edited": "detected: output_identity_and_finish_reason",
+ "T3_failed_attempt_dropped": "detected: all_failures_retained,output_identity_and_finish_reason",
+ "T4_planned_row_deleted": "detected: direct_reference_separate,every_planned_position_exactly_once",
+ "T5_input_identity_swapped": "detected: output_identity_and_finish_reason",
+ "T6_A_receipt": {
+  "a_material_freeze_sha256": [
+   "a_material_freeze_sha256"
+  ],
+  "bundle_sha256": [
+   "bundle_sha256"
+  ],
+  "gpu_authorized": [
+   "gpu_authorized must be false"
+  ],
+  "manifest_canonical_sha256": [
+   "manifest_canonical_sha256"
+  ]
+ },
+ "T6_A_receipt_good": [],
+ "T7_approval": {
+  "a_material_freeze_sha256": "refused: A material identity",
+  "manifest_sha256": "refused: approval bound to a different manifest",
+  "max_gpu_seconds": "refused: approved max_gpu_seconds",
+  "max_model_loads": "refused: approved max_model_loads",
+  "prerun_receipts": "refused: B pre-run receipt",
+  "protocol": "refused: approval protocol (older approvals cannot transfer)"
+ },
+ "T8_real_path_outside_sandbox": "refused before any device access: forbidden roots visible / NAA_SANDBOX unset (no run root created)",
+ "T8_real_path_without_approval": "refused before any device access: no approval file (no run root created)",
+ "scope": "all probes on copies; the sole package was not modified"
+}
