@@ -1,24 +1,33 @@
-"""RC-WP2: minimal automatic R2A action-dependency binding (researcher decision 2026-12-01, after PR #51).
+"""RC-WP2: minimal automatic R2A action-dependency binding (researcher decisions 2026-12-01 / 2026-12-02).
 
-Same-evidence comparison on one model (MASTER_PLAN 5.3/5.4, reduced to the three arms the researcher fixed):
+Same-evidence comparison on one model (A's names D / P / R = S / P / SA here):
   S   the selected raw records (+ the position's skill, if any) delivered directly -- byte-identical to the RC-WP1
       D1 / MK Act format (reader RAW block, S2 skill block, common v2 Generator template);
-  P   S + ONE generic planning call by the same model; its free-text plan is shown before the current request;
-  SA  S + ONE structured binding call by the same model; the HOST validates it and derives the binding
-      deterministically, then shows the rendered binding at the same place and under the same header as P.
+  P   S + ONE ordinary planning call by the same model: free text, with the SAME planning guidance as SA (goal and
+      beneficiary, source roles, fact status, unknowns, real constraints, action premises) and no extra length limit;
+  SA  S + ONE structured planning call by the same model (same guidance + a compact JSON form); the HOST validates it
+      and derives the binding deterministically, then shows it at the same place and under the same header as P.
 
-What the host adds in SA (the mechanism under test; identity / structure only, never semantic truth):
-  1. source identity: every fact must cite a delivered record label (H1..Hn) or Q (the current request); who said
-     it and when come from the record metadata, not from the model; a supporter record can never satisfy a
-     precondition (it is not the user's own report);
-  2. action licence: each candidate action lists the facts it depends on being true and anything no source states;
-     its licence is derived from the fact statuses: direct / conditional / avoid;
+Three things are kept apart (WP2-A02): WHO a source is (record metadata: the user, the earlier supporter, the current
+request; whom it is about), the STATUS of its content in the world (stated, done, planned, suggested, unsure, not
+true, not literal), and the ROLE of a fact for one action -- content the action works with (summarise a draft, recall
+or attribute an earlier suggestion, turn a plan into an inquiry or to-do list: any status is legitimate) versus a
+premise that must actually hold for the action (something the user owns, did or decided).
+
+What the host adds in SA (identity / structure only, never semantic truth):
+  1. source identity: every fact cites a delivered record label (H1..Hn) or Q (the current request); who said it and
+     when come from the record metadata, never from the model;
+  2. action licence from premises only: a premise holds when its content is stated/done AND it is the user's own
+     report (a user record or Q); a supporter record, a plan, a suggestion, an uncertain item or a premise no source
+     states makes the action conditional; a not-true / not-literal premise means the action must not be offered as
+     possible. Content uses never restrict an action but keep their attribution in the rendering;
   3. reply mode: direct_help is downgraded to conditional_help when a kept action is conditional; no_action renders
      no actions;
-  4. fail-closed: an unknown source / fact / requirement ID or an invalid field rejects the whole binding.
-Fallback (fixed before any run, same rule for P and SA): an unusable planning output (P: empty; SA: invalid
-binding; either: rendered block over BLOCK_CAP or whole input over the cap) makes that arm's final request exactly
-the S request, i.e. a recorded REUSE of the S reply -- never a partially used plan.
+  4. fail-closed: an unknown source / fact / request ID or an invalid field rejects the whole binding.
+Fallback (fixed before any run, same rule for P and SA): an unusable planning output (P: empty; SA: invalid binding;
+either: block over BLOCK_CAP or whole input over the cap) makes that arm's final request exactly the S request, i.e.
+a recorded REUSE of the S reply -- never a partially used plan. Every parse failure, truncation, fallback and reuse
+is part of the method's real result.
 
 Nothing here reads an evaluation field, gold, ideal explanation or case label; the binding comes from the model's
 own planning output on the runtime input. Not a persistent user state; nothing is written back to memory/skills.
@@ -33,45 +42,55 @@ from ...rl1v3.semcap import identity as I
 from . import diagnostics as D
 from .contracts import Evidence, LegalScope, RuntimeTask, exact
 
-PROTOCOL = 'naa-rc-r2a-wp2-v1'
+PROTOCOL = 'naa-rc-r2a-wp2-v2'
 ARMS = ('S', 'P', 'SA')
+A_ALIAS = dict(S='D', P='P', SA='R')
 PLAN_ARMS = ('P', 'SA')
 PLAN_CAP = 384                 # same extra-call output cap for P and SA
 FINAL_CAP = D.OUTPUT_CAP['Act']
 BLOCK_CAP = 640                # native tokens of the inserted plan block (P or SA); above -> fallback, never truncated
 BLOCKS = ('personal', 'joint')
 
-PLAN_HEADER = ('Plan prepared before this reply from the records and the request above. It is a planning aid: it adds '
-               'no new facts, the current request comes first, and the reply must not mention the plan or its labels:')
-P_INSTRUCTION = ('Before writing any reply, write a short plan for it: what the user asks for now, which of the records '
-                 'and the method above (if any) matter and how, and what the reply should do. Use at most about 150 '
-                 'words. Do not write the reply itself.')
+# Same header for P and SA: an unverified planning aid at the same place (directly before the current request).
+PLAN_HEADER = ('Plan written before this reply from the records and the request above. It is an unverified planning '
+               'aid and may contain mistakes: the records and the current request take precedence, and the reply must '
+               'not mention the plan or its labels:')
+# Identical planning guidance for P and SA (WP2-A03): the substance is shared; only the output form differs.
+PLANNING_GUIDANCE = (
+    'Before writing any reply, plan it. Work out what the user asks for now and whom the help is for. For each record '
+    'that matters, note who said it (the user, the earlier supporter, or the current request), whom it is about, and '
+    'its status: stated as true, already done, only planned or considered, only suggested, uncertain, not true or '
+    'withdrawn, or not literal (a figure of speech, example, quote or draft). Then choose actions that fit the request '
+    'and the user\'s real situation and limits. For each action, separate content it only works with (for example '
+    'summarising a draft, recalling or attributing an earlier suggestion, turning a plan into a question or a to-do '
+    'list) from facts that must really be true for it to work (for example something the user owns, did or decided). '
+    'Content that is only planned, suggested, drafted or uncertain can be used as content, but it is not something '
+    'the user already has or did. Anything an action needs that no source states is unknown: offer the action '
+    'conditionally or ask one short question instead of assuming it. Decide whether the reply should help directly, '
+    'help conditionally, ask one short question first, or give no advice or plan because the user does not want one '
+    'now.')
+P_INSTRUCTION = PLANNING_GUIDANCE + '\nWrite the plan as free text. Do not write the reply itself.'
 SA_INSTRUCTION = (
-    'Before writing any reply, plan it as ONE compact JSON object (no indentation) and nothing else. Do not write '
-    'the reply itself.\n'
-    'Sources: use the record labels above (H1, H2, ...) and Q for the current request.\n'
-    '{"requests": [{"id": "R1", "need": "<what the user asks for now>", "for": "<whom the help is for>", "must": true}],\n'
-    ' "facts": [{"id": "F1", "src": "<H label or Q>", "about": "<whom it is about>", "status": "<status>", '
-    '"fact": "<the fact in a few words>"}],\n'
-    ' "actions": [{"id": "A1", "serves": "R1", "do": "<one thing the reply could offer or do>", '
-    '"needs": ["<ids of facts this action depends on being true>"], '
-    '"unknown": ["<anything it depends on that no source states>"]}],\n'
-    ' "mode": "<mode>"}\n'
-    'status is one of: stated (the source states it as true), done (it already happened), planned (intended or being '
-    'considered, not done), suggested (someone proposed it, not adopted), unsure (uncertain or doubted), not_true '
-    '(denied, refused, ruled out or withdrawn), not_literal (a figure of speech, example, quote or draft).\n'
-    'mode is one of: direct_help, conditional_help (help, saying what it depends on), clarify (one short question is '
-    'needed first), no_action (the user does not want advice or a plan now).\n'
-    'At most 3 requests, 6 facts and 4 actions; only facts that matter for the request; each text under 15 words.')
+    PLANNING_GUIDANCE + '\n'
+    'Write the plan as ONE compact JSON object (no indentation) and nothing else. Do not write the reply itself. '
+    'Sources: the record labels above (H1, H2, ...) and Q for the current request.\n'
+    '{"requests":[{"id":"R1","need":"<what the user asks for now>","for":"<whom the help is for>"}],'
+    '"facts":[{"id":"F1","src":"<H label or Q>","about":"<whom it is about>","status":"<status>","fact":"<a few words>"}],'
+    '"actions":[{"id":"A1","req":"R1","do":"<one thing the reply could offer or do>","uses":["<facts used only as '
+    'content>"],"needs":["<facts that must be true>"],"unknown":["<needed but stated by no source>"]}],'
+    '"mode":"<mode>"}\n'
+    'status: stated, done, planned, suggested, unsure, not_true or not_literal. mode: direct_help, conditional_help, '
+    'clarify or no_action. "uses", "needs" and "unknown" may be empty or left out. At most 3 requests, 6 facts and 4 '
+    'actions; each text under 15 words.')
 
 STATUSES = ('stated', 'done', 'planned', 'suggested', 'unsure', 'not_true', 'not_literal')
-SATISFIED, OPEN, BLOCKED = frozenset({'stated', 'done'}), frozenset({'planned', 'suggested', 'unsure'}), \
+HOLDS, OPEN, BLOCKED = frozenset({'stated', 'done'}), frozenset({'planned', 'suggested', 'unsure'}), \
     frozenset({'not_true', 'not_literal'})
 MODES = ('direct_help', 'conditional_help', 'clarify', 'no_action')
-MAX_REQUESTS, MAX_FACTS, MAX_ACTIONS, MAX_UNKNOWN, MAX_TEXT, MAX_ID = 3, 6, 4, 3, 160, 12
+MAX_REQUESTS, MAX_FACTS, MAX_ACTIONS, MAX_UNKNOWN, MAX_TEXT = 3, 6, 4, 3, 160
 ID_RE = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,11}$')
 
-STATUS_TEXT = dict(stated='stated', done='already done', planned='planned or being considered, not done',
+STATUS_TEXT = dict(stated='stated as true', done='already done', planned='planned or being considered, not done',
                    suggested='suggested, not adopted', unsure='uncertain', not_true='not true, refused or withdrawn',
                    not_literal='not literal (a figure of speech, example, quote or draft)')
 MODE_TEXT = dict(direct_help='give the help directly.',
@@ -117,8 +136,13 @@ class WP2Position:
         task = RuntimeTask.parse(row['task'])
         if task.task_id != row['position_id']:
             raise ValueError('task_id must equal position_id')
+        # WP2-A01: the task and its legal scope are one identity (owner and cutoff), checked separately
+        if task.owner != scope.owner:
+            raise ValueError('task owner differs from the legal scope owner')
+        if task.cutoff != scope.cutoff:
+            raise ValueError('task cutoff differs from the legal scope cutoff')
         if task.recent:
-            raise ValueError('WP2 v1: visible recent turns are not citable sources; give earlier turns as evidence')
+            raise ValueError('WP2: visible recent turns are not citable sources; give earlier turns as evidence')
         evidence = tuple(Evidence.parse(e, scope) for e in row['evidence'])
         D.chronological(evidence)
         if not isinstance(row['skills'], list):
@@ -197,7 +221,7 @@ def _pairs(pairs):
 
 
 def extract_json(text):
-    """Mechanical: optional ``` fence and surrounding whitespace; the object is the first '{' .. last '}'."""
+    """Mechanical: optional ``` fence and surrounding text; the object is the first '{' .. last '}'."""
     t = (text or '').strip()
     i, j = t.find('{'), t.rfind('}')
     if i < 0 or j < i:
@@ -226,9 +250,17 @@ def _src(x):
     return x.strip().strip('[]').strip().upper() if isinstance(x, str) else None
 
 
-REQUIRED = dict(requests=('id', 'need', 'for', 'must'), facts=('id', 'src', 'about', 'status', 'fact'),
-                actions=('id', 'serves', 'do', 'needs'))
-OPTIONAL = dict(requests=(), facts=(), actions=('unknown',))
+REQUIRED = dict(requests=('id', 'need', 'for'), facts=('id', 'src', 'about', 'status', 'fact'),
+                actions=('id', 'req', 'do'))
+OPTIONAL = dict(requests=(), facts=(), actions=('uses', 'needs', 'unknown'))
+
+
+def _ids(x, known):
+    """A list of known fact IDs (empty / absent allowed); None if malformed or unknown."""
+    if not isinstance(x, list) or any(not isinstance(n, str) or n.strip() not in known for n in x):
+        return None
+    out = [n.strip() for n in x]
+    return out if len(set(out)) == len(out) else None
 
 
 def parse_binding(text, source_labels):
@@ -250,8 +282,7 @@ def parse_binding(text, source_labels):
             for x in items:
                 if not isinstance(x, dict) or not set(REQUIRED[kind]) <= set(x):
                     return None, kind + '_fields', notes
-                extra = set(x) - set(REQUIRED[kind]) - set(OPTIONAL[kind])
-                notes['ignored_keys'] += sorted(f'{kind}.{k}' for k in extra)
+                notes['ignored_keys'] += sorted(f'{kind}.{k}' for k in set(x) - set(REQUIRED[kind]) - set(OPTIONAL[kind]))
                 if not _id(x['id']) or x['id'].strip() in ids:
                     return None, kind + '_id', notes
                 ids.add(x['id'].strip())
@@ -261,9 +292,9 @@ def parse_binding(text, source_labels):
         fact_ids = {f['id'].strip() for f in out['facts']}
         requests = []
         for r in out['requests']:
-            if not _text(r['need']) or not _text(r['for']) or type(r['must']) is not bool:
+            if not _text(r['need']) or not _text(r['for']):
                 return None, 'request_values', notes
-            requests.append(dict(id=r['id'].strip(), need=r['need'].strip(), for_=r['for'].strip(), must=r['must']))
+            requests.append(dict(id=r['id'].strip(), need=r['need'].strip(), for_=r['for'].strip()))
         facts = []
         for f in out['facts']:
             src, status = _src(f['src']), _token(f['status'])
@@ -277,17 +308,21 @@ def parse_binding(text, source_labels):
                               fact=f['fact'].strip()))
         actions = []
         for a in out['actions']:
-            unknown = a.get('unknown', [])
-            if not isinstance(a['serves'], str) or a['serves'].strip() not in req_ids:
+            if not isinstance(a['req'], str) or a['req'].strip() not in req_ids:
                 return None, 'unknown_request', notes
-            if not isinstance(a['needs'], list) or any(not isinstance(n, str) or n.strip() not in fact_ids for n in a['needs']):
+            uses, needs = _ids(a.get('uses', []), fact_ids), _ids(a.get('needs', []), fact_ids)
+            if uses is None or needs is None:
                 return None, 'unknown_fact', notes
-            if len({n.strip() for n in a['needs']}) != len(a['needs']):
-                return None, 'duplicate_need', notes
-            if not _text(a['do']) or not isinstance(unknown, list) or len(unknown) > MAX_UNKNOWN or not all(_text(u) for u in unknown):
+            if set(uses) & set(needs):              # the stricter role wins; recorded, never a parse failure
+                notes.setdefault('content_also_premise', []).append(dict(action=a['id'].strip(),
+                                                                         facts=sorted(set(uses) & set(needs))))
+                uses = [n for n in uses if n not in needs]
+            unknown = a.get('unknown', [])
+            if (not _text(a['do']) or not isinstance(unknown, list) or len(unknown) > MAX_UNKNOWN
+                    or not all(_text(u) for u in unknown)):
                 return None, 'action_values', notes
-            actions.append(dict(id=a['id'].strip(), serves=a['serves'].strip(), do=a['do'].strip(),
-                                needs=[n.strip() for n in a['needs']], unknown=[u.strip() for u in unknown]))
+            actions.append(dict(id=a['id'].strip(), req=a['req'].strip(), do=a['do'].strip(), uses=uses, needs=needs,
+                                unknown=[u.strip() for u in unknown]))
         mode = _token(obj['mode'])
         if mode not in MODES:
             return None, 'mode', notes
@@ -296,26 +331,28 @@ def parse_binding(text, source_labels):
         return None, 'malformed_types', notes
 
 
+def premise(fact):
+    """'holds' | 'open' | 'blocked' for a fact used as a premise of an action."""
+    if fact['status'] in BLOCKED:
+        return 'blocked'
+    if fact['status'] in HOLDS and fact['said_by'] == 'user':
+        return 'holds'
+    return 'open'          # planned / suggested / unsure, or stated/done only by the earlier supporter
+
+
 def bind(binding, source_map):
-    """Deterministic host binding. Returns the bound object with every host adjustment recorded."""
-    adjust = []
+    """Deterministic host binding. Returns the bound object with every host decision recorded."""
     facts = {}
     for f in binding['facts']:
         s = source_map[f['src']]
-        status = f['status']
-        if s['speaker'] == 'assistant' and status in SATISFIED:
-            adjust.append(dict(rule='supporter_record_is_not_user_report', fact=f['id'], model_status=status,
-                               host_status='suggested'))
-            status = 'suggested'
-        facts[f['id']] = dict(f, status=status, said_by='the supporter' if s['speaker'] == 'assistant' else 'the user',
-                              message=s['order'])
+        facts[f['id']] = dict(f, said_by='supporter' if s['speaker'] == 'assistant' else 'user', message=s['order'])
     actions = []
     for a in binding['actions']:
-        st = [facts[n]['status'] for n in a['needs']]
-        licence = ('avoid' if any(x in BLOCKED for x in st) else
-                   'conditional' if any(x in OPEN for x in st) or a['unknown'] else 'direct')
-        actions.append(dict(a, licence=licence))
-    mode = binding['mode']
+        p = {n: premise(facts[n]) for n in a['needs']}
+        licence = ('avoid' if 'blocked' in p.values() else
+                   'conditional' if 'open' in p.values() or a['unknown'] else 'direct')
+        actions.append(dict(a, premises=p, licence=licence))
+    mode, adjust = binding['mode'], []
     if mode == 'direct_help' and any(a['licence'] == 'conditional' for a in actions):
         adjust.append(dict(rule='direct_help_with_conditional_action', model_mode=mode, host_mode='conditional_help'))
         mode = 'conditional_help'
@@ -326,37 +363,39 @@ def bind(binding, source_map):
                 model_mode=binding['mode'], host_adjustments=adjust)
 
 
-def _dep(fid, facts):
-    f = facts[fid]
-    return f"{fid} ({STATUS_TEXT[f['status']]})"
+def _fact_ref(f):
+    return f"{f['id']} ({STATUS_TEXT[f['status']]}" + ('; said by the supporter' if f['said_by'] == 'supporter' else '') + ')'
 
 
 def render_binding(bound):
     facts = {f['id']: f for f in bound['facts']}
     lines = ['What the user asks for now:']
     for r in bound['requests']:
-        lines.append(f"- {r['id']} ({'must' if r['must'] else 'if possible'}): {r['need']} -- for {r['for_']}")
+        lines.append(f"- {r['id']}: {r['need']} -- for {r['for_']}")
     if facts:
-        lines.append('Facts that matter, with their status:')
+        lines.append('Facts that matter (who said it, whom it is about, status):')
         for f in bound['facts']:
             where = 'the current request' if f['src'] == 'Q' else f"{f['src']}, message {f['message']}"
-            who = ('the user' if f['src'] == 'Q' else
-                   "the supporter, not the user's own report" if f['said_by'] == 'the supporter' else 'the user')
+            who = ("the earlier supporter, not the user's own report" if f['said_by'] == 'supporter' else 'the user')
             lines.append(f"- {f['id']} ({where}; said by {who}; about {f['about']}): {f['fact']} -- "
                          f"{STATUS_TEXT[f['status']]}")
     if bound['actions']:
         lines.append('Possible actions:')
         for a in bound['actions']:
-            deps = ', '.join(_dep(n, facts) for n in a['needs'])
-            unknown = '; not known from any source: ' + '; '.join(a['unknown']) if a['unknown'] else ''
+            content = ('; works with what ' + ', '.join(_fact_ref(facts[n]) for n in a['uses'])
+                       + ' says, keeping who said it and its status') if a['uses'] else ''
             if a['licence'] == 'direct':
-                tail = 'can be offered directly' + (f' (relies on {deps})' if deps else '')
+                tail = 'can be offered directly' + (
+                    '; relies on ' + ', '.join(_fact_ref(facts[n]) for n in a['needs']) if a['needs'] else '')
             elif a['licence'] == 'conditional':
-                tail = 'offer only conditionally or check first' + (f': depends on {deps}' if deps else '') + unknown
+                opn = [n for n in a['needs'] if a['premises'][n] == 'open']
+                tail = 'offer only conditionally or check first' + (
+                    ': it needs ' + ', '.join(_fact_ref(facts[n]) for n in opn) + ' to be true' if opn else '') + (
+                    '; not known from any source: ' + '; '.join(a['unknown']) if a['unknown'] else '')
             else:
-                blocked = ', '.join(_dep(n, facts) for n in a['needs'] if facts[n]['status'] in BLOCKED)
-                tail = f'do not offer it as possible: it depends on {blocked}'
-            lines.append(f"- {a['id']} for {a['serves']}: {a['do']} -- {tail}")
+                blk = [n for n in a['needs'] if a['premises'][n] == 'blocked']
+                tail = 'do not offer it as possible: it needs ' + ', '.join(_fact_ref(facts[n]) for n in blk) + ' to be true'
+            lines.append(f"- {a['id']} for {a['req']}: {a['do']} -- {tail}{content}")
     lines.append('Reply: ' + MODE_TEXT[bound['mode']])
     return '\n'.join(lines)
 

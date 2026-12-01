@@ -102,19 +102,53 @@ def physical_row(r, *, g_id, model_id, dec, ids, freeze_sha256, order):
                 skill_trace=r['trace'].get('skill_trace'), evidence_ids=r['trace'].get('evidence_ids'), exec_order=order)
 
 
+FILL_RULE = ('final = r2a.insert_block(fixed part, block): the block goes under r2a.PLAN_HEADER directly before the '
+             'current request; P block = the planning output text (whitespace-stripped, verbatim); SA block = '
+             'r2a.render_binding(r2a.bind(r2a.parse_binding(planning output))). The fixed part is the S request '
+             '(contexts file, base_messages_sha256). Fallback = the S request itself.')
+
+
 def derivation_plan(static_rows, contexts, count_tokens):
-    """The 2 x positions derived logical rows, fixed in the proposal: parent plan, fallback S row, input bound."""
+    """The 2 x positions derived logical rows, fixed in the proposal: fixed part, parent plan request, fallback S
+    request and input bound. The planning outputs do not exist yet; nothing here is a fabricated final input."""
     by = {(r['position_id'], r['method'], r['stage']): r for r in static_rows}
     header = count_tokens(R2.PLAN_HEADER)
     out = []
     for pid in contexts:
         s = by[(pid, 'S', 'final')]
         for arm in R2.PLAN_ARMS:
+            plan = by[(pid, arm, 'plan')]
             out.append(dict(logical_id=f'{pid}|{arm}|final|{MODEL}', position_id=pid, method=arm,
-                            plan_logical_id=by[(pid, arm, 'plan')]['logical_id'], s_logical_id=s['logical_id'],
-                            max_new_tokens=R2.FINAL_CAP,
+                            a_alias=R2.A_ALIAS[arm], plan_logical_id=plan['logical_id'],
+                            plan_request_sha256=plan['request_sha256'], s_logical_id=s['logical_id'],
+                            fallback_request_sha256=s['request_sha256'],
+                            fixed_part_sha256=contexts[pid]['base_messages_sha256'], max_new_tokens=R2.FINAL_CAP,
+                            input_tokens_fixed=s['input_tokens'],
                             input_tokens_bound=s['input_tokens'] + header + R2.BLOCK_CAP + INPUT_MARGIN))
     return out
+
+
+def consistency(static_rows, contexts):
+    """Mechanical three-arm check per position: S == fixed part; P/SA plan == fixed part + the instruction; one system
+    prompt; the fixed part holds the same records and skill block for every arm (by construction, re-checked)."""
+    bad = []
+    by = {(r['position_id'], r['method']): r for r in static_rows}
+    for pid, ctx in contexts.items():
+        base = ctx['base']
+        s, p, sa = by[(pid, 'S')], by[(pid, 'P')], by[(pid, 'SA')]
+        ok = (s['messages'] == base and p['messages'][:-1] == sa['messages'][:-1] == base[:-1]
+              and p['messages'][-1]['content'] == base[-1]['content'] + '\n\n' + R2.P_INSTRUCTION
+              and sa['messages'][-1]['content'] == base[-1]['content'] + '\n\n' + R2.SA_INSTRUCTION
+              and digest(base) == ctx['base_messages_sha256'])
+        if not ok:
+            bad.append(pid)
+    if bad:
+        raise SystemExit('three-arm consistency failed: ' + json.dumps(bad))
+    return dict(positions=len(contexts), s_equals_fixed_part=True, plan_equals_fixed_part_plus_instruction=True,
+                one_system_prompt=True, same_records_and_skill_block=True,
+                planning_guidance_sha256=text_hash(R2.PLANNING_GUIDANCE),
+                p_and_sa_instructions_start_with_the_same_guidance=(R2.P_INSTRUCTION.startswith(R2.PLANNING_GUIDANCE)
+                                                                    and R2.SA_INSTRUCTION.startswith(R2.PLANNING_GUIDANCE)))
 
 
 def first_results(events):
@@ -171,15 +205,53 @@ def derive_rows(manifest, rows, contexts, events, native):
     return out, traces
 
 
-def manifest_view(manifest, rows, derived):
-    """The runner's view for stage 2: the approved static rows + the derived rows, exact duplicates marked."""
-    allrows = [dict(r) for r in rows] + [dict(r) for r in derived]
-    for r in allrows:
-        r.pop('duplicate_of', None)
+STAGE2_STATIC = 'stage-1 request without a result; stage 2 runs derived finals only (WP2-A05)'
+STAGE2_NO_TARGET = 'fallback target (the S request) has no result; stage 2 never runs a stage-1 request (WP2-A05)'
+
+
+def manifest_view(manifest, rows, derived, done):
+    """The runner's view for stage 2 (WP2-A05): completed static rows stay only as REUSE targets, every other static
+    row is not executable, and a fallback final whose S request has no result is not executable either -- stage 2
+    can only execute derived finals. `done` = request identities with a result at derivation time."""
+    allrows = []
+    for r in rows:
+        x = dict(r); x.pop('duplicate_of', None)
+        if r['request_sha256'] not in done:
+            x.update(status='not_executable', reason=STAGE2_STATIC)
+        allrows.append(x)
+    static = {r['request_sha256'] for r in rows}
+    for d in derived:
+        x = dict(d); x.pop('duplicate_of', None)
+        if x['status'] == 'ready' and x['request_sha256'] in static and x['request_sha256'] not in done:
+            x.update(status='not_executable', reason=STAGE2_NO_TARGET)
+        allrows.append(x)
     dd = Q.deduplicate(allrows)
     if any('duplicate_of' in r and r['stage'] != 'final' for r in allrows):
         raise SystemExit('only a fallback final may duplicate the S request')
     return dict(manifest, requests=allrows, counts=dict(manifest['counts'], **dd)), dd
+
+
+def derivation_cut(events):
+    return next((i for i, e in enumerate(events) if e['event'] == 'DERIVED'), None)
+
+
+def stage2_rows(manifest, rows, derived, events):
+    """The derived rows exactly as the stage-2 runner saw them (recomputed from the ledger prefix before DERIVED)."""
+    cut = derivation_cut(events)
+    return manifest_view(manifest, rows, derived, set(first_results(events[:cut])))[0]['requests'][len(rows):]
+
+
+def trailing_failures(events, label=MODEL):
+    """Technical failures since the model's last successful result (the runner's consecutive-failure count)."""
+    n = 0
+    for e in events:
+        if e.get('model_label') != label:
+            continue
+        if e['event'] == 'ATTEMPT_RESULT':
+            n = 0
+        elif e['event'] in ('ATTEMPT_FAILED', 'ATTEMPT_INVALID', 'LOAD_FAILED'):
+            n += 1
+    return n
 
 
 # ------------------------------------------------------------------ rates / budget
@@ -205,17 +277,44 @@ def qwen_rates(ledger_dir, label=MODEL):
                 new_length_warmup_s=round(max(slow), 2) if slow else 0.)
 
 
-def budget(static_rows, planned, rates, plan_out):
-    rows = ([dict(input_tokens=r['input_tokens'], max_new_tokens=r['max_new_tokens'],
-                  phase='Plan' if r['stage'] == 'plan' else 'Act') for r in static_rows]
-            + [dict(input_tokens=d['input_tokens_bound'], max_new_tokens=d['max_new_tokens'], phase='Act') for d in planned])
-    est = RP.estimate(rows, rates, plan_output=plan_out, request_seconds=CAPS_FIXED['request_seconds'])
-    stage2 = rates['load_s'] + rates['first_call_warmup_s'] + 2 * rates['new_length_warmup_s'] + CAPS_FIXED['teardown_seconds']
-    est.update(stage2_session_s=round(stage2, 1), planned_gpu_s=round(est['planned_gpu_s'] + stage2, 1),
-               worst_without_failure_gpu_s=round(est['worst_without_failure_gpu_s'] + stage2, 1),
-               worst_gpu_s=round(est['worst_gpu_s'] + stage2, 1),
-               derived_rule='derived finals counted at their proposal input bound and the full 384 output cap; a '
-                            'fallback is a REUSE (0 GPU s) but is still counted here')
+def budget(static_rows, planned, rates, plan_out, caps):
+    """WP2-A04: three different numbers, never conflated.
+      estimate      planned output lengths at the measured RC-WP1 Qwen rates (an assumption about lengths);
+      worst_rate    every logical call at its full output cap, derived finals at their input bound, both stage
+                    sessions, PLUS every failure path the caps admit: max_retries_total failed attempts each running to
+                    the per-request timeout, and every load slot beyond the two stage loads spent at the load timeout
+                    (a failed load) -- still at the measured rates, so it is an estimate, not a guarantee;
+      hard cap      the runner-enforced GPU wall cap (= worst_rate rounded up to 100 s). If the real rates are slower,
+                    the run stops at the cap and every unexecuted row is recorded; nothing is extended."""
+    r = rates
+    call = lambda n_in, n_out: r['per_call_overhead_s'] + n_in / r['prefill_tok_s'] + n_out / r['decode_tok_s']
+    rows = ([dict(n=x['input_tokens'], cap=x['max_new_tokens'], kind='plan' if x['stage'] == 'plan' else 'final')
+             for x in static_rows]
+            + [dict(n=d['input_tokens_bound'], cap=d['max_new_tokens'], kind='final') for d in planned])
+    warm = r['first_call_warmup_s'] + 2 * r['new_length_warmup_s']
+    session = r['load_s'] + warm
+    stage_sessions = 2
+    planned_calls = sum(call(x['n'], plan_out[x['kind']]) for x in rows)
+    full_calls = sum(call(x['n'], x['cap']) for x in rows)
+    extra_loads = caps['max_model_loads_per_model'] - stage_sessions
+    failure = (caps['max_retries_total'] * caps['request_seconds']
+               + extra_loads * (caps['load_seconds'] + caps['teardown_seconds']))
+    no_failure = stage_sessions * (session + caps['teardown_seconds']) + full_calls
+    est = dict(rates=r, logical_calls=len(rows), static_calls=len(static_rows), derived_calls=len(planned),
+               input_tokens_static_total=sum(x['input_tokens'] for x in static_rows),
+               input_tokens_derived_bound_total=sum(d['input_tokens_bound'] for d in planned),
+               input_tokens_max=max(x['n'] for x in rows), plan_output_tokens=plan_out,
+               planned_gpu_s=round(stage_sessions * (session + r['teardown_s']) + planned_calls, 1),
+               worst_rate_no_failure_gpu_s=round(no_failure, 1),
+               failure_allowance_gpu_s=round(failure, 1),
+               failure_allowance_rule=(f"{caps['max_retries_total']} technical retries x {caps['request_seconds']} s "
+                                       f"(each failed attempt runs to the per-request timeout) + {extra_loads} load "
+                                       f"slot(s) beyond the two stage loads x ({caps['load_seconds']} s load timeout + "
+                                       f"{caps['teardown_seconds']} s teardown)"),
+               worst_rate_all_admitted_failures_gpu_s=round(no_failure + failure, 1),
+               derived_rule='derived finals at their proposal input bound and the full 384 output cap; a fallback is '
+                            'a REUSE (0 GPU s) but is still counted')
+    est['hard_cap_gpu_s'] = W1.ceil100(est['worst_rate_all_admitted_failures_gpu_s'])
     return est
 
 
@@ -284,14 +383,14 @@ def cmd_manifest(a):
     sched = R2.schedule([p.position_id for p in positions])
     if len(sched) != len(rows) + len(planned):
         raise SystemExit('compiled rows differ from the schedule')
+    checks = consistency(rows, contexts)
     rates = qwen_rates(a.rates_ledger)
-    plan_out = dict(Act=a.plan_final, Plan=a.plan_plan)
-    est = budget(rows, planned, rates, plan_out)
+    plan_out = dict(final=a.plan_final, plan=a.plan_plan)
     logical_total = len(rows) + len(planned)
     retries = max(4, math.ceil(0.02 * logical_total))
-    cap_s = W1.ceil100(est['worst_gpu_s'])
-    caps = dict(CAPS_FIXED, max_physical_calls=logical_total + retries, max_retries_total=retries,
-                max_gpu_seconds=cap_s, per_model_gpu_seconds={MODEL: cap_s})
+    caps = dict(CAPS_FIXED, max_physical_calls=logical_total + retries, max_retries_total=retries)
+    est = budget(rows, planned, rates, plan_out, caps)
+    caps.update(max_gpu_seconds=est['hard_cap_gpu_s'], per_model_gpu_seconds={MODEL: est['hard_cap_gpu_s']})
     out.mkdir(parents=True)
     shutil.copyfile(a.attestation, out / 'EXPORT_ATTESTATION.json')
     jsonl(out / 'requests.private.jsonl', rows)
@@ -303,7 +402,13 @@ def cmd_manifest(a):
         protocol=DERIVED_PROTOCOL, r2a_protocol=R2.PROTOCOL, code_sha256=code, planned=planned,
         contexts_file='contexts.private.jsonl', contexts_sha256=sha(out / 'contexts.private.jsonl'),
         plan_header_sha256=text_hash(R2.PLAN_HEADER), p_instruction_sha256=text_hash(R2.P_INSTRUCTION),
-        sa_instruction_sha256=text_hash(R2.SA_INSTRUCTION), block_cap_tokens=R2.BLOCK_CAP, input_margin=INPUT_MARGIN,
+        sa_instruction_sha256=text_hash(R2.SA_INSTRUCTION), planning_guidance_sha256=text_hash(R2.PLANNING_GUIDANCE),
+        block_cap_tokens=R2.BLOCK_CAP, input_margin=INPUT_MARGIN, fill_rule=FILL_RULE,
+        input_bound_rule=('fixed-part native tokens + PLAN_HEADER tokens + BLOCK_CAP + INPUT_MARGIN; a derived final '
+                          'over its bound is not executable (recorded)'),
+        stage_rule=('stage 2 runs only after stage 1 ended without any ModelStop / GlobalStop; it executes derived '
+                    'finals only (a stage-1 request without a result is never run in stage 2, and a fallback whose S '
+                    'request has no result is not executable); the consecutive-failure count carries over'),
         fallback_rule=('P: empty plan; SA: invalid binding (any structural / ID failure); either: block over '
                        f'{R2.BLOCK_CAP} native tokens or whole input over the common cap -> the final request is '
                        'exactly the S request (REUSE of the S reply, recorded with its reason)'),
@@ -341,14 +446,14 @@ def cmd_manifest(a):
              bindings={MODEL: {**json.loads(json.dumps(b.__dict__)), 'g_id': b.g_id, 'decode': dec}},
              decode_variants={MODEL: dict(act=dec)}, checkpoints={MODEL: NA.checkpoint_headers(b)},
              tokenizer_files_sha256={MODEL: tok_files}, runtime=NS.runtime_identity(), caps=caps, stop_policy=STOP_POLICY,
-             counts=counts, derivation=derivation,
+             counts=counts, derivation=derivation, consistency=checks, arm_alias=dict(R2.A_ALIAS),
              order_rule=('stage 1 by position: S final, P plan, SA plan; stage 2 by position: P final, SA final. Inputs of '
                          'stage 1 are frozen here; stage-2 inputs are fixed by the frozen code from the recorded plans.'),
              requests_file='requests.private.jsonl', requests_sha256=sha(out / 'requests.private.jsonl'),
              requests=[{k: r[k] for k in ('logical_id', 'request_sha256', 'model_label', 'arm', 'position_id',
                                           'input_tokens')} for r in rows],
-             budget=dict(est, cap_rule='GPU cap = strict worst case incl. stage-2 session, one reload and one technical '
-                                       'retry, rounded up to 100 s'),
+             budget=dict(est, cap_rule='hard cap = worst_rate_all_admitted_failures_gpu_s rounded up to 100 s; '
+                                       'enforced by the runner; estimates use measured rates and are not guarantees'),
              forbidden_roots=list(FORBIDDEN),
              wire='worker receives only request_sha256, g_id, messages, input_ids, decode', cpu_seconds=None)
     if a.from_proposal:
@@ -374,7 +479,8 @@ def cmd_manifest(a):
         write_prompt_texts(out)
     jdump(out / 'MANIFEST_SUMMARY.json', summary)
     print(json.dumps({k: summary[k] for k in ('manifest_file_sha256', 'requests_sha256', 'counts')}, indent=1))
-    print(json.dumps({k: m['budget'][k] for k in ('planned_gpu_s', 'worst_gpu_s')}, indent=1))
+    print(json.dumps({k: m['budget'][k] for k in ('planned_gpu_s', 'worst_rate_no_failure_gpu_s', 'failure_allowance_gpu_s',
+                                                  'worst_rate_all_admitted_failures_gpu_s', 'hard_cap_gpu_s')}, indent=1))
 
 
 def write_prompt_texts(out):
@@ -450,9 +556,9 @@ def tokenizer_in_package(manifest):
 
 
 # ------------------------------------------------------------------ run
-SA_PLUMBING = json.dumps(dict(requests=[{'id': 'R1', 'need': 'plumbing', 'for': 'the user', 'must': True}],
+SA_PLUMBING = json.dumps(dict(requests=[{'id': 'R1', 'need': 'plumbing', 'for': 'the user'}],
                               facts=[dict(id='F1', src='Q', about='the user', status='stated', fact='plumbing')],
-                              actions=[dict(id='A1', serves='R1', do='plumbing', needs=['F1'])], mode='direct_help'))
+                              actions=[dict(id='A1', req='R1', do='plumbing', needs=['F1'])], mode='direct_help'))
 
 
 def plumbing_factory(manifest, rows, *, fail=(), sa_valid_every=2):
@@ -484,24 +590,31 @@ def plumbing_factory(manifest, rows, *, fail=(), sa_valid_every=2):
 
 def run_two_stages(manifest, rows, contexts, approval, ledger, factory, native, run_root, *, guard=lambda: None,
                    result_kind='model'):
+    """Stage 1 (static), then -- only if stage 1 ended without any ModelStop / GlobalStop (WP2-A05) -- derive and run
+    stage 2 on the same ledger. One model: a stopped model is never reloaded in this job."""
     from metacom_pm.need_aware.runtime import runner
     full = dict(manifest, requests=rows)
     s1 = runner.run(full, approval, ledger, factory, result_kind=result_kind, guard=guard)
-    ledger.add('STAGE_END', stage=1, status=s1['status'], global_stop=s1['global_stop'])
-    if s1['global_stop']:
-        ledger.add('STAGE_SKIPPED', stage=2, reason='stage 1 ended with a GlobalStop')
+    ledger.add('STAGE_END', stage=1, status=s1['status'], global_stop=s1['global_stop'], model_stops=s1['model_stops'])
+    if s1['global_stop'] or s1['model_stops']:
+        why = ('GlobalStop: ' + s1['global_stop']['reason']) if s1['global_stop'] else \
+            'ModelStop: ' + '; '.join(f'{k}: {v}' for k, v in s1['model_stops'].items())
+        ledger.add('STAGE_SKIPPED', stage=2, reason='stage 1 ended with a ' + why)
         return dict(stage1=s1, stage2=None)
     derived, traces = derive_rows(manifest, rows, contexts, ledger.events, native)
     d = Path(run_root) / 'derived'
     d.mkdir(parents=True, exist_ok=False)
     jsonl(d / 'DERIVED.private.jsonl', derived)
-    view, dd = manifest_view(manifest, rows, derived)
+    view, dd = manifest_view(manifest, rows, derived, set(ledger.completed()))
+    carry = trailing_failures(ledger.events)
+    blocked = [r['logical_id'] for r in view['requests'] if r.get('reason') in (STAGE2_STATIC, STAGE2_NO_TARGET)]
     ledger.add('DERIVED', protocol=DERIVED_PROTOCOL, rows=len(derived), derived_sha256=sha(d / 'DERIVED.private.jsonl'),
                fallbacks=dict(Counter(t.get('fallback') for t in traces if t.get('fallback'))),
                not_executable=sum(t['status'] != 'ready' for t in traces), physical_unique=dd['physical_unique'],
-               exact_duplicates=dd['exact_duplicates'])
-    s2 = runner.run(view, approval, ledger, factory, result_kind=result_kind, guard=guard)
-    ledger.add('STAGE_END', stage=2, status=s2['status'], global_stop=s2['global_stop'])
+               exact_duplicates=dd['exact_duplicates'], not_run_in_stage2=blocked, consecutive_failures_carried=carry)
+    s2 = runner.run(view, approval, ledger, factory, result_kind=result_kind, guard=guard,
+                    consecutive_start={MODEL: carry})
+    ledger.add('STAGE_END', stage=2, status=s2['status'], global_stop=s2['global_stop'], model_stops=s2['model_stops'])
     return dict(stage1=s1, stage2=s2)
 
 
@@ -595,8 +708,45 @@ def load_derived(run_root, kind, ledger):
     return jl(p), p
 
 
-def all_rows(manifest, rows, derived):
-    return manifest_view(manifest, rows, derived)[0]['requests'] if derived else [dict(r) for r in rows]
+def stub(d, kind, run_id, reason):
+    return dict(material_position_id=d['logical_id'], position_id=d['position_id'], arm=f"{d['method']}:final",
+                status='not_executed', output='', output_sha256=None, finish_reason=None, length_stop=False, attempts=[],
+                input_tokens=None, output_tokens=None, result_kind=kind, run_id=run_id, model_input_sha256=None,
+                request_sha256=None, technical_reason=reason)
+
+
+def collect_all(manifest, rows, derived, events, *, kind, run_id):
+    """Static rows from their own ledger records (failures kept); derived rows as the stage-2 runner saw them;
+    planned finals never derived (stage 2 skipped / never reached) as not executed with the recorded reason."""
+    skip = next((e['reason'] for e in events if e['event'] == 'STAGE_SKIPPED'), None)
+    out = {o['material_position_id']: dict(o, technical_reason=None)
+           for o in SD.collect(rows, events, result_kind=kind, run_id=run_id)}
+    meta = {r['logical_id']: r for r in rows}
+    if derived:
+        view = stage2_rows(manifest, rows, derived, events)
+        ready = [r for r in view if r['status'] == 'ready']
+        got = {o['material_position_id']: o for o in SD.collect(ready, events, result_kind=kind, run_id=run_id)}
+        for r in view:
+            meta[r['logical_id']] = r
+            out[r['logical_id']] = dict(got[r['logical_id']], technical_reason=None) if r['status'] == 'ready' else \
+                stub(r, kind, run_id, r.get('reason'))
+    for d in manifest['derivation']['planned']:
+        if d['logical_id'] not in out:
+            meta[d['logical_id']] = dict(d, stage='final', status='not_executable')
+            out[d['logical_id']] = stub(d, kind, run_id, skip or 'stage 2 not reached')
+    rows_out = []
+    for lid in [r['logical_id'] for r in rows] + [d['logical_id'] for d in manifest['derivation']['planned']]:
+        r, o = meta[lid], out[lid]
+        tr = r.get('derive_trace') or {}
+        o.update(logical_id=lid, model_label=MODEL, method=r['method'], arm_alias=R2.A_ALIAS[r['method']],
+                 stage=r['stage'], block=r.get('block'), case_group=r.get('case_group'),
+                 reused_from=r.get('duplicate_of'), independent_observation='duplicate_of' not in r,
+                 plan_logical_id=r.get('plan_logical_id'), fallback=r.get('fallback'), binding=tr.get('binding'),
+                 parse_notes=tr.get('parse_notes'), block_tokens=tr.get('block_tokens'),
+                 plan_finish_reason=tr.get('plan_finish_reason'),
+                 skill_status=(r.get('skill_trace') or {}).get('skill_status'))
+        rows_out.append(o)
+    return rows_out, meta
 
 
 def cmd_export(a):
@@ -610,40 +760,9 @@ def cmd_export(a):
     ledger = Ledger(led_dir, manifest_sha256=digest(manifest)) if led_dir.is_dir() else None
     events = ledger.events if ledger else []
     derived, dpath = load_derived(run_root, kind, ledger)
-    every = all_rows(manifest, rows, derived)
-    planned_ids = [r['logical_id'] for r in rows] + [d['logical_id'] for d in manifest['derivation']['planned']]
-    have = {r['logical_id'] for r in every}
-    for d in manifest['derivation']['planned']:          # stage 2 never derived (stage-1 GlobalStop / interrupted)
-        if d['logical_id'] not in have:
-            every.append(dict(logical_id=d['logical_id'], material_position_id=d['logical_id'], position_id=d['position_id'],
-                              method=d['method'], stage='final', arm=f"{d['method']}:final", diagnostic_only=False,
-                              exec_order=len(every), model_input_sha256=None, logical_request_sha256=None,
-                              a_row_sha256=None, request_sha256=None, decode=manifest['decode_variants'][MODEL]['act'],
-                              input_tokens=None, status='not_executable', reason='stage 2 not derived',
-                              plan_logical_id=d['plan_logical_id'], fallback=None, derive_trace=None, model_label=MODEL,
-                              block=None, case_group=None))
     first = next((e for e in events if e['event'] == 'RUN_START'), None)
     run_id = f'naa-rc-wp2-{kind}:' + (digest([first['event_sha256']])[:24] if first else 'not-started')
-    ready = [r for r in every if r['status'] == 'ready']
-    got = {o['material_position_id']: o for o in SD.collect(ready, events, result_kind=kind, run_id=run_id)}
-    by = {r['logical_id']: r for r in every}
-    rows_out = []
-    for lid in planned_ids:
-        r = by[lid]
-        o = got.get(lid) or dict(material_position_id=lid, position_id=r['position_id'], arm=r['arm'], status='not_executed',
-                                 output='', output_sha256=None, finish_reason=None, length_stop=False, attempts=[],
-                                 input_tokens=r.get('input_tokens'), output_tokens=None, result_kind=kind, run_id=run_id,
-                                 model_input_sha256=r.get('model_input_sha256'), request_sha256=r.get('logical_request_sha256'))
-        o.update(logical_id=lid, model_label=MODEL, method=r['method'], stage=r['stage'], block=r.get('block'),
-                 case_group=r.get('case_group'), technical_reason=r.get('reason'),
-                 reused_from=r.get('duplicate_of'), independent_observation='duplicate_of' not in r,
-                 plan_logical_id=r.get('plan_logical_id'), fallback=r.get('fallback'),
-                 binding=(r.get('derive_trace') or {}).get('binding'), parse_notes=(r.get('derive_trace') or {}).get('parse_notes'),
-                 block_tokens=(r.get('derive_trace') or {}).get('block_tokens'),
-                 skill_status=(r.get('skill_trace') or {}).get('skill_status'))
-        if r['status'] != 'ready':
-            o['status'] = 'not_executed'
-        rows_out.append(o)
+    rows_out, meta = collect_all(manifest, rows, derived, events, kind=kind, run_id=run_id)
     out.mkdir(parents=True)
     jsonl(out / 'outputs.private.jsonl', rows_out)
     if dpath:
@@ -653,13 +772,13 @@ def cmd_export(a):
     for f in segs:
         shutil.copyfile(f, seg_dir / f.name)
     jdump(seg_dir / 'LEDGER_INDEX.json', dict(segments=[ref(seg_dir / f.name) for f in segs], events=len(events)))
-    receipt = resource_receipt(manifest, every, ledger, events) if ledger else dict(
+    receipt = resource_receipt(manifest, rows, derived, ledger, events) if ledger else dict(
         protocol='naa-b-rc-wp2-resource-receipt-v1', actual=dict(physical_attempts=0, technical_retries=0, model_loads=0,
                                                                  gpu_wall_s=0.), all_within_caps=True, note='run never started')
     jdump(out / 'RESOURCE_RECEIPT.json', receipt)
     status = SD.run_status(events, rows_out)
     count = lambda rs: dict(Counter(r['status'] for r in rs))
-    stage = lambda st: [r for r in rows_out if r['stage'] == st]
+    arms = sorted({f"{r['method']}:{r['stage']}" for r in rows_out})
     summary = dict(
         protocol=EXPORT_PROTOCOL, result_kind=kind, run_id=run_id, final=True, run_status=status, utc=now(),
         execution_head=manifest['executor_checkout_head'], export_tree_sha256=manifest['export']['tree_sha256'],
@@ -669,10 +788,11 @@ def cmd_export(a):
         a_freeze_sha256=manifest['a_material']['freeze']['sha256'],
         release_sha256=manifest['skills']['release']['canonical_sha256'],
         planned=dict(total=len(rows_out), static=len(rows), derived=len(manifest['derivation']['planned'])),
-        status_counts=dict(all=count(rows_out), plan=count(stage('plan')), final=count(stage('final'))),
-        by_arm={f"{r['method']}:{r['stage']}": None for r in rows_out},
+        status_counts=dict(all=count(rows_out), **{k: count([r for r in rows_out if r['stage'] == k]) for k in ('plan', 'final')}),
+        by_arm={k: count([r for r in rows_out if f"{r['method']}:{r['stage']}" == k]) for k in arms},
         fallbacks=dict(Counter(r['fallback'] for r in rows_out if r.get('fallback'))),
         reused_finals=sum(bool(r['reused_from']) for r in rows_out),
+        not_executed_reasons=dict(Counter(r['technical_reason'] for r in rows_out if r['status'] == 'not_executed')),
         length_stops=sum(r['length_stop'] for r in rows_out),
         stops=[dict(event=e['event'], reason=e.get('reason'), scope=e.get('scope'), model_label=e.get('model_label'))
                for e in events if e['event'] in ('MODEL_STOP', 'GLOBAL_STOP', 'SMOKE_FAILED', 'STAGE_SKIPPED')],
@@ -680,22 +800,47 @@ def cmd_export(a):
                    ledger=ref(seg_dir / 'LEDGER_INDEX.json'),
                    derived=ref(out / 'DERIVED.private.jsonl') if dpath else None),
         scope=('technical export of the one B run; plans and replies are model text for A to score under its frozen '
-               'evaluation; statuses, fallbacks and host adjustments are technical/structural records only'))
-    summary['by_arm'] = {k: count([r for r in rows_out if f"{r['method']}:{r['stage']}" == k]) for k in summary['by_arm']}
+               'evaluation; statuses, fallbacks, reuse and host decisions are technical/structural records only'))
     jdump(out / 'EXPORT_SUMMARY.json', summary)
     print(json.dumps({k: summary[k] for k in ('run_id', 'run_status', 'status_counts', 'fallbacks')}, indent=1))
     return 0
 
 
-def resource_receipt(manifest, every, ledger, events):
-    r = SD.resource_receipt(dict(manifest, requests=[x for x in every if x.get('request_sha256')]), ledger, events)
+def resource_receipt(manifest, rows, derived, ledger, events):
+    reqs = list(rows) + ([r for r in stage2_rows(manifest, rows, derived, events) if r['status'] == 'ready'] if derived else [])
+    b = manifest['budget']
+    r = SD.resource_receipt(dict(manifest, requests=reqs, budget=dict(
+        planned_gpu_s=b['planned_gpu_s'], worst_gpu_s=b['worst_rate_all_admitted_failures_gpu_s'])), ledger, events)
     r['within_caps']['model_loads'] = all(n <= manifest['caps']['max_model_loads_per_model'] for n in ledger.model_loads().values())
     r['all_within_caps'] = all(r['within_caps'].values())
     r.update(protocol='naa-b-rc-wp2-resource-receipt-v1',
              scope='this physical run only: GPU wall = occupied-device session time of both stages incl. loads, warm-up, '
-                   'generation, failures and teardown; REUSE finals cost 0 new GPU s')
+                   'generation, failures and teardown; REUSE finals cost 0 new GPU s',
+             budget_reference=dict(planned_gpu_s=manifest['budget']['planned_gpu_s'],
+                                   worst_rate_all_admitted_failures_gpu_s=manifest['budget']['worst_rate_all_admitted_failures_gpu_s'],
+                                   hard_cap_gpu_s=manifest['budget']['hard_cap_gpu_s']))
     r['cpu']['b1_supply'] = 'no retrieval in RC-WP2: A froze the selected records; prompt compilation is host CPU'
     return r
+
+
+def stop_semantics(events, rows, derived_ready):
+    """WP2-A05 checks on the ledger: nothing runs after a ModelStop/GlobalStop; stage 2 only after a clean stage 1 and
+    only derived finals; no stage-2 attempt before the derivation."""
+    static = {r['request_sha256'] for r in rows}
+    stop_at = next((i for i, e in enumerate(events) if e['event'] in ('MODEL_STOP', 'GLOBAL_STOP')), None)
+    cut = derivation_cut(events)
+    starts = [(i, e) for i, e in enumerate(events) if e['event'] in ('ATTEMPT_START', 'LOAD_START')]
+    attempts = [(i, e) for i, e in starts if e['event'] == 'ATTEMPT_START']
+    stage1_end = next((i for i, e in enumerate(events) if e['event'] == 'STAGE_END' and e['stage'] == 1), None)
+    return dict(
+        nothing_runs_after_a_stop=stop_at is None or all(i < stop_at for i, _ in starts),
+        stage2_only_after_clean_stage1=(cut is None or stop_at is None or stop_at > cut),
+        stage2_skipped_after_stage1_stop=(stop_at is None or stage1_end is None or stop_at > stage1_end
+                                          or (cut is None and any(e['event'] == 'STAGE_SKIPPED' for e in events))),
+        no_static_request_after_derivation=cut is None or all(e['request_sha256'] not in static for i, e in attempts if i > cut),
+        no_derived_request_before_derivation=all(i > (cut if cut is not None else -1)
+                                                 for i, e in attempts if e['request_sha256'] in derived_ready - static),
+        stage1_attempts_static_only=all(e['request_sha256'] in static for i, e in attempts if cut is None or i < cut))
 
 
 def cmd_verify(a):
@@ -719,43 +864,41 @@ def cmd_verify(a):
     checks['manifest_identity'] = (summ['manifest']['sha256'] == sha(Path(a.manifest_dir) / 'MANIFEST.json')
                                    and summ['manifest']['canonical_sha256'] == digest(manifest)
                                    and summ['bundle']['sha256'] == manifest['requests_sha256'])
-    # ---- stage 2 re-derived from the ledger by the same frozen code: byte-identical rows
     derived, dpath = load_derived(Path(a.run_root), kind, ledger) if ledger else ([], None)
+    view = stage2_rows(manifest, rows, derived, events) if derived else []
     if derived:
         native = tokenizer_in_package(manifest)
-        cut = next(i for i, e in enumerate(events) if e['event'] == 'DERIVED')
+        cut = derivation_cut(events)
         again, _ = derive_rows(manifest, rows, contexts, events[:cut], native)
         key = lambda rs: [{k: r.get(k) for k in ('logical_id', 'status', 'request_sha256', 'messages_sha256', 'input_tokens',
                                                  'fallback', 'plan_request_sha256')} for r in rs]
         checks['stage2_rederived_identically'] = key(again) == key(derived)
-        checks['derived_within_proposal_bounds'] = all(
+        checks['derived_within_proposal_bounds'] = len(derived) == len(manifest['derivation']['planned']) and all(
             d['logical_id'] == x['logical_id'] and (x['status'] != 'ready' or x['input_tokens'] <= d['input_tokens_bound'])
-            for d, x in zip(manifest['derivation']['planned'], derived)) and len(derived) == len(manifest['derivation']['planned'])
+            for d, x in zip(manifest['derivation']['planned'], derived))
         first_res = {}
         for i, e in enumerate(events):
             if e['event'] == 'ATTEMPT_RESULT':
                 first_res.setdefault(e['request_sha256'], i)
-        d_reqs = {x['request_sha256'] for x in derived if x['status'] == 'ready'} - {r['request_sha256'] for r in rows}
-        checks['no_stage2_call_before_derivation'] = all(
-            i > cut for i, e in enumerate(events) if e['event'] == 'ATTEMPT_START' and e['request_sha256'] in d_reqs)
         checks['plans_complete_before_derivation'] = all(first_res.get(x['plan_request_sha256'], 10**9) < cut
                                                          for x in derived if x.get('plan_request_sha256'))
-    every = all_rows(manifest, rows, derived)
+    ready_derived = {r['request_sha256'] for r in view if r['status'] == 'ready'}
+    checks.update(stop_semantics(events, rows, ready_derived))
     planned = sorted([r['logical_id'] for r in rows] + [d['logical_id'] for d in manifest['derivation']['planned']])
     checks['every_planned_request_exactly_once'] = sorted(r['logical_id'] for r in out_rows) == planned
     checks['technical_statuses_only'] = all(r['status'] in STATUSES for r in out_rows)
-    allowed = {r['request_sha256'] for r in every if r.get('request_sha256') and r['status'] == 'ready'}
+    allowed = {r['request_sha256'] for r in rows} | ready_derived
     checks['only_manifest_or_derived_requests_sent'] = all(
         e['request_sha256'] in allowed for e in events if e['event'] == 'ATTEMPT_START')
-    by_req = {r['request_sha256']: r for r in every if r.get('request_sha256')}
-    by_lid = {r['logical_id']: r for r in every}
+    src_by = {r['logical_id']: r for r in rows}
+    src_by.update({r['logical_id']: r for r in view})
     returned = {(e['request_sha256'], e['attempt']): e for e in events if e['event'] == 'ATTEMPT_RETURNED'}
     results = first_results(events)
     ident = True
     for r in out_rows:
-        src = by_lid.get(r['logical_id'])
+        src = src_by.get(r['logical_id'])
         if src is None or src['status'] != 'ready':
-            ident &= r['status'] == 'not_executed' and r['output'] == ''
+            ident &= r['status'] == 'not_executed' and r['output'] == '' and not r['attempts']
             continue
         res = results.get(src['request_sha256'])
         ident &= r['model_input_sha256'] == src['request_sha256'] and r['request_sha256'] == src['logical_request_sha256']
@@ -764,7 +907,7 @@ def cmd_verify(a):
         if res:
             ret = returned[(src['request_sha256'], res['attempt'])]['output']
             try:
-                fin = validate_output(by_req[src['request_sha256']], ret)
+                fin = validate_output(src, ret)
             except Exception as exc:
                 fin = None; notes.append(r['logical_id'] + ': ' + str(exc))
             ident &= (fin == r['finish_reason'] and r['output'] == res['text'] == ret['text']
@@ -779,7 +922,7 @@ def cmd_verify(a):
     checks['all_failures_retained'] = kept == len(fails)
     receipt = json.loads((exp / 'RESOURCE_RECEIPT.json').read_text())
     if ledger:
-        checks['cost_recorded_equals_ledger'] = resource_receipt(manifest, every, ledger, events)['actual'] == receipt['actual']
+        checks['cost_recorded_equals_ledger'] = resource_receipt(manifest, rows, derived, ledger, events)['actual'] == receipt['actual']
     checks['caps_respected'] = bool(receipt.get('all_within_caps'))
     run_start = next((e for e in events if e['event'] == 'RUN_START'), None)
     checks['inputs_frozen_before_run'] = run_start is None or manifest['utc'] < run_start['utc']
