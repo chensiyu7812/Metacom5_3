@@ -1,0 +1,57 @@
+{
+  "protocol": "naa-a-rc-wp0-delivery-v2",
+  "side": "A",
+  "authority_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+  "reviewed_b_commit": "b61efd13dcc094f16a23dc2994fe6b3b6f3044c6",
+  "a_parent_commit": "399b5a72b7d16a0c1cd9e8380eede6c6f3f4565b",
+  "delivery_commit_location": "Shared A_RC_WP0_V2_DELIVERY_FOR_B.json records the actual commit after this documentation commit.",
+  "research_material_accepted": true,
+  "acceptance_is_not_runtime_receipt": true,
+  "final_execution_sha": null,
+  "material_freeze": {
+    "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/FREEZE.json",
+    "sha256": "2eb1c54700d67b6f3d71b64176c03d7ac16c7228e1ddd64cfd658c71b6d03eb4"
+  },
+  "evaluation_policy_sha256": "dc989b06d16d70eac3dc87644e576b11fcbf821076c00f6ffb9ccdc5a1b112cb",
+  "source_release_canonical_sha256": "f4ec5c21359a0dd2cd0c518d96ccb56db9f4f73cedfdb82506ad515829e4defe",
+  "task_counts": {
+    "positions": 48,
+    "groups": 24,
+    "owners": 16,
+    "joint_positions": 24,
+    "d2_positions": 22,
+    "d3_positions": 14,
+    "logical_calls": 588,
+    "Know": 184,
+    "Act": 404
+  },
+  "independent_checks": {
+    "source_and_task": {
+      "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/A_CONTENT_CROSS_REVIEW.private.json",
+      "sha256": "daf57b427e84b59bbb33c101536e42a035be09eb357cc6bb4bac940ebdf1e61c"
+    },
+    "actual_b_interfaces": {
+      "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/engineering/ACTUAL_V2_B_INTERFACE_REVIEW.json",
+      "sha256": "52f415c6740cde976c625ee0fb7eecda0e20ed8478aa4d1a58d3c9443c32ca8d"
+    },
+    "cpu_suite": {
+      "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/engineering/A_b61efd13_RC_TESTS.xml",
+      "sha256": "aa16c6980dc73727bc0268f3444a77169d89d21c6ec6703b09b3f6c63188a9cc"
+    },
+    "synthetic_cli": {
+      "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/engineering/cli-b61-uqyrjv65/REPORT.json",
+      "sha256": "08c39ccc1e6e87fdd9fe2811c3be788a1e418f2fb1edbf3fb5abb659ce700f61"
+    },
+    "synthetic_proc_canary": {
+      "path": "/opt/tokkio-data0/naa/20261201/rc_wp0_a/amendment_v2/engineering/proc-canary-om2i5iw8/REPORT.json",
+      "sha256": "6a642b7471421558589834dfc44f79c687cfe55b977bb79295a2b49a35b36dc9"
+    }
+  },
+  "remaining": "B alone resolves RC-A10 and produces native proposal, budget, same-SHA integration/canary; A audits actual messages and signs the same package before one complete researcher application.",
+  "gpu_authorized": false,
+  "paid_api_authorized": false,
+  "training_authorized": false,
+  "formal_test_opening_authorized": false,
+  "human_reviews_fabricated": 0,
+  "historical_results_preserved": true
+}
