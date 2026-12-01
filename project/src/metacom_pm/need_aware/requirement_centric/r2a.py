@@ -47,7 +47,8 @@ P_INSTRUCTION = ('Before writing any reply, write a short plan for it: what the 
                  'and the method above (if any) matter and how, and what the reply should do. Use at most about 150 '
                  'words. Do not write the reply itself.')
 SA_INSTRUCTION = (
-    'Before writing any reply, plan it as ONE JSON object and nothing else. Do not write the reply itself.\n'
+    'Before writing any reply, plan it as ONE compact JSON object (no indentation) and nothing else. Do not write '
+    'the reply itself.\n'
     'Sources: use the record labels above (H1, H2, ...) and Q for the current request.\n'
     '{"requests": [{"id": "R1", "need": "<what the user asks for now>", "for": "<whom the help is for>", "must": true}],\n'
     ' "facts": [{"id": "F1", "src": "<H label or Q>", "about": "<whom it is about>", "status": "<status>", '
