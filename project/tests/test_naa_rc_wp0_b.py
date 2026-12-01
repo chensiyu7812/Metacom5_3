@@ -386,3 +386,32 @@ def test_position_without_matched_background_omits_d2_and_d3():
     for bad in (dict(d2n=[]), dict(d2n=[], d2h=[])):                                       # one-sided / D3 without D2h
         with pytest.raises(ValueError):
             D.PositionMaterial.parse(material(**bad))
+
+
+def test_confirm_use_only_from_a_recorded_instruction(tmp_path):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location('rc_prepare', Path(__file__).parents[1] / 'scripts/need_aware/rc_prepare.py')
+    rc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rc)
+    d = skill(status='draft', reviews=[rv('ai1', 'source_fidelity', 'ai')])
+    rel = tmp_path / 'r.json'
+    rel.write_text(json.dumps(dict(release(d), status='draft')))
+    rec = tmp_path / 'rec.json'
+    base = dict(kind=rc.RECORD_KIND, researcher='SYNTHETIC-RESEARCHER', instruction_text='SYNTHETIC TEST TEXT')
+    rec.write_text(json.dumps(dict(base, confirmed=[dict(skill_id='fx1', version='v1', experiment='EXP1')])))
+    rc.main(['confirm-use', '--release', str(rel), '--record', str(rec), '--release-id', 'R2', '--out', str(tmp_path / 'o.json')])
+    out = json.loads((tmp_path / 'o.json').read_text())
+    s = out['skills'][0]
+    assert s['status'] == 'exploratory_candidate' and s['reviews'][-1]['kind'] == 'human'
+    assert admit(out).catalog(scope())[0]['status'] == 'exploratory_candidate'
+    for bad in (dict(base, kind='summary'), dict(base, confirmed=[dict(skill_id='other', version='v1', experiment='E')])):
+        rec.write_text(json.dumps(bad))
+        with pytest.raises(SystemExit):
+            rc.main(['confirm-use', '--release', str(rel), '--record', str(rec), '--release-id', 'R3',
+                     '--out', str(tmp_path / 'o3.json')])
+    nofid = skill(status='draft', reviews=[])                     # no fidelity cross-check -> still refused
+    rel.write_text(json.dumps(dict(release(nofid), status='draft')))
+    rec.write_text(json.dumps(dict(base, confirmed=[dict(skill_id='fx1', version='v1', experiment='EXP1')])))
+    with pytest.raises(SystemExit):
+        rc.main(['confirm-use', '--release', str(rel), '--record', str(rec), '--release-id', 'R4', '--out', str(tmp_path / 'o4.json')])

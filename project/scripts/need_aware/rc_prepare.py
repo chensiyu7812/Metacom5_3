@@ -8,6 +8,8 @@
                  and the planned / strict-worst GPU estimate from measured rates. Writes a private requests file.
                  Admission is never bypassed: the frozen release digest, the documents manifest, the experiment id and
                  the admitted statuses are required arguments (RC-A8).
+  confirm-use    turn draft skills into exploratory_candidate ONLY from a verbatim recorded researcher instruction that
+                 names each skill_id + version + experiment; writes a new release (new digest); nothing is inferred
   preview        review-pack renders (S1/S2 exactly as G would see them + native tokens) for ANY status; marked
                  preview_only; the compiler never uses this path.
 Documents manifest = A's naa-rc-source-documents-manifest-v1: documents[{document_sha256, raw_path,
@@ -83,6 +85,47 @@ def cmd_release_audit(a):
                documents=provider.document_check, legal_procedures=len(provider.catalog(scope)),
                experiment=a.experiment, admit_statuses=sorted(a.admit), status='CPU_ONLY_NOT_A_RUN_REQUEST', **STATUS)
     print(json.dumps(out, sort_keys=True))
+
+
+RECORD_KIND = 'verbatim researcher instruction recorded by B (not a signature)'
+
+
+def cmd_confirm_use(a):
+    """The record holds the researcher's verbatim text plus B's transcription `confirmed: [{skill_id, version,
+    experiment}]`; every transcribed item must name an existing draft skill. All other exploratory requirements are
+    re-checked by SkillProvider on the written release (a missing fidelity cross-check or rights still refuse)."""
+    record = json.loads(a.record.read_text())
+    if record.get('kind') != RECORD_KIND or not record.get('instruction_text') or not record.get('researcher'):
+        raise SystemExit('not a verbatim recorded researcher instruction')
+    release = json.loads(a.release.read_text())
+    if release.get('protocol') != 'naa-rc-skill-release-v2':
+        raise SystemExit('use confirmations are recorded on a v2 release only')
+    skills = {(s['skill_id'], s['version']): s for s in release['skills']}
+    items = record.get('confirmed') or []
+    if not items or any((c.get('skill_id'), c.get('version')) not in skills or not c.get('experiment') for c in items):
+        raise SystemExit('every confirmation must name an existing skill_id + version and the experiment')
+    from metacom_pm.need_aware.requirement_centric.providers import method_digest
+    evidence = f'researcher-record:{sha(a.record)}:{a.record.resolve()}'
+    for c in items:
+        s = skills[(c['skill_id'], c['version'])]
+        if s['status'] != 'draft':
+            raise SystemExit('only a draft skill is upgraded by a use confirmation: ' + c['skill_id'])
+        s['reviews'].append(dict(reviewer_id=record['researcher'], kind='human', role='researcher_use_confirmation',
+                                 decision='accept', evidence_ref=evidence, scope=c['experiment']))
+        s['status'] = 'exploratory_candidate'
+        s['method_sha256'] = method_digest(s)
+    release['release_id'] = a.release_id
+    release['status'] = 'released'
+    try:
+        provider = SkillProvider(release)          # structure + every exploratory requirement re-checked
+    except ValueError as exc:
+        raise SystemExit('confirmation recorded but the skill is not an exploratory candidate: ' + str(exc))
+    if a.out.exists():
+        raise SystemExit('output exists')
+    a.out.write_text(json.dumps(release, indent=1, ensure_ascii=False) + '\n')
+    print(json.dumps(dict(protocol='naa-b-rc-use-confirmation-v1', out=str(a.out), release_sha256=provider.release_sha256,
+                          upgraded=[f"{c['skill_id']}@{c['version']}" for c in items], record_sha256=sha(a.record),
+                          **STATUS), sort_keys=True))
 
 
 def cmd_preview(a):
@@ -231,6 +274,12 @@ def main(argv=None):
     p.add_argument('--experiment')
     p.add_argument('--admit', action='append', choices=statuses, default=[])
     p.set_defaults(func=cmd_release_audit)
+    p = sub.add_parser('confirm-use')
+    p.add_argument('--release', type=Path, required=True)
+    p.add_argument('--record', type=Path, required=True)
+    p.add_argument('--release-id', required=True)
+    p.add_argument('--out', type=Path, required=True)
+    p.set_defaults(func=cmd_confirm_use)
     p = sub.add_parser('preview')
     p.add_argument('--release', type=Path, required=True)
     p.add_argument('--native', choices=('Qwen35', 'G0e'))
