@@ -52,6 +52,10 @@ class LegalScope:
     # confirmation must name it). Default = formal stage: reviewed research skills only.
     admit_statuses: frozenset = frozenset({'reviewed_research_skill'})
     experiment: str = ''
+    # B v2.1 (2026-12-01, contract clarified with A's v2 material): permitted_sources = the legal MEMORY records of this
+    # position (every delivered Evidence must be one of them); skill sources are a separate host-level allowlist set
+    # by the experiment freeze.
+    permitted_skill_sources: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -71,7 +75,8 @@ class Evidence:
         return item
 
     def validate(self, scope):
-        if (not scope.memory_allowed or self.owner != scope.owner or type(self.order) is not int
+        if (not scope.memory_allowed or self.owner != scope.owner or self.evidence_id not in scope.permitted_sources
+                or type(self.order) is not int
                 or not 0 <= self.order < scope.cutoff or self.evidence_id in scope.revoked_ids
                 or self.speaker not in ('user', 'assistant') or not self.evidence_id
                 or not isinstance(self.text, str) or not self.text

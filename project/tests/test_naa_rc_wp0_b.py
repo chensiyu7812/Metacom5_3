@@ -62,7 +62,8 @@ def admit(r, doc=DOC):
 
 
 def scope(**kw):
-    return LegalScope(**{**dict(owner='u', cutoff=10, permitted_sources=frozenset({'fx-src'}),
+    return LegalScope(**{**dict(owner='u', cutoff=10, permitted_sources=frozenset({'e1', 'e2', 'e1h', 'a', 'b'}),
+                                permitted_skill_sources=frozenset({'fx-src'}),
                                 admit_statuses=frozenset({'exploratory_candidate', 'reviewed_research_skill'}),
                                 experiment='EXP1'), **kw})
 
@@ -219,7 +220,7 @@ def material(**kw):
     row = dict(position_id='g1:a', case_group='g1', block='joint', category='constraint_x_procedure',
                situation=I.SAME_AGENT, task=dict(task_id='g1:a', owner='u', cutoff=10, query='Help me plan a box task.',
                                                   recent=[]),
-               scope=dict(owner='u', cutoff=10, permitted_sources=['fx-src'], revoked_ids=[], memory_allowed=True),
+               scope=dict(owner='u', cutoff=10, permitted_sources=['e1', 'e2', 'e1h'], revoked_ids=[], memory_allowed=True),
                d1=[e('e2', 2, 'I can only do it on Sunday.')],
                d2n=[e('e1', 1, 'The weather was mild.'), e('e2', 2, 'I can only do it on Sunday.')],
                d2h=[e('e1h', 1, 'I used to do it on Saturday.'), e('e2', 2, 'I can only do it on Sunday.')],
@@ -246,7 +247,8 @@ def test_position_material_fails_closed(change):
 def test_compile_position_matches_slot_schedule():
     p = admit(release())
     kw = dict(skill_provider=p, count_tokens=len, chat_count_tokens=lambda ms: len(json.dumps(ms)), input_cap=10**6)
-    kw.update(experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'})
+    kw.update(experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'},
+              permitted_skill_sources={'fx-src'})
     joint = D.compile_position(D.PositionMaterial.parse(material()), **kw)
     personal = D.compile_position(D.PositionMaterial.parse(material(block='personal', skills=[], d3_note=None,
                                                                     category='time_update_negation')), **kw)
@@ -366,7 +368,7 @@ def test_cli_release_audit_and_compile_need_pinned_digest_and_documents(tmp_path
     rc.main(['release-audit', '--release', str(relp), '--documents-manifest', str(man), '--expected-release-sha256',
              digest(rel), '--permitted-source', 'fx-src', '--experiment', 'EXP1', '--admit', 'exploratory_candidate'])
     base = ['compile-wp1', '--material', str(matp), '--release', str(relp), '--documents-manifest', str(man),
-            '--experiment', 'EXP1', '--admit', 'exploratory_candidate', '--out', str(out)]
+            '--experiment', 'EXP1', '--admit', 'exploratory_candidate', '--permit-skill-source', 'fx-src', '--out', str(out)]
     rc.main(base + ['--expected-release-sha256', digest(rel)])
     assert len(out.read_text().splitlines()) == 10
     with pytest.raises(SystemExit):
@@ -379,7 +381,8 @@ def test_cli_release_audit_and_compile_need_pinned_digest_and_documents(tmp_path
 def test_position_without_matched_background_omits_d2_and_d3():
     p = admit(release())
     kw = dict(skill_provider=p, count_tokens=len, chat_count_tokens=lambda ms: len(json.dumps(ms)), input_cap=10**6,
-              experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'})
+              experiment='EXP1', admit_statuses={'exploratory_candidate', 'reviewed_research_skill'},
+              permitted_skill_sources={'fx-src'})
     rows = D.compile_position(D.PositionMaterial.parse(material(d2n=[], d2h=[], d3_note=None)), **kw)
     assert sorted(r['condition'] for r in rows) == ['D0', 'D1', 'D1', 'K', 'M']          # Know D1 + Act D0/D1/M/K
     assert len(D.wp1_slots(['g1:a'], ['g1:a'], ('m',), d3_ineligible=['g1:a'], d2_ineligible=['g1:a'])) == len(rows)
@@ -433,7 +436,7 @@ def test_proposal_render_same_text_without_any_confirmation():
         with pytest.raises(ValueError):
             admit(dict(release(bad), status='draft')).proposal_render('fx1', 'v1', scope(), count_tokens=len, budget=5000)
     with pytest.raises(ValueError):                                         # rights / sources still enforced
-        p.proposal_render('fx1', 'v1', scope(permitted_sources=frozenset()), count_tokens=len, budget=5000)
+        p.proposal_render('fx1', 'v1', scope(permitted_skill_sources=frozenset()), count_tokens=len, budget=5000)
 
 
 def test_budget_per_model_shares():
@@ -450,3 +453,9 @@ def test_budget_per_model_shares():
     scalar = NAABatchBudget(dict(m, caps=dict(m['caps'], per_model_gpu_seconds=400.)),
                             dict(max_physical_calls=9, max_gpu_seconds=1000., models=['A', 'B']), L())
     assert scalar.seconds_left('B') == (850., 350.)                        # historical scalar form unchanged
+
+
+def test_evidence_must_be_a_permitted_memory_record():
+    with pytest.raises(ValueError):
+        ev('zz', 1, 'not in the permitted list').validate(scope())
+    ev('e1', 1, 'listed').validate(scope())

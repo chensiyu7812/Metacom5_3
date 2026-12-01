@@ -74,8 +74,8 @@ def cmd_release_audit(a):
     release = json.loads(a.release.read_text())
     docs, manifest_sha = load_documents(a.documents_manifest) if a.documents_manifest else (None, None)
     provider = SkillProvider(release, expected_sha256=a.expected_release_sha256, documents=docs)
-    scope = LegalScope('cpu-audit', 0, frozenset(a.permitted_source), admit_statuses=frozenset(a.admit),
-                       experiment=a.experiment or '')
+    scope = LegalScope('cpu-audit', 0, frozenset(), admit_statuses=frozenset(a.admit), experiment=a.experiment or '',
+                       permitted_skill_sources=frozenset(a.permitted_source))
     statuses = {}
     for s in release['skills']:
         statuses[s['status']] = statuses.get(s['status'], 0) + 1
@@ -240,7 +240,8 @@ def cmd_compile_wp1(a):
         raise SystemExit('duplicate position_id')
     rows = [r for p in positions for r in D.compile_position(p, skill_provider=provider, count_tokens=count,
                                                              chat_count_tokens=chat, input_cap=a.input_cap,
-                                                             experiment=a.experiment, admit_statuses=a.admit)]
+                                                             experiment=a.experiment, admit_statuses=a.admit,
+                                                             permitted_skill_sources=a.permit_skill_source)]
     for r in rows:
         r['input_tokens'] = r['trace']['input_tokens']
     slots = D.wp1_slots([p.position_id for p in positions], [p.position_id for p in positions if p.block == 'joint'],
@@ -297,6 +298,7 @@ def main(argv=None):
     p.add_argument('--expected-release-sha256', required=True)
     p.add_argument('--experiment', required=True)
     p.add_argument('--admit', action='append', choices=statuses, required=True)
+    p.add_argument('--permit-skill-source', action='append', required=True)
     p.add_argument('--native', choices=('Qwen35', 'G0e'))
     p.add_argument('--input-cap', type=int, default=12000)
     p.add_argument('--plan-know', type=int, default=48)

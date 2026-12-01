@@ -48,7 +48,8 @@ def release():
 
 
 def scope(**kw):
-    return LegalScope(**dict(dict(owner='u', cutoff=5, permitted_sources=frozenset({'fixture-source'}),
+    return LegalScope(**dict(dict(owner='u', cutoff=5, permitted_sources=frozenset({'e1', 'n', 'h', 'long'}),
+                                  permitted_skill_sources=frozenset({'fixture-source'}),
                                   admit_statuses=frozenset({'exploratory_candidate', 'reviewed_research_skill'}),
                                   experiment='TEST-EXP'), **kw))
 
@@ -105,7 +106,7 @@ def test_permissions_rechecked_on_load_and_render(change):
     elif change == 'revoked_skill':
         sc = scope(revoked_ids=frozenset({'fixture1', 'fixture2'}))
     elif change == 'permission':
-        sc = scope(permitted_sources=frozenset())
+        sc = scope(permitted_skill_sources=frozenset())
     else:
         r['status'] = 'draft'
     p = admit(r)

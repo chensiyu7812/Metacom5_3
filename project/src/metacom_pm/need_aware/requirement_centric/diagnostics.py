@@ -262,13 +262,14 @@ class PositionMaterial:
 
 
 def compile_position(material, *, skill_provider, count_tokens, chat_count_tokens, input_cap, experiment,
-                     admit_statuses):
+                     admit_statuses, permitted_skill_sources):
     """All logical requests of one position (model-agnostic), each exactly once. experiment / admit_statuses come
     from the joint freeze (not from A's per-position material): which skill statuses this experiment may deliver."""
     m = material
     if not experiment or not admit_statuses:
         raise ValueError('the freeze must name the experiment and the admitted skill statuses')
-    scope = replace(m.scope, experiment=experiment, admit_statuses=frozenset(admit_statuses))
+    scope = replace(m.scope, experiment=experiment, admit_statuses=frozenset(admit_statuses),
+                    permitted_skill_sources=frozenset(permitted_skill_sources))
     key = m.skills[0] if m.skills else None
     d2 = bool(m.supply.d2n)          # A: positions without a legal matched background omit D2n/D2h (and D3) up front
     keep = lambda c: (c not in ('D2n', 'D2h', 'D3') or d2) and (c != 'D3' or m.supply.explanation)

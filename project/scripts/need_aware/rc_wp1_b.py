@@ -242,7 +242,8 @@ def cmd_manifest(a):
     for p in positions:
         logical += D.compile_position(p, skill_provider=renderer, count_tokens=q.count,
                                       chat_count_tokens=lambda ms: len(q.chat_ids(ms)), input_cap=CAPS_FIXED['input_cap'],
-                                      experiment=a.experiment, admit_statuses=a.admit)
+                                      experiment=a.experiment, admit_statuses=a.admit,
+                                      permitted_skill_sources=a.permit_skill_source)
         if p.supply.d2n:
             p.supply.validate(p.scope, g.count)            # D2n/D2h length / position rule on the second tokenizer too
     compiled = {}
@@ -313,7 +314,7 @@ def cmd_manifest(a):
              executable=not a.proposal, utc=now(),
              scope=('RC-WP1 exploratory capability diagnostic (MASTER_PLAN section 7): Know D1/D2n/D2h, Act D0/D1/D2n/D2h/D3, '
                     '+ Act M/K on joint positions; G0 then G0e; no Writer / Controller / state / training'),
-             experiment=a.experiment, admit_statuses=sorted(a.admit),
+             experiment=a.experiment, admit_statuses=sorted(a.admit), permitted_skill_sources=sorted(a.permit_skill_source),
              a_material=dict(freeze=dict(path=str(freeze_p.resolve()), sha256=a.freeze_sha256),
                              positions=dict(path=str(Path(a.positions).resolve()), sha256=sha(a.positions)),
                              evaluation_policy_sha256=freeze['evaluation_policy_sha256'], evaluation_files_opened_by_B=False),
@@ -393,7 +394,8 @@ def match_proposal(proposal_dir, m, rows):
         raise SystemExit('not an intact RC-WP1 proposal')
     prows = jl(Path(proposal_dir) / pm['requests_file'])
     bad = []
-    for k in ('executor_checkout_head', 'experiment', 'admit_statuses', 'caps', 'decode_variants', 'model_order'):
+    for k in ('executor_checkout_head', 'experiment', 'admit_statuses', 'permitted_skill_sources', 'caps', 'decode_variants',
+              'model_order'):
         if pm[k] != m[k]:
             bad.append(k)
     if pm['export']['tree_sha256'] != m['export']['tree_sha256']:
@@ -955,6 +957,7 @@ def main(argv=None):
               'expected-release-sha256', 'experiment', 'out'):
         m.add_argument('--' + k, required=True)
     m.add_argument('--admit', action='append', required=True, choices=('exploratory_candidate', 'reviewed_research_skill'))
+    m.add_argument('--permit-skill-source', action='append', required=True, help='host allowlist of skill source_ids')
     m.add_argument('--inventory', default='/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json')
     m.add_argument('--qwen-rates-ledger', default='/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/runs/supply-1/model')
     m.add_argument('--plan-know', type=int, default=48); m.add_argument('--plan-act', type=int, default=169)

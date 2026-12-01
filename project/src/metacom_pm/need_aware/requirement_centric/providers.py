@@ -260,7 +260,7 @@ class SkillProvider:
             return False
         for ref in skill['source_spans']:
             s = self._sources[ref]
-            if s['source_id'] not in scope.permitted_sources or s['source_id'] in scope.revoked_ids or ref in scope.revoked_ids:
+            if s['source_id'] not in scope.permitted_skill_sources or s['source_id'] in scope.revoked_ids or ref in scope.revoked_ids:
                 return False
             needed = ('research', 'inference') if mode == 'S1' else ('research', 'inference', 'adaptation')
             if any(s['rights'][right]['status'] != 'allowed' for right in needed):
