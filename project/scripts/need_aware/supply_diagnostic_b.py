@@ -327,11 +327,13 @@ def cmd_manifest(a):
     tok_files = NS._qwen_files_ok(b)
     binding = json.loads(json.dumps({**b.__dict__, 'g_id': b.g_id}))
     a_bind = json.loads((material / 'runtime/MODEL_BINDING.json').read_text())
-    full = dict(binding, decode=json.loads(json.dumps(b.decode())))     # A records the binding's default decode too
-    diff = sorted(k for k in set(a_bind) | set(full) if a_bind.get(k) != full.get(k))
+    diff = sorted(k for k in (set(a_bind) | set(binding)) - {'decode'} if a_bind.get(k) != binding.get(k))
     if diff:
         raise SystemExit('A MODEL_BINDING differs from the B inventory binding: ' + str(diff))
     decode = json.loads(json.dumps(b.decode(REPLY_MAX_NEW_TOKENS)))
+    from metacom_pm.need_aware.runtime.hf_worker import decode_variant_ok
+    if not decode_variant_ok(decode, a_bind['decode']):      # A copied the pilot's binding-level (writer 1536) decode
+        raise SystemExit('the 384-token reply decode is not a variant of the A-recorded binding decode')
     if decode != handoff['fixed']['decode'] or b.g_id != handoff['fixed']['g_id']:
         raise SystemExit('fixed decode / g_id differ from A handoff')
     rows = jl(material / 'runtime/requests13.private.jsonl')
@@ -372,6 +374,9 @@ def cmd_manifest(a):
                              handoff=dict(path=str(Path(a.handoff).resolve()), sha256=sha(a.handoff)),
                              a_code_commit=handoff.get('a_code_commit')),
              executor_checkout_head=head, model_order=['Qwen35'], bindings={'Qwen35': {**binding, 'decode': decode}},
+             binding_note=('A MODEL_BINDING equals this binding on every field; its decode (max_new_tokens '
+                           f"{a_bind['decode']['max_new_tokens']}) is the original pilot's binding-level writer decode. This "
+                           'run binds and admits only the 384-token reply decode carried by all 13 requests'),
              checkpoints={'Qwen35': NA.checkpoint_headers(b)}, tokenizer_files_sha256=tok_files, decode=decode,
              runtime=NS.runtime_identity(), caps=dict(CAPS), stop_policy=STOP_POLICY,
              counts=dict(dedupe, main_new_calls=12, direct_source_reference_calls=1, total_new_calls=13,
