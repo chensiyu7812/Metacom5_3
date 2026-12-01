@@ -1,0 +1,155 @@
+{
+  "protocol": "naa-a-wp2-actual-preview-acceptance-v1",
+  "execution_head": "d9da8c52d568cc025e6ffea37ddada3df28f0561",
+  "proposal_sha256": "cf0e1941ae6cb433b0e2623f1fe3c5311f3ede91cd817bba3e07315013d6eb98",
+  "passed": true,
+  "static_native_tokens": {
+    "S": {
+      "n": 48,
+      "total": 45418,
+      "min": 507,
+      "median": 1036.5,
+      "max": 1370
+    },
+    "P": {
+      "n": 48,
+      "total": 58522,
+      "min": 780,
+      "median": 1309.5,
+      "max": 1643
+    },
+    "SA": {
+      "n": 48,
+      "total": 69898,
+      "min": 1017,
+      "median": 1546.5,
+      "max": 1880
+    }
+  },
+  "derived_bound_tokens": {
+    "n": 96,
+    "total": 158228,
+    "min": 1209,
+    "median": 1738.5,
+    "max": 2072
+  },
+  "instruction_native_tokens": {
+    "common_guidance": 257,
+    "P": 272,
+    "SA": 509,
+    "header": 46
+  },
+  "a02_generic_cases": [
+    {
+      "case": "draft_content",
+      "source": "H1",
+      "status": "not_literal",
+      "role": "uses",
+      "unknown": [],
+      "licence": "direct"
+    },
+    {
+      "case": "draft_world_premise",
+      "source": "H1",
+      "status": "not_literal",
+      "role": "needs",
+      "unknown": [],
+      "licence": "avoid"
+    },
+    {
+      "case": "assistant_recollection",
+      "source": "H2",
+      "status": "stated",
+      "role": "uses",
+      "unknown": [],
+      "licence": "direct"
+    },
+    {
+      "case": "assistant_as_user_adoption",
+      "source": "H2",
+      "status": "stated",
+      "role": "needs",
+      "unknown": [],
+      "licence": "conditional"
+    },
+    {
+      "case": "plan_to_question",
+      "source": "H1",
+      "status": "planned",
+      "role": "uses",
+      "unknown": [],
+      "licence": "direct"
+    },
+    {
+      "case": "planned_purchase_not_owned",
+      "source": "H1",
+      "status": "planned",
+      "role": "needs",
+      "unknown": [],
+      "licence": "conditional"
+    },
+    {
+      "case": "third_party_content",
+      "source": "H1",
+      "status": "stated",
+      "role": "uses",
+      "unknown": [
+        "permission to borrow"
+      ],
+      "licence": "conditional"
+    },
+    {
+      "case": "confirmed_condition",
+      "source": "Q",
+      "status": "done",
+      "role": "needs",
+      "unknown": [],
+      "licence": "direct"
+    }
+  ],
+  "budget_recomputed": {
+    "planned_s": 2556.4,
+    "full_rate_no_failure_s": 4649.3,
+    "failure_allowance_s": 760,
+    "full_rate_with_allowance_s": 5409.3,
+    "hard_cap_s": 5500
+  },
+  "no_model_calls": true,
+  "no_evaluation_answers_in_compilation": true,
+  "limits": [
+    "Mechanical source/role/dependency checks do not prove model semantic understanding.",
+    "Derived final inputs and tokens exist only after real plans; this verifies their frozen construction and caps.",
+    "Rate-based timing is an estimate; the hard cap controls any slower or incomplete run."
+  ],
+  "checks_passed": 1062,
+  "static_inputs_reconstructed": 144,
+  "dynamic_contracts_recomputed": 96,
+  "focused_cpu_tests_passed": 44,
+  "skills_byte_identical_to_WP1": 3,
+  "stop_reproduction": {
+    "loads_after_model_stop": 0,
+    "calls_after_model_stop": 0,
+    "source_file_sha256": {
+      "project/scripts/need_aware/rc_wp2_b.py": "0b64701a4fef55fe7d4644f596a7c974d0bca4dfdb3ff6051b4179c211728cc9",
+      "project/src/metacom_pm/need_aware/runtime/runner.py": "3520fcc4300aa55ae1cfb19f1dc220a1e6866e3506d0c5cb2e85f06c608c830d"
+    }
+  },
+  "sandbox": {
+    "passed": true,
+    "a_private_roots_inaccessible": true,
+    "export": {
+      "files": 774,
+      "ok": true,
+      "tree_sha256": "edeb2310fb0769cffb0979d84c110b045632f7221353f14bd4e60a8f97f0ba4c"
+    },
+    "network_isolation": true
+  },
+  "receipt_sha256": "74c60ed728696e3fe5aa59122b81262d15c73b3f440bc4984c4c715bc0500253",
+  "evaluation_freeze_sha256": "bfa722b3c17a7e8542ffbba4c744eb99dd282366ed0554a87452ebd765a39a3a",
+  "evaluation_policy_sha256": "73b4783fb11125e36f8dc8f6300af690773fe38ec6557c617c9dac67e66bfe9a",
+  "public_evaluation_contract_sha256": "fd4927c5a941743470131f16bd9ea199d35ad43f892b9ed0f66b47f5c1eb17f2",
+  "accepted": true,
+  "gpu_authorized": false,
+  "wp2_skill_use_authorized": false,
+  "human_reviews_completed": 0
+}
