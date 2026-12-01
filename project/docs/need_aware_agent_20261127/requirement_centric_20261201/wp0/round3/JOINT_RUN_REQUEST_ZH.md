@@ -1,7 +1,8 @@
 # RC-WP1 联合运行申请（唯一一份）
 
 **申请对象**：RC-WP1 探索性能力诊断 `RC-WP1-exploratory-v2`，检验真实外部信息（Memory）、Support Skill 与 Generator 的理解和实际利用。主方案 PR #49 `3d5652e3` 与补充 v2 不变；不包括 WP2 方法比较、LoRA、PPO、新 Writer 或其他架构扩展。
-**提交条件**：A 对本提议包签收同包回执（第 5 节）后正式生效。研究者只需批准一次（第 1 节）。
+**状态：可提交，尚未获准运行。** A 已对同一提议包签收回执，字段与提议包逐项一致（第 5 节）。研究者只需批准一次（第 1 节）；在此之前不会加载任何模型。
+**研究者阅读入口**：A 的唯一审核包 `/opt/tokkio-data0/naa/20261201/rc_wp0_a/closeout_v1/JOINT_REVIEW_PACKAGE_ZH.md`，包含三份技能的中文全文、原文依据、形成过程、用途与反例。本文件是该包的运行部分。
 
 ## 1. 请研究者一次批准的三件事
 1. **三份技能的具体版本与用途**：用于私有、非商业、非临床的 RC-WP1 v2 有限探索性对照，以 S2 MethodView 的形式提供给 Generator。
@@ -12,9 +13,9 @@
 | `draft:nhs-practical-problem-solving-v1` 可控问题、选项、行动与复盘 | `methods/PROBLEM_ZH.md` | 5 组 / 10 个 joint 位置 | 446 tokens，`92d844c7…` |
 | `draft:who-dwm-everyday-grounding-v2` 自愿日常注意练习（不含呼吸程序） | `methods/ATTENTION_ZH.md` | 1 组（g13）/ 2 个 joint 位置 | 506 tokens，`8595d849…` |
 
-   三份目前都是 Draft，各有一份 AI 来源忠实性复核（如实标记为 AI）。确认之后进入"探索性候选"，**不是**人工审核或专业认证。G 实际看到的英文全文见 `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v4/skill_texts/`。
+   上表的 token 数只是**方法正文**，不含固定的技能标题和整条请求；完整请求的原生 token 数见第 2 节表格和请求索引。三份目前都是 Draft，各有一份 AI 来源忠实性复核（如实标记为 AI）。确认之后进入"探索性候选"，**不是**人工审核或专业认证。G 实际看到的英文全文见 `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v4/skill_texts/`。
 2. **本次运行**：使用提议包 `d1090065` 中的 588 次调用，先 Qwen3.5-9B、后 Gemma-4-12B，GPU 上限 **12,800 秒**（Qwen 4,700 秒 / Gemma 8,100 秒，各自独立计算份额）。
-3. **接受 Gemma 解码速率为假设值**（12 tok/s；本机没有 Gemma 开放回复的实测）。如果实际更慢，Gemma 可能在 8,100 秒处停止，未执行的调用如实记录。
+3. **接受 Gemma 解码速率为假设值**（12 tok/s；本机没有 Gemma 开放回复的实测）。如果实际更慢，Gemma 可能在 8,100 秒处停止，未执行的调用如实记录。第 3 节中的"严格最坏"是在给定吞吐率下，按输出写满加一次失败预留算出的**估计**，不是时间保证；真正起约束作用的是 GPU 上限和停止规则。
 
 **建议的回复原文**（B 将逐字记录，作为用途确认和运行批准的唯一依据）：
 > 批准 RC-WP1-exploratory-v2：确认 draft:tip35-information-and-small-plan-v1@review-v2、draft:nhs-practical-problem-solving-v1@review-v2、draft:who-dwm-everyday-grounding-v2@review-v2 三份技能的 S2 版本用于 RC-WP1-exploratory-v2；批准提议包 d1090065 的 588 次调用（先 Qwen3.5-9B 后 Gemma-4-12B），GPU 上限 12,800 秒（Qwen 4,700 / Gemma 8,100）。
@@ -75,8 +76,11 @@
 - **合成演练**（`plumbing_synth_v2`）：提议包被 `job` 拒绝；确认后从提议生成的 manifest 身份完全一致；A 回执字段与提议绑定一致；canary 通过；中途注入故障后重新加载并重试，46/46 完成；技术校验通过，seal finished。
 - **测试**：RC 测试和 NAA 全量测试都通过（CPU）。全部作废的证明、提议和失败尝试都保留在 `*.superseded_*` 和 `*.failed_attempt_*` 中。
 
-## 5. A 复验与同包回执（提交条件）
+## 5. A 复验与同包回执（**已签收**）
+A 回执 `/opt/tokkio-data0/naa/20261129/handoff/A_RC_WP1_RECEIPT_FOR_B.json`：accepted=true，gpu_authorized=false。B 已核对，它与 `proposal_v4/MANIFEST_SUMMARY.json` 中的 `a_receipt_binds` 逐项一致。A 的复验证据：`closeout_v1/independent_review/A_FINAL_PROPOSAL_REVIEW.json`（`64942a0a…`）。B 另外核对过：A 审核包里嵌入的三段英文技能正文，与提议包实际送给 G 的技能块逐字相同。
+
+以下为 A 复验所覆盖的内容：
 A 对同一提议包核对：实际 Act/Know 输入中没有 gold、标签或分数泄漏；Know 与 Act 相互隔离；技能正文与审核包一致；计数与分母；同一执行 SHA；沙箱 canary。核对后签收 `A_RC_WP1_RECEIPT_FOR_B.json`，字段见 `proposal_v4/MANIFEST_SUMMARY.json` 中的 `a_receipt_binds`。正式 manifest 通过机械绑定继承这份回执，无需第二次签收。
 
 ## 6. 不包括
-训练、付费 API、正式集开封、WP2/S0–S3 对照、扩大上限、按结果重跑、清理系统盘（另有单独提案 `round3/DISK_CLEANUP_PROPOSAL_ZH.md`）。
+训练、付费 API、正式集开封、WP2/S0–S3 对照、扩大上限、按结果重跑。清理系统盘不在本申请内，以 A 的独立申请 `wp0/closeout_v1/CACHE_CLEANUP_REQUEST_ZH.md`（C1–C4 精确白名单，25.6395 GiB）为准；B 较宽的旧提案已被取代。

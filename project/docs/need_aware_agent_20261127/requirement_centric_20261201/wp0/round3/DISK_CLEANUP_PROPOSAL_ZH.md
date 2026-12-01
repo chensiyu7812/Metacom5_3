@@ -1,3 +1,5 @@
+> **已被 A 的 `wp0/closeout_v1/CACHE_CLEANUP_REQUEST_ZH.md` 取代**（C1–C4 精确白名单，25.6395 GiB：只含 xet 的 chunk-cache、pip 的 http-v2、npm 的 _cacache 和 32 个 conda 压缩包，不含 torchinductor）。本提案和脚本 `dd135bc7`（已改名为 `cleanup_rebuildable_caches.SUPERSEDED_by_A_C1-C4.sh`）**不在申请或授权范围内**，作为历史保留；未执行，未删除任何东西。
+
 # 系统盘可重建缓存清理提案（单独提交，**未执行**）
 
 **现状**：`/`（879 GB）可用约 1–2 GB（100%）。本提案只涉及本用户（tokkio）的 5 处可重建缓存，合计约 **25.7 GiB**。清理不影响任何模型、环境、实验结果或工作树；以后需要时会重新下载或重新编译。
