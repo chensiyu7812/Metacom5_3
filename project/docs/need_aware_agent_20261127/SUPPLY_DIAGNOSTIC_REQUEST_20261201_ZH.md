@@ -1,6 +1,6 @@
-# 固定前序对话的信息供给诊断：共同申请（A 材料与评价已冻结）
+# 固定前序对话的信息供给诊断：共同申请（A/B 有限 CPU 验收完成）
 
-本文件是本轮唯一共同申请的接续文档。A 已完成实际 CPU 材料、原请求重放和评价绑定；**B 负责补入唯一执行 HEAD、manifest、运行目录及资源上限，完成其回执后再交研究者批准。当前没有新 GPU 授权，也没有冒称 B 已会签。** 不从旧 pilot 的批准继承计算额度。
+本文件是本轮唯一共同申请。A 已完成材料和评价冻结，B 已完成唯一执行包及预算；**A 于2026-12-01完成针对执行 HEAD `561ce400`、manifest `f4c5d6e2` 的一次有限 CPU 验收，双边回执见第7.8、8节。保留原14次尝试、1次技术重试、2次加载、90秒/请求、700 GPU秒候选，拟在研究者具体批准后24小时内执行一次。当前仍没有新 GPU 授权。** 不从旧 pilot 的批准继承额度，不为压缩预算重建包。
 
 ## 1. 已完成的材料与范围
 
@@ -144,7 +144,7 @@ A 的 `MODEL_BINDING` 记录的 decode 是原 pilot 在 binding 层的 Writer de
 2. 两条链按轮次交替：T26/0、T27/0、T26/1、T27/1、T26/2、T27/2。
 3. 直接来源参考最后执行。
 
-这样，任何被截断的前缀都保留完整的同题对，直接参考也不会挤占主位置。所有输入都已冻结，新输出不进入任何输入，所以顺序不会改变任何输入。
+这样，同题请求相邻且直接参考不会挤占主位置；**技术停止仍可能发生在一对中间，不能保证任意前缀均有完整配对**。评价保留全部计划位置，完整配对另计。所有输入都已冻结，新输出不进入任何输入，所以顺序不会改变任何输入。这是对执行顺序的描述澄清，不改变原顺序或评分规则。
 
 ### 7.4 资源核算
 
@@ -178,7 +178,7 @@ A 的 `MODEL_BINDING` 记录的 decode 是原 pilot 在 binding 层的 Writer de
 
 为什么要 2 次加载：任何一次 generate 失败后 worker 都会退出。只批 1 次加载的话，技术重试永远跑不起来（writer pilot 也是如此，那次 0 失败，所以没有影响）。第 2 次加载只在 worker 因技术失败退出后，用于那 1 次重试。
 
-如果研究者坚持 1 次加载：改为 13 次尝试、0 次重试、1 次加载，上限可降到 500 s（最坏约 435 s）。代价是任何一次技术失败都会让其后的位置变成 not_executed。B 没有为此另建版本；如要改，只改 manifest 的上限字段并重建，A 需要重新出具回执。
+按研究者本轮指令及 A 的有限验收，保留上述唯一候选，不采用此前讨论的1次加载/0重试替代预算，也不因此重建 manifest。表中627秒是按实测速率加失败余量的预算估计，并非任何故障情形下均能完成13请求的数学上界；执行硬上限仍是700秒，达到上限则按原停止政策保留未完成位置。
 
 ### 7.5 停止政策
 
@@ -241,7 +241,7 @@ A 的 `MODEL_BINDING` 记录的 decode 是原 pilot 在 binding 层的 Writer de
 
 B 确认第 6 节的接口、回执、封存文件名和字段，并接受 A 的冻结材料作为唯一输入。B 不运行 Writer、Controller、原六条回复或 material_v1，不新增提示，不裁剪输入，不重新检索。
 
-**请 A 做一次有限验收**，然后写 `handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json`。字段值必须与上表一致：
+**A 已完成一次有限验收**，并写入 `handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json`（见第8节）。以下实际字段已通过 B 原 `check_a_receipt()` 接口：
 
 - `protocol=naa-a-supply-diagnostic-receipt-v1`
 - `side=A`
@@ -254,7 +254,7 @@ B 确认第 6 节的接口、回执、封存文件名和字段，并接受 A 的
 - `a_material_freeze_sha256`
 - `policy_sha256`：FREEZE 中 `evaluation/POLICY.json` 的 SHA，即 `4e430e49…`
 
-如果对上限（700 s、2 次加载）有意见，请写入回执，由研究者决定。
+A 接受700秒、2次加载等原候选上限，未改变 manifest。
 
 **研究者批准后**，B 按以下顺序启动：
 
@@ -264,3 +264,49 @@ B 确认第 6 节的接口、回执、封存文件名和字段，并接受 A 的
 4. 报告 PID 和日志路径后结束交互。不常驻监视，不轮询，不重跑。
 
 **当前没有任何 GPU 授权，本文件也不是批准。**
+
+## 8. A 的有限验收及最终交接（2026-12-01，A）
+
+A 从 B 文档提交 `d08c255f12ddb4818320c5b463094ab5e629bb41` 安全接续；实际验收对象始终是干净执行树中的 `561ce4009d2279d7b79d1f31981ab387a1e313c4`。没有改执行器、状态代码、提示词、decode、任务、评价合同或 manifest，没有运行新模型或新 plumbing 作业，也没有启动等待程序。
+
+| 事前交接 | 实际值 |
+|---|---|
+| A 回执 | `handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json` |
+| 回执 SHA | `a01346b6d509fc1c5b6aa9a8a2ef3f78084d291f71e018c082585e270b62fae3` |
+| protocol / side | `naa-a-supply-diagnostic-receipt-v1` / `A` |
+| accepted / gpu_authorized | `true` / `false` |
+| 独立验收材料 | `/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/acceptance_v1/ACCEPTANCE.A.json` |
+| 验收材料 SHA | `e5ed3798b476b34afba650b83fe33b8e0b2c9b0d599ccbbcbf4aff74ba3b6031` |
+| 评价政策 SHA | `4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607` |
+| B 回执接口核对 | 原 `check_a_receipt()` 返回空问题列表 |
+
+公开副本：[A回执](supply_acceptance_a_20261201/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json)、[验收统计](supply_acceptance_a_20261201/ACCEPTANCE_SUMMARY.A.json)。实际模型回复和原始历史没有上传。
+
+**请求与评价边界**：13条 B 完整 A 行逐字段相等（含原文来源），并核对运行器真正送给 worker 的五个字段：request identity、g_id、messages、input_ids、decode。A 原生分词与严格前序检查通过；当前问题、0/2/4条实际前序、recent、RS全文、共同模板及384-token decode不变。六条原回复/评分及源文件hash不变，仍0 pass / 5 fail / 1 unknown；这不是新增模型评价。B绑定层由原Writer的1536改为本批实际回复384，其余模型身份字段相同，13条实际decode没有改变。
+
+**接收演示**：只读取 B 已封存的三份 CPU plumbing，独立验证封存文件hash、完整ledger链、请求/输出转换、每个失败尝试、session成本与已返回token；没有再生成三份替身结果。
+
+| 已有 CPU 情形 | 12个新主位置状态 | 单列参考 | 新主比较完整配对 | 尝试 / 重试 / 加载 |
+|---|---|---|---:|---:|
+| normal | completed 12 | completed 1 | 6/6 | 13 / 0 / 1 |
+| transient | completed 12，保留失败尝试 | completed 1 | 6/6 | 14 / 1 / 2 |
+| timeout | completed 4、timeout 1、not_executed 7 | not_executed 1 | 2/6 | 6 / 1 / 2 |
+
+主计划分母仍18（12新＋6原真实回复），直接参考始终单列。上表只是接线证据：**plumbing被真实模型质量入口拒绝，不与六条真实评分合算准确率/质量**。未执行位置保留、没有输出的失败不作为“已完成但答错”。无导出事件也在内存中检查为 `failed_no_export` / `final=false`，进入技术失败接收而不评分；没有创建假终局封存事件。
+
+**成本解释**：失败/重试按独立请求身份及attempt复算；加载和整个session保留。`terminal_ns`仅指最终那次尝试，A接收记录另列所有尝试时间，不能忽略前次失败及重新加载。`first_token_latency_ns`是worker内部代理值，不称客户端首次可见延迟。返回成功的输入/输出token可以精确复算；未返回的失败输出token保持未知，其时间已在session墙钟中。三份plumbing的原字段虽叫`gpu_wall_s`，这里只是CPU替身session时间，不是真实GPU消耗。实际运行后还需报告A预计算B1成本以及原状态条件的历史成本。
+
+候选24小时窗口指具体研究者批准后的单次调度窗口，由B在批准记录和启动操作中遵守；本次没有增加或声称执行器具备新的日历期限检查。唯一HEAD、manifest、bundle及第7节预算完整保留；本回执允许共同申请进入研究者具体授权环节，本身不是GPU批准。
+
+实际验收命令（退出0）：
+
+```bash
+cd /opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-writer-pilot-a
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python \
+  project/scripts/need_aware/accept_supply_diagnostic_a.py \
+  --interface /opt/tokkio-data0/naa/20261129/handoff/B_SUPPLY_DIAGNOSTIC_INTERFACE_FOR_A.json \
+  --out /opt/tokkio-data0/naa/20261201/a_supply_diagnostic/acceptance_v1
+```
+
+该程序只读原材料，只在新的验收目录写记录；已存在的目录拒绝覆盖。需要复算时使用另一个临时输出目录，无须重新准备数据或启动后端。本轮有限验收和回执交接已完成，A结束交互。

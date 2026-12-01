@@ -1,0 +1,100 @@
+{
+  "protocol": "naa-a-supply-diagnostic-receipt-v1",
+  "side": "A",
+  "accepted": true,
+  "gpu_authorized": false,
+  "execution_head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+  "manifest_file_sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928",
+  "manifest_canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+  "bundle_sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886",
+  "a_material_freeze_sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37",
+  "policy_sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607",
+  "utc": "2026-12-01T03:32:11.193713+00:00",
+  "status": "one_bounded_cpu_acceptance_passed_ready_for_researcher_specific_approval",
+  "b_interface": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_SUPPLY_DIAGNOSTIC_INTERFACE_FOR_A.json",
+    "sha256": "a9e0932dfac184196accdc3ed291bd5bee389fad78afbb766b447adccf4e4e6b"
+  },
+  "b_delivery_commit": "d08c255f12ddb4818320c5b463094ab5e629bb41",
+  "a_acceptance": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/acceptance_v1/ACCEPTANCE.A.json",
+    "sha256": "e5ed3798b476b34afba650b83fe33b8e0b2c9b0d599ccbbcbf4aff74ba3b6031"
+  },
+  "checks": {
+    "full_request_rows_and_worker_wire_equal": 13,
+    "six_original_replies_and_ratings_unchanged": true,
+    "direct_reference_last_and_separate": true,
+    "recent_query_rs_template_decode_unchanged": true,
+    "failed_unexecuted_and_retry_receiving_passed": true,
+    "no_export_event_not_scored": true,
+    "original_execution_checkout_clean": true,
+    "no_state_controller_generator_executed": true
+  },
+  "caps_accepted_unchanged": {
+    "max_physical_calls": 14,
+    "max_retries_total": 1,
+    "max_model_loads_per_model": 2,
+    "max_attempts_per_request": 2,
+    "request_seconds": 90,
+    "max_gpu_seconds": 700.0,
+    "load_seconds": 300,
+    "teardown_seconds": 10,
+    "consecutive_failure_stop": 2,
+    "smoke_calls": 0,
+    "input_cap": 12000,
+    "backend_cap": 16384
+  },
+  "request_scope": {
+    "main_new_generator": 12,
+    "reused_actual_state_only": 6,
+    "main_comparison_positions": 18,
+    "separate_direct_source_reference": 1,
+    "total_new_generator": 13,
+    "writer": 0,
+    "controller": 0,
+    "new_state": 0
+  },
+  "execution_window": {
+    "candidate": "one bounded execution within 24 hours of the specific researcher approval",
+    "researcher_approval_present": false,
+    "enforcement": "B scheduling and researcher instruction record; no new manifest or wall-clock gate claimed"
+  },
+  "original_scores": {
+    "unchanged": true,
+    "counts": {
+      "fail": 5,
+      "unknown": 1
+    },
+    "source": {
+      "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/reused6.private.jsonl",
+      "sha256": "b3e2b8781c823b57ff73f8dc56e083ad1a52a99836246ad89845c4934240f420"
+    }
+  },
+  "evaluation_policy": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/POLICY.json",
+    "sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607"
+  },
+  "semantic_model_result_evaluated": false,
+  "receiver": {
+    "seal_filename": "B_SUPPLY_DIAGNOSTIC_SEALED_FOR_A.json",
+    "seal_protocol": "naa-b-supply-diagnostic-sealed-v1",
+    "evaluation_root": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/model_evaluation_v1",
+    "subdirectory": "seal-<full EXPORT_SUMMARY SHA256>",
+    "new_rows_receive_all_13_positions": true,
+    "missing_positions_not_dropped": true,
+    "plumbing_rejected_for_model_quality": true,
+    "failed_no_export_not_scored": true
+  },
+  "qualifications": [
+    "Adjacent pairs do not guarantee complete pairs at arbitrary technical stop; retain all 18 main positions.",
+    "700 seconds is the hard cap; 626.5 seconds is a measured-rate budget estimate, not proof of completion.",
+    "terminal_ns is the last attempt only; use every attempt and session for retry/reload cost.",
+    "first_token_latency_ns is a worker-internal proxy, not client-visible TTFT.",
+    "Once within 24 hours of specific researcher approval; scheduling bound, not a new manifest or current approval."
+  ],
+  "executor_changed": false,
+  "manifest_rebuilt": false,
+  "watcher_started": false,
+  "new_gpu_calls": 0,
+  "joint_request": "project/docs/need_aware_agent_20261127/SUPPLY_DIAGNOSTIC_REQUEST_20261201_ZH.md"
+}
