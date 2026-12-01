@@ -1,0 +1,82 @@
+{
+  "protocol": "naa-rc-family-map-v1",
+  "authority_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+  "families": [
+    {
+      "family_id": "LISTEN_CLARIFY",
+      "candidate_ids": [
+        "skill:both_sides",
+        "skill:reflection"
+      ],
+      "role": "primitive; optional move, not qualified stand-alone procedure"
+    },
+    {
+      "family_id": "PERMISSION_INFORMATION_EXCHANGE",
+      "candidate_ids": [
+        "skill:permission",
+        "draft:tip35-information-and-small-plan-v1"
+      ],
+      "role": "EPE procedure candidate; original professional population differs"
+    },
+    {
+      "family_id": "SMALL_PLAN",
+      "candidate_ids": [
+        "skill:user_plan",
+        "jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363"
+      ],
+      "role": "same source lineage, not independent families"
+    },
+    {
+      "family_id": "PROBLEM_SCOPE_PLAN",
+      "candidate_ids": [
+        "draft:nhs-practical-problem-solving-v1"
+      ],
+      "role": "NHS integrated method; scope/options/plan/review substeps not counted as four independent families"
+    },
+    {
+      "family_id": "AUTONOMY_GUARD",
+      "candidate_ids": [
+        "skill:autonomy"
+      ],
+      "role": "cross-method guard"
+    },
+    {
+      "family_id": "EXIT_GUARD",
+      "candidate_ids": [
+        "skill:adjust_after_refusal"
+      ],
+      "role": "cross-method guard"
+    },
+    {
+      "family_id": "STRESS_SELF_HELP",
+      "candidate_ids": [],
+      "role": "WHO DWM priority pending exact full text"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "PERMISSION_INFORMATION_EXCHANGE",
+      "relation": "shares_step",
+      "to": "SMALL_PLAN"
+    },
+    {
+      "from": "PROBLEM_SCOPE_PLAN",
+      "relation": "alternative",
+      "to": "SMALL_PLAN"
+    },
+    {
+      "from": "AUTONOMY_GUARD",
+      "relation": "constrains",
+      "to": "SMALL_PLAN"
+    },
+    {
+      "from": "EXIT_GUARD",
+      "relation": "constrains",
+      "to": "PROBLEM_SCOPE_PLAN"
+    }
+  ],
+  "split_rule": "Keep source document, method family, original owner/history, scenario and paraphrase groups together. A source-family overlap sensitivity is separate from unseen-scenario generalization. No family heldout claim is currently feasible.",
+  "runtime_procedure_candidates": 2,
+  "qualified_procedures": 0,
+  "counting_note": "Two source-grounded procedural review drafts; overlapping steps/guards and historical versions do not increase independent method count."
+}
