@@ -356,12 +356,14 @@ def plumbing_factory(manifest, label, *, fail=()):
     spec = manifest['bindings'][label]
 
     class Dying(PlumbingBackend):
+        """Like the real worker, an injected failure ends the stand-in process, so the runner's reload path is real."""
         def __init__(self):
             super().__init__(spec, decodes=declared_decodes(model_view(manifest, label)))
+            self.p = SD._Proc()
 
         def generate(self, request, seconds):
             if request['request_sha256'] in fail and request['request_sha256'] not in Dying.seen:
-                Dying.seen.add(request['request_sha256']); self.dead = True
+                Dying.seen.add(request['request_sha256']); self.dead = True; self.p.rc = 1
                 raise AdmissionError('worker error: injected plumbing failure')
             return super().generate(request, seconds)
     Dying.seen = set()
