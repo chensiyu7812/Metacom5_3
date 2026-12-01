@@ -1,0 +1,192 @@
+{
+  "protocol": "naa-a-supply-acceptance-v1",
+  "accepted": true,
+  "interface": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_SUPPLY_DIAGNOSTIC_INTERFACE_FOR_A.json",
+    "sha256": "a9e0932dfac184196accdc3ed291bd5bee389fad78afbb766b447adccf4e4e6b"
+  },
+  "identity": {
+    "execution_head": "561ce4009d2279d7b79d1f31981ab387a1e313c4",
+    "manifest_file_sha256": "f4c5d6e20bae5a97b0dca3f8a91c7062154ec3fb64322f0c99340f124fec7928",
+    "manifest_canonical_sha256": "4484db012babd9ff5aa93a39c55ed21b7dacea0280bc1ccf84307820c9890954",
+    "bundle_sha256": "d7039542ae242bb16a3f93bbc075daba6a2d50103b004a214a9120bd81fe0886",
+    "a_material_freeze_sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37",
+    "policy_sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607"
+  },
+  "caps": {
+    "max_physical_calls": 14,
+    "max_retries_total": 1,
+    "max_model_loads_per_model": 2,
+    "max_attempts_per_request": 2,
+    "request_seconds": 90,
+    "max_gpu_seconds": 700.0,
+    "load_seconds": 300,
+    "teardown_seconds": 10,
+    "consecutive_failure_stop": 2,
+    "smoke_calls": 0,
+    "input_cap": 12000,
+    "backend_cap": 16384
+  },
+  "a_material_validation": {
+    "protocol": "naa-a-supply-validation-v1",
+    "material_freeze_sha256": "7f907169c646d5b85719e7b21f7eeb81731792809d8f35520de6a392b2960c37",
+    "passed": true,
+    "main_new_inputs": 12,
+    "extra_direct_inputs": 1,
+    "new_model_calls": 0,
+    "original_reply_identities": 6,
+    "old_ratings_unchanged": true,
+    "planned_main_positions": 18,
+    "synthetic_or_mock_model_results": false,
+    "counts_by_arm": {
+      "context_only": 6,
+      "fixed_B1": 6,
+      "direct_source_reference": 1
+    },
+    "input_tokens_main": 35951,
+    "input_tokens_all": 36562,
+    "max_input_tokens": 9297,
+    "max_output_tokens_all": 4992,
+    "rs_only_position": "preference_change:reply:1",
+    "state_modules_modified": false,
+    "execution_manifest_created": false
+  },
+  "checks": {
+    "full_request_rows_and_worker_wire_equal": 13,
+    "six_original_replies_and_ratings_unchanged": true,
+    "direct_reference_last_and_separate": true,
+    "recent_query_rs_template_decode_unchanged": true,
+    "failed_unexecuted_and_retry_receiving_passed": true,
+    "no_export_event_not_scored": true,
+    "original_execution_checkout_clean": true,
+    "no_state_controller_generator_executed": true
+  },
+  "original_score_counts": {
+    "fail": 5,
+    "unknown": 1
+  },
+  "reused_replies_source": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/reused6.private.jsonl",
+    "sha256": "b3e2b8781c823b57ff73f8dc56e083ad1a52a99836246ad89845c4934240f420"
+  },
+  "real_model_quality_evaluated": false,
+  "gpu_authorized": false,
+  "evaluation_policy_unchanged": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/material_v2/evaluation/POLICY.json",
+    "sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607"
+  },
+  "interpretation": [
+    "Adjacent pairs do not guarantee complete pairs at arbitrary technical stop; retain all 18 main positions.",
+    "700 seconds is the hard cap; 626.5 seconds is a measured-rate budget estimate, not proof of completion.",
+    "terminal_ns is the last attempt only; use every attempt and session for retry/reload cost.",
+    "first_token_latency_ns is a worker-internal proxy, not client-visible TTFT.",
+    "Once within 24 hours of specific researcher approval; scheduling bound, not a new manifest or current approval."
+  ],
+  "scopes_excluded": [
+    "GPU/model invocation",
+    "new plumbing run",
+    "new manifest",
+    "executor edit",
+    "policy edit",
+    "watcher"
+  ],
+  "plumbing_cases": [
+    {
+      "case": "normal",
+      "result_kind": "plumbing",
+      "source_seal": {
+        "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/normal/SEAL_EVENT.plumbing.json",
+        "sha256": "b9b04fce8d33aea2550aff1db3028bd794c878330e83f9f0b03a479bf3af56f8"
+      },
+      "accepted_for_reception": true,
+      "rejected_for_model_quality": true,
+      "planned_main": 18,
+      "reused_real_reply_positions": 6,
+      "main_new_statuses": {
+        "completed": 12
+      },
+      "separate_reference_statuses": {
+        "completed": 1
+      },
+      "completed_new_pairs": 6,
+      "physical_counts": {
+        "physical_attempts": 13,
+        "technical_retries": 0,
+        "model_loads": 1,
+        "gpu_wall_s": 1.162
+      },
+      "failed_attempts": 0,
+      "successful_call_input_tokens": 36562,
+      "successful_call_output_tokens": 13,
+      "note": "gpu_wall_s is the original plumbing field name: CPU stand-in session wall, NOT actual GPU use. Failed-call emitted tokens unknown; their time is retained in session wall. No synthetic rating."
+    },
+    {
+      "case": "timeout",
+      "result_kind": "plumbing",
+      "source_seal": {
+        "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/timeout/SEAL_EVENT.plumbing.json",
+        "sha256": "18ed7847fbc787daa273fd979ee3a3f40b4429bf70bc943280af5a7b785963f3"
+      },
+      "accepted_for_reception": true,
+      "rejected_for_model_quality": true,
+      "planned_main": 18,
+      "reused_real_reply_positions": 6,
+      "main_new_statuses": {
+        "completed": 4,
+        "timeout": 1,
+        "not_executed": 7
+      },
+      "separate_reference_statuses": {
+        "not_executed": 1
+      },
+      "completed_new_pairs": 2,
+      "physical_counts": {
+        "physical_attempts": 6,
+        "technical_retries": 1,
+        "model_loads": 2,
+        "gpu_wall_s": 0.735
+      },
+      "failed_attempts": 2,
+      "successful_call_input_tokens": 11107,
+      "successful_call_output_tokens": 4,
+      "note": "gpu_wall_s is the original plumbing field name: CPU stand-in session wall, NOT actual GPU use. Failed-call emitted tokens unknown; their time is retained in session wall. No synthetic rating."
+    },
+    {
+      "case": "transient",
+      "result_kind": "plumbing",
+      "source_seal": {
+        "path": "/opt/tokkio-data0/naa/20261129/agent_b/supply_diagnostic/package_v1/plumbing/transient/SEAL_EVENT.plumbing.json",
+        "sha256": "356126ad6f57bcbb800742370c78ea6803e1a6ec2949f57b715352fd7f161877"
+      },
+      "accepted_for_reception": true,
+      "rejected_for_model_quality": true,
+      "planned_main": 18,
+      "reused_real_reply_positions": 6,
+      "main_new_statuses": {
+        "completed": 12
+      },
+      "separate_reference_statuses": {
+        "completed": 1
+      },
+      "completed_new_pairs": 6,
+      "physical_counts": {
+        "physical_attempts": 14,
+        "technical_retries": 1,
+        "model_loads": 2,
+        "gpu_wall_s": 1.295
+      },
+      "failed_attempts": 1,
+      "successful_call_input_tokens": 36562,
+      "successful_call_output_tokens": 13,
+      "note": "gpu_wall_s is the original plumbing field name: CPU stand-in session wall, NOT actual GPU use. Failed-call emitted tokens unknown; their time is retained in session wall. No synthetic rating."
+    }
+  ],
+  "full_acceptance": {
+    "path": "/opt/tokkio-data0/naa/20261201/a_supply_diagnostic/acceptance_v1/ACCEPTANCE.A.json",
+    "sha256": "e5ed3798b476b34afba650b83fe33b8e0b2c9b0d599ccbbcbf4aff74ba3b6031"
+  },
+  "receipt": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/A_SUPPLY_DIAGNOSTIC_RECEIPT_FOR_B.json",
+    "sha256": "a01346b6d509fc1c5b6aa9a8a2ef3f78084d291f71e018c082585e270b62fae3"
+  }
+}
