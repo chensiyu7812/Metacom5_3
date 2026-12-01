@@ -6,20 +6,21 @@
  ],
  "status": "B_COMPLETE_PROPOSAL_READY_AWAITING_A_SAME_PACKAGE_RECEIPT_THEN_ONE_RESEARCHER_APPROVAL",
  "experiment": "RC-WP1-exploratory-v2",
- "execution_head": "ee482bc9abe9427d147ffddfa1928274f7d3fb97",
- "export_tree_sha256": "23b07cf233d7d31fc8ac1471cce57318293575f4419a59e4b20d195e8d4657f1",
+ "execution_head": "2ba071efb845889206e4d5ab9cf4e6ccff61a089",
+ "export_tree_sha256": "f6a66c3e23ccfd40fb6795abbda6af16f8537482fcd9c6d3ad67e8f08756fc49",
  "proposal": {
-  "path": "/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v3",
-  "manifest_file_sha256": "3974b4e1c096a2fdc008c15c4a10d861a459f98022d3c3944bbfb5810c7adca6",
-  "manifest_canonical_sha256": "86100b0cc18b67ab6d9472a354cd05e5357fa8d15c0791583ff93f2d62bf7c76",
-  "requests_sha256": "7d196b5b88cd0fe8e1b971561147136f8e06a9fc1b257243c8ed8a99146c99b1",
+  "path": "/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v4",
+  "manifest_file_sha256": "d10900651341dd6c6ac77301725d68700c3ff6a20bd100268262955c1ae78fe9",
+  "manifest_canonical_sha256": "67ba5c3b6cf38aac41b47b13026a75359040d88dd2c2f690877756e187a4d986",
+  "requests_sha256": "18747f4ad9d0ab82fad9dce9ea451a961558ff3703f340cd3806fe494c87f4af",
   "executable": false,
   "calls": 588,
   "know": 184,
   "act": 404,
-  "canary": "passed (proposal_v3_SANDBOX_CANARY.json 4414cfd5)"
+  "canary": "passed (proposal_v4_SANDBOX_CANARY.json 9aeb871a)",
+  "physical_request_identities_unchanged_since_first_real_proposal": true
  },
- "a_freeze_sha256": "2eb1c54700d67b6f3d71b64176c03d7ac16c7228e1ddd64cfd658c71b6d03eb4",
+ "a_freeze_sha256": "b73b78e11a43c6e01c8a8922833b2f292afb64116278d6ad8a5ab6c6aeb30fda",
  "budget": {
   "Qwen35": {
    "planned_s": 2007.1,
@@ -39,14 +40,16 @@
  "closed": [
   "RC-A10 (proposal path, no fabricated records)",
   "per-model GPU shares implemented",
-  "memory vs skill source permission clarified"
+  "memory vs skill source permission clarified",
+  "RC-A11 (approval binds the actual confirmed release; synthetic approval -> admit() check)"
  ],
  "superseded_kept": [
   "rc_wp1/v2/attest.superseded_a2f086d2",
   "*.superseded_b4df3857",
   "*.superseded_5e6dcf29",
   "plumbing_synth_v2/*.superseded_5e6dcf29",
-  "RELEASE.confirmed.failed_attempt_kept.json"
+  "RELEASE.confirmed.failed_attempt_kept.json",
+  "*.superseded_ee482bc9"
  ],
  "model_calls": 0,
  "gpu_seconds": 0,
@@ -55,5 +58,11 @@
  "formal_test_opened": false,
  "gold_read": false,
  "cleanup_performed": false,
- "authorizes": "nothing"
+ "authorizes": "nothing",
+ "evaluation_policy_sha256": "0fe840473cff03a78d97b14937341cbc315cc70f50c7f101fba6cf3b85efa33d",
+ "merged_a": [
+  "399b5a72",
+  "b6931bbd",
+  "8a5a9274"
+ ]
 }

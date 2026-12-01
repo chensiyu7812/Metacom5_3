@@ -12,15 +12,15 @@
 | `draft:nhs-practical-problem-solving-v1` 可控问题、选项、行动与复盘 | `methods/PROBLEM_ZH.md` | 5 组 / 10 个 joint 位置 | 446 tokens，`92d844c7…` |
 | `draft:who-dwm-everyday-grounding-v2` 自愿日常注意练习（不含呼吸程序） | `methods/ATTENTION_ZH.md` | 1 组（g13）/ 2 个 joint 位置 | 506 tokens，`8595d849…` |
 
-   三份目前都是 Draft，各有一份 AI 来源忠实性复核（如实标记为 AI）。确认之后进入"探索性候选"，**不是**人工审核或专业认证。G 实际看到的英文全文见 `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v3/skill_texts/`。
-2. **本次运行**：使用提议包 `3974b4e1` 中的 588 次调用，先 Qwen3.5-9B、后 Gemma-4-12B，GPU 上限 **12,800 秒**（Qwen 4,700 秒 / Gemma 8,100 秒，各自独立计算份额）。
+   三份目前都是 Draft，各有一份 AI 来源忠实性复核（如实标记为 AI）。确认之后进入"探索性候选"，**不是**人工审核或专业认证。G 实际看到的英文全文见 `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v4/skill_texts/`。
+2. **本次运行**：使用提议包 `d1090065` 中的 588 次调用，先 Qwen3.5-9B、后 Gemma-4-12B，GPU 上限 **12,800 秒**（Qwen 4,700 秒 / Gemma 8,100 秒，各自独立计算份额）。
 3. **接受 Gemma 解码速率为假设值**（12 tok/s；本机没有 Gemma 开放回复的实测）。如果实际更慢，Gemma 可能在 8,100 秒处停止，未执行的调用如实记录。
 
 **建议的回复原文**（B 将逐字记录，作为用途确认和运行批准的唯一依据）：
-> 批准 RC-WP1-exploratory-v2：确认 draft:tip35-information-and-small-plan-v1@review-v2、draft:nhs-practical-problem-solving-v1@review-v2、draft:who-dwm-everyday-grounding-v2@review-v2 三份技能的 S2 版本用于 RC-WP1-exploratory-v2；批准提议包 3974b4e1 的 588 次调用（先 Qwen3.5-9B 后 Gemma-4-12B），GPU 上限 12,800 秒（Qwen 4,700 / Gemma 8,100）。
+> 批准 RC-WP1-exploratory-v2：确认 draft:tip35-information-and-small-plan-v1@review-v2、draft:nhs-practical-problem-solving-v1@review-v2、draft:who-dwm-everyday-grounding-v2@review-v2 三份技能的 S2 版本用于 RC-WP1-exploratory-v2；批准提议包 d1090065 的 588 次调用（先 Qwen3.5-9B 后 Gemma-4-12B），GPU 上限 12,800 秒（Qwen 4,700 / Gemma 8,100）。
 
 ## 2. 实验内容（A；材料已冻结）
-- **审阅入口**：`wp0/amendment_v2/REVIEW_ENTRY_ZH.md`，包括三份技能包、48 个位置的中文简表和评价合同说明。冻结文件 `FREEZE.json` 的哈希为 `2eb1c547…`。
+- **审阅入口**：`wp0/amendment_v2/REVIEW_ENTRY_ZH.md`，包括三份技能包、48 个位置的中文简表和评价合同说明。收口版冻结文件 `closeout_v1/FREEZE.json` 的哈希为 `b73b78e1…`。
 - **规模**：24 组、48 个位置、16 个来源 owner。
   - 24 个 joint 位置，保留 C/M/K/MK。
   - **D2 用于 22 个位置，D3 用于 14 个位置**，其余位置事先标为不适用（N/A）。
@@ -32,18 +32,18 @@
 | 每模型调用 | 48 | 22 / 22 | 48 | 48 | 22 / 22 | 14 | 24 | 24 |
 | Qwen 原生输入 tokens（中位数 / 最大值） | 1,223 / 1,553 | 1,448–1,460 / 1,740 | 410 / 430 | 1,034 / 1,357 | 1,253–1,267 / 1,546 | 1,343 / 1,466 | 678 / 868 | 898 / 952 |
 
-- **评价侧隔离**：逐题答案、评分标签、收益假设和评价合同只留在 A 的私有评价侧。B 只绑定评价政策的哈希（`dc989b06…`），从未打开这些文件。Know 与 Act 是两次独立请求，Know 的回答不会传给 Act。
+- **评价侧隔离**：逐题答案、评分标签、收益假设和评价合同只留在 A 的私有评价侧。B 只绑定评价政策的哈希（`0fe84047…`），从未打开这些文件。另见 A 的唯一审核包 `closeout_v1/JOINT_REVIEW_PACKAGE_ZH.md`。Know 与 Act 是两次独立请求，Know 的回答不会传给 Act。
 
 ## 3. 运行包（B；不可执行的提议包，等批准后才会生成可运行的 manifest）
 
 | 身份 | 值 |
 |---|---|
-| 唯一执行代码 | 提交 `ee482bc9`（B 分支，已并入 A 的 v2 文档 `b6931bbd`）；导出树 `23b07cf2…`。宿主端已核对 HEAD 和工作区干净，导出的每个文件都与提交的 blob 一致 |
-| 提议包 | `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v3`：manifest 文件 `3974b4e1…`，请求文件 `7d196b5b…`，协议 `naa-rc-wp1-proposal-v1`，**executable=false** |
+| 唯一执行代码 | 提交 `2ba071ef`（B 分支，已并入 A 的 v2 文档 `b6931bbd` 和收口文档 `8a5a9274`）；导出树 `f6a66c3e…`。宿主端已核对 HEAD 和工作区干净，导出的每个文件都与提交的 blob 一致 |
+| 提议包 | `/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/v2/proposal_v4`：manifest 文件 `d1090065…`，请求文件 `18747f4a…`，协议 `naa-rc-wp1-proposal-v1`，**executable=false** |
 | 588 个请求身份 | `wp0/round3/PROPOSAL_REQUEST_INDEX.tsv`：每行包含 naareq 身份（模型 + 消息 + 原生 input_ids + 解码）、原生输入 token 数和输出上限，不含任何文本 |
 | 模型 | Qwen3.5-9B `c2022362` 和 Gemma-4-12B-it `707f0a3`，都是本机现有权重，使用同一 HF 后端；运行时重新校验全部字节 |
 | 解码 | 贪心解码，seed 0，关闭思考，各模型使用自己的原生 chat 模板；Act 输出上限 384、Know 128 |
-| 隔离 | 对真实提议包运行沙箱 canary：**通过**（报告 `proposal_v3_SANDBOX_CANARY.json`，sha256 前缀 `4414cfd5`）。沙箱内只能读到导出树、manifest、两个模型和解释器；git 对象、仓库 checkout、A 的私有目录与评价文件、冻结材料和来源文件全部不可读 |
+| 隔离 | 对真实提议包运行沙箱 canary：**通过**（报告 `proposal_v4_SANDBOX_CANARY.json`，sha256 前缀 `9aeb871a`）。沙箱内只能读到导出树、manifest、两个模型和解释器；git 对象、仓库 checkout、A 的私有目录与评价文件、冻结材料和来源文件全部不可读 |
 
 **预算**（原生 token 数为实测；Qwen 速率来自 supply-1 实测，Gemma 速率为假设）：
 
@@ -65,7 +65,7 @@
 2. 用 `confirm-use` 把三份技能从 Draft 升为探索性候选。新发布与冻结发布相比，只能多出引用这份记录的人工用途确认。
 3. 用 `manifest --from-proposal` 生成可运行的 manifest。588 个请求身份、token 数、上限和技能正文必须与提议包逐字一致，否则拒绝。
 4. 对真实包再跑一次 canary。
-5. 生成 approval，它必须引用同一份研究者记录和 A 回执。
+5. 生成 approval，它必须引用同一份研究者记录和 A 回执，并绑定确认后的实际发布摘要（RC-A11 已修复；合成材料上已验证 approval → `admit()` 通过，篡改的批准被拒绝）。
 6. 运行 `job`：run → export → verify → seal，seal 无论成败都会写出。
 
 ## 4. 已完成的工程验证
@@ -76,7 +76,7 @@
 - **测试**：RC 测试和 NAA 全量测试都通过（CPU）。全部作废的证明、提议和失败尝试都保留在 `*.superseded_*` 和 `*.failed_attempt_*` 中。
 
 ## 5. A 复验与同包回执（提交条件）
-A 对同一提议包核对：实际 Act/Know 输入中没有 gold、标签或分数泄漏；Know 与 Act 相互隔离；技能正文与审核包一致；计数与分母；同一执行 SHA；沙箱 canary。核对后签收 `A_RC_WP1_RECEIPT_FOR_B.json`，字段见 `proposal_v3/MANIFEST_SUMMARY.json` 中的 `a_receipt_binds`。正式 manifest 通过机械绑定继承这份回执，无需第二次签收。
+A 对同一提议包核对：实际 Act/Know 输入中没有 gold、标签或分数泄漏；Know 与 Act 相互隔离；技能正文与审核包一致；计数与分母；同一执行 SHA；沙箱 canary。核对后签收 `A_RC_WP1_RECEIPT_FOR_B.json`，字段见 `proposal_v4/MANIFEST_SUMMARY.json` 中的 `a_receipt_binds`。正式 manifest 通过机械绑定继承这份回执，无需第二次签收。
 
 ## 6. 不包括
 训练、付费 API、正式集开封、WP2/S0–S3 对照、扩大上限、按结果重跑、清理系统盘（另有单独提案 `round3/DISK_CLEANUP_PROPOSAL_ZH.md`）。
