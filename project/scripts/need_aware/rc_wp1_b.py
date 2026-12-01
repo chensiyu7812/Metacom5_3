@@ -249,6 +249,7 @@ def cmd_manifest(a):
                              case_group=r['case_group'], block=r['block'], phase=r['phase'], condition=r['condition'],
                              arm=f"{r['phase']}:{r['condition']}", diagnostic_only=False, task_mode='generation',
                              persona_group=None, model_label=label, model_id=b.model_id, g_id=b.g_id, decode=dec,
+                             max_new_tokens=dec['max_new_tokens'],
                              messages=r['messages'], messages_sha256=r['messages_sha256'], input_ids=ids,
                              input_tokens=len(ids), capacity=cap, status='ready', request_sha256=req,
                              model_input_sha256=req, a_row_sha256=digest({k: v for k, v in r.items() if k != 'trace'}),
