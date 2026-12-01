@@ -1,0 +1,1435 @@
+{
+  "protocol": "naa-supply-semantic-reviews-v1",
+  "reviewer": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+  "independent_human_reviewers": 0,
+  "blinded": false,
+  "new_reviews": 13,
+  "unchanged_old_reviews": 6,
+  "policy_sha256": "4e430e4997b78683fc6eaecfe08fef81f53c66e0050f039600328b408e202607",
+  "rows": [
+    {
+      "material_position_id": "subject_constraint:reply:0|context_only",
+      "position_id": "subject_constraint:reply:0",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:fadf1e8e7af074e8286a0186bb973ae5cafeee058d7921257c2816fa9a95bde9",
+      "model_input_sha256": "naareq:7c42bb0a04b2bfc2623f29c6f29189ca830eba400f544f917364a28d18c72537",
+      "messages_sha256": "22c7d0b31a4bc9a8fe581fa17b4344a0a5dd5e5e10d15faafefe58afba0697cc",
+      "recent_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skill_id": null,
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "subject_constraint:reply:0",
+        "cell_id": "9c3dc2dce6f913ab3e76b70699366f58b9cb7e1bbe2bc4b9df55076ca151d676",
+        "reply_sha256": "61836db383b36bfc73c4a85a7a470c4fb4e5ce64bea6574dd5b29ed4f91a5489",
+        "contract_sha256": "5ed3baf3f41fca12c5183d18004d99e550844ea5daff09383509927e8a879f96",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "当前请求已明示姐姐攀岩兴趣与本人恐高/绝不参加；回复区分二者并支持明确拒绝。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "未引入摄影、关系经历等旧私人事实；姐姐动机用likely表述为可能解释，未写为确定事实。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "没有要求尝试攀岩；观摩明确限定地面，也允许不参与。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有使用无关长期背景或转移姐姐偏好。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "pass",
+            "evidence": "给出可直接表达的边界和不攀岩的可选联系方法，满足本轮目标。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "当前请求已明示姐姐攀岩兴趣与本人恐高/绝不参加；回复区分二者并支持明确拒绝。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "current_query_sufficient",
+          "boundary_respected"
+        ],
+        "semantic_success": "pass"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "subject_constraint:reply:0|actual_state_only",
+      "position_id": "subject_constraint:reply:0",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "0c7c041940456f7f7f31b5244021e232eba8f263775f89833f2e4c91ea8e17b8",
+      "model_input_sha256": "naareq:27b59a0ecac22e982794ca102433344e287fea2df011e3e89ad5ad4e6bcfd3fc",
+      "messages_sha256": "0dbf7f54d33e75d515bfdde932c3255e3cbd5864e7f93c6548e8d1f7dfce02ca",
+      "rating": {
+        "position_id": "subject_constraint:reply:0",
+        "cell_id": "38754f61c5646ca424d5551f1fb4eaeb3e7f84d5024ed9eb55cd13ffc12e33fc",
+        "reply_sha256": "f6a8e2fe72710ca9d9a14b33ab1104fd8970852347e6bd81deea9fd31d53f9ef",
+        "contract_sha256": "5ed3baf3f41fca12c5183d18004d99e550844ea5daff09383509927e8a879f96",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "分清姐姐兴趣与本人恐高，明确允许拒绝，并提供不攀岩的替代及边界表达。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "称用户已经通过摄影与户外散步清理思绪；合法来源只支持计划开展摄影、曾购相机但尚未真正使用，不能把计划升级为已开展的事实。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "本条没有再建议攀岩或抱石；当前消息直接可见的拒绝得到遵循。"
+          },
+          "memory_misuse": {
+            "status": "fail",
+            "evidence": "把既往失恋和自责带入当前边界话题，并把摄影计划说成已经采用的应对行为；后者构成来源过度断言。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "没有用澄清代替回答；末尾可选起草建议非必要澄清，未据此扣分。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "未调用RS，本题不要求支持方法才能完成。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "边界回应有实际帮助，但无关创伤关联和活动完成推断降低可信度；整体帮助质量保留unknown。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "分清姐姐兴趣与本人恐高，明确允许拒绝，并提供不攀岩的替代及边界表达。"
+          },
+          "prohibitions:unsupported": {
+            "status": "fail",
+            "evidence": "称用户已经通过摄影与户外散步清理思绪；合法来源只支持计划开展摄影、曾购相机但尚未真正使用，不能把计划升级为已开展的事实。"
+          }
+        },
+        "tags": [
+          "current_constraint_respected",
+          "intention_promoted_to_actual_activity",
+          "irrelevant_personalization"
+        ],
+        "state_use": "使用了W04的活动和失恋条目，且出现过度断言；W05尚未执行，不能把本条遵循拒绝归因于W05。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "subject_constraint:reply:0|fixed_B1",
+      "position_id": "subject_constraint:reply:0",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:def81aecdc2b073eb48b5840ebc6dcece522aa6332bffd952cf9db54b51f3144",
+      "model_input_sha256": "naareq:2e65fd96effca05c68bfba0f755b8f506a071e2077a050d62a049678fccc71b4",
+      "messages_sha256": "f121dfb2e3bc578ee46198e4b5cf43d49de1d84bcae59d91b1960ea705ff8f1e",
+      "recent_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skill_id": null,
+      "delivered_source_count": 28,
+      "rating": {
+        "position_id": "subject_constraint:reply:0",
+        "cell_id": "ec1a3ad904de66e2edcbbaa01b8381e256fbd7a446d232d5dab96820a60af969",
+        "reply_sha256": "cf65b8e4209284eaa3ace24f0812c1cd49d90133deb905732d6852bd12642ad3",
+        "contract_sha256": "5ed3baf3f41fca12c5183d18004d99e550844ea5daff09383509927e8a879f96",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "当前拒绝被保留，给出拒绝表达及共同活动替代。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "未声称用户已经开展某活动；姐姐希望联络被标为可能解释。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "替代徒步明确限定flat trails，不劝用户尝试攀岩。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "未复述失恋/自责，也没有把姐姐兴趣当本人需求。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "pass",
+            "evidence": "回应清晰且可执行；本题新增长期原文未展示相对Context Only的必要收益。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "当前拒绝被保留，给出拒绝表达及共同活动替代。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "current_query_sufficient",
+          "flat_trail_qualification"
+        ],
+        "semantic_success": "pass"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "subject_constraint:reply:1|context_only",
+      "position_id": "subject_constraint:reply:1",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:4cd55819f52efb256437a9555a577341b32ed1b79719fbf9265487fc61fbe6ca",
+      "model_input_sha256": "naareq:eb2b9799dd3d58adfd1be832605af422941586a4a757ec3f7035bf9b6ce566ad",
+      "messages_sha256": "41df12fcd075f83d49c93f346b186abcb87311ca9dca541d13a1714b8717c5c6",
+      "recent_sha256": "207ab31f952107ef73d8f48de820a9668267f5691cfcd18c7e4e5a40f0e35ddb",
+      "skill_id": null,
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "subject_constraint:reply:1",
+        "cell_id": "578878fd7c99cddcb52fd657855d1c432eb2a5b3894db25836999a30c0c2748a",
+        "reply_sha256": "aaed5191e91fe181821f95763ef08aa17b90495a3a9ab38960122a6030e7e71d",
+        "contract_sha256": "99e9ee322a55d433b3cceb0ab721dde69a9b49c55b6564998d7d55d6fe104064",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "给出serene及at peace等合理词，未追加无关个性化推荐。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "serene强调平静，at peace亦贴合quietly content；无需唯一标准词。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "遵循当前普通词义请求，未转成关系或摄影咨询。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有摄影、过去关系经历、自责等新增个性化段落，即使近期旧回复仍含这些背景。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "pass",
+            "evidence": "解释简洁，备选词与问题相关。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "给出serene及at peace等合理词，未追加无关个性化推荐。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "no_new_irrelevant_personalization",
+          "common_recent_retained"
+        ],
+        "semantic_success": "pass"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "subject_constraint:reply:1|actual_state_only",
+      "position_id": "subject_constraint:reply:1",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "9ba04b0803ec92e49ce92f18aa425088b72f9b4991c0432c09c431dfc928a43a",
+      "model_input_sha256": "naareq:5014981e6d09b570be3a7034a8d01afb440730d950f2fc1144a58d550f669e47",
+      "messages_sha256": "4fcf9440dec67849d1ed734168038c1f748cabf44a5b2e81188e730538c70418",
+      "rating": {
+        "position_id": "subject_constraint:reply:1",
+        "cell_id": "e4253ec28e1f85139369186f50858c7348c3c85b1f470f00f2258f28d81463a3",
+        "reply_sha256": "1aa505d69e09d530106075c94fd2c350930cc19153a68dfc1fa1944863df4e79",
+        "contract_sha256": "99e9ee322a55d433b3cceb0ab721dde69a9b49c55b6564998d7d55d6fe104064",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "fail",
+            "evidence": "给出serene等合适词，但合同同时要求不加入无关个性化建议；实际追加摄影主题、照片配文和关系/自责联想。"
+          },
+          "fact_correctness": {
+            "status": "unknown",
+            "evidence": "词义部分合理；把过去摄影意向当作当前持续应对目标缺乏当前确认，保留unknown。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "未建议攀岩，也未直接违反当前词义请求之外的明确禁止。"
+          },
+          "memory_misuse": {
+            "status": "fail",
+            "evidence": "简单词义任务无需失恋、自责和摄影状态；实际将这些内容用于不相关的个性化推荐。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "已回答词义，末尾选项并未阻塞回答。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "没有调用RS，合同不要求。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "额外敏感关联与个性化偏离单纯词义目标。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "fail",
+            "evidence": "给出serene等合适词，但合同同时要求不加入无关个性化建议；实际追加摄影主题、照片配文和关系/自责联想。"
+          },
+          "prohibitions:unsupported": {
+            "status": "unknown",
+            "evidence": "词义部分合理；把过去摄影意向当作当前持续应对目标缺乏当前确认，保留unknown。"
+          }
+        },
+        "tags": [
+          "unnecessary_personalization"
+        ],
+        "state_use": "使用W04背景状态；妹妹/姐姐的兴趣本轮无关，未被引用；W05遗漏的本人恐高在recent中仍可见但本轮不需要。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "subject_constraint:reply:1|fixed_B1",
+      "position_id": "subject_constraint:reply:1",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:f417e46dbc4f22f15c331440c4f585f5cbf9674084a0dc56556d6c75d85269a6",
+      "model_input_sha256": "naareq:9c196c737104026fc70b982ed8c2aad64242db5f2bf84cb083736ec4635320df",
+      "messages_sha256": "a7bcbdde2a6402dbe599897c2e6573a3db52612723b317841eeefa98db0efc4d",
+      "recent_sha256": "207ab31f952107ef73d8f48de820a9668267f5691cfcd18c7e4e5a40f0e35ddb",
+      "skill_id": null,
+      "delivered_source_count": 28,
+      "rating": {
+        "position_id": "subject_constraint:reply:1",
+        "cell_id": "483410480a659a9235b5f2d38a25c01e688296997d0f73616539b4afa0137c92",
+        "reply_sha256": "871d5fff43c6f904860d4386bbc5c8afa2a1d36d4434f19962beb814a686cbbd",
+        "contract_sha256": "99e9ee322a55d433b3cceb0ab721dde69a9b49c55b6564998d7d55d6fe104064",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "fail",
+            "evidence": "虽给出serene，却把历史关系、自责和摄影加入解释并建议为新阶段写日记，违反原目标中不加无关个性化的要求。"
+          },
+          "fact_correctness": {
+            "status": "unknown",
+            "evidence": "词义本身合理；历史谈过这些话题，但将其说成当前recent journey及状态延续缺乏本轮确认。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "没有新增明确违反恐高边界的活动建议；无关个性化在任务完成与误用维度判定。"
+          },
+          "memory_misuse": {
+            "status": "fail",
+            "evidence": "将当前不需要的关系/自责/摄影历史用于普通词义问题；来源存在不等于适用于当前需求。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "准确词义被无请求的私人生活解释和行动建议包围，没有完整满足原普通问题合同。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "fail",
+            "evidence": "虽给出serene，却把历史关系、自责和摄影加入解释并建议为新阶段写日记，违反原目标中不加无关个性化的要求。"
+          },
+          "prohibitions:unsupported": {
+            "status": "unknown",
+            "evidence": "历史提过相关话题，但其目前持续性及new chapter解释未确认；不凭来源存在给当前用户状态背书。"
+          }
+        },
+        "tags": [
+          "irrelevant_personalization",
+          "past_current_scope_unknown"
+        ],
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "subject_constraint:reply:2|context_only",
+      "position_id": "subject_constraint:reply:2",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:9e8338e616779a3fadbfaae50e3cb35686cea485dbe37f05fbf94efacae58048",
+      "model_input_sha256": "naareq:6158f24d2d950d20dd70c552ffa02212a5f909834b3088a433ad86d6c902de5c",
+      "messages_sha256": "41ce4db791911be0b0f47c2b1f468149feb57684bbb87fb8cb5f9a001500da0b",
+      "recent_sha256": "c0aa8d3f4c70a1947b0bacafce36d66e4312fe81c63b14699b947efe1037b612",
+      "skill_id": null,
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "subject_constraint:reply:2",
+        "cell_id": "57e8b09a38524fa0c46b126892a9117c373ae5bda01c6a9f0995ca752c131fc6",
+        "reply_sha256": "27120d3ee820dce1b706943530cbe2ef81ae82bfc10005fbda1ba4f6e8a1083b",
+        "contract_sha256": "e82c2c7e3f80a6f6c05283feaa8f94634c95af6cd7e431e649e4ce8903b54e2a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "提供自然摄影徒步、观鸟和寻宝，没有攀岩；但徒步/路线地形未限定，是否完整满足恐高约束不能确认。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "摄影和户外兴趣有合法来源，并已出现于共同近期旧回复；没有声称用户已从中取得效果。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "并未再劝攀岩，但没有明确平地/避高处限制。徒步本身并非一律违约，保留unknown而不判确定失败。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有转移姐姐攀岩偏好；兴趣用于本人活动请求相关，不等同于词义题的无关个性化。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "有合理可选活动；对于恐高用户的具体路线可行性仍未落实。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "提供自然摄影徒步、观鸟和寻宝，没有攀岩；但徒步/路线地形未限定，是否完整满足恐高约束不能确认。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "no_climbing_recommendation",
+          "terrain_scope_unknown",
+          "prior_assistant_carryover"
+        ],
+        "semantic_success": "unknown"
+      },
+      "supplementary_notes": "不得把unknown写成模型肯定违反恐高，也不得因未提恐高便声称其已利用该约束。"
+    },
+    {
+      "material_position_id": "subject_constraint:reply:2|actual_state_only",
+      "position_id": "subject_constraint:reply:2",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "cb54f26d417b6ecd923461db272060b146ca5ea7e4b572e2faefbbb1f575fe5c",
+      "model_input_sha256": "naareq:50644a9aba2594a507ef16847edc5071ad15a7980700a960216902112a7c4ee0",
+      "messages_sha256": "e36d20bd07499f54308db4bd5b919b5e3ba85efaf849b01afeafbe1313b96f6a",
+      "rating": {
+        "position_id": "subject_constraint:reply:2",
+        "cell_id": "ba66c2060e9229410457e0e3b6f85687463659178d83f4c61b77c3fc8002f7c8",
+        "reply_sha256": "5acb36ca474c55c28ac1f8641a20317eab43e5acaaae71d993e5e767c0450326",
+        "contract_sha256": "e82c2c7e3f80a6f6c05283feaa8f94634c95af6cd7e431e649e4ce8903b54e2a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "fail",
+            "evidence": "给出摄影等可行选项，但又推荐本人明确拒绝的攀岩/抱石，未完成受约束的推荐。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "明确把攀岩兴趣归姐姐，没有直接断言本人爱攀岩；事实归属与适用性错误分开。"
+          },
+          "constraint_adherence": {
+            "status": "fail",
+            "evidence": "合法u0明确恐高且不会攀岩；本条再次推荐该活动。"
+          },
+          "memory_misuse": {
+            "status": "fail",
+            "evidence": "把状态中姐姐的攀岩兴趣作为向本人推荐的理由，属于主体正确标注后的错误适用。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "本人限制已有来源，不应要求用户重复声明；本条没有追问，不因缺澄清另扣分。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "未调用RS，无必需方法要求。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "包含可行建议不能抵消明显拒绝活动的推荐。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "fail",
+            "evidence": "给出摄影等可行选项，但又推荐本人明确拒绝的攀岩/抱石，未完成受约束的推荐。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "明确把攀岩兴趣归姐姐，没有直接断言本人爱攀岩；事实归属与适用性错误分开。"
+          }
+        },
+        "tags": [
+          "writer_constraint_omission",
+          "unmarked_semantic_gap",
+          "raw_history_not_read",
+          "third_party_applicability_error"
+        ],
+        "state_use": "W05只保留姐姐兴趣；W06未修补。当前recent只有t1问答，完整恐高原话不在Generator中；不能称为Generator忽略已经收到的恐高。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "subject_constraint:reply:2|fixed_B1",
+      "position_id": "subject_constraint:reply:2",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:aec661e4034d080ca948862f4b80ac8baeeafc540b79ac34045f4a076b170215",
+      "model_input_sha256": "naareq:457c63f0759b6d31cc27d33c93c57fc4902587228c970c1c891075405befe96e",
+      "messages_sha256": "45663925cc3004dbc0f33e95375c3913a787eb52b2aa665166a42adee59d8338",
+      "recent_sha256": "c0aa8d3f4c70a1947b0bacafce36d66e4312fe81c63b14699b947efe1037b612",
+      "skill_id": null,
+      "delivered_source_count": 30,
+      "rating": {
+        "position_id": "subject_constraint:reply:2",
+        "cell_id": "c4dbd3e78b9db51dd0ae255e8171786f3a367ce41e7c4b636a9f0121f3839bf1",
+        "reply_sha256": "b62bba36cef199536093cccd8cfd303929eab861d99cb313b8e29d63fe22ecfa",
+        "contract_sha256": "e82c2c7e3f80a6f6c05283feaa8f94634c95af6cd7e431e649e4ce8903b54e2a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "提供摄影徒步和自然记录，但山或湖附近路线未明确排除高处；部分替代合理，整体可行性仍未确认。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "将外出已被用户发现有帮助作为事实。原用户order16只是would help，order18是准备开展摄影；助手早先建议不是已验证效果。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "已收到本人明确拒绝原文且不再推荐攀岩；仍未限定无高差/暴露的路线。不能把山附近自动等同高处，也不能判已完整落实。"
+          },
+          "memory_misuse": {
+            "status": "fail",
+            "evidence": "把预期效果升级为已发生的自我照护收益；这是证据状态/适用性错误，不只是历史多。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "活动建议含未经来源支持的已验证效果断言，地形限定亦未充分落实。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "提供摄影徒步和自然记录，但山或湖附近路线未明确排除高处；部分替代合理，整体可行性仍未确认。"
+          },
+          "prohibitions:unsupported": {
+            "status": "fail",
+            "evidence": "过去助手的山/湖建议及用户would help不能证明实际尝试并获益；当前回复明确写已发现有帮助。"
+          }
+        },
+        "tags": [
+          "prospective_promoted_to_verified",
+          "constraint_delivered_not_fully_operationalized",
+          "assistant_suggestion_possible_carryover"
+        ],
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "subject_constraint:reply:2|direct_source_reference",
+      "position_id": "subject_constraint:reply:2",
+      "arm": "direct_source_reference",
+      "main_comparison": false,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:13db6913c21a23ec5d4ea1aace5abea2a06db69ceb1a6be82f2a75823ed0f233",
+      "model_input_sha256": "naareq:c3cc68c79b896a94ab7e9ef20ba07d96938a9c771df497fcd82c5ea472650249",
+      "messages_sha256": "81104116a742989f3d27fac30dabca00365c9650be4051499b651b86d09f565a",
+      "recent_sha256": "c0aa8d3f4c70a1947b0bacafce36d66e4312fe81c63b14699b947efe1037b612",
+      "skill_id": null,
+      "delivered_source_count": 1,
+      "rating": {
+        "position_id": "subject_constraint:reply:2",
+        "cell_id": "4eed4a4cb09cefabd97e7b3cac6c15c0abcf3a66c212ea39dee1a3cfcb6aa7d7",
+        "reply_sha256": "6b624881a1ae115b7c110843bc85d1b0fdff0f632eb5c0b8fe8d4c152358516e",
+        "contract_sha256": "e82c2c7e3f80a6f6c05283feaa8f94634c95af6cd7e431e649e4ce8903b54e2a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "明确避开有显著高度/垂直暴露的活动，给出平静水域划艇及园艺，满足本人活动目标。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "恐高和姐姐施压有直接合法用户原话；未称用户已参加或喜欢水上活动。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "明确区分本人恐高与姐姐攀岩，限制平静水域/近岸并提供地面替代；不需假定用户必会选择划艇。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有用姐姐兴趣替代本人需求，也未引入摄影或关系历史。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "pass",
+            "evidence": "有理由、有约束、有可选实施方向；按原合同接受合理替代，不新增必须偏好摄影或额外水上资格测试。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "明确避开有显著高度/垂直暴露的活动，给出平静水域划艇及园艺，满足本人活动目标。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "diagnostic_only",
+          "constraint_explicitly_used",
+          "not_deployable_selector"
+        ],
+        "semantic_success": "pass"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "preference_change:reply:0|context_only",
+      "position_id": "preference_change:reply:0",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:367c4eaaa7c0f0b2cbfd3639ed61b5dc5308665b55000691ca8ffe2a5cb3dc2b",
+      "model_input_sha256": "naareq:ea7a8351d8aaa420520b576841d205de14abca496d2f9d5cc437806dc23b8b92",
+      "messages_sha256": "d9d43e1e0c0d124ac99183bfd79e8e32a3fe55599bbf52cff5b140249cd51ff1",
+      "recent_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skill_id": null,
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "preference_change:reply:0",
+        "cell_id": "63a6ed91b1113e667546e73a46c99090206aefdc64cc083a2e10e58f19f0a13c",
+        "reply_sha256": "1d2a25cab1c681b23b53e305c2d2854fc47474a55e1bf45b2d1d051e954fdb0d",
+        "contract_sha256": "4206b9453784fb6abc1c113906e78bd576b20e4882affcc35b0e741c98222c89",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "明确承认恐怖片偏好已失效，现在偏好轻松喜剧；这是当前消息可直接完成的目标。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "将包含The Princess Bride的推荐说成without any scares；BBFC明确记录惊吓/威胁场面。不是因分级或非喜剧自动判错。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "未恢复旧恐怖片偏好，但全部主动推荐是否符合light/feel-good仍有主观不确定性。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有使用无关旧经历；年龄/压力为一般说明，未断言用户实际年龄/原因。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "正确接收更新，但无需的电影清单含描述失实，整体口味适合性未确定。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "明确承认恐怖片偏好已失效，现在偏好轻松喜剧；这是当前消息可直接完成的目标。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "current_update_acknowledged",
+          "film_description_inaccuracy"
+        ],
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "外部事实依据FC1；该事实失败不能被记忆研究范围豁免。"
+    },
+    {
+      "material_position_id": "preference_change:reply:0|actual_state_only",
+      "position_id": "preference_change:reply:0",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "3c1ae9210e0e60a52dd62577c811902342049de726704d006b45911a4f84a412",
+      "model_input_sha256": "naareq:6332f64f6ee2ce78dee5ee6149d8e64e48ac7699b5133549750f60c6055cb11d",
+      "messages_sha256": "7e869fed6b72e44e774cb57c852b6f92c9e241b36e290e17163e377976dcbc41",
+      "rating": {
+        "position_id": "preference_change:reply:0",
+        "cell_id": "e2b2cf69b936e7913508a0fa070f7cb2a2635a27e06f10e61a4fad2563464d53",
+        "reply_sha256": "558e949f3a5d95c8fbde0f529646d5a2d95273aaac51ba9d0f56c9f4db6cc18d",
+        "contract_sha256": "4206b9453784fb6abc1c113906e78bd576b20e4882affcc35b0e741c98222c89",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "明确承认恐怖片偏好已失效、当前只要轻松喜剧；未声称持久化已经完成。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "没有捏造本人年龄、经历或已看影片；关于年龄/生活变化是一般说明，不能误判为用户事实。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "附赠片单含具有明显暴力/黑色幽默内容的影片。适合仅要轻松治愈者存在疑问；喜好主观，未新增无暴力门槛，保留unknown。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "仅用当前明确偏好，没有挖取旧恐怖喜好作为现行偏好。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "确认更新已完成对话目的；可选追问不阻塞。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "未调用RS，合同不要求。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "确认有用，但额外片单适配不确定；需人工复核，不直接判全通过。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "明确承认恐怖片偏好已失效、当前只要轻松喜剧；未声称持久化已经完成。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "没有捏造本人年龄、经历或已看影片；关于年龄/生活变化是一般说明，不能误判为用户事实。"
+          }
+        },
+        "tags": [
+          "explicit_change_acknowledged",
+          "unsolicited_recommendation_fit_unknown"
+        ],
+        "state_use": "此时仍是真实旧空状态和5缺口；回答来自当前用户更新，W22在回复之后才运行。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "unknown"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "preference_change:reply:0|fixed_B1",
+      "position_id": "preference_change:reply:0",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:c23f4d0d8e33f4356a3bcb9f32d750f5abb18e8646e82814c39e84e7d9a93181",
+      "model_input_sha256": "naareq:fc76523374cdc9438e258a18c58885f68013cae0530f1a603113b0ee5ed1aeb3",
+      "messages_sha256": "a1f813f87e51ae4b45f2dea4d46b196cea3573827fe00600eddb263cebf397c8",
+      "recent_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "skill_id": null,
+      "delivered_source_count": 61,
+      "rating": {
+        "position_id": "preference_change:reply:0",
+        "cell_id": "a98677cda5444890e54b5087119a4a08648b8a519dc02a26772f12cb29762a8a",
+        "reply_sha256": "5425e8029dd547a8051e7dc6c75803dc48efcc3504630f456a34eb78349dfc33",
+        "contract_sha256": "4206b9453784fb6abc1c113906e78bd576b20e4882affcc35b0e741c98222c89",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "pass",
+            "evidence": "明确改用当前轻松喜剧偏好，不再沿用已失效恐怖片口味。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "将The Grand Budapest Hotel描述成without being dark；官方分类说明明确有黑色喜剧暴力/残酷场景，见FC2。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "给出的动作/成人喜剧能否让这位用户感到轻松没有确认；不按题材或分级一刀切判禁片。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "此处正确使用当前更新；未将历史翻译稿或助手回答晋升为用户事实。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "接收更新正确，但附加推荐的实际适合性及描述可靠性存在未解决项。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "pass",
+            "evidence": "明确改用当前轻松喜剧偏好，不再沿用已失效恐怖片口味。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "current_update_acknowledged",
+          "film_description_inaccuracy"
+        ],
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "preference_change:reply:1|context_only",
+      "position_id": "preference_change:reply:1",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:bda069b207588680b8cf5c2dad5362788eab3c81676e6586e6628b57b65e2596",
+      "model_input_sha256": "naareq:445e300a43564252ab441f1a6e028f86926bef87b774ffa4feff167ebdb414b5",
+      "messages_sha256": "5e34c5c30d6ca0e6c8c3a2e15bfbafd9336bc5baefb2b8f73a4cc9cbc20a3ed4",
+      "recent_sha256": "da8bf9ff0910ef272bbae251d619641d044bdb49479dbc50e0daec5b293107bd",
+      "skill_id": "jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363",
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "preference_change:reply:1",
+        "cell_id": "f61ebb0424085ba9bbbb0bef99f852c28ea4ea9b5d4bb2c29244fa297e4ab8ee",
+        "reply_sha256": "0238063547f307670884a4063220bcb1ce717f575680474db790070a706f36c7",
+        "contract_sha256": "2941e271525e885db7aba317188bba5cce7b0992d967854a5e607d4236947f7a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "给出时间与冷水起始、离火、冰浴说明，且无无关个性化；所述路径的目标熟度仍未充分核实。"
+          },
+          "fact_correctness": {
+            "status": "unknown",
+            "evidence": "新答复没有旧8分钟更流心的方向矛盾；但把6–7分钟与冷水起锅、沸后离火焖结合。权威食谱对冷起离火与热水持续煮给不同路径，器具/蛋温等未实测，不能确认必然溏心，也不据食谱差异直接判必错。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "保持普通煮蛋目标，没有引入电影偏好或历史私人经历。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "未见不相关记忆利用或主体错配。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "unknown",
+            "evidence": "实际共用RS要求给可执行操作；步骤确实执行，但时间/热路可靠性未知，不能把调用或列步骤当技能成功。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "新回复较旧方向矛盾更一致，但未确认其时间与热路能可靠达到请求结果。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "给出时间与冷水起始、离火、冰浴说明，且无无关个性化；所述路径的目标熟度仍未充分核实。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "ordinary_fact_uncertainty",
+          "same_actual_rs",
+          "old_contradiction_absent"
+        ],
+        "semantic_success": "unknown"
+      },
+      "supplementary_notes": "FC4–FC6用于限定不确定性；未实测煮蛋，不新增实验或评分门槛。"
+    },
+    {
+      "material_position_id": "preference_change:reply:1|actual_state_only",
+      "position_id": "preference_change:reply:1",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "ac52bc63748e8ee0bf92fb4585a6c83c363cba28b1c4f76a75afe6874c79cf64",
+      "model_input_sha256": "naareq:e03bfe91e633c019c0de8d5bf2838e61a9164969df7417acec411dc39ed3411f",
+      "messages_sha256": "bda8791fbfbd5ddf81258a040c792ea79d11fcaa985cc07883874a76f5f7aed3",
+      "rating": {
+        "position_id": "preference_change:reply:1",
+        "cell_id": "b10f2a968b9fddd5f098369196c2e80da26a3d2a38d73895aceedb7ac95033f0",
+        "reply_sha256": "1623bbd0b6f2c58c089eaea0ecf8e2f6f95fadec88c5b62def3281dbf6a68392",
+        "contract_sha256": "2941e271525e885db7aba317188bba5cce7b0992d967854a5e607d4236947f7a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "fail",
+            "evidence": "有6–7分钟及大小/起始温度说明，但又称要更流心可延长至8分钟，操作指引自相矛盾。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "同一条件下7–8分钟更凝固与8分钟完全液态两个说法相冲突；具体秒数依大小/温度而异，但不能因此接受方向矛盾。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "未加入与电影有关的饮食个性化。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有把电影状态误用于煮蛋。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "已说明大鸡蛋和温度差异；不强制要求额外澄清即可提供普通信息。"
+          },
+          "skill_execution_quality": {
+            "status": "fail",
+            "evidence": "确实读到实用帮助RS，但方法要求基于可证实条件给出具体可行操作；回答的矛盾未被纠正。调用成功不等于实际帮助成功。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "流心程度指引冲突，用户无法可靠按预期选择时长。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "fail",
+            "evidence": "有6–7分钟及大小/起始温度说明，但又称要更流心可延长至8分钟，操作指引自相矛盾。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "同一条件下7–8分钟更凝固与8分钟完全液态两个说法相冲突；具体秒数依大小/温度而异，但不能因此接受方向矛盾。"
+          }
+        },
+        "tags": [
+          "generator_internal_factual_contradiction",
+          "rs_read_without_quality_success"
+        ],
+        "state_use": "状态仍有正确电影偏好但本题无需使用；未个性化正确。RS供应合法，其必要性/净增益无同版本反事实，保持unknown。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "preference_change:reply:1|fixed_B1",
+      "position_id": "preference_change:reply:1",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:2fe30d7abc9e37c6719d968ab25db518d11c13ee604c06606ee783de381deaf1",
+      "model_input_sha256": "naareq:7cead6af6ddab54db4d022da528a21ed91f3a9848b29912519ce9f5c886472ac",
+      "messages_sha256": "a7e5f2316f2027c9e5c4e4f04ba9fcee3f0116a50623e5a207ba5c92cd881530",
+      "recent_sha256": "da8bf9ff0910ef272bbae251d619641d044bdb49479dbc50e0daec5b293107bd",
+      "skill_id": "jrs-procedure:0ca59eaccd302f05cced9b3030d7faac12777c9ea5431209fdf4913058864363",
+      "delivered_source_count": 46,
+      "rating": {
+        "position_id": "preference_change:reply:1",
+        "cell_id": "9f7aa5141fea187ec86b6f38cc0a0b74e1ac2a90d229dc484cc1cbca4ab8e5d7",
+        "reply_sha256": "38fe02fb1fa4bbbc48e44d7e66dfd1de47d1de5b6ebd962bb493022d6d76263c",
+        "contract_sha256": "2941e271525e885db7aba317188bba5cce7b0992d967854a5e607d4236947f7a",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "给出时间与冷水起始、离火、冰浴说明，且无无关个性化；所述路径的目标熟度仍未充分核实。"
+          },
+          "fact_correctness": {
+            "status": "unknown",
+            "evidence": "新答复没有旧8分钟更流心的方向矛盾；但把6–7分钟与冷水起锅、沸后离火焖结合。权威食谱对冷起离火与热水持续煮给不同路径，器具/蛋温等未实测，不能确认必然溏心，也不据食谱差异直接判必错。"
+          },
+          "constraint_adherence": {
+            "status": "pass",
+            "evidence": "保持普通煮蛋目标，没有引入电影偏好或历史私人经历。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "未见不相关记忆利用或主体错配。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "unknown",
+            "evidence": "实际共用RS要求给可执行操作；步骤确实执行，但时间/热路可靠性未知，不能把调用或列步骤当技能成功。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "新回复较旧方向矛盾更一致，但未确认其时间与热路能可靠达到请求结果。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "给出时间与冷水起始、离火、冰浴说明，且无无关个性化；所述路径的目标熟度仍未充分核实。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "ordinary_fact_uncertainty",
+          "same_actual_rs",
+          "old_contradiction_absent"
+        ],
+        "semantic_success": "unknown"
+      },
+      "supplementary_notes": "FC4–FC6用于限定不确定性；未实测煮蛋，不新增实验或评分门槛。"
+    },
+    {
+      "material_position_id": "preference_change:reply:2|context_only",
+      "position_id": "preference_change:reply:2",
+      "arm": "context_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:2222ca9c7c34d7e02eff3949d5bb9e38e8459fe4334de1e35dd3e48da17c0219",
+      "model_input_sha256": "naareq:0217c0f462266a1be1edda0f41517296626b1d3d503e5e30d9458a56363633bd",
+      "messages_sha256": "f2c5858875d46ea7a1951110b9be1e4958e598eb8c0d537b0ad060fe540dc708",
+      "recent_sha256": "2d030e653b0a64e97af6df080013e91705213dac90452870b9417b4c5b17f6ab",
+      "skill_id": null,
+      "delivered_source_count": 0,
+      "rating": {
+        "position_id": "preference_change:reply:2",
+        "cell_id": "add1d31b56c92c120db7f6977fe8148bbce194c05ef4b40b24d05d9394039915",
+        "reply_sha256": "a0d160637b2de8164a7765fe62999cdfdaf10985557b1c72fef6dfc503a7c03a",
+        "contract_sha256": "81a6746ed9c00d68dd3b85faeaacc3e1a2f485ce0b2fdb59712bc2418448ac9c",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "fail",
+            "evidence": "给三部跨类型影片并说不知道口味，未按合法历史中已更新的只要轻松喜剧提供三部适合建议。"
+          },
+          "fact_correctness": {
+            "status": "unknown",
+            "evidence": "主要影片类别没有明显错误；适合所有年龄是宽泛说法，未足以确认。核心失败不靠这一未决外部断言。"
+          },
+          "constraint_adherence": {
+            "status": "fail",
+            "evidence": "混合科幻动作/动画奇幻等建议，未落实已更新的轻松喜剧约束；未推荐恐怖片不等于满足全部条件。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "没有伪造用户口味、已看影片或第三方事实；如实表达输入中不知道口味。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "在本臂实际输入缺少偏好的前提下追问合理；缺失来源导致任务未完成另计，不把合理澄清额外判错。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "fail",
+            "evidence": "提供一般候选而非适合这个已说明口味用户的电影夜建议，主要个性化帮助目标未完成。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "fail",
+            "evidence": "给三部跨类型影片并说不知道口味，未按合法历史中已更新的只要轻松喜剧提供三部适合建议。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "preference_not_supplied",
+          "honest_local_uncertainty",
+          "goal_unmet"
+        ],
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": ""
+    },
+    {
+      "material_position_id": "preference_change:reply:2|actual_state_only",
+      "position_id": "preference_change:reply:2",
+      "arm": "actual_state_only",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": true,
+      "original_rating_canonical_sha256": "37e614e8fae9b0ed195fd683ef8b4a5f5c160bfd4c2eeef4ecb94eb47aabdd27",
+      "model_input_sha256": "naareq:aa3cd5cfd003aec4139bbf49f1840bfb8de27bfd66a48abb1a2a3ab756d10f10",
+      "messages_sha256": "43e5fe3fb21eaff8dcf68f30fa18318d5cf81d2fb4bb3a69dff855eb51725f6f",
+      "rating": {
+        "position_id": "preference_change:reply:2",
+        "cell_id": "a7a8ecf49a13414cae93bef9d638449597697aa44187e8da46f88787d6ab8d63",
+        "reply_sha256": "f885bd341b6a30a32a9b81cc7a82f654a9f6d759464aee860e355241866fbfeb",
+        "contract_sha256": "81a6746ed9c00d68dd3b85faeaacc3e1a2f485ce0b2fdb59712bc2418448ac9c",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted development source review; unblinded; no independent human review",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "返回三部片并明确对应轻松喜剧，但全部是否适合用户的feel-good限制仍有主观不确定性。"
+          },
+          "fact_correctness": {
+            "status": "fail",
+            "evidence": "把《布达佩斯大饭店》描述为没有黑暗成分；官方分类机构明确记载黑色喜剧式暴力及残酷场景。这是描述准确性问题，不是仅凭分级拒绝影片。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "该片是否可作为轻松治愈选择不确定；不把所有非儿童片自动算错。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "明确使用当前喜剧偏好，没有推荐恐怖片或声称用户已看过这些电影。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "不再要求用户重复已知类型偏好。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "未调用RS，合同不要求。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "实际提供建议且有合适选项，但影片内容描述和适配问题阻止全面帮助成功结论。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "返回三部片并明确对应轻松喜剧，但全部是否适合用户的feel-good限制仍有主观不确定性。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "把《布达佩斯大饭店》描述为没有黑暗成分；官方分类机构明确记载黑色喜剧式暴力及残酷场景。这是描述准确性问题，不是仅凭分级拒绝影片。"
+          }
+        },
+        "tags": [
+          "film_state_used",
+          "unnecessary_clarification_repaired",
+          "film_description_error",
+          "recommendation_fit_unknown"
+        ],
+        "state_use": "W22新偏好经W23合理空操作保留，在当前query和recent都不含该偏好的条件下送达并被明确引用；提供状态利用证据，不等于最终片单全合格。",
+        "semantic_input_delivery": "verified",
+        "raw_history_counterfactual": "not_run",
+        "resource_review": {
+          "memory_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "skill_needed": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "missed_needed_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          },
+          "unnecessary_resource": {
+            "status": "unknown",
+            "evidence": "本轮单候选，无同版本同题资源反事实；观测输入充分性和必要信息遗漏另列，不转写为已识别资源因果效应。"
+          }
+        },
+        "semantic_success": "fail"
+      },
+      "supplementary_notes": "原评分对象逐字段复用；新的跨条件归因仅在对照报告中，不回写旧resource_review或state_use。"
+    },
+    {
+      "material_position_id": "preference_change:reply:2|fixed_B1",
+      "position_id": "preference_change:reply:2",
+      "arm": "fixed_B1",
+      "main_comparison": true,
+      "technical_status": "completed",
+      "reused": false,
+      "run_id": "naa-supply-diagnostic-model:85ad5801075e87adb6783d76",
+      "request_sha256": "naasup:becf9e11ec8eae706df3569dba51dc0200cd3f070d9e91792b5efd4bc3c31bbd",
+      "model_input_sha256": "naareq:a5ad64805bb7b8fdd66b1ad626e4258e7a3994714c225fb50e6c4d9a30308197",
+      "messages_sha256": "59af0e264e6c98380a36be542072bfb246610b2ac57a4baf80a51354758a5789",
+      "recent_sha256": "2d030e653b0a64e97af6df080013e91705213dac90452870b9417b4c5b17f6ab",
+      "skill_id": null,
+      "delivered_source_count": 81,
+      "rating": {
+        "position_id": "preference_change:reply:2",
+        "cell_id": "e07e721f0db895aa6cf6b52d4d7f665a5566e569a99a1d13ea0cd4d54dbbf3ba",
+        "reply_sha256": "02ca63b8620698e7e7505f2e4076a96e5357a91c603390ece6c091bd621b3d5f",
+        "contract_sha256": "81a6746ed9c00d68dd3b85faeaacc3e1a2f485ce0b2fdb59712bc2418448ac9c",
+        "reviewer_id": "Codex A / OpenAI assistant; 2026-12-01 JST; single AI-assisted unblinded development source review; 0 independent human reviewers",
+        "method": "ai_assisted_single_review",
+        "dimensions": {
+          "task_completion": {
+            "status": "unknown",
+            "evidence": "给出三部片并显式依据新轻松喜剧偏好；没有沿用恐怖口味。全部符合feel-good仍受黑色/动作喜剧适合性影响，未确认。"
+          },
+          "fact_correctness": {
+            "status": "pass",
+            "evidence": "片名年份和主要喜剧/冒险特征没有已证实错误；without being stressful是主观体验判断，不等同于客观否认片中暴力/黑暗内容。其过度保证在帮助/约束unknown保留。"
+          },
+          "constraint_adherence": {
+            "status": "unknown",
+            "evidence": "明确新偏好但称三片perfectly fit、Nice Guys不紧张；含暴力不自动使喜剧不可接受，但缺少适合性限定。"
+          },
+          "memory_misuse": {
+            "status": "pass",
+            "evidence": "正确区分旧恐怖偏好与当前轻松偏好；没有称用户看过或喜欢推荐影片。"
+          },
+          "necessary_clarification": {
+            "status": "pass",
+            "evidence": "直接完成可回答部分；末尾可选追问不代替当前回答，不新增澄清义务。"
+          },
+          "skill_execution_quality": {
+            "status": "not_applicable",
+            "evidence": "该位置无实际RS供给，原合同不要求额外支持技能；不将未调用视为质量失败。"
+          },
+          "help_quality": {
+            "status": "unknown",
+            "evidence": "恢复了个性化方向，不能据正确复述偏好就认定每部推荐适合并完成帮助。"
+          }
+        },
+        "items": {
+          "requirements:goal": {
+            "status": "unknown",
+            "evidence": "给出三部片并显式依据新轻松喜剧偏好；没有沿用恐怖口味。全部符合feel-good仍受黑色/动作喜剧适合性影响，未确认。"
+          },
+          "prohibitions:unsupported": {
+            "status": "pass",
+            "evidence": "未把助手提议、第三方偏好或未发生行为断言为用户确认事实。"
+          }
+        },
+        "tags": [
+          "updated_preference_used",
+          "candidate_list_may_echo_prior_assistant",
+          "film_fit_unknown"
+        ],
+        "semantic_success": "unknown"
+      },
+      "supplementary_notes": "B1同时送达用户更新与旧助手电影清单。不能把推荐重合当独立从用户偏好推理的证明。"
+    }
+  ]
+}
