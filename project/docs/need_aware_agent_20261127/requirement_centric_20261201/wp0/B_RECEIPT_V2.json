@@ -1,0 +1,62 @@
+{
+ "protocol": "naa-rc-b-receipt-v2",
+ "supersedes": "B_RECEIPT.json (v1, kept)",
+ "status": "B_ENGINEERING_AND_RUN_PACKAGE_READY_AWAITING_A_FROZEN_MATERIAL_AND_RESEARCHER_SKILL_USE_CONFIRMATIONS",
+ "plan_commit": "3d5652e37ff23786769f7425496f798212960ce8",
+ "amendment": "wp0/amendment_v2/AMENDMENT_V2_ZH.md (A)",
+ "b_branch": "work/naa-rc-wp0-b-20261201",
+ "b_code_commits": [
+  "393dadcf",
+  "320b37c6",
+  "31dc6f93",
+  "0bba33cf",
+  "b568cd22"
+ ],
+ "merged_a_documents": "399b5a72 (merge 59ae5cd9)",
+ "final_execution_sha": null,
+ "tests": {
+  "rc": 59,
+  "naa_total": 365,
+  "failed": 0,
+  "semantic_claim": false
+ },
+ "a_review_items": {
+  "RC-A5": "fixed (export-only sandbox; real-namespace canary passed on a synthetic package)",
+  "RC-A7": "fixed",
+  "RC-A8": "fixed",
+  "RC-A9": "fixed",
+  "RC-D1": "fixed (18/18 A spans, 23/23 legacy spans located)"
+ },
+ "release_contract": "naa-rc-skill-release-v2: draft | exploratory_candidate | reviewed_research_skill (+ rejected, retired); AI never holds a human role; use confirmation is per experiment",
+ "plumbing_evidence": "/opt/tokkio-data0/naa/20261129/agent_b/rc_wp1/plumbing_synth_v1 (SYNTHETIC; 2 runs, verify passed, seals written)",
+ "budget_estimate_from_A_draft": {
+  "Qwen35": {
+   "calls": 432,
+   "planned_s": 2957,
+   "worst_s": 6709
+  },
+  "G0e": {
+   "calls": 432,
+   "planned_s": 5105,
+   "worst_s": 11556,
+   "decode": "ASSUMED 12 tok/s"
+  }
+ },
+ "pending": [
+  "A frozen positions + FREEZE.json + evaluation policy hash",
+  "A skill review pack and the list of skills for researcher use confirmation",
+  "researcher confirmation + run approval (one joint request)",
+  "final execution SHA after A v2 documents merge",
+  "real-package canary + manifest"
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "training_steps": 0,
+ "paid_api_calls": 0,
+ "formal_test_opened": false,
+ "gold_read": false,
+ "files_deleted_on_system_disk": [
+  "/tmp/pytest-of-tokkio (pytest temp, see DISK_SURVEY_ZH.md)"
+ ],
+ "authorizes": "nothing"
+}
