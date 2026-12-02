@@ -1,0 +1,67 @@
+{
+ "protocol": "naa-b-rl-screen-phase1-seal-v1",
+ "sealed_utc": "2026-12-02T15:02:56.428493Z",
+ "sealed_by": "B (Claude)",
+ "decision": "researcher decision-5 (verbatim sha256 ea1902e3...)",
+ "run_id": "naarun:a7592eff0ad7673da75ab5ca76cc05d7452ae1c27a9e94751c1a294d1ef76bb9",
+ "exec_head": "f0a1f4dc7894509475386ca39b1fadf159365bb8",
+ "a_requests_bound": "scale5000_v1/screen/requests.first500.private.jsonl sha256 2ec9b6d1...",
+ "ledger_events": {
+  "MODEL_BYTES_VERIFIED": 1,
+  "RUN_START": 1,
+  "LOAD_START": 1,
+  "LOAD_OK": 1,
+  "ATTEMPT_START": 1000,
+  "ATTEMPT_RETURNED": 1000,
+  "ATTEMPT_RESULT": 1000,
+  "SMOKE_PASSED": 1,
+  "TEARDOWN_START": 1,
+  "MODEL_SESSION_END": 1,
+  "RUN_SUMMARY": 1
+ },
+ "ledger_last_event": "RUN_SUMMARY",
+ "ledger_last_event_sha256": "fb22b73e58c9705bf1d02500ecd375cced41f94a5768f2e16b534ec88cf90bc6",
+ "files": {
+  "export/predictions.Qwen35.diag:N.jsonl": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/runs/phase1/export/predictions.Qwen35.diag:N.jsonl",
+   "sha256": "e99b86ebcf7d8d40703cecd15dd90edf01c8809aa8d067e45729e3948b2e6144",
+   "bytes": 228000
+  },
+  "export/predictions.Qwen35.diag:C.jsonl": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/runs/phase1/export/predictions.Qwen35.diag:C.jsonl",
+   "sha256": "77a45b9f07b028df0dab4012ac2506ab7dd14e9fd8acf52150bcf0763dcdfacb",
+   "bytes": 227999
+  },
+  "export/EXPORT_SUMMARY.json": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/runs/phase1/export/EXPORT_SUMMARY.json",
+   "sha256": "1ebf85036e0e55ba8867c4dc3e8f415fb3b73be286109a693608656592c86c08",
+   "bytes": 699
+  },
+  "model/LEDGER.001.jsonl": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/runs/phase1/model/LEDGER.001.jsonl",
+   "sha256": "ead62e03a45665950612004052703bb20a1a60c0da4b7bf9777e37fb39ad6355",
+   "bytes": 4754572
+  },
+  "manifest/MANIFEST.json": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/phase1_first500/MANIFEST.json",
+   "sha256": "becb8f504e4494260a70be82af037606ed7ecf16b10064a7a4ef2d7e3aecef43",
+   "bytes": 348452
+  },
+  "manifest/requests.index.jsonl": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/phase1_first500/requests.index.jsonl",
+   "sha256": "414213686c1e2b6735ff7a514c45d3abbee75190c679969a67af5377538e2c0f",
+   "bytes": 314886
+  },
+  "manifest/BIND_VERIFY.json": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/phase1_first500/BIND_VERIFY.json",
+   "sha256": "29d585d04dd0cb227a08ae37ebdcefd299897ff6dbb0a4be590e44a63819bac6",
+   "bytes": 510
+  },
+  "report/FIRST500_REPORT.json": {
+   "source": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/screen/FIRST500_REPORT.json",
+   "sha256": "d3d522465561cb1218b5756754d18d6de06b3873f1ccf112dd530d0648a8f136",
+   "bytes": 698
+  }
+ },
+ "rule": "read-only; never rewritten; phase-2 results go to a separate seal"
+}

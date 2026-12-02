@@ -1,0 +1,85 @@
+{
+  "schema": "naa-g1-nc-screen-v2-scoped-native",
+  "all": {
+    "tasks": 5000,
+    "joint_status": {
+      "wrong / wrong": 1565,
+      "wrong / correct": 2316,
+      "correct / correct": 881,
+      "correct / wrong": 229,
+      "wrong / format_failure": 8,
+      "correct / format_failure": 1
+    },
+    "arms": {
+      "N": {
+        "status": {
+          "wrong": 3889,
+          "correct": 1111
+        },
+        "observed": 5000,
+        "format_failures": 0,
+        "length_truncations": 0,
+        "output_cap_reached": 0
+      },
+      "C": {
+        "status": {
+          "wrong": 1794,
+          "correct": 3197,
+          "format_failure": 9
+        },
+        "observed": 5000,
+        "format_failures": 9,
+        "length_truncations": 0,
+        "output_cap_reached": 0
+      }
+    },
+    "priority_memory_signal": 2316
+  },
+  "first500": {
+    "tasks": 500,
+    "joint_status": {
+      "wrong / wrong": 136,
+      "wrong / correct": 250,
+      "correct / correct": 86,
+      "correct / wrong": 27,
+      "wrong / format_failure": 1
+    },
+    "arms": {
+      "N": {
+        "status": {
+          "wrong": 387,
+          "correct": 113
+        },
+        "observed": 500,
+        "format_failures": 0,
+        "length_truncations": 0,
+        "output_cap_reached": 0
+      },
+      "C": {
+        "status": {
+          "wrong": 163,
+          "correct": 336,
+          "format_failure": 1
+        },
+        "observed": 500,
+        "format_failures": 1,
+        "length_truncations": 0,
+        "output_cap_reached": 0
+      }
+    },
+    "priority_memory_signal": 250
+  },
+  "physical_successes": 10000,
+  "successful_attempts_including_retries": 10000,
+  "generation_seconds": 3501.69468963,
+  "observed_attempts_per_generation_second": 2.85576010656047,
+  "ledger_session_seconds": 6138.862210392952,
+  "timing_scope": "observed runner events only; session accounting includes load/teardown when recorded; not an approved budget",
+  "missing_outputs_are_not_errors": true,
+  "signal_is_not_sufficiency_gold": true,
+  "prepared_manifest_sha256": "2c14f693387ded27133cdd7a33dc93cba61799a2691bb4c253cdc46251be74b5",
+  "ledgers": {
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/first500_observed_inputs_v1/model/LEDGER.001.jsonl": "ead62e03a45665950612004052703bb20a1a60c0da4b7bf9777e37fb39ad6355",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_screen_received_v1/model/LEDGER.001.jsonl": "aad5d80a36921448a6aa4529fba92eb0a8fb94138e0d86210febfafe47e71268"
+  }
+}

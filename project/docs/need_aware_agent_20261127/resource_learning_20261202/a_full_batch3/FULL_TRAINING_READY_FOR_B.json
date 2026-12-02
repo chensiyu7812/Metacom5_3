@@ -1,0 +1,97 @@
+{
+  "schema": "naa-A-full-training-handoff-v1",
+  "date_jst": "2026-12-03",
+  "authority": "Researcher sixth decision; CPU-only final full-data preparation",
+  "status": "FINAL_CPU_COMPILED_AND_NATIVE_CHECKED_TRAINING_NOT_AUTHORIZED",
+  "rows_per_arm": 407,
+  "main_memory": 326,
+  "supplements": 81,
+  "identity": {
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/G1.fit.jsonl": "17904a581a7a7e288d83ec3946435fcc7f85083784f2cd83f3f9b5944b580494",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/Gclean.fit.jsonl": "f5c85013bb6ae3ba8d86de3f30f95388bd24527099075ebde02eda139ba6676e",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/MANIFEST.json": "3be6da21a23e1c405b4ddf12615a9e1160d05f2578917fc04803f5aa488c2e9f",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/RULE.json": "0140e3a1f6676e08048d9c91eedf2ef6c8feb39f20f7012482368c3ac1e98873",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/FULL_ACTUAL_TRAINING_REPORT_v1.json": "293412c8a0833f95f01f4f45d6070f1bc904db409186812edf67444b8e6dd373",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_final_checks_v1/MANIFEST.json": "d7e9ecdba8d15efab386e707e8a4ce48a885f12433b926ad91a2cfb4b22e8a4a",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_source_audit_v1/SAMPLE.private.jsonl": "07f7ae8bcfb63cc3daad093f65328db2c9d384e160c5a601c808e8927093adb5",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_source_audit_v1/DECISIONS.private.json": "c50c0e992c3bc876cba3c9567e36ad60e70f7940c82d3f9d17394e7f53304152",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_screen_scored_v1/MANIFEST.json": "873bbced5ba46b4a1b857b5509161d5e6cc97b8bf3aaefeb1f9ed477e1ce8d7c",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale5000_v1/MANIFEST.json": "2c14f693387ded27133cdd7a33dc93cba61799a2691bb4c253cdc46251be74b5",
+    "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/smoke8k/runs/smoke-1/out/TRAIN_RECEIPT.json": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+    "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/smoke8k/runs/smoke-1/out/steps.jsonl": "92888e50380d289801aebbcb94401e33604a25118c3709ab383a51a6b1ca0986"
+  },
+  "executable_code": {
+    "project/scripts/need_aware/resource_full_source_filter.py": "a1efee0d9b3c18da2b55682376f24ae203812d1656577d27c9d433fa3dc67dc6",
+    "project/scripts/need_aware/resource_learning_run.py": "ae0cff6f61a623675d4c3e1d6b2d345fa22fa026be5f95f5ffdbed03e40c54cf",
+    "project/src/metacom_pm/need_aware/agent/resource_learning.py": "b392b61b5ca08ea3b4a8081da63de0445e82981d98224f41f72a8c34b5a43299",
+    "project/src/metacom_pm/need_aware/runtime/training.py": "fd5dad8a6c725f5ff82afd44eeec0aa42e92811e4a573fe2ac80a9fa1e1885d4"
+  },
+  "fixed_5000_preserved": true,
+  "screen_signal_not_sufficient_evidence_gold": true,
+  "source_filter_single_pass": true,
+  "source_filter_semantic_certification": false,
+  "paired_update_plan": {
+    "epochs": 2,
+    "steps_per_epoch": 26,
+    "total_steps": 52,
+    "warmup_steps": 3,
+    "matching": "original base, same initialization, LoRA, optimizer steps, learning-rate curve, tasks and target bytes; SMOKE_ONLY forbidden"
+  },
+  "budget_input": {
+    "G1": {
+      "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+      "margin": 1.25,
+      "memory_note": "peak memory measured only up to the smoke max sequence; longer rows need their own check",
+      "memory_within_smoke": false,
+      "planned_s": 3514,
+      "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+      "reserve_s": 300.0,
+      "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+      "smoke_max_seq": 8330,
+      "smoke_peak_reserved_GiB": 24.86,
+      "steady_tokens_per_s": 1587.3,
+      "tokens_per_arm": 4906440,
+      "tokens_per_s": 1483.9,
+      "worst_s": 4692
+    },
+    "Gclean": {
+      "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+      "margin": 1.25,
+      "memory_note": null,
+      "memory_within_smoke": true,
+      "planned_s": 555,
+      "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+      "reserve_s": 300.0,
+      "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+      "smoke_max_seq": 8330,
+      "smoke_peak_reserved_GiB": 24.86,
+      "steady_tokens_per_s": 1587.3,
+      "tokens_per_arm": 516524,
+      "tokens_per_s": 1483.9,
+      "worst_s": 994
+    }
+  },
+  "total_estimated_worst_gpu_s": 5686,
+  "memory_limit": {
+    "evidence_tokens": 8192,
+    "full_sequence_cap": 12000,
+    "longest_actual": 8468,
+    "smoke_longest_measured": 8330,
+    "rows_above_smoke_max": 154,
+    "not_measured_at_final_max": true
+  },
+  "B_next_action": "Bind this final identity and original-base initialization in an exact training manifest/budget; researcher approval required before GPU training. Full data ready; no data-wait reason to repeat 177-row pilot.",
+  "previous_177": {
+    "root": "/opt/tokkio-data0/naa/resource_learning_20261202/a/first500_matched_fit_v1",
+    "manifest_sha256": "20c72139f1d31fbf01cdcdc6073c49b4d22070a71b3c8ac70443dc6feb84ca1a",
+    "preserved": true
+  },
+  "T1": {
+    "job_start": "/opt/tokkio-data0/naa/resource_learning_20261202/a/T1_score_job_v2/START.json",
+    "automatic_cpu_result": "/opt/tokkio-data0/naa/resource_learning_20261202/a/T1_real_diagnostic_v1/RESULT.json",
+    "waits_for_B_final_handoff_only": true
+  },
+  "formal_test_opened": false,
+  "new_gpu_seconds": 0,
+  "training_executed": false
+}

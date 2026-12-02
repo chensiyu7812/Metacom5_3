@@ -500,3 +500,15 @@ def test_fast_exact_mode_equals_slow_mode_and_falls_back_on_mismatch(setup):
             fast, _ = RL.pack_units_native(units[::-1], counter, budget)
             slow, _ = RL._pack_units_native(units[::-1], counter, budget, True)
             assert fast == slow and fast.tokens <= budget
+
+
+def test_training_budget_uses_the_real_smoke_throughput_and_flags_longer_rows():
+    import resource_learning_run as RLR
+    receipt = dict(load_s=26., peak_reserved_bytes=24 * 2 ** 30,
+                   trainer=dict(method='G1', smoke=dict(throughput=dict(tokens=3000, seconds=3., tokens_per_s=1000., max_seq_tokens=8000))))
+    steps = [dict(step_tokens=1000, seconds=3.), dict(step_tokens=1000, seconds=1.), dict(step_tokens=2000, seconds=2.)]
+    b = RLR.smoke_budget(10000, 7000, receipt, steps, margin=1.5, reserve_s=100., save_s=4.)
+    assert b['steady_tokens_per_s'] == 1000. and b['planned_s'] == round(26 + 10 + 2 + 4)
+    assert b['worst_s'] == round(1.5 * 42 + 100) and b['memory_within_smoke'] and b['memory_note'] is None
+    longer = RLR.smoke_budget(10000, 9000, receipt, steps)
+    assert not longer['memory_within_smoke'] and longer['memory_note'] == RLR.SMOKE_MEMORY_SEQ_NOTE
