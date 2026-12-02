@@ -1,0 +1,71 @@
+{
+  "schema": "naa-full-fixed50-source-review-v1",
+  "sample_sha256": "07f7ae8bcfb63cc3daad093f65328db2c9d384e160c5a601c808e8927093adb5",
+  "decisions_sha256": "c50c0e992c3bc876cba3c9567e36ad60e70f7940c82d3f9d17394e7f53304152",
+  "sampling": {
+    "rule": {
+      "seed": "a-full-source-audit-20261203",
+      "size": 50,
+      "population": "newly admitted PersonaMem official targets, excluding all first500 admitted example IDs",
+      "strata": "main: (assigned C/Cn/R, pref_type), up to 3 per stratum; then up to 5 newly admitted boundary records",
+      "within_stratum": "ascending SHA256(seed, example_id)",
+      "shortfall_fill": "same hash order across remaining eligible population",
+      "no_resampling": true,
+      "not_a_population_quality_estimate": true,
+      "lexical_navigation_not_semantic_labels": true
+    },
+    "eligible_new_official_records": 1279,
+    "main_population": 1218,
+    "boundary_population": 61,
+    "sample_rows": 50,
+    "sample_main": 45,
+    "sample_boundary": 5,
+    "sample_conditions": {
+      "C": 17,
+      "Cn": 17,
+      "R": 16
+    },
+    "sample_sha256": "07f7ae8bcfb63cc3daad093f65328db2c9d384e160c5a601c808e8927093adb5",
+    "compiled_manifest_sha256": "85d18913b26605bf1dc60577f72ce5b75472190b51955ac85f7eea92a0b8b751",
+    "excluded_first500_manifest_sha256": "20c72139f1d31fbf01cdcdc6073c49b4d22070a71b3c8ac70443dc6feb84ca1a",
+    "targets_edited": 0,
+    "semantic_decisions_made": false
+  },
+  "review_decisions": {
+    "retain": 21,
+    "hold": 29
+  },
+  "hold_categories": {
+    "unsupported_possession": 1,
+    "unsupported_clinical_specificity": 7,
+    "assistant_experience_misattribution": 3,
+    "unsupported_location_or_identity": 5,
+    "assistant_only_reconstruction": 3,
+    "unsupported_relationship": 1,
+    "unsupported_preference_specificity": 2,
+    "question_to_personal_preference": 3,
+    "unsupported_religious_context": 1,
+    "added_context_changes_applicability": 1,
+    "epistemic_upgrade": 1,
+    "unsupported_replacement_habit": 1
+  },
+  "hold_condition_counts": {
+    "C": 9,
+    "Cn": 11,
+    "R": 9
+  },
+  "disposition_by_review": {
+    "retain / source_risk_hold": 10,
+    "hold / source_risk_hold": 29,
+    "retain / retained": 8,
+    "retain / supplement_ratio_tail_trim": 3
+  },
+  "limitations": [
+    "50 fixed strata; not a probability estimate of population quality",
+    "A AI review, not independent human labels",
+    "All clean turns; added user turns reviewed for potentially retained Cn/R cases; added supporter turns not exhaustively semantically reviewed",
+    "Automated exclusion is a conservative source risk flag, not a confirmed factual error",
+    "10 of the 21 reviewed without a decisive issue were conservatively excluded by the uniform rules; 3 more trimmed for supplement ratio",
+    "No new targets, new labels, replacement candidates or second filter pass"
+  ]
+}
