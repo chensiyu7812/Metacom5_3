@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""Resource learning (PR #55) B entry: CPU preparation now; GPU / training commands refuse without an approval.
+
+  inventory        code identity, GPUs, disks, model / tokenizer / chat-template identity, runtime versions, LoRA
+                   target inventory of Qwen35 and Qwen3-Reranker-0.6B on the meta device (no weights, no GPU)
+  estimate         budget from REAL ledgers (W3 / W4-0 per-arm call times, WP2 prefill rate, E0 CPU rerank caches)
+                   for Ddiag / matched controls / Dselect / formal / training / selector stages
+  prepare-stores   legal per-task stores + BGE unit vectors for A's runtime tasks (reuses writer / EmbeddingCache)
+  (supply)         E0 candidates: run naa_wp3.py supply unchanged (dense top-128 + frozen reranker scores)
+  materialize      A runtime tasks x arms ('diag:N', 'diag:E0', 'method:A', ...) x models -> private native requests
+                   + selection stats + a NON-executable manifest preview (A's gold-free exports only)
+  plumbing-reader  PLUMBING train_fit rows from legal training-side stores (real lengths; never supervision)
+  check-reader     A train_fit -> contract, B renderer, native ids + turn end, no truncation, G1/G2 parity, steps,
+                   time / memory bound
+  check-selector   A selector fit labels -> window items, flip groups, steps, forward tokens
+  train-reader     G1 | G2 on GPU   (refuses before any lock / device access without naa-rl-train-approval-v1)
+  train-selector   S1 | S2 on GPU   (same)
+B never opens A's eval_*_private files or any test gold; Direct coordinates enter diag:C / diag:Cn only.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import naa_agent as NA  # noqa: E402
+
+from metacom_pm.need_aware.agent import evidence as EV  # noqa: E402
+from metacom_pm.need_aware.agent import resource_learning as RL  # noqa: E402
+from metacom_pm.need_aware.agent.retrieval import OwnerIndex, RetrievalSpec, query_text  # noqa: E402
+from metacom_pm.need_aware.data.contracts import RuntimeTask, digest, load_runtime  # noqa: E402
+from metacom_pm.need_aware.memory import reader as R  # noqa: E402
+from metacom_pm.need_aware.memory.writer import StoreCache, WRITER_VERSION  # noqa: E402
+from metacom_pm.need_aware.runtime import models as M  # noqa: E402
+from metacom_pm.need_aware.runtime import requests as Q  # noqa: E402
+from metacom_pm.need_aware.runtime import selector_training as S  # noqa: E402
+from metacom_pm.need_aware.runtime import training as T  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[3]
+PLAN = ROOT / 'project/docs/need_aware_agent_20261127/resource_learning_20261202'
+INV = '/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json'
+RERANKER_PATH = '/opt/tokkio-data0/tokkio_models/naa_wp3/Qwen3-Reranker-0.6B-e61197e'
+RUN_PY = '/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python'
+LEDGERS = dict(w3='/opt/tokkio-data0/naa/20261128/agent_b/runs/w3-v11/model/LEDGER.001.jsonl',
+               w40='/opt/tokkio-data0/naa/20261128/agent_b/runs/w40-v11/model/LEDGER.001.jsonl',
+               wp2='/opt/tokkio-data0/naa/20261127/agent_b/runs/wp2-exec-v2-model/model/LEDGER.001.jsonl')
+SUPPLY_CACHES = ('/opt/tokkio-data0/naa/20261128/agent_b/wp3/supply_dev', '/opt/tokkio-data0/naa/20261128/agent_b/wp3/supply_confirm')
+TRAIN_LOCK = '/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock'
+TRAIN_APPROVAL_PROTOCOL = 'naa-rl-train-approval-v1'
+PREVIEW_PROTOCOL = 'naa-rl-manifest-preview-v1'
+# Experiment-1 arm -> historical ledger arm whose real per-call time is the closest measured analogue
+ARM_ANALOGUE = {'N': ('w40', 'NoMem'), 'O': ('w40', 'OptOnly'), 'B1': ('w3', 'B1'), 'E0': ('w3', 'E0'),
+                'C': ('w3', 'C'), 'Cn': ('w3', 'C+noise'), 'X': ('w3', 'C+noise')}
+G0E_ANALOGUE = {'N': ('w3', 'C'), 'O': ('w3', 'C'), 'B1': ('w3', 'B0'), 'E0': ('w3', 'B0'), 'C': ('w3', 'C'),
+                'Cn': ('w3', 'B0'), 'X': ('w3', 'B0')}
+
+
+def config():
+    return json.loads((PLAN / 'EXPERIMENT_CONFIG.json').read_text())
+
+
+def git(*a):
+    return subprocess.check_output(['git', *a], cwd=ROOT, text=True).strip()
+
+
+def pct(v, q):
+    return round(sorted(v)[int(q * (len(v) - 1))], 4) if v else None
+
+
+# ------------------------------------------------------------------ inventory
+META_PROBE = r'''
+import json, sys, torch
+from transformers import AutoConfig, AutoModelForCausalLM
+sys.path.insert(0, sys.argv[1])
+from metacom_pm.need_aware.runtime import lora as LORA
+out = {}
+for label, path, cls in json.loads(sys.argv[2]):
+    cfg = AutoConfig.from_pretrained(path, local_files_only=True)
+    if cls == 'multimodal':
+        from transformers import AutoModelForMultimodalLM as A
+    else:
+        A = AutoModelForCausalLM
+    with torch.device('meta'):
+        m = A.from_config(cfg)
+    lin = {}
+    for n, mod in m.named_modules():
+        if isinstance(mod, torch.nn.Linear):
+            lin.setdefault(n.split('.')[-1], 0); lin[n.split('.')[-1]] += 1
+    sets = {}
+    for name, suf in json.loads(sys.argv[3]).items():
+        names = LORA.target_names(m, tuple(suf))
+        layers = {n.split('.layers.')[1].split('.')[0] for n in names if '.layers.' in n}
+        sets[name] = dict(modules=len(names), layers=len(layers),
+                          params_r8=sum(8 * (m.get_submodule(n).in_features + m.get_submodule(n).out_features) for n in names))
+    tc = getattr(cfg, 'text_config', cfg)
+    out[label] = dict(architecture=type(m).__name__, parameters=sum(p.numel() for p in m.parameters()),
+                      num_hidden_layers=tc.num_hidden_layers, linear_suffix_counts=lin, lora_sets=sets,
+                      tie_word_embeddings=getattr(cfg, 'tie_word_embeddings', None))
+print(json.dumps(out))
+'''
+
+
+def file_sha(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 23), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def cmd_inventory(a):
+    t0 = time.monotonic()
+    out = dict(protocol='naa-rl-b-inventory-v1', utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    head = git('rev-parse', 'HEAD')
+    out['code'] = dict(head=head, branch=git('rev-parse', '--abbrev-ref', 'HEAD'),
+                       dirty_tracked=bool(git('status', '--porcelain', '--untracked-files=no')),
+                       plan_commit=a.plan_commit, plan_is_ancestor=subprocess.call(
+                           ['git', 'merge-base', '--is-ancestor', a.plan_commit, head], cwd=ROOT) == 0,
+                       historical_b_execution='d9da8c52d568cc025e6ffea37ddada3df28f0561',
+                       diff_vs_historical_b_execution=git('diff', '--stat', 'd9da8c52', a.plan_commit, '--',
+                                                          'project/src', 'project/scripts', 'project/tests').splitlines()[-1])
+    q = ['nvidia-smi', '--query-gpu=index,name,memory.total,memory.used,utilization.gpu,driver_version', '--format=csv,noheader']
+    out['gpu'] = dict(devices=subprocess.check_output(q, text=True).strip().splitlines(),
+                      compute_apps=subprocess.check_output(['nvidia-smi', '--query-compute-apps=pid,process_name,used_memory',
+                                                            '--format=csv,noheader'], text=True).strip().splitlines(),
+                      lock=TRAIN_LOCK, lock_exists=os.path.exists(TRAIN_LOCK))
+    out['disk'] = {p: dict(zip(('total_GB', 'used_GB', 'free_GB'), (round(x / 1e9, 1) for x in shutil.disk_usage(p))))
+                   for p in ('/', '/opt/tokkio-data0')}
+    out['cpu'] = dict(cores=os.cpu_count(), mem_GB=round(os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 1e9, 1))
+    models = {}
+    inv = json.loads(Path(a.inventory).read_text())
+    for label in ('Qwen35', 'G0e'):
+        b = M.bind_inventory(M.MODELS[label], a.inventory)
+        rec = next(x for x in inv['models'] if x['label'] == label)
+        small = {}
+        for f in rec['files']:
+            p = Path(b.path) / f['name']
+            if f['bytes'] < 200e6:
+                small[f['name']] = dict(bytes_match=p.stat().st_size == f['bytes'], sha256_match=file_sha(p) == f['sha256'])
+            else:
+                small[f['name']] = dict(bytes_match=p.stat().st_size == f['bytes'], sha256='verified at run time (runner)')
+        models[label] = dict(model_id=b.model_id, revision=b.revision, path=b.path, g_id=b.g_id,
+                             chat_template_sha256=next((f['sha256'] for f in rec['files'] if 'chat_template' in f['name']), None),
+                             files=small, turn_end_id=T.TURN_END[label], eos=b.decode()['eos_token_id'])
+    rr = Path(a.reranker)
+    models['reranker'] = dict(id=EV.RERANKER_ID, path=str(rr), files={p.name: dict(bytes=p.stat().st_size, sha256=file_sha(p))
+                                                                      for p in sorted(rr.iterdir()) if p.is_file()})
+    models['bge'] = dict(path=NA.BGE_PATH, exists=Path(NA.BGE_PATH).exists())
+    out['models'] = models
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES='', PYTHONDONTWRITEBYTECODE='1')
+    vers = subprocess.check_output([RUN_PY, '-c', 'import torch,transformers,tokenizers,safetensors,platform,json;'
+                                    'print(json.dumps(dict(python=platform.python_version(),torch=torch.__version__,'
+                                    'cuda=torch.version.cuda,transformers=transformers.__version__,'
+                                    'tokenizers=tokenizers.__version__,safetensors=safetensors.__version__)))'],
+                                   env=env, text=True)
+    out['runtime_env'] = dict(python_executable=RUN_PY, **json.loads(vers))
+    sets = dict(reader_plan=['q_proj', 'v_proj', 'in_proj_qkv'], attn_qkvo=['q_proj', 'k_proj', 'v_proj', 'o_proj'],
+                selector_qv=['q_proj', 'v_proj'], all_linear=['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj',
+                                                               'down_proj'])
+    spec = [('Qwen35', models['Qwen35']['path'], 'multimodal'), ('reranker', str(rr), 'causal')]
+    probe = subprocess.run([RUN_PY, '-c', META_PROBE, str(ROOT / 'project/src'), json.dumps(spec), json.dumps(sets)],
+                           env=env, text=True, capture_output=True)
+    out['meta_device'] = json.loads(probe.stdout) if probe.returncode == 0 else dict(error=probe.stderr[-2000:])
+    out['cpu_seconds'] = round(time.monotonic() - t0, 1)
+    NA.jdump(Path(a.out) / 'INVENTORY.json', out)
+    print(json.dumps(dict(code=out['code'], gpu=out['gpu']['devices'], disk=out['disk'],
+                          meta={k: (v.get('lora_sets') if isinstance(v, dict) else v) for k, v in out['meta_device'].items()}),
+                     indent=1)[:3000])
+
+
+# ------------------------------------------------------------------ estimate (real ledgers only)
+def ledger_rates():
+    by = defaultdict(list)
+    for name in ('w3', 'w40'):
+        for line in open(LEDGERS[name]):
+            e = json.loads(line)
+            if e['event'] == 'ATTEMPT_RESULT':
+                by[(name, e['model_label'], e['arm'])].append((e.get('generation_ns') or 0) / 1e9)
+    summ = {f'{k[0]}|{k[1]}|{k[2]}': dict(n=len(v), p50=pct(v, .5), p95=pct(v, .95), max=round(max(v), 2))
+            for k, v in sorted(by.items())}
+    gpu = {}
+    for name in ('w3', 'w40'):
+        ev = [json.loads(l) for l in open(LEDGERS[name])]
+        fin = [e for e in ev if e['event'] == 'RUN_SUMMARY'][-1]
+        gen = sum((e.get('generation_ns') or 0) / 1e9 for e in ev if e['event'] == 'ATTEMPT_RESULT')
+        loads = sum(1 for e in ev if e['event'] == 'LOAD_OK')
+        gpu[name] = dict(gpu_seconds=round(fin['gpu_seconds'], 1), calls=fin['physical_calls'], generation_s=round(gen, 1),
+                         loads=loads, overhead_per_load_s=round((fin['gpu_seconds'] - gen) / loads, 1))
+    return summ, gpu
+
+
+def measured_prefill():
+    out = defaultdict(list)
+    for line in open(LEDGERS['wp2']):
+        e = json.loads(line)
+        if e.get('event') == 'ATTEMPT_RESULT' and e.get('first_token_latency_ns') and e['input_tokens'] > 6000:
+            out[e['model_label']].append(e['input_tokens'] / (e['first_token_latency_ns'] / 1e9))
+    return {m: round(pct(v, .5)) for m, v in out.items()}
+
+
+def rerank_cpu():
+    r, toks = [], []
+    for d in SUPPLY_CACHES:
+        for p in (Path(d) / 'e0').glob('*.json'):
+            x = json.loads(p.read_text())
+            r.append(x['cpu_seconds']['rerank'] + x['cpu_seconds']['windows_dense']); toks.append(x['rerank_tokens'])
+    return dict(tasks=len(r), seconds_p50=pct(r, .5), seconds_p95=pct(r, .95), tokens_p50=pct(toks, .5),
+                tok_per_s=round(sum(toks) / sum(r)), threads='11-20 (W3 supply runs)')
+
+
+def cmd_estimate(a):
+    cfg = config()
+    rates, gpu = ledger_rates()
+    pre = measured_prefill()
+    rc = rerank_cpu()
+    over = max(v['overhead_per_load_s'] for v in gpu.values())
+
+    def calls_s(model, arm, n, q):
+        src, la = (ARM_ANALOGUE if model == 'Qwen35' else G0E_ANALOGUE)[arm]
+        return n * rates[f'{src}|{model}|{la}'][q]
+
+    d = cfg['data']['personamem_v2']; dg = cfg['diagnosis']
+    n_diag, n_loc = d['diagnosis_n'], d['diagnosis_reference_pair_target']
+    stages = {}
+    # Experiment 1: N/O/B1/E0 on all, C/Cn on locatable (target 400), both models
+    for model in ('Qwen35', 'G0e'):
+        plan = sum(calls_s(model, x, n_diag, 'p50') for x in ('N', 'O', 'B1', 'E0')) + \
+            sum(calls_s(model, x, n_loc, 'p50') for x in ('C', 'Cn'))
+        worst = sum(calls_s(model, x, n_diag, 'p95') for x in ('N', 'O', 'B1', 'E0')) + \
+            sum(calls_s(model, x, d['diagnosis_max_total_with_reference_supplement'] * n_loc // n_diag, 'p95')
+                for x in ('C', 'Cn'))
+        stages[f'T1_diag|{model}'] = dict(calls=4 * n_diag + 2 * n_loc, planned_s=round(plan + over),
+                                          worst_s=round(worst * 1.1 + 2 * over))
+    g = dg['matched_group_target_each'][1]
+    for model in ('Qwen35', 'G0e'):
+        n = 3 * g * 2
+        stages[f'T1_matched_controls|{model}'] = dict(calls=n, planned_s=round(calls_s(model, 'X', n, 'p50')),
+                                                      worst_s=round(calls_s(model, 'X', n, 'p95') * 1.1))
+    sel = d['development_selection_n_min']
+    stages['Dselect_A_E_B_D_C_F_R|Qwen35'] = dict(calls=7 * sel, planned_s=round(calls_s('Qwen35', 'E0', 7 * sel, 'p50') + 3 * over),
+                                                 worst_s=round(calls_s('Qwen35', 'E0', 7 * sel, 'p95') * 1.1 + 7 * over),
+                                                 note='each adapted reader = one more model load (merge)')
+    f = d['formal_target']
+    stages['formal_A_E_B_D|Qwen35'] = dict(calls=4 * f, planned_s=round(calls_s('Qwen35', 'E0', 4 * f, 'p50') + 3 * over),
+                                          worst_s=round(calls_s('Qwen35', 'E0', 4 * f, 'p95') * 1.1 + 6 * over))
+    stages['formal_secondary_C_F_R_min1000|Qwen35'] = dict(
+        calls=3 * cfg['evaluation']['secondary_formal_subset_min'],
+        planned_s=round(calls_s('Qwen35', 'E0', 3000, 'p50') + 2 * over), worst_s=round(calls_s('Qwen35', 'E0', 3000, 'p95') * 1.1 + 4 * over))
+    # E0 candidates on CPU (frozen reranker): per task, measured
+    cpu = {k: dict(tasks=n, hours_p50=round(n * rc['seconds_p50'] / 3600, 1), hours_p95=round(n * rc['seconds_p95'] / 3600, 1))
+           for k, n in (('Ddiag', n_diag), ('Dselect', sel), ('formal', f),
+                        ('fit_tasks_assumed_L1_plus_L2_anchors', cfg['data']['L1_target'] + 2 * cfg['data']['L2_group_target']))}
+    # reader training: tokens x measured prefill (train ~= 4x forward incl. backward + checkpoint recompute)
+    rd = cfg['reader']; dd = cfg['data']
+    pos, neg = dd['total_positive_target'], dd['L2_group_target'] * dd['L2_anchors_per_group']
+    train = {}
+    for mean in (2500, 3500, 6500):
+        tok_epoch = (pos + neg) * mean
+        s = rd['epochs'] * tok_epoch / (pre['Qwen35'] / 4)
+        plan = T.reader_plan(pos, rd['gradient_accumulation'], rd['epochs'], rd['warmup_ratio'])
+        train[f'mean_seq_{mean}'] = dict(steps=plan['total_steps'], warmup_steps=plan['warmup_steps'],
+                                         tokens_per_arm=int(rd['epochs'] * tok_epoch), seconds_per_arm=round(s),
+                                         hours_per_arm=round(s / 3600, 1))
+    out = dict(protocol='naa-rl-b-budget-estimate-v1', basis=dict(
+        per_call='real ATTEMPT_RESULT generation_ns of the W3 (1,377 calls) and W4-0 (1,360 calls) ledgers by arm; '
+                 'experiment arms mapped to the closest measured arm (ARM_ANALOGUE); G0e N/O have no measurement '
+                 '-> its C rate (short inputs)', per_load_overhead_s=over, run_totals=gpu,
+        prefill_tok_s=pre, rerank_cpu=rc,
+        training='seconds = epochs x (positives + rejected forwards) x mean sequence / (WP2 Qwen35 prefill / 4); '
+                 'mean sequence unknown until A data: three cases. Verified only by the approved 20-step smoke.'),
+        per_arm_rates=rates, gpu_stages=stages, cpu_rerank_hours=cpu, reader_training=train,
+        not_estimated=['S1/S2 training and candidate rescoring: no reranker training/GPU scoring measurement exists; '
+                       'needs the 50-request representative measurement / smoke',
+                       'RealPref, ESC-Eval, ES-MemEval, live latency: open-reply decode not measured for G0e; later stage',
+                       'human review: not a GPU item'],
+        status='ESTIMATE ONLY: not an approval request; the joint request uses measured 50-request quantiles')
+    NA.jdump(Path(a.out) / 'BUDGET_ESTIMATE.json', out)
+    print(json.dumps(dict(gpu_stages=stages, cpu_rerank_hours=cpu, reader_training=train), indent=1))
+
+
+# ------------------------------------------------------------------ prepare-stores / supply / materialize
+def cmd_prepare_stores(a):
+    from metacom_pm.need_aware.agent.retrieval import BGEEncoder, EmbeddingCache
+    from metacom_pm.need_aware.data.history import HistoryResolver
+    from metacom_pm.need_aware.memory.writer import MemoryWriter, write_for_task
+    t0 = time.monotonic()
+    tasks = load_runtime(Path(a.tasks))
+    cache = StoreCache(Path(a.out) / 'stores')
+    resolver, writer = HistoryResolver(a.runtime_root), MemoryWriter()
+    enc = BGEEncoder(NA.BGE_PATH, threads=a.threads)
+    emb = EmbeddingCache(Path(a.out) / 'embeddings', RetrievalSpec().dense_model)
+    rows = []
+    for t in tasks:
+        store = write_for_task(resolver, writer, t)
+        cache.put(store); emb.get_or_build(store, store.units, enc)
+        rows.append(dict(task_id=t.task_id, store_id=store.store_id))
+    NA.jsonl(NA.store_map(a.out), rows)
+    s = dict(tasks=len(tasks), tasks_sha256=NA.file_sha(a.tasks), writer=WRITER_VERSION, cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(Path(a.out) / 'PREPARE_SUMMARY.json', s); print(json.dumps(s))
+
+
+def stores(store_root):
+    smap = {json.loads(x)['task_id']: json.loads(x)['store_id'] for x in NA.store_map(store_root).read_text().splitlines()}
+    return smap, StoreCache(Path(store_root) / 'stores')
+
+
+def read_jsonl(path):
+    return [json.loads(l) for l in open(path) if l.strip()] if path else []
+
+
+def direct_ids(path):
+    """A's Direct coordinates (diagnosis only): {task_id, source_ids} or the WP3 form {status: located_unique, spans}."""
+    out = {}
+    for r in read_jsonl(path):
+        if 'source_ids' in r:
+            out[r['task_id']] = r['source_ids']
+        elif r.get('status') == 'located_unique':
+            out[r['task_id']] = [x['source_id'] for x in r.get('spans') or r.get('verified_spans')]
+    return out
+
+
+def cmd_materialize(a):
+    """Private requests for the named arms; the preview manifest is never executable and binds no approval."""
+    t0 = time.monotonic()
+    tasks = load_runtime(Path(a.tasks))
+    smap, cache = stores(a.store_root)
+    direct = direct_ids(a.direct)                                                   # A diagnosis input (no gold)
+    explicit = defaultdict(dict)
+    for r in read_jsonl(a.explicit):
+        explicit[r['task_id']][r['arm']] = r
+    arms = [x.split(':', 1) for x in a.arms.split(',')]
+    for exp, arm in arms:
+        if not arm.startswith('X:'):
+            RL.arm_id(exp, arm)
+    labels = a.models.split(',')
+    count = NA.SymmetricCounter(labels)
+    natives = {x: count.toks[i] for i, x in enumerate(labels)}
+    bindings = {x: M.bind_inventory(M.MODELS[x], a.inventory) for x in labels}
+    qenc = NA.QueryEncoder(NA.BGE_PATH) if any(x in ('B1', 'R') for _, x in arms) else None
+    versions = dict(rl=RL.RL_VERSION, writer=WRITER_VERSION, reader=R.READER_VERSION, supply=EV.SUPPLY_VERSION,
+                    protocol=a.protocol, request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, reranker=EV.RERANKER_ID)
+    rows, sel = [], []
+    for t in tasks:
+        if t.task_id not in smap:
+            sel.append(dict(task_id=t.task_id, status='no_store')); continue
+        store = cache.get(smap[t.task_id])
+        sp = Path(a.supply_out) / 'e0' / f'{t.task_id}.json' if a.supply_out else None
+        rec = json.loads(sp.read_text()) if sp and sp.exists() else None
+        dense_all = qv = None
+        if qenc:
+            qv = qenc(query_text(t))
+            dense_all = OwnerIndex(store, RetrievalSpec(backend='dense', unit_filter='all'),
+                                   unit_vectors=NA.load_vectors(a.store_root, store))
+        for exp, arm in arms:
+            reader = RL.METHOD_ARMS[arm][1] if exp == 'method' else 'G0'
+            if reader != 'G0':
+                sel.append(dict(task_id=t.task_id, arm=f'{exp}:{arm}', status='needs_adapter', reader=reader)); continue
+            try:
+                ex = explicit[t.task_id].get(arm) if arm.startswith('X:') else None
+                b = RL.provide(exp, arm, t, store, count_tokens=count, supply_record=rec, dense_all=dense_all,
+                               query_vector=qv, direct_ids=direct.get(t.task_id) if arm in ('C', 'Cn') and exp == 'diag' else None,
+                               explicit=ex)
+            except RL.NotEvaluable as exc:
+                sel.append(dict(task_id=t.task_id, arm=f'{exp}:{arm}', status='not_evaluable', reason=str(exc)))
+                for label in labels:
+                    rows.append(Q.not_evaluable(t, f'{exp}:{arm}', bindings[label], str(exc), versions))
+                continue
+            sel.append(dict(task_id=t.task_id, arm=b.arm_id, status='ready', bundle_id=b.identity(),
+                            evidence_tokens=b.packed.tokens if b.packed else 0, units=len(b.delivered_ids())))
+            msgs = RL.render(t, store, b, a.protocol)
+            for label in labels:
+                spec = bindings[label]
+                decode = spec.decode(RL.SP.MAX_NEW_TOKENS)
+                ids = natives[label].chat_ids(msgs)
+                tr = RL.trace(b, reader_id='G0', protocol=a.protocol)
+                rows.append(Q.make(t, b.arm_id, spec, msgs, ids, decode, tr, M.capacity(ids, decode), versions))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    NA.jsonl(out / 'selection.private.jsonl', sel)
+    NA.jsonl(out / 'requests.private.jsonl', rows)
+    dedupe = Q.deduplicate(rows) if rows else {}
+    toks = defaultdict(list)
+    for r in rows:
+        if 'input_ids' in r:
+            toks[f"{r['model_label']}|{r['arm']}"].append(len(r['input_ids']))
+    preview = dict(protocol=PREVIEW_PROTOCOL, executable=False, authorized=False,
+                   scope='resource learning request preview (B); binds no approval',
+                   executor_checkout_head=git('rev-parse', 'HEAD'), tasks_sha256=NA.file_sha(a.tasks),
+                   direct_sha256=NA.file_sha(a.direct) if a.direct else None,
+                   explicit_sha256=NA.file_sha(a.explicit) if a.explicit else None, arms=[f'{e}:{x}' for e, x in arms],
+                   models=labels, bindings={x: dict(g_id=bindings[x].g_id, revision=bindings[x].revision) for x in labels},
+                   versions=versions, counts=dedupe, requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+                   status=dict(Counter(f"{r['model_label']}|{r['arm']}|{r['status']}" for r in rows)),
+                   input_tokens={k: dict(p50=pct(v, .5), p95=pct(v, .95), max=max(v)) for k, v in sorted(toks.items())},
+                   cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'RUN_MANIFEST.preview.json', preview)
+    print(json.dumps({k: preview[k] for k in ('counts', 'status', 'input_tokens', 'cpu_seconds')}, indent=1))
+
+
+# ------------------------------------------------------------------ reader data check
+def render_fit_rows(rows, store_root, tasks):
+    """B renders every row that names a training-side task + source_ids (same renderer as evaluation, natural
+    protocol); a row that also carries messages must match them exactly. Rows with only messages (no store, e.g.
+    ESConv L3) are kept as given."""
+    smap, cache = stores(store_root) if store_root else ({}, None)
+    by_task = {t.task_id: t for t in load_runtime(Path(tasks))} if tasks else {}
+    how = Counter()
+    for r in rows:
+        tid = r.get('task_id')
+        if tid is None:
+            if 'messages' not in r:
+                raise T.ContractError(r['example_id'] + ': neither task_id+source_ids nor messages')
+            how['as_given'] += 1; continue
+        t, store = by_task[tid], cache.get(smap[tid])
+        if t.persona_group != r['owner_id']:
+            raise T.ContractError(r['example_id'] + ': owner differs from the task owner')
+        b = RL.provide('diag', 'X:train', t, store, count_tokens=lambda s: 0,
+                       explicit=dict(material_id=r['example_id'], task_id=tid, source_ids=r['source_ids'],
+                                     order=r.get('order', 'chronological')))
+        msgs = RL.render(t, store, b, RL.NATURAL)
+        if 'messages' in r and r['messages'] != msgs:
+            raise T.ContractError(r['example_id'] + ': messages differ from the B renderer')
+        r['messages'] = msgs
+        how['b_rendered'] += 1
+    return dict(how)
+
+
+def cmd_plumbing_reader(a):
+    """PLUMBING (never supervision): legal training-side stores, B1 dense packs at --budget, placeholder replies of
+    real-looking length; used only to measure native lengths and wire check-reader."""
+    tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
+    smap, cache = stores(a.store_root)
+    qenc = NA.QueryEncoder(NA.BGE_PATH)
+    count = NA.SymmetricCounter(['Qwen35'])
+    filler = ' '.join(['placeholder'] * 60)
+    rows = []
+    sample = [json.loads(l)['task_id'] for l in open(Path(a.store_root) / 'train_sample.jsonl')][:a.limit]
+    for i, tid in enumerate(sample):
+        t, store = tasks[tid], cache.get(smap[tid])
+        idx = OwnerIndex(store, RetrievalSpec(backend='dense', unit_filter='all'), unit_vectors=NA.load_vectors(a.store_root, store))
+        packed = R.pack(idx.rank(query_text(t), query_vector=qenc(query_text(t))), count, a.budget)
+        pair = i % 2 == 0
+        rows.append(dict(example_id=f'plumb:{tid}', group_id=f'plumb:{tid}', owner_id=t.persona_group, split='fit',
+                         task_id=tid, source_ids=[u.unit_id for u in packed.units], chosen='PLUMBING ' + filler,
+                         rejected=['PLUMBING alt ' + filler] if pair else [], pair_mask=pair, source_type='L1',
+                         provenance=dict(plumbing=True, note='placeholder replies; never supervision'),
+                         verification=dict(machine=False)))
+    NA.jsonl(Path(a.out), rows)
+    print(len(rows), 'PLUMBING reader rows at evidence budget', a.budget)
+
+
+def cmd_check_reader(a):
+    t0 = time.monotonic()
+    cfg = config()['reader']
+    rows = read_jsonl(a.fit)
+    plumbing = sum(bool(r['provenance'].get('plumbing')) for r in rows)
+    how = render_fit_rows(rows, a.store_root, a.tasks)
+    forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else set()
+    if plumbing:
+        contract = T.validate_reply(rows, forbidden_owners=forbidden, allow_plumbing=True)
+        contract['plumbing_rows'] = plumbing
+    else:
+        contract = T.validate_fit_rows(rows, forbidden_owners=forbidden)
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], a.max_seq)
+    over, enc = [], []
+    for r in rows:
+        try:
+            enc += T.encode_reply([r], enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])[0]
+        except ValueError as exc:
+            over.append(dict(example_id=r['example_id'], reason=str(exc)[:80],
+                             tokens=len(native.chat_ids(r['messages']))))
+    lens = [len(e['chosen'].input_ids) for e in enc]
+    rej = sum(len(e['rejected']) for e in enc)
+    plan = T.reader_plan(len(enc), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
+    pre = measured_prefill()['Qwen35']
+    tok = cfg['epochs'] * (sum(lens) + sum(len(x.input_ids) for e in enc for x in e['rejected']))
+    out = dict(protocol='naa-rl-check-reader-v1', fit_sha256=NA.file_sha(a.fit), plumbing=bool(plumbing), render=how,
+               contract=contract, max_train_sequence=a.max_seq, over_cap_refused=len(over), over_cap_examples=over[:10],
+               encoded=len(enc), rejected_forwards_per_epoch=rej,
+               seq_tokens=dict(p50=pct(lens, .5), p95=pct(lens, .95), max=max(lens) if lens else None),
+               plan=plan, compute_parity='G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0',
+               time_bound=dict(tokens_per_arm=tok, seconds_per_arm=round(tok / (pre / 4)),
+                               basis=f'WP2 Qwen35 prefill {pre} tok/s / 4 (fwd+bwd+recompute)'),
+               turn_end=T.TURN_END['Qwen35'], prompt_equals_inference_chat_ids=True,
+               executor_checkout_head=git('rev-parse', 'HEAD'), cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(Path(a.out), out)
+    print(json.dumps({k: out[k] for k in ('render', 'over_cap_refused', 'encoded', 'seq_tokens', 'plan', 'time_bound')}, indent=1))
+
+
+def cmd_check_selector(a):
+    t0 = time.monotonic()
+    rows = read_jsonl(a.fit)
+    forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else set()
+    summary, flips = S.validate_fit(rows, forbidden_owners=forbidden)
+    smap, cache = stores(a.store_root)
+
+    def cands(tid):
+        p = Path(a.supply_out) / 'e0' / f'{tid}.json'
+        return json.loads(p.read_text()) if p.exists() else None
+
+    def order(tid):
+        return {u.unit_id: u.order for u in cache.get(smap[tid]).units}
+    cfg = config()['selector']
+    items, rec = S.build_items(rows, flips, cands, order, seed=cfg['seed'])
+    ordered = S.step_order(items, cfg['seed'])
+    out = dict(protocol='naa-rl-check-selector-v1', fit_sha256=NA.file_sha(a.fit), contract=summary, items=rec,
+               planned_steps=S.planned_steps(ordered, cfg['gradient_accumulation'], cfg['epochs']),
+               forwards_per_epoch=2 * len(ordered), compute_parity='S1 and S2 score the same item windows; S2 adds a '
+               'loss on scores already computed', cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(Path(a.out), out); print(json.dumps(out, indent=1)[:2000])
+
+
+# ------------------------------------------------------------------ GPU training (approval-bound)
+def train_admission(ap, *, kind, method, head, clean, fit_sha, config_sha, planned_steps, runtime_sha, base_sha):
+    """Pure (CPU-testable): every binding a resource-learning training approval must carry."""
+    return dict(protocol=ap.get('protocol') == TRAIN_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
+                kind=ap.get('kind') == kind, method=method in (ap.get('methods') or []),
+                head=ap.get('executor_checkout_head') == head, clean=bool(clean), data=ap.get('fit_sha256') == fit_sha,
+                config=ap.get('train_config_sha256') == config_sha,
+                steps=isinstance(ap.get('approved_steps'), int) and ap['approved_steps'] == planned_steps > 0,
+                runtime=ap.get('runtime_sha256') == runtime_sha, base=ap.get('base_sha256') == base_sha,
+                seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+
+
+def reader_cfg(method):
+    c = config()['reader']
+    return dict(method=method, learning_rate=c['learning_rate'], weight_decay=c['weight_decay'],
+                gradient_accumulation=c['gradient_accumulation'], pair_weight=c['pair_weight_G2'], margin=c['margin'],
+                seed=c['seed'], epochs=c['epochs'], warmup_ratio=c['warmup_ratio'], max_train_sequence=c['initial_max_train_sequence'],
+                lora=dict(suffixes=c['lora']['suffixes'], r=c['lora']['r'], alpha=c['lora']['alpha'], dropout=c['lora']['dropout']))
+
+
+def cmd_train_reader(a):
+    """G1/G2 on the A6000. All admission checks run before the lock, the byte check or any device access."""
+    import fcntl
+    from metacom_pm.need_aware.runtime import lora as LORA
+    from metacom_pm.need_aware.runtime.authorization import executor_clean, runtime_identity
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no resource-learning training approval: refused (CPU preparation only)')
+    ap = json.loads(Path(a.approval).read_text())
+    rows = read_jsonl(a.fit)
+    render_fit_rows(rows, a.store_root, a.tasks)
+    T.validate_fit_rows(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
+    cfg = reader_cfg(a.method)
+    plan = T.reader_plan(len(rows), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
+    cfg['warmup_steps'] = plan['warmup_steps']
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    rt = runtime_identity()
+    config_sha = digest({k: v for k, v in cfg.items() if k != 'method'})
+    checks = train_admission(ap, kind='reader', method=a.method, head=git('rev-parse', 'HEAD'),
+                             clean=executor_clean(ROOT)['clean'], fit_sha=NA.file_sha(a.fit), config_sha=config_sha,
+                             planned_steps=plan['total_steps'], runtime_sha=digest(rt), base_sha=digest(b.files_sha256))
+    if not all(checks.values()):
+        raise SystemExit('training approval does not bind this run: refused ' + json.dumps(checks))
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('training output exists; no silent restart')
+    out.mkdir(parents=True)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
+    epochs = [T.encode_reply(e, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])[0]
+              for e in T.reader_epochs(rows, cfg['seed'], cfg['epochs'])]
+    order_sha = digest([[e['example_id'] for e in ep] for ep in epochs])
+    NA.jdump(out / 'BASE_BYTES_VERIFIED.json', NA.verify_model_bytes(
+        dict(label=b.label, path=b.path, files_sha256=b.files_sha256), time.monotonic() + 1800))
+    from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
+    safe_storage_guard(out)
+    lock = open(TRAIN_LOCK, 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    t_lock = time.monotonic()
+    safe_device_guard(initial=True)
+    guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=a.save_reserve, close_reserve=10.,
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(),
+                         on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
+    import torch
+    from transformers import AutoModelForMultimodalLM
+    model = AutoModelForMultimodalLM.from_pretrained(b.path, local_files_only=True, dtype=torch.bfloat16,
+                                                     attn_implementation='sdpa').to('cuda:0')
+    load_s = time.monotonic() - t_lock
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+    model.enable_input_require_grads()
+    lc = cfg['lora']
+    names = LORA.apply(model, suffixes=tuple(lc['suffixes']), r=lc['r'], alpha=lc['alpha'], dropout=lc['dropout'], seed=cfg['seed'])
+    init_sha = LORA.adapter_digest(model)
+    meta_cfg = dict(suffixes=list(lc['suffixes']), r=lc['r'], alpha=lc['alpha'], seed=cfg['seed'])
+
+    def on_epoch_end(ep, step):
+        if ep + 1 < cfg['epochs']:
+            LORA.save(out / f'adapter_epoch{ep + 1}', model, meta_cfg)
+    receipt = T.train_reader(model, epochs, cfg, guard=guard, device='cuda:0', max_steps=ap['approved_steps'],
+                             log_path=out / 'steps.jsonl', peak=torch.cuda.max_memory_reserved, on_epoch_end=on_epoch_end)
+    meta = LORA.save(out / 'adapter', model, meta_cfg)
+    rec = dict(kind='reader', method=a.method, approval_sha256=NA.file_sha(a.approval), train_data_sha256=NA.file_sha(a.fit),
+               order_sha256=order_sha, base_g_id=b.g_id, lora_modules=len(names), init_adapter_sha256=init_sha, adapter=meta,
+               adapter_config_sha256=digest(meta['config']), trainer=receipt, load_s=round(load_s, 1),
+               peak_reserved_bytes=torch.cuda.max_memory_reserved(), gpu_wall_seconds=round(time.monotonic() - t_lock, 1),
+               executor_checkout_head=git('rev-parse', 'HEAD'), train_config_sha256=config_sha, runtime=rt,
+               command=list(sys.argv))
+    NA.jdump(out / 'TRAIN_RECEIPT.json', rec)
+
+
+def cmd_train_selector(a):
+    """S1/S2: refuses without approval. The GPU body is added only after the selector inventory fixes the target
+    modules in the joint execution config (plan: 'verify actual text linear modules before approval')."""
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no resource-learning training approval: refused (CPU preparation only)')
+    raise SystemExit('selector GPU training body not enabled: target modules are fixed in the joint execution config first')
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest='cmd', required=True)
+    i = s.add_parser('inventory'); i.add_argument('--out', required=True); i.add_argument('--inventory', default=INV)
+    i.add_argument('--reranker', default=RERANKER_PATH)
+    i.add_argument('--plan-commit', default='a8852ac157f94f619dae5485e7b60eb0d3fbb936')
+    e = s.add_parser('estimate'); e.add_argument('--out', required=True)
+    ps = s.add_parser('prepare-stores')
+    for x in ('--runtime-root', '--tasks', '--out'):
+        ps.add_argument(x, required=True)
+    ps.add_argument('--threads', type=int, default=16)
+    m = s.add_parser('materialize')
+    for x in ('--tasks', '--store-root', '--arms', '--out'):
+        m.add_argument(x, required=True)
+    m.add_argument('--supply-out'); m.add_argument('--direct'); m.add_argument('--explicit')
+    m.add_argument('--models', default='Qwen35,G0e'); m.add_argument('--protocol', default=RL.MCQ, choices=RL.PROTOCOLS)
+    m.add_argument('--inventory', default=INV)
+    pr = s.add_parser('plumbing-reader')
+    for x in ('--tasks', '--store-root', '--out'):
+        pr.add_argument(x, required=True)
+    pr.add_argument('--budget', type=int, default=EV.NATIVE_BUDGET); pr.add_argument('--limit', type=int, default=80)
+    cr = s.add_parser('check-reader'); cr.add_argument('--fit', required=True); cr.add_argument('--out', required=True)
+    cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
+    cr.add_argument('--max-seq', type=int, default=4096); cr.add_argument('--inventory', default=INV)
+    cs = s.add_parser('check-selector')
+    for x in ('--fit', '--store-root', '--supply-out', '--out'):
+        cs.add_argument(x, required=True)
+    cs.add_argument('--forbidden-owners')
+    tr = s.add_parser('train-reader')
+    for x in ('--fit', '--method', '--out'):
+        tr.add_argument(x, required=True)
+    tr.add_argument('--approval'); tr.add_argument('--store-root'); tr.add_argument('--tasks'); tr.add_argument('--forbidden-owners')
+    tr.add_argument('--save-reserve', type=float, default=180.); tr.add_argument('--inventory', default=INV)
+    ts = s.add_parser('train-selector'); ts.add_argument('--method', required=True); ts.add_argument('--approval')
+    a = p.parse_args(argv)
+    {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
+     'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader,
+     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector}[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()
