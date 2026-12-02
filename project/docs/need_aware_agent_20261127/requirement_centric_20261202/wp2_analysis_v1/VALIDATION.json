@@ -1,0 +1,24 @@
+{
+  "protocol": "naa-rcwp2-analysis-validation-v1",
+  "checks": {
+    "H_and_all_C_clause_conjunctions": true,
+    "independent_standard_library_counts_and_pairs": true,
+    "all_20_reused_rows_identical_scores_and_output_hashes": true,
+    "all_failures_truncation_and_complete_denominators_retained": true,
+    "physical_ledger_totals_match_corrected_receipt": true,
+    "all_statistical_mechanism_and_cost_tables_byte_reproduce": true,
+    "local_document_links_resolve": true,
+    "no_independent_human_review_claimed": true
+  },
+  "all_pass": true,
+  "primary_score_lock_sha256": "ab29e3d14ff160672d53b93d5ed3d176be52de31394d341e4519b8fb6132c621",
+  "final_responses": 144,
+  "logical_records": 240,
+  "physical_calls": 220,
+  "semantic_diagnosis_counts": {
+    "valid_SA": 28,
+    "invalid_SA": 20,
+    "truncated_P": 16
+  },
+  "scope": "CPU analysis verification only; no model inference, no repaired plans, no primary rescoring"
+}

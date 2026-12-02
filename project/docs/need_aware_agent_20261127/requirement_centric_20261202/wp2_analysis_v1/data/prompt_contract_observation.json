@@ -1,0 +1,23 @@
+{
+  "scope": "post-lock inspection of actual admitted static requests; no input changes",
+  "static_requests_sha256": "4e5fb5315432ba1d1ae2973eb6c5ae76b427bf5e56d4af404512da9f19a1b595",
+  "SA_plan_rows": 48,
+  "P_plan_rows": 48,
+  "all_SA_instruction_suffixes_identical": true,
+  "SA_instruction_sha256": "2d4941c82031bda48e19da884696baaf1ee9888ccc4e031b5d55ac5fe72b8b32",
+  "instruction_fragments": {
+    "uses": "<facts used only as content>",
+    "needs": "<facts that must be true>",
+    "unknown": "<needed but stated by no source>"
+  },
+  "parser_requirement": "uses and needs must be lists of already defined fact IDs; _ids rejects any unknown string",
+  "explicit_existing_ID_wording_in_template": false,
+  "P_SA_max_new_tokens": 384,
+  "SA_extra_input_tokens_per_position": 237,
+  "known_actual_unknown_fact_mechanism": "all 9 use natural-language strings in needs, 26 missing references; no invented F-number typos",
+  "not_true_rendering": "not true, refused or withdrawn; used as a premise it is blocked",
+  "source_code": "project/src/metacom_pm/need_aware/requirement_centric/r2a.py",
+  "execution_sha": "d9da8c52d568cc025e6ffea37ddada3df28f0561",
+  "no_repair_or_new_method": true,
+  "inspection_note": "First reader compared whole user messages, which also include per-position evidence/query, and correctly failed identity assertion. Revised reader compares only common instruction suffix, without changing any request."
+}

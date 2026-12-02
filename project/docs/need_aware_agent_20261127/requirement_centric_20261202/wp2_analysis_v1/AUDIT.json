@@ -1,0 +1,63 @@
+{
+  "primary_lock": {
+    "protocol": "naa-rcwp2-primary-rating-lock-v1",
+    "utc": "2026-12-02T03:17:30.603564+00:00",
+    "ratings_sha256": "ab29e3d14ff160672d53b93d5ed3d176be52de31394d341e4519b8fb6132c621",
+    "sources": {
+      "root_scores_g13_g14.json": "f58c94fd9102932b90fc829f6202e43cbe41de16f244b6d3ea808308865ade26",
+      "root_scores_g15_g16.json": "923836279aed518c55673fe47ca4f255e9735b65b734d75fe5dad6bcc110bd8c",
+      "root_scores_g17_g18.json": "48787943fe5ec3bbdb7b58a220bee5e79a751698bfcc91948156b7b9669d778e",
+      "root_scores_g19_g20.json": "5f4bd64c28f4817112d54708f30e497a55755817139eb7dbe59da4b3001ca2a8",
+      "root_scores_g21_g22.json": "7a1fda7c41e84faf9e02a862e18b732af58d8f8ad1d295b3738811fe59f3ffd0",
+      "root_scores_g23_g24.json": "5017bc74d5233d403831779736af70d1312e9db18befd02165e6471ea2b1308e",
+      "ratings_agent_g01_g12.private.jsonl": "822789ef0d662dff1077a9329c13a9d538447e9eac81c295a25cd72f89b26a06",
+      "ROOT_PRELOCK_REVIEW.json": "7f9590052e1ec8558efd78d6ddd45dd2bb44826b6a4b10ac3dcabae8bea4adc6"
+    },
+    "intake_sha256": "2221a2fd81a949fec0126a2b718a82cbc012f56cc2791d29e95516df9ce0b351",
+    "positions": 48,
+    "final_responses": 144,
+    "semantic_plan_text_inspected": false,
+    "arm_mapping_inspected": false,
+    "known_aggregate_parse_counts_from_user": true,
+    "reviewer_kind": "AI assisted; zero independent human reviews",
+    "endpoint": "unchanged frozen H=T&F&A&C&U",
+    "interpretive_unknowns_retained": true,
+    "no_rerun": true
+  },
+  "unblind": {
+    "utc": "2026-12-02T03:17:58.641893+00:00",
+    "primary_lock_sha256": "d995aef565a66bf5c638064d3c398274ac5ad2b2ad513dbef6ced515c227181f",
+    "mapping_sha256": "476a1d8f15b3050beaee59564fcf6d0ae897251b61f70813e9e57d49a0cff41c",
+    "ratings_verified": true
+  },
+  "mechanism_start": {
+    "utc": "2026-12-02T03:18:38.931918+00:00",
+    "primary_locked": true,
+    "counts": {
+      "VALID_SA": 28,
+      "INVALID_SA": 20,
+      "P_TRUNC": 16
+    },
+    "no_repaired_generation_or_scoring": true
+  },
+  "source_contract_sha256": "ab81c599c1723e13155b1aac7888575f3796c9efdb98b27bf84ff20999f9663e",
+  "general_contract_sha256": "fd4927c5a941743470131f16bd9ea199d35ad43f892b9ed0f66b47f5c1eb17f2",
+  "evaluation_policy_sha256": "73b4783fb11125e36f8dc8f6300af690773fe38ec6557c617c9dac67e66bfe9a",
+  "execution_sha": "d9da8c52d568cc025e6ffea37ddada3df28f0561",
+  "proposal_sha256": "cf0e1941ae6cb433b0e2623f1fe3c5311f3ede91cd817bba3e07315013d6eb98",
+  "sealed_output_sha256": "4ed54756d32fb2e5dad8fa2947f2ca2ed4a1fd19373139590bd597baeee1721b",
+  "history_preserved": true,
+  "raw_records_published": false,
+  "primary_denominator": 48,
+  "notes": [
+    "Two Markdown emphasis discrepancies in root evidence quotes were corrected before lock; scores unchanged; original quote strings and validation error retained.",
+    "First cost-reader tried a nonexistent run/ledger path; corrected to sealed export/ledger reference; no source changes.",
+    "Ratings were made on masked final responses in two disjoint AI work allocations, followed by bounded blinded consistency review; not two independent human reviews.",
+    "Identical S/SA fallback text may make arm concealment imperfect; aggregate parse counts were known from the user before rating.",
+    "Initial plotting attempt failed because Matplotlib was absent. Dependencies were installed only under the private A analysis directory; B model environments unchanged.",
+    "Initial instruction reader compared complete evidence-bearing user messages instead of the shared instruction suffix; assertion failed, then corrected in the reader only. Actual static input bytes unchanged.",
+    "Pre-publication git whitespace check detected standard CSV CRLF and three blank blockquote spaces. Public serialization normalized to LF and trailing spaces removed; locked private scores and all field values unchanged. Recompute writers now explicitly emit LF."
+  ],
+  "valid_binding_diagnosis_private_sha256": "57e9bfcd331679a8dfbdb1eb1a7a862f11b68a875c7ad20e7f995e2e31d5c5c6",
+  "private_primary_scores_unchanged_after_mechanism": true
+}

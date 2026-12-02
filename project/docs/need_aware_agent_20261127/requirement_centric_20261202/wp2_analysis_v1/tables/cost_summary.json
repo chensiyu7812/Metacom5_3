@@ -1,0 +1,103 @@
+{
+  "shared": [
+    {
+      "label": "P:final",
+      "scope": "measured shared experiment",
+      "calls": 48,
+      "input_tokens": 61559,
+      "output_tokens": 7725,
+      "generation_s": 404.638097038,
+      "length_stops": 0
+    },
+    {
+      "label": "P:plan",
+      "scope": "measured shared experiment",
+      "calls": 48,
+      "input_tokens": 58522,
+      "output_tokens": 13869,
+      "generation_s": 652.644139535,
+      "length_stops": 16
+    },
+    {
+      "label": "S:final",
+      "scope": "measured shared experiment",
+      "calls": 48,
+      "input_tokens": 45418,
+      "output_tokens": 7721,
+      "generation_s": 399.963996439,
+      "length_stops": 0
+    },
+    {
+      "label": "SA:final",
+      "scope": "measured shared experiment",
+      "calls": 28,
+      "input_tokens": 34616,
+      "output_tokens": 3828,
+      "generation_s": 186.177950928,
+      "length_stops": 0
+    },
+    {
+      "label": "SA:plan",
+      "scope": "measured shared experiment",
+      "calls": 48,
+      "input_tokens": 69898,
+      "output_tokens": 12821,
+      "generation_s": 607.065902643,
+      "length_stops": 4
+    },
+    {
+      "label": "TOTAL",
+      "scope": "measured shared experiment",
+      "calls": 220,
+      "input_tokens": 270013,
+      "output_tokens": 45964,
+      "generation_s": 2250.490086583,
+      "length_stops": 20
+    }
+  ],
+  "standalone_attribution": [
+    {
+      "label": "S",
+      "scope": "standalone call attribution from observed calls; not wall-time measurement",
+      "calls": 48,
+      "input_tokens": 45418,
+      "output_tokens": 7721,
+      "generation_s": 399.963996439,
+      "length_stops": 0
+    },
+    {
+      "label": "P",
+      "scope": "standalone call attribution from observed calls; not wall-time measurement",
+      "calls": 96,
+      "input_tokens": 120081,
+      "output_tokens": 21594,
+      "generation_s": 1057.282236573,
+      "length_stops": 16
+    },
+    {
+      "label": "SA",
+      "scope": "standalone call attribution from observed calls; not wall-time measurement",
+      "calls": 96,
+      "input_tokens": 125455,
+      "output_tokens": 20360,
+      "generation_s": 1003.257775142,
+      "length_stops": 4
+    }
+  ],
+  "reused_S_calls_needed_by_standalone_SA": {
+    "label": "fallback S",
+    "scope": "20 calls counted under S in shared run; required by standalone SA",
+    "calls": 20,
+    "input_tokens": 20941,
+    "output_tokens": 3711,
+    "generation_s": 210.013921571,
+    "length_stops": 0
+  },
+  "wall": {
+    "gpu_wall_s": 2381.894,
+    "model_loads": 2,
+    "physical_attempts": 220,
+    "technical_retries": 0
+  },
+  "caveat": "Generation sums retain observed order/warmup effects. Model load and session overhead cannot be allocated as independently observed method wall time. Reuse savings are shared-experiment accounting, not algorithm efficiency."
+}

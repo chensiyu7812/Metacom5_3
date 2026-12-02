@@ -1,0 +1,44 @@
+{
+  "protocol": "naa-rcwp2-evaluation-bundle-v1",
+  "experiment": "RC-WP2-binding-dev-v1",
+  "general_contract_sha256": "fd4927c5a941743470131f16bd9ea199d35ad43f892b9ed0f66b47f5c1eb17f2",
+  "task_contracts_sha256": "ab81c599c1723e13155b1aac7888575f3796c9efdb98b27bf84ff20999f9663e",
+  "semantic_labels": "pass/fail/unknown/not_applicable; not_run separate",
+  "primary_contrast": {
+    "R": "SA",
+    "P": "P"
+  },
+  "secondary_contrasts": [
+    [
+      "P",
+      "S"
+    ],
+    [
+      "SA",
+      "S"
+    ]
+  ],
+  "primary_endpoint": "H = conjunction of T,F,A,C,U; all dimensions and clause-level critical constraints also reported",
+  "group_resampling": {
+    "unit": "owner/history family, retain both positions",
+    "replicates": 10000,
+    "seed": 20261201
+  },
+  "promotion": {
+    "net_H_pass_positions_at_least": 5,
+    "net_H_fail_to_pass_minus_pass_to_fail_at_least": 5,
+    "positive_families_at_least": 3,
+    "positive_failure_types_at_least": 2,
+    "H_vs_S_non_decrease": true,
+    "T_vs_P_and_S_non_decrease": true,
+    "new_critical_C_violations_vs_either_P_or_S": 0,
+    "core_error_type_fail_counts_vs_P_non_increase": true
+  },
+  "unknowns_preserved": true,
+  "logical_denominator": 240,
+  "final_response_denominator": 144,
+  "positions": 48,
+  "families": 24,
+  "no_outcomes_or_new_model_calls": true,
+  "independent_human_reviews": 0
+}
