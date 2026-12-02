@@ -1,0 +1,63 @@
+{
+ "protocol": "naa-b-rl-w1-interface-v1",
+ "utc": "2026-12-02T07:16:21Z",
+ "plan": {
+  "pr": 55,
+  "commit": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+  "adopted_by_researcher": "2026-12-02 (B record instruction sha256 136de342...; CPU only)"
+ },
+ "execution_tree": {
+  "branch": "work/naa-resource-learning-b-20261202",
+  "head": "e7cc049ac68e15e06dcd405fb18967d819945a56",
+  "base": "a8852ac1",
+  "decision": "a8852ac1 code == B's executed d9da8c52 minus WP2 online R2A (r2a.py, rc_wp2_b.py, its test) and minus runner consecutive_start (opt-in, default off). Nothing to cherry-pick: the plan stops online R2A. A branches its data/eval modules from e7cc049a (or a8852ac1) and B merges; the common SHA is fixed after both modules exist.",
+  "b_owned_paths": [
+   "project/src/metacom_pm/need_aware/agent/resource_learning.py",
+   "project/src/metacom_pm/need_aware/runtime/selector_training.py",
+   "project/src/metacom_pm/need_aware/runtime/training.py (appended G1/G2 only; train_reply unchanged)",
+   "project/scripts/need_aware/resource_learning_run.py",
+   "project/tests/test_naa_resource_learning_b.py"
+  ],
+  "a_owned_paths_suggested": [
+   "project/src/metacom_pm/need_aware/data/resource_learning.py",
+   "project/src/metacom_pm/need_aware/evaluation/resource_learning.py",
+   "project/scripts/need_aware/resource_learning_prepare.py",
+   "project/scripts/need_aware/resource_learning_score.py"
+  ]
+ },
+ "a_exports_b_reads": {
+  "runtime_dev.jsonl": "RuntimeTask rows (data/contracts.RuntimeTask, unchanged schema) for Ddiag / Dselect; histories under the runtime root (HistoryResolver). No gold.",
+  "direct.jsonl (diag only)": "{task_id, source_ids:[unit ids]} or the WP3 form {task_id, status:'located_unique', spans:[{source_id}]}; used ONLY by diag:C / diag:Cn; method arms refuse it.",
+  "explicit.jsonl (matched controls)": "{material_id, task_id, arm:'X:<name>', source_ids:[unit ids in the owner's legal store], order:'chronological'|'given'}; units outside the store at that cutoff are refused; > 8192 evidence tokens -> not_evaluable.",
+  "train_fit.jsonl": "section 4.3 + {task_id, source_ids} for rows B renders (natural protocol = WP3 prompt without MCQ instruction); rows with only messages (e.g. ESConv L3) are taken as given. Required: example_id, group_id, owner_id, split='fit', chosen, rejected ([] or [1]), pair_mask (== bool(rejected)), source_ids, source_type L1|L2|L3, provenance, verification. L2 groups = exactly two L2 anchors. No 'Final Answer:' in prompts.",
+  "selector_fit.jsonl": "{example_id, group_id, owner_id, split='fit', task_id, positive_unit_ids, negative_unit_ids (proven inapplicable/unrelated only), provenance, [source_family], [flip:{partner_example_id, own_unit_ids, other_unit_ids}]}; B maps units to the shared 128 candidate windows; unlabelled windows are never negatives.",
+  "forbidden_owners.txt": "one owner id per line: every diag/select/confirm/test owner; training refuses them.",
+  "never_sent_to_b": "eval_*_private, gold, option correctness, test answers"
+ },
+ "commands": {
+  "env": "env CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python scripts/need_aware/resource_learning_run.py",
+  "prepare-stores": "--runtime-root <A runtime root> --tasks <runtime_dev.jsonl> --out <B store root>",
+  "supply (unchanged WP3)": "scripts/need_aware/naa_wp3.py supply --store-root <B store root> --tasks <runtime_dev.jsonl> --out <B supply dir>",
+  "materialize": "--tasks <runtime_dev.jsonl> --store-root <B store root> --supply-out <B supply dir> --direct <direct.jsonl> --explicit <explicit.jsonl> --arms diag:N,diag:O,diag:B1,diag:E0,diag:C,diag:Cn,diag:X:neutral,diag:X:target --models Qwen35,G0e --out <dir>",
+  "check-reader": "--fit <train_fit.jsonl> --store-root <B fit stores> --tasks <fit runtime tasks> --forbidden-owners <file> --max-seq 4096 --out <json>",
+  "check-selector": "--fit <selector_fit.jsonl> --store-root <B fit stores> --supply-out <B fit supply> --out <json>",
+  "tests": "PYTHONPATH=src:tests /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python -m pytest -p no:cacheprovider tests/test_naa_resource_learning_b.py"
+ },
+ "verified": {
+  "cpu_regression": "89/89 passed (resource learning + WP3 supply + WP4 backend + agent + runtime + reply + W4 revision + v11) on e7cc049a",
+  "wiring_equivalence": "140 exposed WP3 confirm tasks: every comparable request byte-identical to the historical W3 manifest be1a4b97 (Qwen B1 140, E0 140, C 131, Cn 131; G0e C 55; identical not-evaluable sets). Wiring only, never Ddiag.",
+  "reader_lengths_plumbing": "80 legal training-side owners, PLUMBING replies: evidence 8192 -> train seq p50 8402 (80/80 > 4096, refused, no truncation); evidence 3400 -> p50 3612 (0 over 4096)."
+ },
+ "open_items_for_joint_config": [
+  "max_train_sequence: 4096 (training evidence <= ~3400, shorter than the 8192 evaluation packs) vs <= ~8.5k (same packs; memory verified only by the 20-step smoke; ~2x training time)",
+  "E0 candidates are CPU-bound: measured 68 s p50 / task -> Ddiag 9.8 h, Dselect 5.9 h, formal 5000 98 h, fit tasks ~51 h; GPU reranking (e.g. the idle A4500) needs approval + an S0 equivalence check",
+  "selector target modules (proposal q_proj,v_proj: 56 modules, 1.15M params) and the base pairwise formula (B choice: RankNet softplus(-margin))"
+ ],
+ "b_private_root": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b (A: read inventory/, budget/, wiring/ only)",
+ "authorized": {
+  "gpu": false,
+  "training": false,
+  "paid_api": false,
+  "formal_test": false
+ }
+}
