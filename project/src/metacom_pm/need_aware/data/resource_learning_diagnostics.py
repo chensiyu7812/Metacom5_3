@@ -16,11 +16,11 @@ from ..runtime import models as M
 from ..agent.arms import NotEvaluable
 
 
-def cap_background(packed,reference_ids,count,budget=8192):
+def cap_background(packed,reference_ids,count,budget=8192,packing_cost=None):
     """Material-only repair for estimator overhead; never crop or drop reference."""
     units=list(packed.units);removed=[];before=count(R.render(units,'raw'))
     # Remove whole background conversation blocks, not individual sentences/turns.
-    while count(R.render(units,'raw'))>budget:
+    while count(R.render(units,'raw'))>budget or (packing_cost is not None and packing_cost(units)>budget):
         blocks=[]
         for u in units:
             if u.speaker=='user' or not blocks:blocks.append([u])
