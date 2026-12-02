@@ -1,0 +1,111 @@
+{
+ "approval_sha256": "e50c513d725127297a91f1c7656685c0299c8ca5069c02763e5c351e9d8e94a9",
+ "cpu_window_rebuild_s": 47.2,
+ "executor_checkout_head": "11d51862badf96d7016774ffe74bf5784852a23e",
+ "full_test_estimate": {
+  "S0:bf16:64": {
+   "formal_tasks": 5000,
+   "hours_S0_S1_S2": 5.72,
+   "hours_S0_S1_S2_p95": 7.29,
+   "hours_per_selector": 1.91
+  },
+  "S0:fp32:32": {
+   "formal_tasks": 5000,
+   "hours_S0_S1_S2": 15.16,
+   "hours_S0_S1_S2_p95": 18.69,
+   "hours_per_selector": 5.05
+  },
+  "S12:bf16:64": {
+   "formal_tasks": 5000,
+   "hours_S0_S1_S2": 5.92,
+   "hours_S0_S1_S2_p95": 7.3,
+   "hours_per_selector": 1.97
+  },
+  "S12:fp32:32": {
+   "formal_tasks": 5000,
+   "hours_S0_S1_S2": 15.67,
+   "hours_S0_S1_S2_p95": 19.41,
+   "hours_per_selector": 5.22
+  }
+ },
+ "gpu_wall_seconds": 1626.1,
+ "note": "S1/S2 = base + merged LoRA (zero-init here: identical weights, so equal cost and equal scores to S0 on the same device/dtype); stored CPU fp32 E0 records are the S0 reference",
+ "protocol": "naa-rl-rerank-bench-v1",
+ "results": {
+  "S0:bf16:64": {
+   "load_s": 0.9,
+   "max_abs_diff_vs_cpu_fp32": 0.07185840923690795,
+   "merged_adapter": null,
+   "pack_equal": 95,
+   "peak_reserved_GiB": 8.8,
+   "seconds_per_task": {
+    "max": 2.0977,
+    "p50": 1.3732,
+    "p95": 1.7485
+   },
+   "seconds_total": 199.8,
+   "tasks": 140,
+   "tokens_per_s": 32284,
+   "top15_order_equal": 13,
+   "top15_set_equal": 95
+  },
+  "S0:fp32:32": {
+   "load_s": 10.6,
+   "max_abs_diff_vs_cpu_fp32": 1.2902568817141358e-05,
+   "merged_adapter": null,
+   "pack_equal": 140,
+   "peak_reserved_GiB": 10.21,
+   "seconds_per_task": {
+    "max": 5.3859,
+    "p50": 3.638,
+    "p95": 4.485
+   },
+   "seconds_total": 525.8,
+   "tasks": 140,
+   "tokens_per_s": 12269,
+   "top15_order_equal": 140,
+   "top15_set_equal": 140
+  },
+  "S12:bf16:64": {
+   "load_s": 4.4,
+   "max_abs_diff_vs_cpu_fp32": 0.07185840923690795,
+   "merged_adapter": {
+    "adapter_sha256": "4a6af78f24f6d2aebdf0dd9d61a56a6eca512919db74be1f24dac95bc55e3a48",
+    "merged_modules": 56
+   },
+   "pack_equal": 95,
+   "peak_reserved_GiB": 8.76,
+   "seconds_per_task": {
+    "max": 2.1058,
+    "p50": 1.42,
+    "p95": 1.7524
+   },
+   "seconds_total": 203.6,
+   "tasks": 140,
+   "tokens_per_s": 31688,
+   "top15_order_equal": 13,
+   "top15_set_equal": 95
+  },
+  "S12:fp32:32": {
+   "load_s": 5.1,
+   "max_abs_diff_vs_cpu_fp32": 1.2902568817141358e-05,
+   "merged_adapter": {
+    "adapter_sha256": "4a6af78f24f6d2aebdf0dd9d61a56a6eca512919db74be1f24dac95bc55e3a48",
+    "merged_modules": 56
+   },
+   "pack_equal": 140,
+   "peak_reserved_GiB": 10.22,
+   "seconds_per_task": {
+    "max": 5.4461,
+    "p50": 3.7616,
+    "p95": 4.6574
+   },
+   "seconds_total": 540.0,
+   "tasks": 140,
+   "tokens_per_s": 11946,
+   "top15_order_equal": 140,
+   "top15_set_equal": 140
+  }
+ },
+ "stop": "done"
+}

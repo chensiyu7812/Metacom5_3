@@ -40,8 +40,9 @@ def test_s0_keeps_stored_order_when_rounded_scores_tie(setup):
     for c in rec['candidates']:
         c['rerank_score'] = 0.5                                   # every stored score ties after rounding
     rec['candidates'] = rec['candidates'][::-1]                   # stored (unrounded) order: later windows first
-    b = RL.provide('method', 'A', task, store, count_tokens=count, supply_record=rec)
-    assert b.packed.priority_ids == tuple(c['window_id'] for c in rec['candidates'])[:EV.RERANK_KEEP]
+    for rule in RL.PACK_RULES:
+        b = RL.provide('method', 'A', task, store, count_tokens=count, supply_record=rec, pack_rule=rule)
+        assert b.packed.priority_ids == tuple(c['window_id'] for c in rec['candidates'])[:EV.RERANK_KEEP]
 
 
 def supply(task, store, scores=None):
@@ -58,12 +59,11 @@ def supply(task, store, scores=None):
 def test_e0_and_method_a_reuse_wp3_bytes_and_one_candidate_list(setup):
     task, store = setup
     rec = supply(task, store)
-    e0 = RL.provide('diag', 'E0', task, store, count_tokens=count, supply_record=rec)
-    a = RL.provide('method', 'A', task, store, count_tokens=count, supply_record=rec)
+    e0 = RL.provide('diag', 'E0', task, store, count_tokens=count, supply_record=rec, pack_rule='wp3_estimator')
+    a = RL.provide('method', 'A', task, store, count_tokens=count, supply_record=rec, pack_rule='wp3_estimator')
     ranked = [EV.Window(c['window_id'], c['lo'], c['hi'], '') for c in rec['candidates']][:EV.RERANK_KEEP]   # stored order
     w3, _ = W3.select('E0', task, store, e0_ranked=ranked, count_tokens=count)
-    assert e0.packed == a.packed and e0.packed.units == w3.units and e0.candidate_digest == a.candidate_digest
-    assert e0.packed.tokens == count(R.render(e0.packed.units,'raw'))
+    assert e0.packed == a.packed == w3 and e0.candidate_digest == a.candidate_digest
     assert RL.render(task, store, a, RL.MCQ) == W3.build('E0', task, store, w3)[0]
     assert a.arm_id == 'method:A' and e0.arm_id == 'diag:E0' and a.identity() != e0.identity()
 
@@ -88,10 +88,9 @@ def test_method_arms_refuse_direct_and_explicit_and_namespaces_do_not_mix(setup)
     direct = [u.unit_id for u in store.units if u.order == 3]
     with pytest.raises(ValueError, match='never receive'):
         RL.provide('method', 'C', task, store, count_tokens=count, supply_record=supply(task, store), direct_ids=direct)
-    c = RL.provide('diag', 'C', task, store, count_tokens=count, direct_ids=direct)
+    c = RL.provide('diag', 'C', task, store, count_tokens=count, direct_ids=direct, pack_rule='wp3_estimator')
     cn = RL.provide('diag', 'Cn', task, store, count_tokens=count, direct_ids=direct)
-    assert c.packed.units == W3.select('C', task, store, direct_ids=direct, count_tokens=count)[0].units
-    assert c.packed.tokens == count(R.render(c.packed.units,'raw'))
+    assert c.packed == W3.select('C', task, store, direct_ids=direct, count_tokens=count)[0]
     assert set(direct) <= set(cn.delivered_ids()) and not RL.deployable(c) and not RL.deployable(cn)
     with pytest.raises(RL.NotEvaluable):
         RL.provide('method', 'C', task, store, count_tokens=count, supply_record=supply(task, store))   # S2 scores missing
@@ -420,3 +419,84 @@ def test_topk_units_follow_stored_s0_order_then_chronological(setup):
     got = MB.topk_units(rec, store, 2)
     last = sorted(u.order for u in store.units)[-2:]
     assert [u.order for u in got] == last
+
+
+
+# ------------------------------------------------------------------ researcher 12-02 decision 一.4: native-render pack rule
+def test_native_rule_admits_on_the_complete_rendering_for_every_arm(setup):
+    task, store = setup
+    units = sorted(store.units, key=lambda u: u.order)
+    # a budget that the WP3 estimator would accept for all units but the complete rendering (header included) exceeds
+    est_all = sum(EV.unit_cost(count, u) for u in units)
+    native_all = RL.native_tokens(units, count)
+    assert native_all != est_all
+    budget = min(est_all, native_all) + (abs(native_all - est_all) // 2)
+    packed, _ = RL.pack_units_native(units, count, budget)
+    assert RL.native_tokens(packed.units, count) == packed.tokens <= budget
+    assert packed.skipped_over_budget                                   # whole units skipped, never cropped
+    wp3 = R.pack(units, count, budget)
+    assert set(u.unit_id for u in packed.units) != set(u.unit_id for u in wp3.units) or native_all <= budget
+    rec = supply(task, store)
+    for arm in ('E0',):
+        b = RL.provide('diag', arm, task, store, count_tokens=count, supply_record=rec)
+        assert b.packed.tokens == RL.native_tokens(b.packed.units, count) and b.extra['pack_rule'] == 'native_render'
+    direct = [u.unit_id for u in units if u.order == 3]
+    cn = RL.provide('diag', 'Cn', task, store, count_tokens=count, direct_ids=direct)
+    assert set(direct) <= set(cn.delivered_ids()) and cn.packed.tokens == RL.native_tokens(cn.packed.units, count)
+    with pytest.raises(RL.NotEvaluable):
+        RL.direct_native(task, store, direct, count, budget=3)
+    with pytest.raises(ValueError):
+        RL.provide('diag', 'E0', task, store, count_tokens=count, supply_record=rec, pack_rule='other')
+
+
+def test_gclean_pairing_and_matched_comparison():
+    rows = reader_rows()
+    clean = [dict(r, source_ids=[]) if r['source_type'] in ('L1', 'L2') else dict(r) for r in rows]
+    out = T.validate_clean_pairing(rows, clean)
+    assert out['evidence_changed'] == 3 and out['identical'] == 1
+    with pytest.raises(T.ContractError, match='chosen'):
+        T.validate_clean_pairing(rows, [dict(clean[0], chosen='other')] + clean[1:])
+    with pytest.raises(T.ContractError, match='subset'):
+        T.validate_clean_pairing(rows, [dict(clean[0], source_ids=['u9'])] + clean[1:])
+    nll, lp_c, lp_r = torch.tensor(6.), torch.tensor(-1.), torch.tensor(-1.5)
+    a = T.reader_step_loss(nll, 12., lp_c, lp_r, method='Gclean', weight=.1, margin=.5, n_valid=1)
+    assert torch.allclose(a, nll / 12)                                  # Gclean = plain SFT, like G1
+
+
+def test_screen_namespace_is_n_and_direct_only(setup):
+    task, store = setup
+    direct = [u.unit_id for u in store.units if u.order == 3]
+    n = RL.provide('screen', 'N', task, store, count_tokens=count)
+    c = RL.provide('screen', 'C', task, store, count_tokens=count, direct_ids=direct)
+    assert n.arm_id == 'screen:N' and c.delivered_ids() == direct
+    assert RL.render(task, store, n, RL.MCQ) == B.mcq_messages('NoMem', task, store, None)[0]
+    with pytest.raises(ValueError):
+        RL.arm_id('screen', 'E0')
+
+
+class _AddTok:
+    """Additive toy tokenizer: words + one token per newline (like the real tokenizers' newline pre-splitting)."""
+    def __init__(self, extra=0):
+        self.extra = extra
+
+    def count(self, text):
+        return len(text.split()) + text.count('\n') + (self.extra if '\n' in text and len(text) > 400 else 0)
+
+
+class _AddCounter:
+    def __init__(self, toks):
+        self.toks = toks
+
+    def __call__(self, text):
+        return max(t.count(text) for t in self.toks)
+
+
+def test_fast_exact_mode_equals_slow_mode_and_falls_back_on_mismatch(setup):
+    task, store = setup
+    units = sorted(store.units, key=lambda u: u.order)
+    for counter in (_AddCounter([_AddTok()]), _AddCounter([_AddTok(), _AddTok(extra=3)])):   # 2nd is non-additive
+        full = RL.native_tokens(units, counter)
+        for budget in (full, full - 5, full // 2):
+            fast, _ = RL.pack_units_native(units[::-1], counter, budget)
+            slow, _ = RL._pack_units_native(units[::-1], counter, budget, True)
+            assert fast == slow and fast.tokens <= budget
