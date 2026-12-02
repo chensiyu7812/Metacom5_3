@@ -1037,6 +1037,222 @@ def cmd_memadapter_next(a):
     print(json.dumps(r, indent=1))
 
 
+def verify_frozen_requests(rows, *, inventory, store_root=None, count=None):
+    """B-side verification of another line's frozen requests before binding them to the runner (nothing is rewritten):
+    identity hash, native input ids, decode and binding, capacity, and -- when the store root is given -- the messages
+    re-rendered by B from the recorded delivered units plus the native evidence cap."""
+    from metacom_pm.need_aware.agent import arms_wp3 as W3
+    from metacom_pm.need_aware.agent import behavior as Bh
+    labels = sorted({r['model_label'] for r in rows})
+    binds = {x: M.bind_inventory(M.MODELS[x], inventory) for x in labels}
+    natives = {x: M.NativeTokenizer(M.MODELS[x]) for x in labels}
+    smap, cache = stores(store_root) if store_root else ({}, None)
+    count = count or deploy_counter()
+    bad, stats = Counter(), Counter()
+    seen = set()
+    for r in rows:
+        b = binds[r['model_label']]
+        dec = r['decode'] if isinstance(r['decode'], dict) else None
+        ok = dict(status=r['status'] == 'ready', unique=r['logical_id'] not in seen, g_id=r['g_id'] == b.g_id,
+                  decode=dec == b.decode(dec['max_new_tokens']) if dec else False,
+                  input_ids=list(r['input_ids']) == natives[r['model_label']].chat_ids(r['messages']),
+                  identity=r['request_sha256'] == Q.physical_identity(b.g_id, r['messages'], r['input_ids'], r['decode']),
+                  capacity=M.capacity(r['input_ids'], r['decode'])['fits'])
+        seen.add(r['logical_id'])
+        if cache is not None and isinstance(r.get('trace'), dict):
+            t = r['trace']; ids = t.get('delivered_source_ids', t.get('delivered_ids')) or []
+            store = cache.get(smap[r['task_id']]); by = store.by_id()
+            units = sorted((by[x] for x in ids), key=lambda u: u.order) if all(x in by for x in ids) else None
+            ok['units_in_store'] = units is not None
+            if units is not None:
+                task = _SlotTask(r, store)
+                want = (Bh.mcq_messages('NoMem', task, store, None)[0] if not units
+                        else W3.messages(task, store, R.render(units, 'raw')))
+                ok['b_render'] = want == r['messages']
+                ok['native_evidence_cap'] = RL.native_tokens(units, count) <= RL.BUDGET
+        for k, v in ok.items():
+            stats[k] += bool(v)
+            if not v:
+                bad[k] += 1
+    return dict(rows=len(rows), checks=dict(stats), failures=dict(bad), passed=not bad)
+
+
+class _SlotTask:
+    """The task fields the WP3 layout reads, recovered from the frozen request (current turns, query, options)."""
+    def __init__(self, row, store):
+        msgs = row['messages']
+        self.task_id, self.persona_group, self.task_mode = row['task_id'], row['persona_group'], 'mcq'
+        self.current_messages = [dict(m) for m in msgs[1:-1]]
+        last = msgs[-1]['content']
+        q = last.split('\n\nCurrent request from the user:\n', 1)[1]
+        from metacom_pm.need_aware.data.prompts import RECALL_SUFFIX
+        self.user_query = q.split(RECALL_SUFFIX, 1)[0]
+        import re
+        from metacom_pm.need_aware.data import short_protocol as SPx
+        block = last.split('Please choose the best answer from the following options:\n\n', 1)[1]
+        block = block.rsplit('\n\n' + SPx.SHORT_SUFFIX, 1)[0]
+        self.options = [dict(id=part[0], text=part[3:]) for part in re.split(r'\n(?=[BCD]\. )', block)]
+
+
+def cmd_bind_requests(a):
+    """Verify a frozen request file (another line's) and write a W3-compatible runner manifest that runs it unchanged."""
+    rows = read_jsonl(a.requests)
+    for r in rows:                                    # tolerate dict fields serialised as JSON-looking strings
+        for k in ('decode', 'trace', 'capacity', 'versions'):
+            if isinstance(r.get(k), str):
+                import ast
+                r[k] = ast.literal_eval(r[k])
+    v = verify_frozen_requests(rows, inventory=a.inventory, store_root=a.store_root)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    NA.jdump(out / 'BIND_VERIFY.json', dict(v, requests=a.requests, requests_sha256=NA.file_sha(a.requests)))
+    if not v['passed']:
+        raise SystemExit('frozen requests failed B verification: ' + json.dumps(v['failures']))
+    labels = sorted({r['model_label'] for r in rows})
+    binds = {x: M.bind_inventory(M.MODELS[x], a.inventory) for x in labels}
+    mnt = rows[0]['decode']['max_new_tokens']
+    versions = dict(rows[0]['versions'], bound_by='B', bound_from=a.requests)
+    msha, dedupe = runner_manifest(out, rows, labels, binds, versions, mnt, a, a.scope)
+    print(json.dumps(dict(verify=v, manifest_sha256=msha, counts=dedupe), indent=1))
+
+
+E0_GPU_PROTOCOL = 'naa-rl-e0-gpu-approval-v1'
+
+
+def cmd_supply_gpu_prepare(a):
+    """CPU half of E0 supply, identical to naa_wp3 supply up to the 128 dense candidates (BGE on CPU, same window
+    function / vectors cache); tasks that already have an E0 record in --existing are skipped (CPU results kept)."""
+    import naa_wp3 as W
+    from transformers import AutoTokenizer
+    from metacom_pm.need_aware.agent.retrieval import BGEEncoder, BGE_QUERY_PREFIX
+    tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
+    smap, cache = stores(a.store_root)
+    done = set()
+    for d in (a.existing or '').split(','):
+        if d:
+            done |= {p.stem for p in (Path(d) / 'e0').glob('*.json')}
+    ids = [x for x in Path(a.task_ids).read_text().split() if x not in done]
+    out = Path(a.out); (out / 'staged').mkdir(parents=True, exist_ok=True)
+    bge_tok = AutoTokenizer.from_pretrained(NA.BGE_PATH, local_files_only=True)
+    enc = BGEEncoder(NA.BGE_PATH, threads=a.threads)
+    wv = W.WindowVectors(out / 'window_vectors', bge_tok, enc)
+    for tid in ids:
+        dest = out / 'staged' / f'{tid}.json'
+        if dest.exists():
+            continue
+        t = tasks[tid]; store = cache.get(smap[tid]); q = query_text(t)
+        c0 = time.monotonic()
+        wins, vecs = wv.get(store)
+        qv = enc.encode([BGE_QUERY_PREFIX + q])[0]
+        cand = EV.dense_candidates(wins, vecs, qv)
+        rec = dict(task_id=tid, store_id=store.store_id, window_spec=wv.spec, windows_total=len(wins), query=q,
+                   candidates=[dict(window_id=w.window_id, lo=w.lo, hi=w.hi, dense_rank=i, text=w.text) for i, w in enumerate(cand)],
+                   cpu_seconds=dict(windows_dense=round(time.monotonic() - c0, 3)))
+        tmp = dest.with_suffix('.tmp'); tmp.write_text(json.dumps(rec)); tmp.replace(dest)
+    staged = sorted(p.stem for p in (out / 'staged').glob('*.json'))
+    NA.jdump(out / 'STAGE_DONE.json', dict(staged=len(staged), skipped_existing=len(done & set(Path(a.task_ids).read_text().split())),
+                                           staged_ids_sha256=digest(staged), utc=time.time()))
+    print(json.dumps(dict(staged=len(staged), skipped_existing=len(done))))
+
+
+def rerank_staged(scorer, staged_files, out_e0, *, guard=lambda: None, sync=lambda: None, device='cpu', dtype='fp32'):
+    """Score every staged task exactly as naa_wp3 supply does (same tie-break, 6-decimal stored scores)."""
+    Path(out_e0).mkdir(parents=True, exist_ok=True)
+    n = 0
+    for f in staged_files:
+        guard()
+        st = json.loads(Path(f).read_text())
+        dest = Path(out_e0) / f"{st['task_id']}.json"
+        if dest.exists():
+            continue
+        cand = st['candidates']
+        before = scorer.tokens
+        sync(); c1 = time.monotonic()
+        scores = scorer.score(st['query'], [c['text'] for c in cand])
+        sync(); c2 = time.monotonic()
+        ranked = sorted(zip(scores, range(len(cand))), key=lambda x: (-x[0], cand[x[1]]['lo'], cand[x[1]]['window_id']))
+        rec = dict(task_id=st['task_id'], store_id=st['store_id'], supply=EV.SUPPLY_VERSION, window_spec=st['window_spec'],
+                   reranker=EV.RERANKER_ID, instruction_sha256=hashlib.sha256(EV.RERANK_INSTRUCTION.encode()).hexdigest(),
+                   windows_total=st['windows_total'],
+                   candidates=[dict(window_id=cand[i]['window_id'], lo=cand[i]['lo'], hi=cand[i]['hi'], dense_rank=i,
+                                    rerank_score=round(s, 6)) for s, i in ranked],
+                   cpu_seconds=dict(windows_dense=st['cpu_seconds']['windows_dense'], rerank=round(c2 - c1, 3)),
+                   rerank_tokens=scorer.tokens - before, scorer=dict(name='BatchReranker', device=device, dtype=dtype,
+                                                                     batch=scorer.batch))
+        tmp = dest.with_suffix('.tmp'); tmp.write_text(json.dumps(rec)); tmp.replace(dest)
+        n += 1
+    return n
+
+
+def cmd_supply_gpu_check(a):
+    """CPU interface check: the GPU rerank code path run on CPU fp32 for tasks that already have a naa_wp3 CPU record."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    torch.set_num_threads(a.threads)
+    tok = AutoTokenizer.from_pretrained(a.reranker, padding_side='left', local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(a.reranker, dtype=torch.float32, local_files_only=True).eval()
+    scorer = S.BatchReranker(model, tok, device='cpu', batch=16)
+    files = [Path(a.stage) / 'staged' / f'{t}.json' for t in a.ids.split(',')]
+    out = Path(a.out); rerank_staged(scorer, files, out / 'e0')
+    res = {}
+    for t in a.ids.split(','):
+        mine = json.loads((out / 'e0' / f'{t}.json').read_text())
+        ref = next(json.loads(p.read_text()) for d in a.existing.split(',') for p in [Path(d) / 'e0' / f'{t}.json'] if p.exists())
+        same_fields = all(mine[k] == ref[k] for k in ('task_id', 'store_id', 'supply', 'window_spec', 'reranker',
+                                                         'instruction_sha256', 'windows_total'))
+        order = [c['window_id'] for c in mine['candidates']] == [c['window_id'] for c in ref['candidates']]
+        dense = sorted((c['window_id'], c['dense_rank']) for c in mine['candidates']) == sorted((c['window_id'], c['dense_rank'])
+                                                                                                for c in ref['candidates'])
+        rs = {c['window_id']: c['rerank_score'] for c in ref['candidates']}
+        res[t] = dict(header_fields_equal=same_fields, dense_candidates_equal=dense, rerank_order_equal=order,
+                      max_abs_score_diff=max(abs(c['rerank_score'] - rs[c['window_id']]) for c in mine['candidates']))
+    NA.jdump(out / 'SUPPLY_GPU_CPU_CHECK.json', res); print(json.dumps(res, indent=1))
+
+
+def cmd_supply_gpu_rerank(a):
+    """GPU fp32 rerank of staged tasks (decision #4 一.2). Refuses before lock/device without a bound approval."""
+    import fcntl
+    from metacom_pm.need_aware.runtime.authorization import executor_clean
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no E0 GPU approval: refused (CPU preparation only)')
+    ap = json.loads(Path(a.approval).read_text())
+    staged = sorted((Path(a.stage) / 'staged').glob('*.json'))
+    staged_ids = [p.stem for p in staged]
+    checks = dict(protocol=ap.get('protocol') == E0_GPU_PROTOCOL, authorized=ap.get('authorized') is True,
+                  head=ap.get('executor_checkout_head') == git('rev-parse', 'HEAD'), clean=executor_clean(ROOT)['clean'],
+                  staged=ap.get('staged_ids_sha256') == digest(staged_ids), dtype=ap.get('dtype') == 'fp32',
+                  seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                  evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+    if not all(checks.values()):
+        raise SystemExit('E0 GPU approval does not bind this run: refused ' + json.dumps(checks))
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('output exists; no silent restart')
+    out.mkdir(parents=True)
+    from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
+    safe_storage_guard(out)
+    lock = open(TRAIN_LOCK, 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    t_lock = time.monotonic()
+    safe_device_guard(initial=True)
+    guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=20., close_reserve=10.,
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(own_pid=os.getpid()),
+                         guard_every=10, on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(a.reranker, padding_side='left', local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(a.reranker, dtype=torch.float32, local_files_only=True).eval().to('cuda:0')
+    scorer = S.BatchReranker(model, tok, device='cuda:0', batch=32)
+    stop = None
+    try:
+        n = rerank_staged(scorer, staged, out / 'e0', guard=guard.check, sync=torch.cuda.synchronize, device='cuda:0')
+    except T.TrainStop as exc:
+        stop, n = exc.reason, len(list((out / 'e0').glob('*.json')))
+    NA.jdump(out / 'SUPPLY_GPU_DONE.json', dict(scored=len(list((out / 'e0').glob('*.json'))), staged=len(staged), stop=stop or 'done',
+                                                gpu_wall_seconds=round(time.monotonic() - t_lock, 1), dtype='fp32', batch=32,
+                                                peak_reserved_GiB=round(torch.cuda.max_memory_reserved() / 2 ** 30, 2),
+                                                approval_sha256=NA.file_sha(a.approval), executor_checkout_head=git('rev-parse', 'HEAD')))
+
+
 def cmd_train_selector(a):
     """S1/S2: refuses without approval. The GPU body is added only after the selector inventory fixes the target
     modules in the joint execution config (plan: 'verify actual text linear modules before approval')."""
@@ -1114,6 +1330,24 @@ def main(argv=None):
     for p_ in (ma, mn):
         for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
             p_.add_argument(x, type=int)
+    sp_ = s.add_parser('supply-gpu-prepare')
+    for x in ('--store-root', '--tasks', '--task-ids', '--out'):
+        sp_.add_argument(x, required=True)
+    sp_.add_argument('--existing', default=''); sp_.add_argument('--threads', type=int, default=16)
+    sc_ = s.add_parser('supply-gpu-check')
+    for x in ('--stage', '--ids', '--existing', '--out'):
+        sc_.add_argument(x, required=True)
+    sc_.add_argument('--threads', type=int, default=8); sc_.add_argument('--reranker', default=RERANKER_PATH)
+    sr_ = s.add_parser('supply-gpu-rerank')
+    for x in ('--stage', '--out'):
+        sr_.add_argument(x, required=True)
+    sr_.add_argument('--approval'); sr_.add_argument('--reranker', default=RERANKER_PATH)
+    br_ = s.add_parser('bind-requests')
+    for x in ('--requests', '--out', '--scope'):
+        br_.add_argument(x, required=True)
+    br_.add_argument('--store-root'); br_.add_argument('--inventory', default=INV)
+    for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+        br_.add_argument(x, type=int)
     ts = s.add_parser('train-selector'); ts.add_argument('--method', required=True); ts.add_argument('--approval')
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
@@ -1121,7 +1355,9 @@ def main(argv=None):
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
-     'memadapter-next': cmd_memadapter_next}[a.cmd](a)
+     'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,
+     'supply-gpu-check': cmd_supply_gpu_check, 'supply-gpu-rerank': cmd_supply_gpu_rerank,
+     'bind-requests': cmd_bind_requests}[a.cmd](a)
 
 
 if __name__ == '__main__':
