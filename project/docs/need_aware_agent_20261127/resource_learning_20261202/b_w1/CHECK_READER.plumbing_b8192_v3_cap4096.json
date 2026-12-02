@@ -1,0 +1,60 @@
+{
+ "cap_role": "legacy_diagnostic_only",
+ "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+ "contract": {
+  "examples": 80,
+  "groups": 80,
+  "owners": 80,
+  "plumbing_rows": 80,
+  "rejected_per_row": {
+   "0": 40,
+   "1": 40
+  },
+  "rows_sha256": "51a88b159db7685640f751a8c5dc1ef3a6f81c4569ff5d8ddd86298c740b5624",
+  "schema": "naa-wp4-reply-v1",
+  "split": {
+   "fit": 80
+  },
+  "with_rejected": 40
+ },
+ "cpu_seconds": 11.1,
+ "deployment_evidence_min": 6000,
+ "deployment_reference": "WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547",
+ "encoded": 0,
+ "evidence_tokens_by_source_type": {
+  "L1": {
+   "at_least_deploy_fraction": 1.0,
+   "max": 8192,
+   "p50": 8184,
+   "p95": 8192,
+   "rows": 80
+  }
+ },
+ "executor_checkout_head": "9930cd94e4fbf03330317b6e9936c2e70097d6ae",
+ "fit_sha256": "26eed981bfa9b6ae76f1ee91048c517ccc0a7bb24447176073c9aa7db5521a1c",
+ "max_train_sequence": 4096,
+ "over_cap_refused": 80,
+ "plan": {
+  "steps_per_epoch": 0,
+  "total_steps": 0,
+  "warmup_steps": 1
+ },
+ "plumbing": true,
+ "prompt_equals_inference_chat_ids": true,
+ "protocol": "naa-rl-check-reader-v1",
+ "rejected_forwards_per_epoch": 0,
+ "render": {
+  "b_rendered": 80
+ },
+ "seq_tokens": {
+  "max": null,
+  "p50": null,
+  "p95": null
+ },
+ "time_bound": {
+  "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+  "seconds_per_arm": 0,
+  "tokens_per_arm": 0
+ },
+ "turn_end": 248046
+}
