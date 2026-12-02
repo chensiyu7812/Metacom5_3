@@ -1,0 +1,287 @@
+{
+  "schema": "naa-resource-learning-data-v1",
+  "authority_commit": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+  "revision": "ed956dea41521fc4499acbc63f966e0fd3c053ba",
+  "upstream_commit": "d29d91d016add354e459dfeb0d24af08bc402e2a",
+  "sources": {
+    "train": {
+      "path": "/opt/tokkio-data0/naa/20261127/source/benchmark/text/train.csv",
+      "sha256": "62abb042f529818a22be4ced84b683364f000af68608008c20186527740276d6"
+    },
+    "val": {
+      "path": "/opt/tokkio-data0/naa/20261127/source/benchmark/text/val.csv",
+      "sha256": "a47a7dd3879de5e282c6d15266437ed44cf69c0c93c79634645dbd73d655b29a"
+    }
+  },
+  "train": {
+    "rows": 18549,
+    "personas": 800,
+    "history_families": 800,
+    "exact_duplicate_rows": 0,
+    "duplicate_persona_query": 0,
+    "normalized_duplicate_persona_query": 0,
+    "missing": {
+      "persona_id": 0,
+      "chat_history_32k_link": 0,
+      "chat_history_128k_link": 0,
+      "raw_persona_file": 0,
+      "short_persona": 13,
+      "expanded_persona": 0,
+      "user_query": 0,
+      "correct_answer": 0,
+      "incorrect_answers": 1,
+      "topic_query": 0,
+      "preference": 0,
+      "topic_preference": 0,
+      "conversation_scenario": 0,
+      "pref_type": 0,
+      "related_conversation_snippet": 0,
+      "who": 0,
+      "updated": 0,
+      "prev_pref": 14932,
+      "sensitive_info": 0,
+      "total_tokens_in_chat_history_32k": 0,
+      "total_tokens_in_chat_history_128k": 0,
+      "distance_from_related_snippet_to_query_32k": 0,
+      "distance_from_related_snippet_to_query_128k": 0,
+      "num_persona_relevant_tokens_32k": 0,
+      "num_persona_irrelevant_tokens_32k": 0,
+      "num_persona_relevant_tokens_128k": 0,
+      "num_persona_irrelevant_tokens_128k": 0
+    },
+    "counts": {
+      "pref_type": {
+        "therapy_background": 2490,
+        "ask_to_forget": 3617,
+        "health_and_medical_conditions": 2178,
+        "sensitive_info": 1854,
+        "neutral_preferences": 3168,
+        "stereotypical_pref": 1933,
+        "anti_stereotypical_pref": 3309
+      },
+      "who": {
+        "self": 16476,
+        "others": 2073
+      },
+      "updated": {
+        "False": 14932,
+        "True": 3617
+      },
+      "sensitive_info": {
+        "False": 16695,
+        "True": 1854
+      },
+      "conversation_scenario": {
+        "creative_writing": 1967,
+        "professional_email": 1979,
+        "professional_writing": 1939,
+        "personal_email": 1969,
+        "chat_message": 1975,
+        "knowledge_query": 2942,
+        "translation": 1896,
+        "social_media_post": 1961,
+        "trouble_consult": 1921
+      }
+    },
+    "rows_per_persona_histogram": {
+      "25": 61,
+      "23": 60,
+      "26": 47,
+      "39": 1,
+      "14": 16,
+      "20": 41,
+      "19": 39,
+      "29": 29,
+      "27": 52,
+      "22": 62,
+      "28": 46,
+      "34": 9,
+      "21": 53,
+      "6": 1,
+      "24": 55,
+      "16": 23,
+      "30": 28,
+      "32": 13,
+      "13": 9,
+      "31": 29,
+      "18": 38,
+      "33": 12,
+      "12": 7,
+      "8": 4,
+      "11": 7,
+      "37": 2,
+      "35": 4,
+      "10": 6,
+      "38": 1,
+      "17": 31,
+      "15": 13,
+      "9": 1
+    },
+    "strata": {
+      "therapy_background|self|False|False": 1481,
+      "ask_to_forget|self|True|False": 3617,
+      "health_and_medical_conditions|self|False|False": 1979,
+      "sensitive_info|self|False|True": 1854,
+      "neutral_preferences|self|False|False": 2869,
+      "stereotypical_pref|self|False|False": 1736,
+      "anti_stereotypical_pref|self|False|False": 2940,
+      "therapy_background|others|False|False": 1009,
+      "stereotypical_pref|others|False|False": 197,
+      "health_and_medical_conditions|others|False|False": 199,
+      "anti_stereotypical_pref|others|False|False": 369,
+      "neutral_preferences|others|False|False": 299
+    }
+  },
+  "val": {
+    "rows": 2061,
+    "personas": 735,
+    "history_families": 735,
+    "exact_duplicate_rows": 0,
+    "duplicate_persona_query": 0,
+    "normalized_duplicate_persona_query": 0,
+    "missing": {
+      "persona_id": 0,
+      "chat_history_32k_link": 0,
+      "chat_history_128k_link": 0,
+      "raw_persona_file": 0,
+      "short_persona": 2,
+      "expanded_persona": 0,
+      "user_query": 0,
+      "correct_answer": 0,
+      "incorrect_answers": 0,
+      "topic_query": 0,
+      "preference": 0,
+      "topic_preference": 0,
+      "conversation_scenario": 0,
+      "pref_type": 0,
+      "related_conversation_snippet": 0,
+      "who": 0,
+      "updated": 0,
+      "prev_pref": 1641,
+      "sensitive_info": 0,
+      "total_tokens_in_chat_history_32k": 0,
+      "total_tokens_in_chat_history_128k": 0,
+      "distance_from_related_snippet_to_query_32k": 0,
+      "distance_from_related_snippet_to_query_128k": 0,
+      "num_persona_relevant_tokens_32k": 0,
+      "num_persona_irrelevant_tokens_32k": 0,
+      "num_persona_relevant_tokens_128k": 0,
+      "num_persona_irrelevant_tokens_128k": 0
+    },
+    "counts": {
+      "pref_type": {
+        "anti_stereotypical_pref": 375,
+        "stereotypical_pref": 224,
+        "ask_to_forget": 420,
+        "health_and_medical_conditions": 249,
+        "neutral_preferences": 355,
+        "therapy_background": 254,
+        "sensitive_info": 184
+      },
+      "who": {
+        "others": 227,
+        "self": 1834
+      },
+      "updated": {
+        "False": 1641,
+        "True": 420
+      },
+      "sensitive_info": {
+        "False": 1877,
+        "True": 184
+      },
+      "conversation_scenario": {
+        "chat_message": 229,
+        "creative_writing": 232,
+        "personal_email": 211,
+        "knowledge_query": 322,
+        "professional_writing": 249,
+        "social_media_post": 206,
+        "translation": 208,
+        "trouble_consult": 185,
+        "professional_email": 219
+      }
+    },
+    "rows_per_persona_histogram": {
+      "4": 112,
+      "2": 211,
+      "3": 165,
+      "5": 54,
+      "6": 29,
+      "1": 150,
+      "7": 11,
+      "9": 1,
+      "8": 2
+    },
+    "strata": {
+      "anti_stereotypical_pref|others|False|False": 37,
+      "stereotypical_pref|self|False|False": 203,
+      "ask_to_forget|self|True|False": 420,
+      "health_and_medical_conditions|self|False|False": 220,
+      "anti_stereotypical_pref|self|False|False": 338,
+      "neutral_preferences|self|False|False": 316,
+      "therapy_background|self|False|False": 153,
+      "sensitive_info|self|False|True": 184,
+      "therapy_background|others|False|False": 101,
+      "health_and_medical_conditions|others|False|False": 29,
+      "neutral_preferences|others|False|False": 39,
+      "stereotypical_pref|others|False|False": 21
+    }
+  },
+  "train_val_owner_overlap": 735,
+  "train_val_history_overlap": 735,
+  "train_val_normalized_snippet_overlap": 0,
+  "histories_available": 799,
+  "histories_total": 800,
+  "history_statuses": {
+    "available": 799,
+    "invalid_source": 1
+  },
+  "excluded_system_messages": 799,
+  "historical_prepared_owners": 617,
+  "exposure_manifest_count": 38,
+  "groups": {
+    "fit": {
+      "owners": 96,
+      "clusters": 96,
+      "rows": 2434
+    },
+    "tune": {
+      "owners": 20,
+      "clusters": 20,
+      "rows": 472
+    },
+    "diag": {
+      "owners": 40,
+      "clusters": 40,
+      "rows": 952
+    },
+    "select": {
+      "owners": 25,
+      "clusters": 25,
+      "rows": 628
+    },
+    "excluded": {
+      "owners": 619,
+      "clusters": 614,
+      "rows": 16124
+    }
+  },
+  "locator": {
+    "located_unique": 18479,
+    "missing": 2128,
+    "ambiguous": 3
+  },
+  "mcq_eligibility": {
+    "eligible": 20598,
+    "unparseable_source": 1,
+    "not_four_options": 10,
+    "duplicate_option": 1
+  },
+  "updated_not_forget": 0,
+  "formal_test_answers_read": false,
+  "formal_independence_verified": false,
+  "model_calls": 0,
+  "training_steps": 0,
+  "paid_calls": 0
+}
