@@ -1,0 +1,183 @@
+{
+  "scope": "post-hoc explanatory subsets; primary denominator remains 48",
+  "subsets": [
+    {
+      "subset": "SA_valid",
+      "method": "S",
+      "n": 28,
+      "H_pass": 19,
+      "H_fail": 7,
+      "H_unknown": 2
+    },
+    {
+      "subset": "SA_valid",
+      "method": "P",
+      "n": 28,
+      "H_pass": 18,
+      "H_fail": 10,
+      "H_unknown": 0
+    },
+    {
+      "subset": "SA_valid",
+      "method": "SA",
+      "n": 28,
+      "H_pass": 20,
+      "H_fail": 8,
+      "H_unknown": 0
+    },
+    {
+      "subset": "SA_invalid_fallback",
+      "method": "S",
+      "n": 20,
+      "H_pass": 8,
+      "H_fail": 11,
+      "H_unknown": 1
+    },
+    {
+      "subset": "SA_invalid_fallback",
+      "method": "P",
+      "n": 20,
+      "H_pass": 8,
+      "H_fail": 11,
+      "H_unknown": 1
+    },
+    {
+      "subset": "SA_invalid_fallback",
+      "method": "SA",
+      "n": 20,
+      "H_pass": 8,
+      "H_fail": 11,
+      "H_unknown": 1
+    },
+    {
+      "subset": "P_truncated",
+      "method": "S",
+      "n": 16,
+      "H_pass": 6,
+      "H_fail": 9,
+      "H_unknown": 1
+    },
+    {
+      "subset": "P_truncated",
+      "method": "P",
+      "n": 16,
+      "H_pass": 6,
+      "H_fail": 9,
+      "H_unknown": 1
+    },
+    {
+      "subset": "P_truncated",
+      "method": "SA",
+      "n": 16,
+      "H_pass": 6,
+      "H_fail": 10,
+      "H_unknown": 0
+    },
+    {
+      "subset": "P_not_truncated",
+      "method": "S",
+      "n": 32,
+      "H_pass": 21,
+      "H_fail": 9,
+      "H_unknown": 2
+    },
+    {
+      "subset": "P_not_truncated",
+      "method": "P",
+      "n": 32,
+      "H_pass": 20,
+      "H_fail": 12,
+      "H_unknown": 0
+    },
+    {
+      "subset": "P_not_truncated",
+      "method": "SA",
+      "n": 32,
+      "H_pass": 22,
+      "H_fail": 9,
+      "H_unknown": 1
+    }
+  ],
+  "valid_semantics": {
+    "fact_status": {
+      "correct": 14,
+      "partial": 11,
+      "incorrect": 3
+    },
+    "subject": {
+      "correct": 23,
+      "incorrect": 1,
+      "unknown": 2,
+      "partial": 2
+    },
+    "action_dependencies": {
+      "correct": 19,
+      "partial": 7,
+      "incorrect": 2
+    },
+    "overall_binding": {
+      "correct": 11,
+      "partial": 15,
+      "incorrect": 2
+    }
+  },
+  "valid_semantics_by_H": {
+    "correct": {
+      "pass": 9,
+      "fail": 2
+    },
+    "incorrect": {
+      "fail": 1,
+      "pass": 1
+    },
+    "partial": {
+      "pass": 10,
+      "fail": 5
+    }
+  },
+  "valid_transitions": {
+    "S": {
+      "no_change": 19,
+      "repair": 3,
+      "regression": 4,
+      "uncertain": 2
+    },
+    "P": {
+      "no_change": 24,
+      "repair": 3,
+      "regression": 1
+    }
+  },
+  "invalid_transitions": {
+    "S": {
+      "no_change": 20
+    },
+    "P": {
+      "no_change": 16,
+      "uncertain": 2,
+      "regression": 1,
+      "repair": 1
+    }
+  },
+  "invalid_first_reason": {
+    "json_syntax": 9,
+    "unknown_fact": 9,
+    "duplicate_key": 1,
+    "fact_status": 1
+  },
+  "invalid_length_stops": 4,
+  "unknown_fact_positions": 9,
+  "unknown_fact_missing_references": 26,
+  "all_missing_references_are_natural_language_needs": true,
+  "unknown_fact_core_coherent": 5,
+  "P_trunc_interpretations": {
+    "error_in_prefix": 7,
+    "usable_prefix": 6,
+    "final_uncertainty": 1,
+    "final_drift_or_missing_tail": 2
+  },
+  "correct_binding_final_fail": [
+    "rcwp2v1-g08:a",
+    "rcwp2v1-g11:a"
+  ]
+}

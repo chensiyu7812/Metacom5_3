@@ -1,0 +1,71 @@
+{
+  "run_id": "naa-rc-wp2-model:d33d3a5adc266505f3749918",
+  "sealed_receipt_sha256": "172ddc58023e710b2fb5fc51eaec57dfbf5ab71797cf4ac2646b19a4b2408314",
+  "correction_sha256": "77dea4944e48c54d0fec83ac2c2fe015a903eb608bd93cedeff7a28b4a74e03f",
+  "ledger_index_sha256": "7a492359c1bb74ec493a8c5a025ef152457f00e557befa593929b6e6c2056a16",
+  "ledger_segment_sha256": "20167f621ffccf94d9529eefab507293387284423ce0bc4a3ef79f2f0c0070b7",
+  "original_by_arm_is_known_misattributed": true,
+  "correction": "RESOURCE_RECEIPT.tokens.by_arm attributes physical attempts by request_sha256; the 20 SA:final fallback rows carry the same request_sha256 as their S:final request, so those 20 physical S:final calls were listed under SA:final (S 28 / SA 48 instead of S 48 / SA 28). Totals, GPU wall, caps, outputs, ledger and B_VERIFY are unaffected. The sealed file is NOT modified; this file recomputes the split from the ledger ATTEMPT_RESULT arm field.",
+  "actual": {
+    "gpu_wall_s": 2381.894,
+    "model_loads": 2,
+    "physical_attempts": 220,
+    "technical_retries": 0
+  },
+  "gpu_wall_split": {
+    "generation_s": 2250.49,
+    "load_s": 77.757,
+    "other_in_session_s": 50.904,
+    "teardown_s": 2.743
+  },
+  "budget_reference": {
+    "hard_cap_gpu_s": 5500.0,
+    "planned_gpu_s": 2556.4,
+    "worst_rate_all_admitted_failures_gpu_s": 5409.3
+  },
+  "all_within_caps": true,
+  "corrected_by_arm": {
+    "P:final": {
+      "physical_calls": 48,
+      "generation_s": 404.638,
+      "input_tokens": 61559,
+      "output_tokens": 7725,
+      "length_stops": 0
+    },
+    "P:plan": {
+      "physical_calls": 48,
+      "generation_s": 652.644,
+      "input_tokens": 58522,
+      "output_tokens": 13869,
+      "length_stops": 16
+    },
+    "S:final": {
+      "physical_calls": 48,
+      "generation_s": 399.964,
+      "input_tokens": 45418,
+      "output_tokens": 7721,
+      "length_stops": 0
+    },
+    "SA:final": {
+      "physical_calls": 28,
+      "generation_s": 186.178,
+      "input_tokens": 34616,
+      "output_tokens": 3828,
+      "length_stops": 0
+    },
+    "SA:plan": {
+      "physical_calls": 48,
+      "generation_s": 607.066,
+      "input_tokens": 69898,
+      "output_tokens": 12821,
+      "length_stops": 4
+    }
+  },
+  "corrected_totals": {
+    "physical_calls": 220,
+    "input_tokens": 270013,
+    "output_tokens": 45964,
+    "generation_s": 2250.49
+  },
+  "A_recomputed_from_attempt_result_arm": true
+}
