@@ -472,3 +472,31 @@ def test_screen_namespace_is_n_and_direct_only(setup):
     assert RL.render(task, store, n, RL.MCQ) == B.mcq_messages('NoMem', task, store, None)[0]
     with pytest.raises(ValueError):
         RL.arm_id('screen', 'E0')
+
+
+class _AddTok:
+    """Additive toy tokenizer: words + one token per newline (like the real tokenizers' newline pre-splitting)."""
+    def __init__(self, extra=0):
+        self.extra = extra
+
+    def count(self, text):
+        return len(text.split()) + text.count('\n') + (self.extra if '\n' in text and len(text) > 400 else 0)
+
+
+class _AddCounter:
+    def __init__(self, toks):
+        self.toks = toks
+
+    def __call__(self, text):
+        return max(t.count(text) for t in self.toks)
+
+
+def test_fast_exact_mode_equals_slow_mode_and_falls_back_on_mismatch(setup):
+    task, store = setup
+    units = sorted(store.units, key=lambda u: u.order)
+    for counter in (_AddCounter([_AddTok()]), _AddCounter([_AddTok(), _AddTok(extra=3)])):   # 2nd is non-additive
+        full = RL.native_tokens(units, counter)
+        for budget in (full, full - 5, full // 2):
+            fast, _ = RL.pack_units_native(units[::-1], counter, budget)
+            slow, _ = RL._pack_units_native(units[::-1], counter, budget, True)
+            assert fast == slow and fast.tokens <= budget

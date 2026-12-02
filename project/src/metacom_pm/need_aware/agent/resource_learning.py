@@ -130,42 +130,110 @@ def native_tokens(units, count_tokens):
     return count_tokens(R.render(sorted(units, key=lambda u: u.order), 'raw')) if units else 0
 
 
-class _Greedy:
-    """Greedy admission on the native count of the complete chronological rendering. Fast path: while the WP3
-    estimator total stays <= budget - NATIVE_SLACK the native count is not recomputed; the final pack is always
-    verified and its native-estimator gap must stay within NATIVE_SLACK / 2 (else the task is refused, never cropped)."""
+class _Exact:
+    """Per-tokenizer additive native count of reader.render(units, 'raw'): header + one '\\n' per record + each record
+    line, with the position-dependent ref '[Hk]' as delta_t(k) against '[H00]'. Measured equal to the complete-render
+    count on 300/300 Ddiag packs; every pack is still verified on the complete rendering (see _Greedy.finish)."""
 
-    def __init__(self, count_tokens, budget, units=()):
+    def __init__(self, toks):
+        self.toks = toks
+        self.header = [t.count(R.RAW_HEADER) for t in toks]
+        self.unit = {}
+        self.delta = [[0] for _ in toks]          # cumulative D_t(n)
+
+    def c(self, u):
+        if u.unit_id not in self.unit:
+            self.unit[u.unit_id] = [t.count(R.record_line('H00', u)) for t in self.toks]
+        return self.unit[u.unit_id]
+
+    def D(self, n):
+        for i, t in enumerate(self.toks):
+            d = self.delta[i]
+            base = t.count('[H00]')
+            while len(d) <= n:
+                k = len(d)
+                d.append(d[-1] + t.count(f'[H{k}]') - base)
+        return [d[n] for d in self.delta]
+
+    def total(self, sums, n):
+        if n == 0:
+            return 0
+        return max(h + s + d + n for h, s, d in zip(self.header, sums, self.D(n)))
+
+
+class _FormulaMismatch(Exception):
+    pass
+
+
+class _Greedy:
+    """Greedy admission on the native count of the complete chronological rendering (decision 2026-12-02 一.4).
+    Fast exact mode (count_tokens = the deployment SymmetricCounter): additive per-tokenizer counts (_Exact); the final
+    pack is always re-counted on the complete rendering and a mismatch makes the caller redo the task in slow mode.
+    Slow mode (any other counter, and fallback): the complete rendering is re-counted whenever the WP3 estimator is
+    within NATIVE_SLACK of the budget (valid while native - estimator <= NATIVE_SLACK; measured -106..+27)."""
+
+    def __init__(self, count_tokens, budget, units=(), *, slow=False):
         self.count, self.budget = count_tokens, budget
-        self.chosen = {u.unit_id: u for u in units}
-        self.est = sum(EV.unit_cost(count_tokens, u) for u in units)
+        self.exact = None if slow or not hasattr(count_tokens, 'toks') else _Exact(count_tokens.toks)
+        self.chosen = {}
+        self.est = 0
+        self.sums = [0] * len(self.exact.toks) if self.exact else None
         self.native_checks = 0
+        for u in units:
+            self._take([u])
+
+    def _take(self, new):
+        for u in new:
+            self.chosen[u.unit_id] = u
+            self.est += EV.unit_cost(self.count, u)
+            if self.exact:
+                self.sums = [a + b for a, b in zip(self.sums, self.exact.c(u))]
 
     def try_add(self, new_units):
         new = [u for u in new_units if u.unit_id not in self.chosen]
+        if self.exact:
+            sums = list(self.sums)
+            for u in new:
+                sums = [a + b for a, b in zip(sums, self.exact.c(u))]
+            if self.exact.total(sums, len(self.chosen) + len(new)) > self.budget:
+                return False
+            self._take(new)
+            return True
         est = self.est + sum(EV.unit_cost(self.count, u) for u in new)
         if est > self.budget - NATIVE_SLACK:
             self.native_checks += 1
             if native_tokens(list(self.chosen.values()) + new, self.count) > self.budget:
                 return False
-        for u in new:
-            self.chosen[u.unit_id] = u
-        self.est = est
+        self._take(new)
         return True
 
     def finish(self, priority_ids, skipped):
         units = tuple(sorted(self.chosen.values(), key=lambda u: u.order))
         n = native_tokens(units, self.count)
+        if self.exact and n != self.exact.total(self.sums, len(units)):
+            raise _FormulaMismatch()
         if n > self.budget:
             raise NotEvaluable('native rendered evidence exceeds the cap')
-        if abs(n - self.est) > NATIVE_SLACK // 2:
+        if not self.exact and n - self.est > NATIVE_SLACK // 2:
             raise ValueError('native/estimator gap outside the validated fast-path bound; refuse rather than crop')
         return R.Packed(units=units, priority_ids=tuple(priority_ids), skipped_over_budget=tuple(skipped), tokens=n)
 
 
+def _with_fallback(fn):
+    """Run a packer in fast exact mode; on a formula mismatch redo it in slow mode (same result by construction)."""
+    try:
+        return fn(False)
+    except _FormulaMismatch:
+        return fn(True)
+
+
 def pack_windows_native(ranked_windows, store, count_tokens, budget=BUDGET):
+    return _with_fallback(lambda slow: _pack_windows_native(ranked_windows, store, count_tokens, budget, slow))
+
+
+def _pack_windows_native(ranked_windows, store, count_tokens, budget, slow):
     by_order = {u.order: u for u in store.units}
-    g, kept, skipped = _Greedy(count_tokens, budget), [], []
+    g, kept, skipped = _Greedy(count_tokens, budget, slow=slow), [], []
     for w in ranked_windows:
         if g.try_add([by_order[o] for o in range(w.lo, w.hi + 1) if o in by_order]):
             kept.append(w)
@@ -177,7 +245,11 @@ def pack_windows_native(ranked_windows, store, count_tokens, budget=BUDGET):
 
 
 def pack_units_native(units_in_priority, count_tokens, budget=BUDGET):
-    g, skipped = _Greedy(count_tokens, budget), []
+    return _with_fallback(lambda slow: _pack_units_native(units_in_priority, count_tokens, budget, slow))
+
+
+def _pack_units_native(units_in_priority, count_tokens, budget, slow):
+    g, skipped = _Greedy(count_tokens, budget, slow=slow), []
     for u in units_in_priority:
         if not g.try_add([u]):
             skipped.append(u.unit_id)
@@ -197,6 +269,10 @@ def direct_native(task, store, direct_ids, count_tokens, budget=BUDGET):
 
 
 def background_native(c_packed, store, count_tokens, task_id, budget=BUDGET):
+    return _with_fallback(lambda slow: _background_native(c_packed, store, count_tokens, task_id, budget, slow))
+
+
+def _background_native(c_packed, store, count_tokens, task_id, budget, slow):
     """Cn under the native rule: C unchanged + the SAME seeded background order as EV.with_background."""
     import hashlib as _h
     import random as _r
@@ -204,7 +280,7 @@ def background_native(c_packed, store, count_tokens, task_id, budget=BUDGET):
     pool = sorted((u for u in store.units if u.unit_id not in ref), key=lambda u: u.order)
     seed = int(_h.sha256(f'{EV.NOISE_SEED}|{task_id}'.encode()).hexdigest()[:16], 16)
     _r.Random(seed).shuffle(pool)
-    g, skipped = _Greedy(count_tokens, budget, c_packed.units), []
+    g, skipped = _Greedy(count_tokens, budget, c_packed.units, slow=slow), []
     for u in pool:
         if not g.try_add([u]):
             skipped.append(u.unit_id)
