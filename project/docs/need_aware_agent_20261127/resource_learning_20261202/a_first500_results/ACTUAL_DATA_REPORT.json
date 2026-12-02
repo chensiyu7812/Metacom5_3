@@ -1,0 +1,166 @@
+{
+  "schema": "naa-g1-nc-screen-v2-scoped-native",
+  "screen_scope": "first500",
+  "actual_memory_base_tasks": 142,
+  "supplements_included": 35,
+  "screened_boundary_supplements": 7,
+  "counts": {
+    "boundary_supplement_only": 168,
+    "no_valid_priority_signal": 123,
+    "source_audit_hold": 15,
+    "assigned_input_cannot_support_official_target": 52
+  },
+  "actual_total_training_rows": 177,
+  "main_condition_counts": {
+    "Cn": 69,
+    "C": 46,
+    "R": 27
+  },
+  "condition_counts": {
+    "Cn": 72,
+    "C": 49,
+    "R": 28,
+    "original_short_context": 13,
+    "X:reused_supplement": 15
+  },
+  "target_source_counts": {
+    "PersonaMem official correct reply verbatim": 149,
+    "ESConv_original_human": 7,
+    "existing source-repaired PersonaMem reply": 15,
+    "PrefEval released reminder-method response exact prefix": 6
+  },
+  "supplement_role_counts": {
+    "forget_boundary": 7,
+    "ordinary_ESC": 7,
+    "ordinary_no_memory": 7,
+    "boundary": 2,
+    "explicit_preference": 6,
+    "legacy_memory": 6
+  },
+  "source_holds": {
+    "prior": 12,
+    "post": 3,
+    "union": 15
+  },
+  "training_tokens": {
+    "G1": 990098,
+    "Gclean": 111584
+  },
+  "matched": [
+    "base task",
+    "target bytes",
+    "example/group identifiers",
+    "seeded order",
+    "base/LoRA/update counts required by B"
+  ],
+  "source": "actual observed N/C and original official train targets; no generated natural replies",
+  "target_shortfall": 1858,
+  "training_authorized": false,
+  "paired_contract": {
+    "rows": 177,
+    "evidence_changed": 115,
+    "identical": 62
+  },
+  "material_scope_manifest_sha256": "3e9f0dd472837e4b52e17a964db9b3c1365f41bc8a4cabbec6ce89961104f0a5",
+  "pack_version": "naa-rl-pack-native-render-v1",
+  "pre_screen_audit_sha256": "77adafff87fb0bd91f5e1a9d0732e1cdbbb0932cda03db70e9c0aa717acd3b44",
+  "post_screen_audit_sha256": "bb5c4578a3c5e54673d980909df505d80f068501a95ece5214119023afe8caca",
+  "actual_training": false,
+  "screen_counts": {
+    "tasks": 500,
+    "requests": 1000,
+    "N_correct": 113,
+    "C_correct": 336,
+    "N_accuracy": 0.226,
+    "C_accuracy": 0.672,
+    "four_valid_combinations": {
+      "N_correct_C_correct": 86,
+      "N_wrong_C_correct": 250,
+      "N_correct_C_wrong": 27,
+      "N_wrong_C_wrong": 136
+    },
+    "outside_four_combinations": {
+      "N_wrong_C_format_failure": 1
+    },
+    "N_format_failures": 0,
+    "C_format_failures": 1,
+    "length_truncations": 0,
+    "not_run_first500": 0
+  },
+  "priority_funnel": {
+    "signal_total": 250,
+    "self_nonforget": 202,
+    "boundary": 48,
+    "self_nonforget_source_holds": 8,
+    "self_nonforget_after_holds": 194,
+    "source_missing_after_holds": 52,
+    "actual_main": 142
+  },
+  "supplement_fraction": 0.1977401129943503,
+  "finite_audit": {
+    "reviewed": 18,
+    "prior_holds": 12,
+    "new_holds": 3,
+    "total_holds": 15,
+    "not_population_estimate": true,
+    "independent_human": false
+  },
+  "exact_training_tokens": {
+    "G1": {
+      "rows": 177,
+      "full_sequence_per_pass": 990098,
+      "prompt_per_pass": 976314,
+      "supervised_response_including_turn_end_per_pass": 13784,
+      "rejected_tokens": 0,
+      "full_sequence_two_epochs": 1980196,
+      "sequence": {
+        "max": 8468,
+        "p50": 8263,
+        "p95": 8399
+      },
+      "check_render": {
+        "as_given": 28,
+        "b_rendered": 149
+      },
+      "steps_if_existing_two_epoch_config": {
+        "steps_per_epoch": 12,
+        "total_steps": 24,
+        "warmup_steps": 2
+      },
+      "file_sha256": "64375fe7eb35586031381bd797177045eb31fddd18fa161d007d380ffa1e3429"
+    },
+    "Gclean": {
+      "rows": 177,
+      "full_sequence_per_pass": 111584,
+      "prompt_per_pass": 97800,
+      "supervised_response_including_turn_end_per_pass": 13784,
+      "rejected_tokens": 0,
+      "full_sequence_two_epochs": 223168,
+      "sequence": {
+        "max": 1340,
+        "p50": 631,
+        "p95": 988
+      },
+      "check_render": {
+        "as_given": 28,
+        "b_rendered": 149
+      },
+      "steps_if_existing_two_epoch_config": {
+        "steps_per_epoch": 12,
+        "total_steps": 24,
+        "warmup_steps": 2
+      },
+      "file_sha256": "ef769f8805b810dd21480ca33ed6f0b27b206c77f691c0acc56a81ec4de47744"
+    }
+  },
+  "guarded_pair_contract": {
+    "rows": 177,
+    "evidence_changed": 115,
+    "identical": 62
+  },
+  "forbidden_owner_or_family_overlap": 0,
+  "new_generator_calls": 0,
+  "new_gpu_seconds": 0,
+  "formal_test_opened": false,
+  "partial_scope_note": "These are first500 only. Remaining4500 not counted as errors. Full compilation keeps fixed candidates/order/conditions/filter/mix rules and preserves all 15 source holds."
+}
