@@ -15,7 +15,15 @@ from ..evaluation.short_mcq import extract_short_answer
 from ..runtime.requests import physical_identity
 from ..runtime.training import validate_fit_rows
 
-VERSION='naa-g1-nc-screen-v1'
+VERSION='naa-g1-nc-screen-v2-scoped-native'
+
+
+def supplement_order(rows):
+    """Fixed role rotation keeps small first500 pilots from exhausting their cap before ESC/no-memory rows."""
+    roles=('ordinary_ESC','ordinary_no_memory','boundary','explicit_preference','legacy_memory')
+    groups={k:[r for r in rows if r.get('supplement_role')==k] for k in roles}
+    if sum(map(len,groups.values()))!=len(rows):raise ValueError('supplement role missing/unknown')
+    return [groups[k][i] for i in range(max(map(len,groups.values()),default=0)) for k in roles if i<len(groups[k])]
 
 
 def verify_package(root):
@@ -153,8 +161,15 @@ def compile_pairs(prepared,retrieval,scores,audit,out,supplements=None,pre_scree
         raise ValueError('the selected fixed screening stage must finish before matched admission')
     out=new_output(out);rows={r['task_id']:r for r in jsonl(scores/'screen_scores.private.jsonl')}
     gold={r['task_id']:r for r in jsonl(prepared/'evaluation/screen_gold.private.jsonl')}
-    mats={k:{r['task_id']:r for r in jsonl(p)} for k,p in [('C',prepared/'materials/C.private.jsonl'),
-        ('Cn',prepared/'materials/Cn.private.jsonl'),('R',retrieval/'R.private.jsonl')]}
+    # Every condition in the requested scope comes from the SAME B packer.
+    # Do not require a full-5000 retrieval manifest or silently mix old Cn with new R.
+    from .resource_scale_scope import scope_ids,validate_scope
+    expected_ids=scope_ids(prepared,scope)
+    mats={}
+    for k in ('C','Cn','R'):
+        material_rows=jsonl(retrieval/rr['material_files'][k])
+        validate_scope(rr,material_rows,expected_ids,pmsha)
+        mats[k]={r['task_id']:r for r in material_rows}
     hold=set(a['withheld_task_ids'])|set(prior['withheld_task_ids']);counts=Counter();g1=[];gc=[];decisions=[]
     candidates=jsonl(prepared/'evaluation/candidates.private.jsonl')[:expected]
     for p in candidates:
@@ -170,7 +185,7 @@ def compile_pairs(prepared,retrieval,scores,audit,out,supplements=None,pre_scree
     memory_n=len(g1);supplement_n=0;boundary_n=0
     # A separate, capped suppression tier; these rows never inflate the memory-use count.
     for p in candidates:
-        if boundary_n>=min(100,memory_n//4):break
+        if boundary_n>=min(100,memory_n//20):break
         tid=p['base_task_id'];cat=p['categories'];m=mats[p['g1_condition']][tid]
         if cat['who']=='self' and cat['pref_type']!='ask_to_forget':continue
         if tid in hold or not rows[tid]['priority_memory_signal'] or not m['original_target_allowed']:continue
@@ -182,22 +197,32 @@ def compile_pairs(prepared,retrieval,scores,audit,out,supplements=None,pre_scree
         supplements=Path(supplements);verify_package(supplements)
         other={r['example_id']:r for r in jsonl(supplements/'Gclean.supplements.jsonl')}
         main_sources={r['provenance']['source_row'] for r in g1}
-        for x in jsonl(supplements/'G1.supplements.jsonl'):
+        for x in supplement_order(jsonl(supplements/'G1.supplements.jsonl')):
             if supplement_n>=memory_n//4:break  # <=20% of combined rows, independent of yield
             y=other[x['example_id']]
             if x['reuse_source']=='legacy' and x['provenance']['source_row'] in main_sources:continue
             if x['chosen']!=y['chosen'] or x['group_id']!=y['group_id']:raise ValueError('unmatched supplement')
             g1.append(x);gc.append(y);supplement_n+=1
     validate_fit_rows(g1);validate_fit_rows(gc)
+    from ..runtime.training import validate_clean_pairing
+    matched=validate_clean_pairing(g1,gc)
     for name,records in [('G1',g1),('Gclean',gc)]:write_jsonl(out/(name+'.fit.jsonl'),records)
     write_jsonl(out/'admission.private.jsonl',decisions)
     summary=dict(schema=VERSION,screen_scope=scope,actual_memory_base_tasks=memory_n,supplements_included=supplement_n,
         screened_boundary_supplements=boundary_n,counts=dict(counts),
+        actual_total_training_rows=len(g1),
+        main_condition_counts=dict(Counter(r['condition'] for r in g1[:memory_n])),
         condition_counts=dict(Counter(r.get('condition','original_short_context') for r in g1)),
+        target_source_counts=dict(Counter(r['target_origin'] for r in g1)),
+        supplement_role_counts=dict(Counter(r['supplement_role'] for r in g1[memory_n:])),
+        source_holds=dict(prior=len(prior['withheld_task_ids']),post=len(a['withheld_task_ids']),union=len(hold)),
         training_tokens={k:sum(r['native']['max_sequence_tokens'] for r in rs) for k,rs in [('G1',g1),('Gclean',gc)]},
         matched=['base task','target bytes','example/group identifiers','seeded order','base/LoRA/update counts required by B'],
         source='actual observed N/C and original official train targets; no generated natural replies',
         target_shortfall=max(0,2000-memory_n),training_authorized=False)
+    summary.update(paired_contract=matched,material_scope_manifest_sha256=sha_file(retrieval/'MANIFEST.json'),
+                   pack_version=rr['pack_version'],pre_screen_audit_sha256=sha_file(pre_screen_audit),
+                   post_screen_audit_sha256=sha_file(audit))
     write_json(out/'SUMMARY.json',summary)
     write_json(out/'MANIFEST.json',dict(artifacts={p.name:sha_file(p) for p in out.iterdir() if p.is_file()}))
     return summary

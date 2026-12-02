@@ -7,7 +7,7 @@ from .contracts import load_runtime,digest
 from .personamem import sha_file,write_json,write_jsonl
 from .resource_learning import jsonl,new_output
 from .resource_scale import VERSION,material
-from ..agent import resource_learning as RL,native_budget as NB
+from ..agent import resource_learning as RL
 from ..agent.retrieval import BGEEncoder,EmbeddingCache,OwnerIndex,RetrievalSpec,query_text,BGE_QUERY_PREFIX
 from ..memory.writer import StoreCache,WRITER_VERSION
 from ..runtime import models as M
@@ -72,7 +72,7 @@ def build(prepared,encoder_path,reuse_caches,out,threads=2,query_cache=None):
     counts['assigned_R_withheld']=sum(candidates[r['task_id']]['g1_condition']=='R' and not r['original_target_allowed'] for r in output)
     ev=[r['native_evidence_tokens'] for r in output];seq=[r['native']['max_sequence_tokens'] for r in output]
     summary=dict(schema=VERSION,rows=len(output),retrieval='existing B1 dense all roles; NOT E0 reranking',
-        counts=dict(counts),budget_policy=NB.POLICY,evidence_max=max(ev,default=0),sequence_max=max(seq,default=0),
+        counts=dict(counts),budget_policy=RL.PACK_VERSION['native_render'],evidence_max=max(ev,default=0),sequence_max=max(seq,default=0),
         near_8k=sum(x>=8192*.95 for x in ev),generator_calls=0,gpu_calls=0,model_weight_downloads=0,
         cpu_embedding_queries=0 if query_cache else len(tasks),reused_query_vectors=len(tasks) if query_cache else 0,
         query_cache_sha256=sha_file(query_cache) if query_cache else None,

@@ -17,7 +17,7 @@ from .resource_learning import jsonl,new_output,normalized,stable_order,SPECIAL
 from .resource_learning_handoff import training_task
 from .resource_learning_materialize import native_counts
 from ..evaluation.mcq import make_options
-from ..agent import resource_learning as RL,native_budget as NB
+from ..agent import resource_learning as RL
 from ..memory.writer import MemoryWriter,StoreCache,WRITER_VERSION
 from ..memory import reader as R
 from ..runtime import models as M,requests as Q
@@ -98,7 +98,7 @@ def prepare(candidates,source_root,frozen_splits,inventory,out,limit=5000,shard_
         if text not in memo:memo[text]=max(native.count(text),gemma.count(text))
         return memo[text]
     spec=M.bind_inventory(M.MODELS['Qwen35'],inventory);decode=spec.decode(64)
-    versions=dict(scale=VERSION,rl=RL.RL_VERSION,budget=NB.POLICY,request=Q.REQUEST_VERSION,protocol=RL.MCQ)
+    versions=dict(scale=VERSION,rl=RL.RL_VERSION,budget=RL.PACK_VERSION['native_render'],request=Q.REQUEST_VERSION,protocol=RL.MCQ)
     source=load_rows(source_root,'train');writer=MemoryWriter();cache=StoreCache(out/'store_root/stores')
     histories={};chosen=[];tasks=[];naturals=[];gold=[];direct=[];mapping=[];failed=[]
     hashes={};counts=defaultdict(list);ready=Counter();physical={}
@@ -163,7 +163,7 @@ def prepare(candidates,source_root,frozen_splits,inventory,out,limit=5000,shard_
     write_json(out/'RULES.json',dict(RULES,candidates=limit,actual_first_stage=min(500,len(chosen)),
         shard_index=shard_index,shard_count=shard_count,
         source_candidates_sha256=sha_file(candidates),frozen_splits_sha256=sha_file(frozen_splits),
-        order_sha256=digest(order),rl_version=RL.RL_VERSION,budget_policy=NB.POLICY))
+        order_sha256=digest(order),rl_version=RL.RL_VERSION,budget_policy=RL.PACK_VERSION['native_render']))
     def stats(xs):
         xs=sorted(xs);return dict(n=len(xs),total=sum(xs),min=min(xs,default=0),max=max(xs,default=0),p50=xs[len(xs)//2] if xs else None,p95=xs[min(len(xs)-1,int(len(xs)*.95))] if xs else None)
     sample=[];strata=defaultdict(list)
