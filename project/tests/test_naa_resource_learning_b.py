@@ -354,6 +354,10 @@ def test_training_approval_scopes_smoke_and_full():
     assert not RLR.train_admission(dict(base, approved_steps=376), **kw)['scope']
     assert not RLR.train_admission(dict(base, scope='full', approved_steps=376), **dict(kw, method='G2'))['method']
     assert RLR.MAX_TRAIN_SEQUENCE >= 12000 > 8192                    # deployment-length packs, never 4096 by default
+    assert RLR.DEPLOY_COUNTER_LABELS == ('Qwen35', 'G0e')           # one evidence counter, whatever models a file targets
+    import inspect
+    src = inspect.getsource(RLR)
+    assert src.count('SymmetricCounter(') == 1                       # only deploy_counter() builds a counter
 
 
 def test_reader_log_reports_step_tokens_for_throughput():

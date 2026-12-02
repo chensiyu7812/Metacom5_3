@@ -60,6 +60,14 @@ TRAIN_APPROVAL_PROTOCOL = 'naa-rl-train-approval-v1'
 # 4096 is NOT the default. The cap is the common native input cap (12,000) so every 8,192-evidence pack + target
 # fits without truncation; memory/throughput are measured in the 20-step smoke and reported if they do not fit.
 MAX_TRAIN_SEQUENCE = M.COMMON_INPUT_CAP
+# One evidence-token counter for every pack (runtime arms, training inputs, targets, PLUMBING): max over the Qwen35 and
+# G0e native tokenizers, as in WP3. It does NOT depend on which models a request file targets, so a Qwen-only method
+# run packs exactly like the two-model diagnosis.
+DEPLOY_COUNTER_LABELS = ('Qwen35', 'G0e')
+
+
+def deploy_counter():
+    return NA.SymmetricCounter(list(DEPLOY_COUNTER_LABELS))
 DEPLOY_EVIDENCE = EV.NATIVE_BUDGET
 TARGET_MAX_NEW_TOKENS = 384           # self-distillation replies (same cap as the RC Act protocol); length stops are reported
 PREVIEW_PROTOCOL = 'naa-rl-manifest-preview-v1'
@@ -381,8 +389,8 @@ def cmd_materialize(a):
         if not arm.startswith('X:'):
             RL.arm_id(exp, arm)
     labels = a.models.split(',')
-    count = NA.SymmetricCounter(labels)
-    natives = {x: count.toks[i] for i, x in enumerate(labels)}
+    count = deploy_counter()
+    natives = {x: M.NativeTokenizer(M.MODELS[x]) for x in labels}
     bindings = {x: M.bind_inventory(M.MODELS[x], a.inventory) for x in labels}
     qenc = NA.QueryEncoder(NA.BGE_PATH) if any(x in ('B1', 'R') for _, x in arms) else None
     versions = dict(rl=RL.RL_VERSION, writer=WRITER_VERSION, reader=R.READER_VERSION, supply=EV.SUPPLY_VERSION,
@@ -463,7 +471,7 @@ def cmd_materialize_targets(a):
     forbidden = set(Path(a.forbidden_owners).read_text().split())
     smap, cache = stores(a.store_root) if a.store_root else ({}, None)
     by_task = {t.task_id: t for t in load_runtime(Path(a.tasks))} if a.tasks else {}
-    count = NA.SymmetricCounter(['Qwen35', 'G0e'])
+    count = deploy_counter()
     spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
     native = M.NativeTokenizer(spec)
     decode = spec.decode(a.max_new_tokens)
@@ -547,7 +555,7 @@ def render_fit_rows(rows, store_root, tasks):
     ESConv L3) are kept as given."""
     smap, cache = stores(store_root) if store_root else ({}, None)
     by_task = {t.task_id: t for t in load_runtime(Path(tasks))} if tasks else {}
-    count = NA.SymmetricCounter(['Qwen35', 'G0e'])        # the deployment evidence counter (same as materialize)
+    count = deploy_counter()        # the deployment evidence counter (same as materialize)
     how = Counter()
     for r in rows:
         tid = r.get('task_id')
@@ -579,7 +587,7 @@ def cmd_plumbing_reader(a):
     tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
     smap, cache = stores(a.store_root)
     qenc = NA.QueryEncoder(NA.BGE_PATH)
-    count = NA.SymmetricCounter(['Qwen35'])
+    count = deploy_counter()                                # same counter as runtime and check-reader
     filler = ' '.join(['placeholder'] * 60)
     rows = []
     sample = [json.loads(l)['task_id'] for l in open(Path(a.store_root) / 'train_sample.jsonl')][:a.limit]
@@ -631,7 +639,9 @@ def cmd_check_reader(a):
     pre = measured_prefill()['Qwen35']
     tok = cfg['epochs'] * (sum(lens) + sum(len(x.input_ids) for e in enc for x in e['rejected']))
     out = dict(protocol='naa-rl-check-reader-v1', fit_sha256=NA.file_sha(a.fit), plumbing=bool(plumbing), render=how,
-               contract=contract, max_train_sequence=a.max_seq, over_cap_refused=len(over), over_cap_examples=over[:10],
+               contract=contract, max_train_sequence=a.max_seq,
+               cap_role='effective' if a.max_seq == MAX_TRAIN_SEQUENCE else 'legacy_diagnostic_only',
+               over_cap_refused=len(over), over_cap_examples=over[:10],
                encoded=len(enc), rejected_forwards_per_epoch=rej,
                evidence_tokens_by_source_type=evidence, deployment_evidence_min=a.deploy_min,
                deployment_reference='WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547',
@@ -642,7 +652,7 @@ def cmd_check_reader(a):
                turn_end=T.TURN_END['Qwen35'], prompt_equals_inference_chat_ids=True,
                executor_checkout_head=git('rev-parse', 'HEAD'), cpu_seconds=round(time.monotonic() - t0, 1))
     NA.jdump(Path(a.out), out)
-    print(json.dumps({k: out[k] for k in ('render', 'over_cap_refused', 'encoded', 'seq_tokens', 'evidence_tokens_by_source_type',
+    print(json.dumps({k: out[k] for k in ('cap_role', 'render', 'over_cap_refused', 'encoded', 'seq_tokens', 'evidence_tokens_by_source_type',
                                           'plan', 'time_bound')}, indent=1))
 
 
@@ -839,7 +849,7 @@ def cmd_rerank_bench(a):
     from transformers import AutoModelForCausalLM
     from metacom_pm.need_aware.runtime import lora as LORA
     tok = AutoTokenizer.from_pretrained(a.reranker, padding_side='left', local_files_only=True)
-    count = NA.SymmetricCounter(['Qwen35', 'G0e'])
+    count = deploy_counter()
     results, stop = {}, None
     log = open(out / 'bench.jsonl', 'a')
     try:
@@ -938,7 +948,9 @@ def main(argv=None):
     pr.add_argument('--budget', type=int, default=EV.NATIVE_BUDGET); pr.add_argument('--limit', type=int, default=80)
     cr = s.add_parser('check-reader'); cr.add_argument('--fit', required=True); cr.add_argument('--out', required=True)
     cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
-    cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE); cr.add_argument('--inventory', default=INV)
+    cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE,
+                    help='effective 12,000 (researcher 12-02); 4096 only as the legacy diagnostic comparison')
+    cr.add_argument('--inventory', default=INV)
     cr.add_argument('--deploy-min', type=int, default=6000, help='evidence tokens counted as deployment-length (report only)')
     cs = s.add_parser('check-selector')
     for x in ('--fit', '--store-root', '--supply-out', '--out'):
