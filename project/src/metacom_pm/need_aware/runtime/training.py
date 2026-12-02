@@ -579,7 +579,7 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
 # "mean_valid"), unlike train_reply (U3), which divides by the step size; train_reply is unchanged.
 READER_SCHEMA = 'naa-rl-train-fit-v1'
 READER_TRAINER_VERSION = 'naa-rl-reader-trainer-v1'
-READER_METHODS = ('G1', 'G2')
+READER_METHODS = ('G1', 'G2', 'Gclean')   # Gclean (researcher 12-02): same tasks/targets/steps as G1, clean-evidence inputs
 SOURCE_TYPES = ('L1', 'L2', 'L3')
 
 
@@ -630,7 +630,7 @@ def reader_step_loss(nll_sum, denom, lp_chosen, lp_rejected, *, method, weight, 
     if lp_rejected is None:
         return sft
     rank = F.softplus(margin - (lp_chosen - lp_rejected)) / max(1, n_valid)
-    return sft + (0. if method == 'G1' else weight) * rank
+    return sft + (weight if method == 'G2' else 0.) * rank
 
 
 def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.monotonic, max_steps, log_path=None,
@@ -642,7 +642,7 @@ def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.
     import torch
     from . import lora as LORA
     if cfg['method'] not in READER_METHODS:
-        raise ValueError('method must be G1 or G2')
+        raise ValueError('method must be G1, G2 or Gclean')
     torch.manual_seed(cfg['seed'])
     named = LORA.trainable(model)
     params = [p for _, p in named]
@@ -757,3 +757,43 @@ def validate_reader_comparison(receipts):
     if receipts[0]['adapter']['adapter_sha256'] == receipts[1]['adapter']['adapter_sha256']:
         raise ContractError('G1 and G2 point to the same adapter bytes')
     return dict(matched_steps=tr[0]['steps'])
+
+
+def validate_clean_pairing(rows_g1, rows_clean, unit_ids_of=None):
+    """Gclean data = the G1 rows with ONLY the evidence changed to the clean (Direct) units: same example ids, groups,
+    owners, targets, rejected, pair masks and source types; clean source ids must be a subset of the G1 pack when
+    unit_ids_of is None (ids compared directly). Rows without source ids (e.g. ESC) must be identical."""
+    a = {r['example_id']: r for r in rows_g1}
+    b = {r['example_id']: r for r in rows_clean}
+    if set(a) != set(b):
+        raise ContractError('G1 and Gclean rows differ in example ids')
+    same = ('group_id', 'owner_id', 'split', 'chosen', 'rejected', 'pair_mask', 'source_type')
+    changed = 0
+    for k, r in a.items():
+        c = b[k]
+        diff = [f for f in same if r.get(f) != c.get(f)]
+        if diff:
+            raise ContractError(k + ': G1/Gclean differ in ' + ','.join(diff))
+        if r.get('source_ids') != c.get('source_ids'):
+            if not set(c.get('source_ids') or ()) <= set(r.get('source_ids') or ()):
+                raise ContractError(k + ': clean evidence is not a subset of the G1 evidence pack')
+            changed += 1
+        elif 'messages' in r and r.get('messages') != c.get('messages'):
+            raise ContractError(k + ': message-only rows must be identical')
+    return dict(rows=len(a), evidence_changed=changed, identical=len(a) - changed)
+
+
+def validate_matched_comparison(receipts, methods):
+    """Matched learning comparison (G1 vs Gclean, or G1 vs G2): same base, init, adapter config, realised steps and
+    learning-rate schedule; G1 vs G2 additionally share data/order/forwards (validate_reader_comparison)."""
+    if sorted(r['method'] for r in receipts) != sorted(methods):
+        raise ContractError('receipts do not match the requested methods')
+    for f in ('base_g_id', 'init_adapter_sha256', 'adapter_config_sha256', 'train_config_sha256'):
+        if len({r.get(f) for r in receipts}) != 1:
+            raise ContractError('differ in ' + f)
+    tr = [r['trainer'] for r in receipts]
+    if len({t['steps'] for t in tr}) != 1 or not all(t['complete'] for t in tr):
+        raise ContractError('unequal or incomplete realised optimizer steps')
+    if tr[0]['realised']['lr'] != tr[1]['realised']['lr']:
+        raise ContractError('realised learning-rate schedules differ')
+    return dict(matched_steps=tr[0]['steps'], tokens={r['method']: r['trainer']['tokens'] for r in receipts})

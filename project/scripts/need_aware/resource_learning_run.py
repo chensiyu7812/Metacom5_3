@@ -395,7 +395,16 @@ def cmd_materialize(a):
     qenc = NA.QueryEncoder(NA.BGE_PATH) if any(x in ('B1', 'R') for _, x in arms) else None
     versions = dict(rl=RL.RL_VERSION, writer=WRITER_VERSION, reader=R.READER_VERSION, supply=EV.SUPPLY_VERSION,
                     protocol=a.protocol, request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, reranker=EV.RERANKER_ID)
+    if a.pack_rule != 'wp3_estimator':           # the historical WP3 identity keeps its exact historical versions
+        versions['pack'] = RL.PACK_VERSION[a.pack_rule]
     rows, sel = [], []
+    if any(e == 'screen' for e, _ in arms):
+        if not a.forbidden_owners:
+            raise SystemExit('screen arms need --forbidden-owners (fit candidates only)')
+        forbidden = set(Path(a.forbidden_owners).read_text().split())
+        bad = [t.task_id for t in tasks if t.persona_group in forbidden]
+        if bad:
+            raise SystemExit(f'{len(bad)} screen tasks belong to reserved owners, e.g. {bad[:3]}')
     for t in tasks:
         if t.task_id not in smap:
             sel.append(dict(task_id=t.task_id, status='no_store')); continue
@@ -414,15 +423,16 @@ def cmd_materialize(a):
             try:
                 ex = explicit[t.task_id].get(arm) if arm.startswith('X:') else None
                 b = RL.provide(exp, arm, t, store, count_tokens=count, supply_record=rec, dense_all=dense_all,
-                               query_vector=qv, direct_ids=direct.get(t.task_id) if arm in ('C', 'Cn') and exp == 'diag' else None,
-                               explicit=ex)
+                               query_vector=qv, direct_ids=direct.get(t.task_id) if arm in ('C', 'Cn') and exp in ('diag', 'screen') else None,
+                               explicit=ex, pack_rule=a.pack_rule)
             except RL.NotEvaluable as exc:
                 sel.append(dict(task_id=t.task_id, arm=f'{exp}:{arm}', status='not_evaluable', reason=str(exc)))
                 for label in labels:
                     rows.append(Q.not_evaluable(t, f'{exp}:{arm}', bindings[label], str(exc), versions))
                 continue
             sel.append(dict(task_id=t.task_id, arm=b.arm_id, status='ready', bundle_id=b.identity(),
-                            evidence_tokens=b.packed.tokens if b.packed else 0, units=len(b.delivered_ids())))
+                            evidence_tokens=b.packed.tokens if b.packed else 0, units=len(b.delivered_ids()),
+                            pack_rule=a.pack_rule, native_checks=b.extra.get('native_checks')))
             msgs = RL.render(t, store, b, a.protocol)
             for label in labels:
                 spec = bindings[label]
@@ -722,12 +732,21 @@ def cmd_train_reader(a):
     cfg = reader_cfg(a.method)
     plan = T.reader_plan(len(rows), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
     cfg['warmup_steps'] = plan['warmup_steps']
+    if a.smoke_cycle:
+        # Technical smoke on long packs (researcher 12-02 三.3): the first 20 optimizer steps of a run planned for
+        # --smoke-plan-rows rows (same warmup), rows cycled in the fixed group order; adapter kept as SMOKE_ONLY.
+        full = T.reader_plan(a.smoke_plan_rows, cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
+        cfg['warmup_steps'] = full['warmup_steps']
+        plan = dict(steps_per_epoch=T.SMOKE_STEPS, total_steps=T.SMOKE_STEPS, warmup_steps=full['warmup_steps'],
+                    smoke_cycle=True, smoke_plan_rows=a.smoke_plan_rows, full_plan=full)
     b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
     rt = runtime_identity()
     config_sha = digest({k: v for k, v in cfg.items() if k != 'method'})
     checks = train_admission(ap, kind='reader', method=a.method, head=git('rev-parse', 'HEAD'),
                              clean=executor_clean(ROOT)['clean'], fit_sha=NA.file_sha(a.fit), config_sha=config_sha,
                              planned_steps=plan['total_steps'], runtime_sha=digest(rt), base_sha=digest(b.files_sha256))
+    if a.smoke_cycle and ap.get('scope') != 'smoke':
+        checks['smoke_cycle_requires_smoke_scope'] = False
     if not all(checks.values()):
         raise SystemExit('training approval does not bind this run: refused ' + json.dumps(checks))
     out = Path(a.out)
@@ -735,8 +754,14 @@ def cmd_train_reader(a):
         raise SystemExit('training output exists; no silent restart')
     out.mkdir(parents=True)
     enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
-    epochs = [T.encode_reply(e, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])[0]
-              for e in T.reader_epochs(rows, cfg['seed'], cfg['epochs'])]
+    if a.smoke_cycle:
+        one = T.encode_reply(T.group_order(rows, f"{cfg['seed']}|e0"), enc_one, eos_ids=b.decode()['eos_token_id'],
+                             turn_end_id=T.TURN_END['Qwen35'])[0]
+        need = T.SMOKE_STEPS * cfg['gradient_accumulation']
+        epochs = [[one[i % len(one)] for i in range(need)]]
+    else:
+        epochs = [T.encode_reply(e, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])[0]
+                  for e in T.reader_epochs(rows, cfg['seed'], cfg['epochs'])]
     order_sha = digest([[e['example_id'] for e in ep] for ep in epochs])
     NA.jdump(out / 'BASE_BYTES_VERIFIED.json', NA.verify_model_bytes(
         dict(label=b.label, path=b.path, files_sha256=b.files_sha256), time.monotonic() + 1800))
@@ -762,13 +787,14 @@ def cmd_train_reader(a):
     meta_cfg = dict(suffixes=list(lc['suffixes']), r=lc['r'], alpha=lc['alpha'], seed=cfg['seed'])
 
     def on_epoch_end(ep, step):
-        if ep + 1 < cfg['epochs']:
+        if ep + 1 < cfg['epochs'] and not a.smoke_cycle:
             LORA.save(out / f'adapter_epoch{ep + 1}', model, meta_cfg)
     receipt = T.train_reader(model, epochs, cfg, guard=guard, device='cuda:0', max_steps=ap['approved_steps'],
                              log_path=out / 'steps.jsonl', peak=torch.cuda.max_memory_reserved, on_epoch_end=on_epoch_end)
     smoke_only = ap['scope'] == 'smoke'
     meta = LORA.save(out / ('adapter_SMOKE_ONLY_not_a_model' if smoke_only else 'adapter'), model, meta_cfg)
-    rec = dict(kind='reader', method=a.method, scope=ap['scope'], planned_steps=plan['total_steps'], approval_sha256=NA.file_sha(a.approval), train_data_sha256=NA.file_sha(a.fit),
+    rec = dict(kind='reader', method=a.method, scope=ap['scope'], planned_steps=plan['total_steps'], plan=plan,
+               smoke_cycle=bool(a.smoke_cycle), capability_result=False if smoke_only else None, approval_sha256=NA.file_sha(a.approval), train_data_sha256=NA.file_sha(a.fit),
                order_sha256=order_sha, base_g_id=b.g_id, lora_modules=len(names), init_adapter_sha256=init_sha, adapter=meta,
                adapter_config_sha256=digest(meta['config']), trainer=receipt, load_s=round(load_s, 1),
                peak_reserved_bytes=torch.cuda.max_memory_reserved(), gpu_wall_seconds=round(time.monotonic() - t_lock, 1),
@@ -1035,6 +1061,9 @@ def main(argv=None):
         m.add_argument(x, required=True)
     m.add_argument('--supply-out'); m.add_argument('--direct'); m.add_argument('--explicit')
     m.add_argument('--models', default='Qwen35,G0e'); m.add_argument('--protocol', default=RL.MCQ, choices=RL.PROTOCOLS)
+    m.add_argument('--forbidden-owners', help='required for screen:* arms')
+    m.add_argument('--pack-rule', default='native_render', choices=RL.PACK_RULES,
+                   help='native_render (researcher 12-02, default) | wp3_estimator (historical WP3 identity only)')
     m.add_argument('--inventory', default=INV)
     for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
         m.add_argument(x, type=int, help='with --gpu-seconds: also write the W3-compatible MANIFEST.json (never an approval)')
@@ -1061,10 +1090,13 @@ def main(argv=None):
         cs.add_argument(x, required=True)
     cs.add_argument('--forbidden-owners')
     tr = s.add_parser('train-reader')
-    for x in ('--fit', '--method', '--out'):
+    for x in ('--fit', '--out'):
         tr.add_argument(x, required=True)
+    tr.add_argument('--method', required=True, choices=T.READER_METHODS)
     tr.add_argument('--approval'); tr.add_argument('--store-root'); tr.add_argument('--tasks'); tr.add_argument('--forbidden-owners')
     tr.add_argument('--save-reserve', type=float, default=180.); tr.add_argument('--inventory', default=INV)
+    tr.add_argument('--smoke-cycle', action='store_true', help='scope=smoke only: cycle the rows to 20 x accumulation')
+    tr.add_argument('--smoke-plan-rows', type=int, default=3000, help='rows of the intended full run (sets warmup)')
     rb = s.add_parser('rerank-bench')
     for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--configs', '--out'):
         rb.add_argument(x, required=True)

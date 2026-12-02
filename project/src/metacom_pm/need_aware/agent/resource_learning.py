@@ -38,6 +38,18 @@ BUDGET = EV.NATIVE_BUDGET                       # 8,192 evidence tokens for ever
 DEPLOYABLE_DIAG = {'N', 'O', 'B1', 'E0'}
 
 
+# ------------------------------------------------------------------ pack rule (researcher 2026-12-02, decision 一.4)
+# 'native_render' (default): every budget-bound evidence pack is admitted on the native token count of the COMPLETE
+# rendered evidence block (reader.render 'raw', max over the Qwen35/G0e tokenizers) <= 8,192. Each arm keeps its own
+# priority order (E0 windows by rank, B1 units by dense rank, Cn background in the seeded order, C/X fixed sets); an
+# element enters only if the whole rendering still fits, otherwise it is skipped whole and the next one is tried.
+# 'wp3_estimator': the historical WP3 per-record estimator (sum of record_line tokens + 1), kept as the identity of the
+# historical WP3/W3 runs and never used to overwrite them.
+PACK_RULES = ('native_render', 'wp3_estimator')
+PACK_VERSION = {'native_render': 'naa-rl-pack-native-render-v1', 'wp3_estimator': EV.SUPPLY_VERSION}
+NATIVE_SLACK = 256          # fast path: below budget-SLACK on the estimator the native count is not recomputed
+
+
 class NotEvaluable(ValueError):
     """Structural: the arm cannot be built for this task (never a model error)."""
 
@@ -63,9 +75,14 @@ class SourceBundle:
                                     candidates=self.candidate_digest, ids=self.delivered_ids()))
 
 
+SCREEN_ARMS = ('N', 'C')      # researcher 12-02: G0 N/C short-answer screening of FIT candidates (never diag/select/test)
+
+
 def arm_id(exp, arm):
     if exp == 'diag' and (arm in DIAG_ARMS or arm.startswith('X:')):
         return f'diag:{arm}'
+    if exp == 'screen' and arm in SCREEN_ARMS:
+        return f'screen:{arm}'
     if exp == 'method' and arm in METHOD_ARMS:
         return f'method:{arm}'
     raise ValueError(f'unknown arm {exp}:{arm}')
@@ -108,12 +125,131 @@ def rank_windows(supply_record, scores, keep=EV.RERANK_KEEP, *, selector_id):
     return order[:keep]
 
 
+# ------------------------------------------------------------------ native-render packing
+def native_tokens(units, count_tokens):
+    return count_tokens(R.render(sorted(units, key=lambda u: u.order), 'raw')) if units else 0
+
+
+class _Greedy:
+    """Greedy admission on the native count of the complete chronological rendering. Fast path: while the WP3
+    estimator total stays <= budget - NATIVE_SLACK the native count is not recomputed; the final pack is always
+    verified and its native-estimator gap must stay within NATIVE_SLACK / 2 (else the task is refused, never cropped)."""
+
+    def __init__(self, count_tokens, budget, units=()):
+        self.count, self.budget = count_tokens, budget
+        self.chosen = {u.unit_id: u for u in units}
+        self.est = sum(EV.unit_cost(count_tokens, u) for u in units)
+        self.native_checks = 0
+
+    def try_add(self, new_units):
+        new = [u for u in new_units if u.unit_id not in self.chosen]
+        est = self.est + sum(EV.unit_cost(self.count, u) for u in new)
+        if est > self.budget - NATIVE_SLACK:
+            self.native_checks += 1
+            if native_tokens(list(self.chosen.values()) + new, self.count) > self.budget:
+                return False
+        for u in new:
+            self.chosen[u.unit_id] = u
+        self.est = est
+        return True
+
+    def finish(self, priority_ids, skipped):
+        units = tuple(sorted(self.chosen.values(), key=lambda u: u.order))
+        n = native_tokens(units, self.count)
+        if n > self.budget:
+            raise NotEvaluable('native rendered evidence exceeds the cap')
+        if abs(n - self.est) > NATIVE_SLACK // 2:
+            raise ValueError('native/estimator gap outside the validated fast-path bound; refuse rather than crop')
+        return R.Packed(units=units, priority_ids=tuple(priority_ids), skipped_over_budget=tuple(skipped), tokens=n)
+
+
+def pack_windows_native(ranked_windows, store, count_tokens, budget=BUDGET):
+    by_order = {u.order: u for u in store.units}
+    g, kept, skipped = _Greedy(count_tokens, budget), [], []
+    for w in ranked_windows:
+        if g.try_add([by_order[o] for o in range(w.lo, w.hi + 1) if o in by_order]):
+            kept.append(w)
+        else:
+            skipped.append(w.window_id)
+    from ...rl1v3.journal.ge2_retrieval import union_intervals
+    intervals = union_intervals([[w.lo, w.hi] for w in kept]) if kept else []
+    return g.finish([w.window_id for w in ranked_windows], skipped), intervals, g.native_checks
+
+
+def pack_units_native(units_in_priority, count_tokens, budget=BUDGET):
+    g, skipped = _Greedy(count_tokens, budget), []
+    for u in units_in_priority:
+        if not g.try_add([u]):
+            skipped.append(u.unit_id)
+    return g.finish([u.unit_id for u in units_in_priority], skipped), g.native_checks
+
+
+def direct_native(task, store, direct_ids, count_tokens, budget=BUDGET):
+    from . import arms as WP2
+    try:
+        c = WP2.select_units('C', task, store, direct_ids=direct_ids, count_tokens=count_tokens, budget=10 ** 9)
+    except WP2.NotEvaluable as exc:
+        raise NotEvaluable(str(exc)) from exc
+    n = native_tokens(c.units, count_tokens)
+    if n > budget:
+        raise NotEvaluable('direct evidence exceeds the native evidence cap')
+    return R.Packed(units=c.units, priority_ids=c.priority_ids, skipped_over_budget=(), tokens=n)
+
+
+def background_native(c_packed, store, count_tokens, task_id, budget=BUDGET):
+    """Cn under the native rule: C unchanged + the SAME seeded background order as EV.with_background."""
+    import hashlib as _h
+    import random as _r
+    ref = {u.unit_id for u in c_packed.units}
+    pool = sorted((u for u in store.units if u.unit_id not in ref), key=lambda u: u.order)
+    seed = int(_h.sha256(f'{EV.NOISE_SEED}|{task_id}'.encode()).hexdigest()[:16], 16)
+    _r.Random(seed).shuffle(pool)
+    g, skipped = _Greedy(count_tokens, budget, c_packed.units), []
+    for u in pool:
+        if not g.try_add([u]):
+            skipped.append(u.unit_id)
+    packed = g.finish(c_packed.priority_ids, ())
+    background = [u for u in packed.units if u.unit_id not in ref]
+    flags = dict(background_units=len(background),
+                 background_forget_or_change=sum(bool(u.constraint_candidates) for u in background),
+                 background_third_party=sum(bool(u.third_party_mention) for u in background),
+                 reference_positions=[i for i, u in enumerate(packed.units) if u.unit_id in ref],
+                 native_checks=g.native_checks)
+    return packed, flags
+
+
 # ------------------------------------------------------------------ provide
+def _b1(task, store, dense_all, query_vector, count_tokens, native):
+    if not native:
+        return W3.select('B1', task, store, dense_all=dense_all, query_vector=query_vector, count_tokens=count_tokens)[0]
+    from .retrieval import query_text
+    return pack_units_native(dense_all.rank(query_text(task), query_vector=query_vector), count_tokens)[0]
+
+
+def _windows(ranked, store, count_tokens, native):
+    if native:
+        packed, intervals, checks = pack_windows_native(ranked, store, count_tokens)
+        return packed, dict(intervals=intervals, windows_kept=len(ranked) - len(packed.skipped_over_budget),
+                            native_checks=checks)
+    packed, intervals = EV.pack_windows(ranked, store, count_tokens, BUDGET)
+    return packed, dict(intervals=intervals, windows_kept=len(ranked) - len(packed.skipped_over_budget))
+
+
 def provide(exp, arm, task, store, *, count_tokens, supply_record=None, score_record=None, dense_all=None,
-            query_vector=None, direct_ids=None, explicit=None):
+            query_vector=None, direct_ids=None, explicit=None, pack_rule='native_render'):
     """Return a SourceBundle. Inputs are legal-store objects only; A's Direct ids / explicit materials are accepted
     for diagnosis arms and refused for method arms."""
     arm_id(exp, arm)
+    if pack_rule not in PACK_RULES:
+        raise ValueError('pack rule')
+    native = pack_rule == 'native_render'
+    if exp == 'screen':
+        if arm == 'N':
+            return SourceBundle(exp, arm, 'none', R.Packed((), (), (), 0))
+        c = direct_native(task, store, direct_ids, count_tokens) if direct_ids is not None else None
+        if c is None:
+            raise NotEvaluable('direct evidence not located')
+        return SourceBundle(exp, arm, 'direct', c, extra=dict(pack_rule=pack_rule))
     if exp == 'method':
         if direct_ids is not None or explicit is not None:
             raise ValueError('method arms never receive Direct coordinates or explicit materials')
@@ -123,47 +259,53 @@ def provide(exp, arm, task, store, *, count_tokens, supply_record=None, score_re
         if sel == 'options_only':
             return SourceBundle(exp, arm, 'options_only', None)
         if sel == 'B1':
-            packed, _ = W3.select('B1', task, store, dense_all=dense_all, query_vector=query_vector,
-                                  count_tokens=count_tokens)
-            return SourceBundle(exp, arm, 'B1', packed)
+            return SourceBundle(exp, arm, 'B1', _b1(task, store, dense_all, query_vector, count_tokens, native),
+                                extra=dict(pack_rule=pack_rule))
         if supply_record is None:
             raise NotEvaluable('E0 candidates not computed for this task')
         if supply_record['task_id'] != task.task_id or supply_record['store_id'] != store.store_id:
             raise ValueError('candidate record belongs to another task/store')
         scores = selector_scores(supply_record, sel, score_record)
         ranked = rank_windows(supply_record, scores, selector_id=sel)
-        packed, intervals = EV.pack_windows(ranked, store, count_tokens, BUDGET)
+        packed, extra = _windows(ranked, store, count_tokens, native)
         sid = sel if sel == 'S0' else sel + ':' + score_record['adapter_sha256'][:16]
-        return SourceBundle(exp, arm, sid, packed, candidate_digest(supply_record),
-                            dict(intervals=intervals, windows_kept=len(ranked) - len(packed.skipped_over_budget)))
+        return SourceBundle(exp, arm, sid, packed, candidate_digest(supply_record), dict(extra, pack_rule=pack_rule))
     # ---- diagnosis
     if arm == 'N':
         return SourceBundle(exp, arm, 'none', R.Packed((), (), (), 0))
     if arm == 'O':
         return SourceBundle(exp, arm, 'options_only', None)
     if arm == 'B1':
-        packed, _ = W3.select('B1', task, store, dense_all=dense_all, query_vector=query_vector, count_tokens=count_tokens)
-        return SourceBundle(exp, arm, 'B1', packed)
+        return SourceBundle(exp, arm, 'B1', _b1(task, store, dense_all, query_vector, count_tokens, native),
+                            extra=dict(pack_rule=pack_rule))
     if arm == 'E0':
         if supply_record is None:
             raise NotEvaluable('E0 candidates not computed for this task')
         ranked = rank_windows(supply_record, selector_scores(supply_record, 'S0'), selector_id='S0')
-        packed, intervals = EV.pack_windows(ranked, store, count_tokens, BUDGET)
-        return SourceBundle(exp, arm, 'E0', packed, candidate_digest(supply_record),
-                            dict(intervals=intervals, windows_kept=len(ranked) - len(packed.skipped_over_budget)))
+        packed, extra = _windows(ranked, store, count_tokens, native)
+        return SourceBundle(exp, arm, 'E0', packed, candidate_digest(supply_record), dict(extra, pack_rule=pack_rule))
     if arm in ('C', 'Cn'):
+        if native:
+            c = direct_native(task, store, direct_ids, count_tokens) if direct_ids is not None else None
+            if c is None:
+                raise NotEvaluable('direct evidence not located (diagnostic not_evaluable)')
+            if arm == 'C':
+                return SourceBundle(exp, arm, 'direct', c, extra=dict(pack_rule=pack_rule))
+            packed, flags = background_native(c, store, count_tokens, task.task_id)
+            return SourceBundle(exp, arm, 'direct', packed, extra=dict(flags, pack_rule=pack_rule))
         try:
             packed, extra = W3.select(arm, task, store, direct_ids=direct_ids, count_tokens=count_tokens)
         except W3.WP2.NotEvaluable as exc:
             raise NotEvaluable(str(exc)) from exc
-        return SourceBundle(exp, arm, 'direct', packed, extra=extra)
+        return SourceBundle(exp, arm, 'direct', packed, extra=dict(extra, pack_rule=pack_rule))
     if arm.startswith('X:'):
-        return SourceBundle(exp, arm, 'explicit', explicit_pack(explicit, task, store, count_tokens),
-                            extra=dict(material_id=explicit['material_id'], order=explicit.get('order', 'chronological')))
+        return SourceBundle(exp, arm, 'explicit', explicit_pack(explicit, task, store, count_tokens, native=native),
+                            extra=dict(material_id=explicit['material_id'], order=explicit.get('order', 'chronological'),
+                                       pack_rule=pack_rule))
     raise ValueError('unknown arm')
 
 
-def explicit_pack(material, task, store, count_tokens, budget=BUDGET):
+def explicit_pack(material, task, store, count_tokens, budget=BUDGET, *, native=True):
     """A's matched control material: legal units of this owner's store at this task's cutoff, nothing else.
     order 'chronological' (WP3 rendering discipline, default) or 'given' (A states the presentation order)."""
     if material is None or material.get('task_id') != task.task_id:
@@ -180,7 +322,8 @@ def explicit_pack(material, task, store, count_tokens, budget=BUDGET):
         units.sort(key=lambda u: u.order)
     elif material['order'] != 'given':
         raise ValueError('order must be chronological|given')
-    used = sum(EV.unit_cost(count_tokens, u) for u in units)
+    used = (count_tokens(R.render(units, 'raw')) if native and units else
+            sum(EV.unit_cost(count_tokens, u) for u in units))
     if used > budget:
         raise NotEvaluable('explicit material exceeds the evidence cap')
     return R.Packed(units=tuple(units), priority_ids=tuple(ids), skipped_over_budget=(), tokens=used)
