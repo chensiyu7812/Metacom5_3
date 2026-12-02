@@ -1,7 +1,8 @@
 """Resource learning (PR #55, MASTER_PLAN 2026-12-02 sections 4.3, 6, 7): B's runtime layer, CPU only.
 
 One source-bundle contract for every arm of Experiment 1 (diagnosis) and Experiment 2 (method matrix). Nothing here
-is a new retrieval or rendering method: every arm delegates to the frozen WP3 / W4 code.
+is a new retrieval method: arms reuse WP3 / W4 proposals and layouts, followed by
+the versioned full-render native budget guard. Historical WP3 identities stay intact.
 
   provide(...) -> SourceBundle      which legal source units reach the generator (and why)
   render(...)  -> native messages   the WP3 layout; protocol 'naa-short-mcq-v1' (64-token letter answer) or
@@ -17,7 +18,7 @@ Direct coordinates and explicit materials are diagnosis inputs: no method arm ca
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..data import short_protocol as SP
 from ..data.contracts import digest
@@ -25,15 +26,16 @@ from ..memory import reader as R
 from . import arms_wp3 as W3
 from . import behavior as B
 from . import evidence as EV
+from . import native_budget as NB
 
-RL_VERSION = 'naa-rl-supply-v1'
+RL_VERSION = 'naa-rl-supply-v2-full-render'
 MCQ, NATURAL = SP.PROTOCOL, 'naa-natural-reply-v1'
 PROTOCOLS = (MCQ, NATURAL)
 DIAG_ARMS = ('N', 'O', 'B1', 'E0', 'C', 'Cn')
 METHOD_ARMS = {'A': ('S0', 'G0'), 'B': ('S0', 'G2'), 'C': ('S2', 'G0'), 'D': ('S2', 'G2'), 'E': ('S0', 'G1'),
                'F': ('S1', 'G0'), 'R': ('B1', 'G0'), 'N': ('none', 'G0'), 'O': ('options_only', 'G0')}
 SELECTORS = ('S0', 'S1', 'S2')
-READERS = ('G0', 'G1', 'G2')
+READERS = ('G0', 'G1', 'G2', 'Gclean')
 BUDGET = EV.NATIVE_BUDGET                       # 8,192 evidence tokens for every evidence arm
 DEPLOYABLE_DIAG = {'N', 'O', 'B1', 'E0'}
 
@@ -111,6 +113,21 @@ def rank_windows(supply_record, scores, keep=EV.RERANK_KEEP, *, selector_id):
 # ------------------------------------------------------------------ provide
 def provide(exp, arm, task, store, *, count_tokens, supply_record=None, score_record=None, dense_all=None,
             query_vector=None, direct_ids=None, explicit=None):
+    """All new arms use one complete-render native budget guard; WP3 artifacts stay frozen."""
+    b=_propose(exp,arm,task,store,count_tokens=count_tokens,supply_record=supply_record,
+        score_record=score_record,dense_all=dense_all,query_vector=query_vector,
+        direct_ids=direct_ids,explicit=explicit)
+    if b.packed is None:return b
+    protected=(direct_ids or ()) if exp=='diag' and arm in ('C','Cn') else ()
+    try:
+        packed,receipt=NB.enforce(b.packed,count_tokens,BUDGET,protected=protected,
+            trim=not arm.startswith('X:') and arm!='C')
+    except ValueError as exc:raise NotEvaluable(str(exc)) from exc
+    return replace(b,packed=packed,extra=dict(b.extra,native_budget=receipt))
+
+
+def _propose(exp, arm, task, store, *, count_tokens, supply_record=None, score_record=None, dense_all=None,
+             query_vector=None, direct_ids=None, explicit=None):
     """Return a SourceBundle. Inputs are legal-store objects only; A's Direct ids / explicit materials are accepted
     for diagnosis arms and refused for method arms."""
     arm_id(exp, arm)
@@ -153,8 +170,11 @@ def provide(exp, arm, task, store, *, count_tokens, supply_record=None, score_re
                             dict(intervals=intervals, windows_kept=len(ranked) - len(packed.skipped_over_budget)))
     if arm in ('C', 'Cn'):
         try:
-            packed, extra = W3.select(arm, task, store, direct_ids=direct_ids, count_tokens=count_tokens)
-        except W3.WP2.NotEvaluable as exc:
+            if not direct_ids:raise ValueError('Direct reference not located')
+            packed=explicit_pack(dict(task_id=task.task_id,source_ids=direct_ids),task,store,count_tokens)
+            extra={}
+            if arm=='Cn':packed,extra=EV.with_background(packed,store,count_tokens,BUDGET,task.task_id)
+        except ValueError as exc:
             raise NotEvaluable(str(exc)) from exc
         return SourceBundle(exp, arm, 'direct', packed, extra=extra)
     if arm.startswith('X:'):
@@ -180,7 +200,7 @@ def explicit_pack(material, task, store, count_tokens, budget=BUDGET):
         units.sort(key=lambda u: u.order)
     elif material['order'] != 'given':
         raise ValueError('order must be chronological|given')
-    used = sum(EV.unit_cost(count_tokens, u) for u in units)
+    used = count_tokens(R.render(units,'raw'))
     if used > budget:
         raise NotEvaluable('explicit material exceeds the evidence cap')
     return R.Packed(units=tuple(units), priority_ids=tuple(ids), skipped_over_budget=(), tokens=used)

@@ -62,7 +62,8 @@ def test_e0_and_method_a_reuse_wp3_bytes_and_one_candidate_list(setup):
     a = RL.provide('method', 'A', task, store, count_tokens=count, supply_record=rec)
     ranked = [EV.Window(c['window_id'], c['lo'], c['hi'], '') for c in rec['candidates']][:EV.RERANK_KEEP]   # stored order
     w3, _ = W3.select('E0', task, store, e0_ranked=ranked, count_tokens=count)
-    assert e0.packed == a.packed == w3 and e0.candidate_digest == a.candidate_digest
+    assert e0.packed == a.packed and e0.packed.units == w3.units and e0.candidate_digest == a.candidate_digest
+    assert e0.packed.tokens == count(R.render(e0.packed.units,'raw'))
     assert RL.render(task, store, a, RL.MCQ) == W3.build('E0', task, store, w3)[0]
     assert a.arm_id == 'method:A' and e0.arm_id == 'diag:E0' and a.identity() != e0.identity()
 
@@ -89,7 +90,8 @@ def test_method_arms_refuse_direct_and_explicit_and_namespaces_do_not_mix(setup)
         RL.provide('method', 'C', task, store, count_tokens=count, supply_record=supply(task, store), direct_ids=direct)
     c = RL.provide('diag', 'C', task, store, count_tokens=count, direct_ids=direct)
     cn = RL.provide('diag', 'Cn', task, store, count_tokens=count, direct_ids=direct)
-    assert c.packed == W3.select('C', task, store, direct_ids=direct, count_tokens=count)[0]
+    assert c.packed.units == W3.select('C', task, store, direct_ids=direct, count_tokens=count)[0].units
+    assert c.packed.tokens == count(R.render(c.packed.units,'raw'))
     assert set(direct) <= set(cn.delivered_ids()) and not RL.deployable(c) and not RL.deployable(cn)
     with pytest.raises(RL.NotEvaluable):
         RL.provide('method', 'C', task, store, count_tokens=count, supply_record=supply(task, store))   # S2 scores missing

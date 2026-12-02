@@ -1,0 +1,192 @@
+{
+  "schema": "naa-g1-scale-cpu-receipt-v1",
+  "candidates": {
+    "schema": "naa-g1-scale-fit-v1",
+    "selected": 5000,
+    "owners": 713,
+    "families": 709,
+    "category_counts": {
+      "others:therapy_background": 297,
+      "self:therapy_background": 453,
+      "self:stereotypical_pref": 488,
+      "self:neutral_preferences": 855,
+      "self:anti_stereotypical_pref": 879,
+      "self:ask_to_forget": 1128,
+      "self:health_and_medical_conditions": 588,
+      "others:stereotypical_pref": 53,
+      "others:health_and_medical_conditions": 60,
+      "others:anti_stereotypical_pref": 113,
+      "others:neutral_preferences": 86
+    },
+    "screening": {
+      "physical_unique": 10000,
+      "logical_ready": 10000,
+      "exact_duplicates": 0
+    },
+    "screen_input_tokens": 6856269,
+    "screen_output_cap": 640000,
+    "first500_tasks": 500,
+    "first500_input_tokens": 683744,
+    "first500_output_cap": 64000,
+    "source_sample": 33,
+    "actual_screen_outputs": 0,
+    "admitted_memory_training_records": 0,
+    "shards": [
+      {
+        "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale_shards_v1/s0",
+        "manifest_sha256": "c434c295b811ea5ac19737b53d69055956420801ede40a8ea62db5fc25e828e8"
+      },
+      {
+        "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale_shards_v1/s1",
+        "manifest_sha256": "68020fc81c346e85b6805fb0aac6482b740164be9aca9eabc28a577e64244bdf"
+      },
+      {
+        "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale_shards_v1/s2",
+        "manifest_sha256": "973732ca29e2a810e29984fe030c5c52609b16f51b0808e7149a58d890e7104e"
+      },
+      {
+        "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale_shards_v1/s3",
+        "manifest_sha256": "83cc878d6defba87a49d084938f7efe9309404c91d012ded947aad0a6a6bf369"
+      }
+    ],
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "formal_test_opened": false
+  },
+  "native_isolation": {
+    "status": "PASS_CPU_STRUCTURAL_ONLY",
+    "rows": 5000,
+    "legal_histories_unchanged": 713,
+    "frozen_overlap": {
+      "owner_id": 0,
+      "family_id": 0,
+      "snippet_hash": 0
+    },
+    "material_stats": {
+      "C": {
+        "rows": 5000,
+        "evidence_min": 78,
+        "evidence_max": 1369,
+        "near8k": 0,
+        "sequence_max": 1565,
+        "full_sequence_token_sum": 3283280,
+        "prompt_tokens": 2940955,
+        "reply_tokens": 342325
+      },
+      "Cn": {
+        "rows": 5000,
+        "evidence_min": 7985,
+        "evidence_max": 8185,
+        "near8k": 5000,
+        "sequence_max": 8568,
+        "full_sequence_token_sum": 41377680,
+        "prompt_tokens": 41035355,
+        "reply_tokens": 342325
+      }
+    },
+    "assigned_condition_counts": {
+      "C": 1027,
+      "Cn": 1954,
+      "R": 2019
+    },
+    "self_memory_use_candidates": 3263,
+    "reintroduced_historical_development": 4320,
+    "formal_test_read": false,
+    "prepared_manifest_sha256": "2c14f693387ded27133cdd7a33dc93cba61799a2691bb4c253cdc46251be74b5",
+    "request_budget_is_not_GPU_time_approval": true
+  },
+  "source_audit": {
+    "schema": "naa-scale-bounded-source-audit-v1",
+    "phase": "pre_screen",
+    "decision": "proceed_screening_only",
+    "prepared_manifest_sha256": "2c14f693387ded27133cdd7a33dc93cba61799a2691bb4c253cdc46251be74b5",
+    "sample_sha256": "36e8c2bd267eb7ca14d9e159ef6447c633abd37f551ba0f14a5f491cdf94294a",
+    "sample_size": 33,
+    "selection": "first500 fixed 3 per who/pref_type; equal stratum allocation, not population-weighted estimate",
+    "counts": {
+      "boundary": 15,
+      "hold_quality": 3,
+      "memory_candidate": 6,
+      "hold_unsupported_personal_detail": 6,
+      "hold_weak_memory_value": 1,
+      "hold_source_authorship": 1,
+      "hold_context_mismatch": 1
+    },
+    "withheld_task_ids": [
+      "g1fit-train-09961",
+      "g1fit-train-07551",
+      "g1fit-train-09678",
+      "g1fit-train-18142",
+      "g1fit-train-08725",
+      "g1fit-train-06632",
+      "g1fit-train-08411",
+      "g1fit-train-05516",
+      "g1fit-train-05672",
+      "g1fit-train-15758",
+      "g1fit-train-03957",
+      "g1fit-train-14133"
+    ],
+    "next": "After real screening, one fixed stratified review of priority candidates with target-visible-source comparison; never all-row manual certification. Source presence or N/C contrast alone is not target sufficiency.",
+    "training_admitted": 0
+  },
+  "retrieval_snapshot": {
+    "status": "PARTIAL_CPU_INPUT_SNAPSHOT_NOT_CAPABILITY_RESULT",
+    "rows": 192,
+    "reference_complete": 80,
+    "official_target_withheld": 112,
+    "evidence_max": 8192,
+    "sequence_max": 8385,
+    "near8k": 167,
+    "assigned_R_tasks": 68,
+    "rank_selection": "First 24 processed owners in fixed candidate owner order; NOT a representative or first500 screening denominator",
+    "retrieval": "B1 existing dense all roles; query/current user messages only",
+    "gpu_calls": 0,
+    "generator_calls": 0,
+    "training_admitted": 0,
+    "original_targets_present": false
+  },
+  "supplements": {
+    "rows": 472,
+    "roles": {
+      "ordinary_no_memory": 35,
+      "legacy_memory": 27,
+      "boundary": 2,
+      "explicit_preference": 8,
+      "ordinary_ESC": 400
+    },
+    "source_counts": {
+      "existing source-repaired PersonaMem reply": 64,
+      "PrefEval released reminder-method response exact prefix": 8,
+      "ESConv_original_human": 400
+    },
+    "native_sequence_max": {
+      "G1": 8355,
+      "Gclean": 1413
+    },
+    "changed_background_packs": 0,
+    "budget_policy": "naa-full-render-native-budget-v1",
+    "novel_natural_targets": 0,
+    "gpu_calls": 0,
+    "final_mix": false,
+    "max_fraction": 0.2,
+    "source_replies_unchanged": true,
+    "insufficient_evidence_explicit_abstention_targets": 0,
+    "missing_target_policy": "missing-reference R candidates are withheld, not relabeled as abstention targets",
+    "total_cap_note": "At final assembly keep supplements <= 20% of combined rows; preserve matching and deduplicate source tasks against main."
+  },
+  "tests": {
+    "passed": 43,
+    "scope": "resource scale + A/B/reuse existing CPU tests",
+    "capability_result": false
+  },
+  "history_preserved": {
+    "artifact_hashes": 116,
+    "source_hashes": 621,
+    "new_batch_legal_history_hashes": 713
+  },
+  "gpu_calls": 0,
+  "paid_calls": 0,
+  "real_model_training_steps": 0,
+  "model_weight_downloads": 0,
+  "formal_test_read": false
+}

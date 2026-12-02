@@ -577,9 +577,10 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
 # lp = mean token log-prob (as _reply_logp). Both methods run every chosen AND rejected forward; G1's w = 0
 # (compute parity). The pair term is normalised by the number of VALID pairs in the accumulation step (plan:
 # "mean_valid"), unlike train_reply (U3), which divides by the step size; train_reply is unchanged.
+# Gclean uses this same SFT objective on A's matched clean inputs; context token counts need not match G1.
 READER_SCHEMA = 'naa-rl-train-fit-v1'
-READER_TRAINER_VERSION = 'naa-rl-reader-trainer-v1'
-READER_METHODS = ('G1', 'G2')
+READER_TRAINER_VERSION = 'naa-rl-reader-trainer-v2-gclean'
+READER_METHODS = ('G1', 'G2', 'Gclean')
 SOURCE_TYPES = ('L1', 'L2', 'L3')
 
 
@@ -630,19 +631,19 @@ def reader_step_loss(nll_sum, denom, lp_chosen, lp_rejected, *, method, weight, 
     if lp_rejected is None:
         return sft
     rank = F.softplus(margin - (lp_chosen - lp_rejected)) / max(1, n_valid)
-    return sft + (0. if method == 'G1' else weight) * rank
+    return sft + (weight if method == 'G2' else 0.) * rank
 
 
 def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.monotonic, max_steps, log_path=None,
                  peak=lambda: None, smoke_steps=SMOKE_STEPS, on_epoch_end=None):
     """epochs_encoded: one list per epoch of encode_reply rows (chosen + [rejected] when pair_mask) in the fixed
-    order. cfg: method G1|G2, learning_rate, weight_decay, warmup_steps, gradient_accumulation, pair_weight,
+    order. cfg: method G1|G2|Gclean, learning_rate, weight_decay, warmup_steps, gradient_accumulation, pair_weight,
     margin, seed. Typed stops (deadline, smoke failure, non-finite) return a receipt; nothing is retried."""
     import json as _json
     import torch
     from . import lora as LORA
     if cfg['method'] not in READER_METHODS:
-        raise ValueError('method must be G1 or G2')
+        raise ValueError('method must be G1, G2 or Gclean')
     torch.manual_seed(cfg['seed'])
     named = LORA.trainable(model)
     params = [p for _, p in named]
