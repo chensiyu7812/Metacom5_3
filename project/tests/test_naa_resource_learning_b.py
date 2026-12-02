@@ -369,3 +369,52 @@ def test_reader_log_reports_step_tokens_for_throughput():
     out = T.train_reader(model, epochs, dict(learning_rate=1e-2, weight_decay=0., warmup_steps=1, gradient_accumulation=2,
                                              pair_weight=.1, margin=.5, seed=17, method='G2'), guard=NoGuard(), max_steps=2)
     assert all(x['step_tokens'] > 0 and x['max_seq_tokens'] > 0 for x in out['log'])
+
+
+# ------------------------------------------------------------------ MemAdapter bridge (official code, pinned private checkout)
+MA_ROOT = Path('/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/external/MemAdapter-6b517dc9')
+
+
+@pytest.mark.skipif(not MA_ROOT.exists(), reason='pinned MemAdapter checkout not present')
+def test_memadapter_bridge_uses_official_prompts_and_validators(setup):
+    import json as _json
+    from metacom_pm.need_aware.agent import memadapter_bridge as MB
+    task, store = setup
+    ma = MB.load(MA_ROOT)
+    units = sorted(store.units, key=lambda u: u.order)[:3]
+    mems = MB.memories(units)
+    assert [m['memory_id'] for m in mems] == ['H1', 'H2', 'H3']
+    assert mems[0]['memory_text'] == R.record_line('H1', units[0]).split('] ', 1)[1]
+    s1 = MB.stage1(ma, mems)
+    assert s1[0]['role'] == 'system' and units[0].original_text.split()[0] in s1[1]['content']
+    q = MB.current_query(task)
+    assert q.endswith(SP.SHORT_SUFFIX) and task.user_query in q
+    card = lambda i: dict(memory_id=i, task_types=[dict(task_type_id='t1', description='d')],
+                          counterfactual_settings=[dict(setting_id='h1', task_type_id='t1', hypothetical_request='r',
+                                                        evidence_configuration='e')],
+                          setting_use_assessments=[dict(setting_id='h1')], conditional_use_rules=['use if asked'],
+                          boundary_summary='s')
+    good = _json.dumps(dict(memory_boundary_cards=[card(m['memory_id']) for m in mems]))
+    s2 = MB.stage2(ma, q, mems, good)
+    assert 'H2' in s2[1]['content'] and task.user_query in s2[1]['content']
+    with pytest.raises(MB.StageFailure):
+        MB.stage2(ma, q, mems, _json.dumps(dict(memory_boundary_cards=[card('H1')])))       # dropped memories
+    with pytest.raises(MB.StageFailure):
+        MB.stage2(ma, q, mems, 'not json')
+    inst = _json.dumps(dict(memory_use_instructions=[dict(memory_id=m['memory_id'], use_instruction='u', rationale='r')
+                                                     for m in mems]))
+    s3 = MB.stage3(ma, q, mems, inst)
+    assert SP.SHORT_SUFFIX in s3[1]['content']
+    bad = dict(MB.PINNED_FILES); bad[next(iter(bad))] = '0' * 64
+    with pytest.raises(ValueError, match='pinned'):
+        MB.load(MA_ROOT, expected=bad)
+
+
+def test_topk_units_follow_stored_s0_order_then_chronological(setup):
+    from metacom_pm.need_aware.agent import memadapter_bridge as MB
+    task, store = setup
+    rec = supply(task, store)
+    rec['candidates'] = rec['candidates'][::-1]                      # stored S0 order: latest windows first
+    got = MB.topk_units(rec, store, 2)
+    last = sorted(u.order for u in store.units)[-2:]
+    assert [u.order for u in got] == last

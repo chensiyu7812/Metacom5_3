@@ -907,6 +907,110 @@ def cmd_rerank_bench(a):
     print(json.dumps(dict(results=results, full_test_estimate=est), indent=1))
 
 
+MEMADAPTER_ROOT = '/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/external/MemAdapter-6b517dc9'
+
+
+def _cmp_versions(ma, stage):
+    from metacom_pm.need_aware.agent import memadapter_bridge as MB
+    return dict(rl=RL.RL_VERSION, bridge=MB.identity(ma), stage=stage, protocol=RL.MCQ, request=Q.REQUEST_VERSION,
+                binding=M.BINDING_VERSION)
+
+
+def _cmp_write(out, rows, spec, versions, max_new_tokens, a, scope, extra):
+    out.mkdir(parents=True, exist_ok=True)
+    if a.gpu_seconds:
+        msha, dedupe = runner_manifest(out, rows, ['Qwen35'], {'Qwen35': spec}, versions, max_new_tokens, a, scope)
+    else:
+        NA.jsonl(out / 'requests.private.jsonl', rows); msha, dedupe = None, Q.deduplicate(rows)
+    toks = [len(r['input_ids']) for r in rows if 'input_ids' in r]
+    s = dict(protocol='naa-rl-memadapter-requests-v1', scope=scope, counts=dedupe, max_new_tokens=max_new_tokens,
+             input_tokens=dict(p50=pct(toks, .5), p95=pct(toks, .95), max=max(toks) if toks else None),
+             runner_manifest_sha256=msha, **extra)
+    NA.jdump(out / 'SUMMARY.json', s)
+    return s
+
+
+def cmd_memadapter_materialize(a):
+    """Same frozen top-k memories for every arm: M0 = our G0 WP3 rendering (64-token short MCQ), MA stage 1 =
+    official counterfactual induction (4,096 tokens). Two request sets because the decodes differ."""
+    from metacom_pm.need_aware.agent import memadapter_bridge as MB
+    ma = MB.load(a.memadapter_root)
+    tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
+    ids = Path(a.task_ids).read_text().split()
+    smap, cache = stores(a.store_root)
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(spec)
+    count = deploy_counter()
+    m0, s1, frozen, units_n, skipped = [], [], [], [], []
+    for tid in ids:
+        t, store = tasks[tid], cache.get(smap[tid])
+        rec = json.loads((Path(a.supply_out) / 'e0' / f'{tid}.json').read_text())
+        units = MB.topk_units(rec, store, a.k)
+        try:
+            b = RL.provide('diag', f'X:top{a.k}', t, store, count_tokens=count,
+                           explicit=dict(material_id=f'top{a.k}:{tid}', task_id=tid, source_ids=[u.unit_id for u in units]))
+        except RL.NotEvaluable as exc:
+            skipped.append(dict(task_id=tid, reason=str(exc))); continue
+        units_n.append(len(units))
+        frozen.append(dict(task_id=tid, k=a.k, unit_ids=[u.unit_id for u in units]))
+        msgs = RL.render(t, store, b, RL.MCQ)
+        d64 = spec.decode(RL.SP.MAX_NEW_TOKENS); ids0 = native.chat_ids(msgs)
+        m0.append(Q.make(t, f'cmp:M0_top{a.k}', spec, msgs, ids0, d64, RL.trace(b, reader_id='G0', protocol=RL.MCQ),
+                         M.capacity(ids0, d64), _cmp_versions(ma, 'M0')))
+        mems = MB.memories(units)
+        msgs1 = MB.stage1(ma, mems)
+        d1 = spec.decode(MB.JSON_STAGE_MAX_NEW_TOKENS); ids1 = native.chat_ids(msgs1)
+        m1 = Q.make(t, 'cmp:MA_s1', spec, msgs1, ids1, d1, dict(memory_ids=[x['memory_id'] for x in mems],
+                                                                 unit_ids=[u.unit_id for u in units]),
+                    M.capacity(ids1, d1), _cmp_versions(ma, 'stage1'))
+        s1.append(m1)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    NA.jsonl(out / 'frozen_memories.private.jsonl', frozen)
+    extra = dict(tasks=len(ids), k=a.k, not_evaluable=len(skipped), not_evaluable_reasons=dict(Counter(x['reason'] for x in skipped)),
+                 units=dict(p50=pct(units_n, .5), min=min(units_n), max=max(units_n)),
+                 frozen_sha256=NA.file_sha(out / 'frozen_memories.private.jsonl'))
+    r0 = _cmp_write(out / 'M0', m0, spec, _cmp_versions(ma, 'M0'), RL.SP.MAX_NEW_TOKENS, a, 'cmp M0 (G0, same top-k)', extra)
+    r1 = _cmp_write(out / 'MA_s1', s1, spec, _cmp_versions(ma, 'stage1'), MB.JSON_STAGE_MAX_NEW_TOKENS, a,
+                    'cmp MemAdapter stage 1 (official prompt, G0 backbone)', extra)
+    print(json.dumps(dict(M0=r0, MA_s1=r1), indent=1)[:2500])
+
+
+def cmd_memadapter_next(a):
+    """Stage 2 (or 3) requests from the previous stage's exported outputs. A length stop or an output the official
+    parser/validator rejects is a method failure for that task (recorded; no retry, no repair)."""
+    from metacom_pm.need_aware.agent import memadapter_bridge as MB
+    ma = MB.load(a.memadapter_root)
+    tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
+    smap, cache = stores(a.store_root)
+    frozen = {r['task_id']: r for r in read_jsonl(a.frozen)}
+    prev = {r['task_id']: r for r in read_jsonl(a.previous)}
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(spec)
+    rows, failures = [], []
+    stage = a.stage
+    dec = spec.decode(MB.JSON_STAGE_MAX_NEW_TOKENS if stage == 2 else RL.SP.MAX_NEW_TOKENS)
+    for tid, fr in sorted(frozen.items()):
+        p = prev.get(tid)
+        if p is None or p.get('status') not in (None, 'completed'):
+            failures.append(dict(task_id=tid, stage=stage - 1, reason='previous stage not completed')); continue
+        if p.get('finish_reason') == 'length':
+            failures.append(dict(task_id=tid, stage=stage - 1, reason='length stop at the official output cap')); continue
+        t, store = tasks[tid], cache.get(smap[tid])
+        by = store.by_id()
+        mems = MB.memories([by[x] for x in fr['unit_ids']])
+        try:
+            msgs = (MB.stage2 if stage == 2 else MB.stage3)(ma, MB.current_query(t), mems, p['output'])
+        except MB.StageFailure as exc:
+            failures.append(dict(task_id=tid, stage=stage - 1, reason=str(exc)[:200])); continue
+        ids = native.chat_ids(msgs)
+        rows.append(Q.make(t, f'cmp:MA_s{stage}', spec, msgs, ids, dec, dict(memory_ids=[x['memory_id'] for x in mems]),
+                           M.capacity(ids, dec), _cmp_versions(ma, f'stage{stage}')))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    NA.jsonl(out / 'failures.jsonl', failures)
+    r = _cmp_write(out, rows, spec, _cmp_versions(ma, f'stage{stage}'), dec['max_new_tokens'], a,
+                   f'cmp MemAdapter stage {stage}', dict(previous_sha256=NA.file_sha(a.previous), failures=len(failures),
+                                                         failure_reasons=dict(Counter(f['reason'][:40] for f in failures))))
+    print(json.dumps(r, indent=1))
+
+
 def cmd_train_selector(a):
     """S1/S2: refuses without approval. The GPU body is added only after the selector inventory fixes the target
     modules in the joint execution config (plan: 'verify actual text linear modules before approval')."""
@@ -965,13 +1069,27 @@ def main(argv=None):
     for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--configs', '--out'):
         rb.add_argument(x, required=True)
     rb.add_argument('--approval'); rb.add_argument('--reranker', default=RERANKER_PATH)
+    ma = s.add_parser('memadapter-materialize')
+    for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--out'):
+        ma.add_argument(x, required=True)
+    ma.add_argument('--k', type=int, default=10); ma.add_argument('--memadapter-root', default=MEMADAPTER_ROOT)
+    ma.add_argument('--inventory', default=INV)
+    mn = s.add_parser('memadapter-next')
+    for x in ('--tasks', '--store-root', '--frozen', '--previous', '--out'):
+        mn.add_argument(x, required=True)
+    mn.add_argument('--stage', type=int, choices=(2, 3), required=True)
+    mn.add_argument('--memadapter-root', default=MEMADAPTER_ROOT); mn.add_argument('--inventory', default=INV)
+    for p_ in (ma, mn):
+        for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+            p_.add_argument(x, type=int)
     ts = s.add_parser('train-selector'); ts.add_argument('--method', required=True); ts.add_argument('--approval')
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
      'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader,
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
-     'rerank-bench': cmd_rerank_bench}[a.cmd](a)
+     'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
+     'memadapter-next': cmd_memadapter_next}[a.cmd](a)
 
 
 if __name__ == '__main__':
