@@ -615,6 +615,32 @@ def cmd_plumbing_reader(a):
     print(len(rows), 'PLUMBING reader rows at evidence budget', a.budget)
 
 
+SMOKE_MEMORY_SEQ_NOTE = 'peak memory measured only up to the smoke max sequence; longer rows need their own check'
+
+
+def smoke_budget(tokens_per_arm, max_seq, receipt, steps, *, margin=1.25, reserve_s=300., save_s=10.):
+    """Training GPU seconds from the REAL 8k smoke (researcher decision #5: final rows x sequence length x smoke
+    throughput). planned = load + tokens / smoke tok/s (overall, incl. the first step) + first-step overhead + save;
+    worst = margin x planned + reserve. Pure (CPU-testable); the WP2 prefill bound stays as the historical field."""
+    sm = receipt['trainer']['smoke']['throughput']
+    tok_s = sm['tokens_per_s']
+    rest = steps[1:]
+    steady = sum(x['step_tokens'] for x in rest) / sum(x['seconds'] for x in rest)
+    first = steps[0]
+    first_overhead = max(0., first['seconds'] - first['step_tokens'] / steady)
+    train_s = tokens_per_arm / tok_s
+    planned = receipt['load_s'] + train_s + first_overhead + save_s
+    return dict(basis=f"8k smoke {receipt['trainer']['method']} {sm['tokens']} tokens / {sm['seconds']} s = {tok_s} tok/s "
+                      f"(steady {round(steady, 1)}), load {receipt['load_s']} s, first-step overhead {round(first_overhead)} s",
+                tokens_per_arm=tokens_per_arm, tokens_per_s=tok_s, steady_tokens_per_s=round(steady, 1),
+                planned_s=round(planned), worst_s=round(margin * planned + reserve_s), margin=margin, reserve_s=reserve_s,
+                smoke_max_seq=sm['max_seq_tokens'], smoke_peak_reserved_GiB=round(receipt['peak_reserved_bytes'] / 2 ** 30, 2),
+                memory_within_smoke=bool(max_seq is not None and max_seq <= sm['max_seq_tokens']),
+                memory_note=None if max_seq is not None and max_seq <= sm['max_seq_tokens'] else SMOKE_MEMORY_SEQ_NOTE,
+                short_sequence_note='smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, '
+                                    'hence the margin; the trainer hard deadline still bounds the run')
+
+
 def cmd_check_reader(a):
     t0 = time.monotonic()
     cfg = config()['reader']
@@ -661,9 +687,14 @@ def cmd_check_reader(a):
                                basis=f'WP2 Qwen35 prefill {pre} tok/s / 4 (fwd+bwd+recompute)'),
                turn_end=T.TURN_END['Qwen35'], prompt_equals_inference_chat_ids=True,
                executor_checkout_head=git('rev-parse', 'HEAD'), cpu_seconds=round(time.monotonic() - t0, 1))
+    if a.smoke_receipt:
+        rec_path = Path(a.smoke_receipt)
+        steps = read_jsonl(rec_path.parent / 'steps.jsonl')
+        out['smoke_budget'] = dict(smoke_budget(tok, out['seq_tokens']['max'], json.loads(rec_path.read_text()), steps),
+                                   receipt_sha256=NA.file_sha(rec_path))
     NA.jdump(Path(a.out), out)
     print(json.dumps({k: out[k] for k in ('cap_role', 'render', 'over_cap_refused', 'encoded', 'seq_tokens', 'evidence_tokens_by_source_type',
-                                          'plan', 'time_bound')}, indent=1))
+                                          'plan', 'time_bound', 'smoke_budget') if k in out}, indent=1))
 
 
 def cmd_check_selector(a):
@@ -1299,6 +1330,7 @@ def main(argv=None):
     cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
     cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE,
                     help='effective 12,000 (researcher 12-02); 4096 only as the legacy diagnostic comparison')
+    cr.add_argument('--smoke-receipt', help='TRAIN_RECEIPT.json of the 8k smoke (steps.jsonl beside it): adds smoke_budget')
     cr.add_argument('--inventory', default=INV)
     cr.add_argument('--deploy-min', type=int, default=6000, help='evidence tokens counted as deployment-length (report only)')
     cs = s.add_parser('check-selector')
