@@ -1,5 +1,5 @@
 {
- "protocol": "naa-b-rl-w1-interface-v2",
+ "protocol": "naa-b-rl-w1-interface-v3",
  "utc": "2026-12-02T07:16:21Z",
  "plan": {
   "pr": 55,
@@ -8,7 +8,7 @@
  },
  "execution_tree": {
   "branch": "work/naa-resource-learning-b-20261202",
-  "head": "20c87222 (code) on branch work/naa-resource-learning-b-20261202",
+  "head": "11d51862 (code) on branch work/naa-resource-learning-b-20261202",
   "base": "a8852ac1",
   "decision": "a8852ac1 code == B's executed d9da8c52 minus WP2 online R2A (r2a.py, rc_wp2_b.py, its test) and minus runner consecutive_start (opt-in, default off). Nothing to cherry-pick: the plan stops online R2A. A branches its data/eval modules from e7cc049a (or a8852ac1) and B merges; the common SHA is fixed after both modules exist.",
   "b_owned_paths": [
@@ -40,20 +40,20 @@
   "prepare-stores": "--runtime-root <A runtime root> --tasks <runtime_dev.jsonl> --out <B store root>",
   "supply (unchanged WP3)": "scripts/need_aware/naa_wp3.py supply --store-root <B store root> --tasks <runtime_dev.jsonl> --out <B supply dir>",
   "materialize": "--tasks <runtime_dev.jsonl> --store-root <B store root> --supply-out <B supply dir> --direct <direct.jsonl> --explicit <explicit.jsonl> --arms diag:N,diag:O,diag:B1,diag:E0,diag:C,diag:Cn,diag:X:neutral,diag:X:target --models Qwen35,G0e --out <dir>",
-  "check-reader": "--fit <train_fit.jsonl> --store-root <B fit stores> --tasks <fit runtime tasks> --forbidden-owners <file> --max-seq 4096 --out <json>",
+  "check-reader": "--fit <train_fit.jsonl> --store-root <B fit stores> --tasks <fit runtime tasks> --forbidden-owners <file> --max-seq 12000 --out <json>",
   "check-selector": "--fit <selector_fit.jsonl> --store-root <B fit stores> --supply-out <B fit supply> --out <json>",
   "tests": "PYTHONPATH=src:tests /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python -m pytest -p no:cacheprovider tests/test_naa_resource_learning_b.py",
   "materialize-targets": "--targets <targets.jsonl> --forbidden-owners <file> --store-root <B fit stores> --tasks <fit runtime tasks> [--gpu-seconds N] --out <dir>",
   "format-report": "--predictions <exported predictions jsonl> --out <json>  (strict parser, no gold)",
-  "execution (unchanged W3 path)": "materialize/materialize-targets with --gpu-seconds write MANIFEST.json (naa-wp2-manifest-v1); after approval: naa_agent.py infer -> export -> seal_wp2_export (plumbing run 1,644/1,644 FINISHED on the WP3 confirm wiring manifest)"
+  "execution (unchanged W3 path)": "materialize/materialize-targets with --gpu-seconds write MANIFEST.json (naa-wp2-manifest-v1); after approval: naa_agent.py infer -> export -> seal_wp2_export (plumbing run 1,644/1,644 FINISHED on the WP3 confirm wiring manifest)",
+  "check-reader (legacy diagnostic only)": "same command with --max-seq 4096: the plan's original initial cap, kept ONLY as a diagnostic comparison; output marked cap_role=legacy_diagnostic_only; never used for admission or training"
  },
  "verified": {
-  "cpu_regression": "93/93 passed on 2bb0977b; resource-learning file 15/15 on 20c87222",
-  "wiring_equivalence": "140 exposed WP3 confirm tasks: every comparable request byte-identical to the historical W3 manifest be1a4b97 (Qwen B1 140, E0 140, C 131, Cn 131; G0e C 55; identical not-evaluable sets). Wiring only, never Ddiag.",
-  "reader_lengths_plumbing": "80 legal training-side owners, PLUMBING replies: evidence 8192 -> train seq p50 8402 (80/80 > 4096, refused, no truncation); evidence 3400 -> p50 3612 (0 over 4096)."
+  "cpu_regression": "93/93 passed on 11d51862 (resource-learning 15/15 + WP3/WP4/agent/runtime/reply/W4/v11 regressions)",
+  "wiring_equivalence": "140 exposed WP3 confirm tasks: every comparable request byte-identical to the historical W3 manifest be1a4b97 (Qwen B1 140, E0 140, C 131, Cn 131; G0e C 55; identical not-evaluable sets). Wiring only, never Ddiag. Re-verified after the counter fix with --models Qwen35 only: identical.",
+  "reader_lengths_plumbing": "80 legal training-side owners, PLUMBING replies, packs regenerated with the deployment counter: evidence p50 8,184 / max 8,192 -> train seq p50 8,293 / p95 8,361 / max 8,394: 0/80 refused at the effective 12,000 cap; 80/80 refused at the legacy 4,096 diagnostic cap. (Earlier p50 8,402 rows were packed with a Qwen-only counter and exceed 8,192 under the deployment counter; superseded.)"
  },
  "open_items_for_joint_config": [
-  "max_train_sequence: 4096 (training evidence <= ~3400, shorter than the 8192 evaluation packs) vs <= ~8.5k (same packs; memory verified only by the 20-step smoke; ~2x training time)",
   "E0 candidates are CPU-bound: measured 68 s p50 / task -> Ddiag 9.8 h, Dselect 5.9 h, formal 5000 98 h, fit tasks ~51 h; GPU reranking (e.g. the idle A4500) needs approval + an S0 equivalence check",
   "selector target modules (proposal q_proj,v_proj: 56 modules, 1.15M params) and the base pairwise formula (B choice: RankNet softplus(-margin))"
  ],
@@ -63,5 +63,14 @@
   "training": false,
   "paid_api": false,
   "formal_test": false
- }
+ },
+ "effective_max_train_sequence": {
+  "value": 12000,
+  "source": "researcher 2026-12-02 (B record 5e862d01): deployment-length ~8k evidence packs; 12,000 = common native input cap; train-reader admission and the training config bind this value",
+  "legacy_diagnostic": 4096
+ },
+ "resolved_items": [
+  "max_train_sequence = 12,000 (researcher 12-02); 4096 legacy diagnostic only; 8k memory/throughput measured by the 20-step smoke"
+ ],
+ "evidence_counter": "every evidence pack (runtime arms, train_fit source_ids, target requests, PLUMBING) is counted with the deployment counter = max over the Qwen35 and G0e native tokenizers (WP3 rule), cap 8,192, independent of the models in a request file; train_fit rows whose source_ids exceed 8,192 under this counter are refused (B never crops)"
 }

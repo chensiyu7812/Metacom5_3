@@ -121,7 +121,8 @@
   "packing": "complete original turns; dedup; chronological; no gold or options in retrieval",
   "allow_b1_reference": true,
   "same_candidates_for_S0_S1_S2": true,
-  "cache_offline_only_for_quality": true
+  "cache_offline_only_for_quality": true,
+  "evidence_counter": "max over Qwen35 and G0e native tokenizers for every pack, independent of the requested models"
  },
  "diagnosis": {
   "arms": [
@@ -183,7 +184,10 @@
   "gradient_accumulation": 16,
   "epochs": 2,
   "seed": 17,
-  "initial_max_train_sequence": 4096,
+  "max_train_sequence": 12000,
+  "max_train_sequence_source": "researcher 2026-12-02 (deployment-length ~8k evidence packs); effective value bound by train-reader admission",
+  "legacy_diagnostic_max_train_sequence": 4096,
+  "legacy_diagnostic_note": "plan v1.0 initial_max_train_sequence (EXPERIMENT_CONFIG.json unchanged); diagnostic comparison only, never training or admission",
   "truncate_key_evidence": false,
   "native_turn_end": 248046,
   "smoke_steps": 20,
@@ -216,7 +220,7 @@
     ]
    },
    "max_train_sequence": 12000,
-   "max_train_sequence_basis": "researcher 12-02: deployment-length packs; 12,000 = common native input cap; 8,192-evidence training rows measured p50 8,402 tokens; no truncation",
+   "max_train_sequence_basis": "researcher 12-02: deployment-length packs; 12,000 = common native input cap; 8,192-evidence training rows (deployment counter) measured p50 8,293 / max 8,394 tokens; no truncation",
    "linear_attention_kernels": "fla / causal_conv1d NOT installed: Qwen3.5 24 linear-attention layers use transformers torch_chunk_gated_delta_rule (same as all past inference); 8k training memory/throughput measured only by the smoke; installing kernels would be a new runtime identity"
   }
  },
