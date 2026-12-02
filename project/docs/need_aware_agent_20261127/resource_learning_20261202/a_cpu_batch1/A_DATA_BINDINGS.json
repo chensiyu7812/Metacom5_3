@@ -1,0 +1,159 @@
+{
+  "schema": "naa-resource-learning-a-bindings-v1",
+  "purpose": "data bindings for B single joint execution config; not a second experiment config",
+  "authority_commit": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+  "plan_config_sha256": "97b1a9e389a73a4086f359f3015b52bd2045b72b63d239d0105b12d0e638a2a1",
+  "researcher_adopted": true,
+  "researcher_amendment_date": "2026-12-02",
+  "b_verified_head": "5c1025fad1808773e285f937f19135e0603f73e8",
+  "joint_execution_sha": null,
+  "authorization": {
+    "cpu_data_preparation": true,
+    "gpu": false,
+    "training": false,
+    "paid_api": false,
+    "formal_test": false
+  },
+  "reader": {
+    "effective_max_train_sequence": 12000,
+    "native_evidence_cap": 8192,
+    "counter": "max(Qwen35 native, Gemma4 native)",
+    "legacy_diagnostic_sequence": 4096,
+    "implicit_shortening_allowed": false,
+    "gradient_checkpointing_allowed_for_approved_smoke": true,
+    "smoke_steps": 20,
+    "gpu_feasibility_measured": false
+  },
+  "artifact_bindings": {
+    "data_census.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/census_v4/data_census.json",
+      "sha256": "379ecde63fd928ff15da3e1af06e9d892a861740274e6679d66b930616046fba",
+      "bytes": 7795
+    },
+    "splits.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/census_v4/splits.json",
+      "sha256": "2fd435af835f3f147f3f3db75663231fcf2c41f45bef90fac6e0439d05656b7e",
+      "bytes": 65043
+    },
+    "l2_census.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/training_v2/l2_census.json",
+      "sha256": "aa16efd8597cd3a1e3095769bf1d2003a5fa8d8be60fbfe964334c1be35bab6e",
+      "bytes": 1362
+    },
+    "runtime_dev.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/packets_v2/runtime/runtime_dev.jsonl",
+      "sha256": "b2634c404ce6a98634239cae29388c896f19447a2686c64d2541519dffb408ce",
+      "bytes": 1686455
+    },
+    "eval_dev_private.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/packets_v2/evaluation/eval_dev_private.jsonl",
+      "sha256": "dbbfff4aa0d10396024b5f2d67b4cbbb6c17f990f18e76ad93109d9b3239541a",
+      "bytes": 1329870
+    },
+    "training_fit.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/handoff_v2/training/training_fit.jsonl",
+      "sha256": "723dca93b057ec352f8683356ef466c0cc66f53882aa752508dfcaeccb05527b",
+      "bytes": 3106215
+    },
+    "training_tune_private.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/handoff_v2/evaluation/training_tune_private.jsonl",
+      "sha256": "c01608f5646274f9f738a6b6113df4536783afb92bb7f3e3c1979981ad1c135f",
+      "bytes": 250534
+    },
+    "g0_direct_fit_queue.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/handoff_v2/generation/g0_direct_fit_queue.jsonl",
+      "sha256": "42d69da7851e737c36eb970a51758889ef447d9225193ab4a4ac269252f64102",
+      "bytes": 1144767
+    },
+    "g0_requests.private.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/g0_requests_v1/requests.private.jsonl",
+      "sha256": "63f57098d492cc8b4fb94d5a73b8ccec38dcb63ed5b2c40f858032b211e5cd0e",
+      "bytes": 2314234
+    },
+    "diagnostic_inputs.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/diagnostics_v3/diagnostic_inputs.jsonl",
+      "sha256": "3bfe44f5891d06e21f356a8b97aef149d495dbd74095e910e55c568fed696455",
+      "bytes": 24302915
+    },
+    "explicit_reference_materials.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/diagnostics_v3/explicit_reference_materials.jsonl",
+      "sha256": "ccdb4bbbb1f4c0130c8792275612cf036fffd7d66a4cd12b84044e55d4a09d2a",
+      "bytes": 1095835
+    },
+    "controlled_candidates.jsonl": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/diagnostics_v3/controlled_candidates.jsonl",
+      "sha256": "92cf1578736361820655ee59aaf2324ed22a9021af1d55b65222908f9e91636c",
+      "bytes": 12838454
+    },
+    "forbidden_owners.txt": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/handoff_v2/forbidden_owners.txt",
+      "sha256": "b2769c20bd68e30759801f47948f97326c1cc73b25588856adb4bc0d01bd794d",
+      "bytes": 5548
+    },
+    "source_review.private.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/reviews_v1.private.json",
+      "sha256": "85eb46258a9b0d9235ff992f050cfa8c828ff417b9a446d0b7b5d4105ad1ff1f",
+      "bytes": 12585
+    },
+    "supplemental_census.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/SUPPLEMENTAL_CENSUS.json",
+      "sha256": "4cb9bdd4c6092834579463b688500f2af9b60a37e0d9b7d49050c38402cdce7f",
+      "bytes": 1205
+    },
+    "audit.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/audit_v2/AUDIT.json",
+      "sha256": "0703ab35b762be8872911f28475fcb756251fd4c4610a7364724424b2792167e",
+      "bytes": 837
+    },
+    "length_check.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/CHECK_READER.actual_supplemental_12000.json",
+      "sha256": "060222df18d218924e06f355d02a976542317815180af9318ac306220b490ba1",
+      "bytes": 1870
+    },
+    "power_scenarios.json": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/power_v2/result.json",
+      "sha256": "3cf4424fd0809c8451c178119966d7b5ff5004ffe6077bcc10ef55559a6901e4",
+      "bytes": 8651
+    }
+  },
+  "actual_source_counts": {
+    "fit": {
+      "A_bounded_source_review": 17,
+      "A_constructed_pair": 14,
+      "ESConv_original_human": 400
+    },
+    "tune": {
+      "A_bounded_source_review": 2,
+      "ESConv_original_human": 40
+    }
+  },
+  "g0_self_distilled_accepted": 0,
+  "training_ready": false,
+  "dselect_protocol_guardrail": {
+    "G0": "method:A",
+    "G1": "method:E",
+    "G2": "method:B",
+    "max_new_tokens": 64,
+    "include_format_failure": true,
+    "include_length_termination": true,
+    "missing_metadata_is_unknown": true
+  },
+  "g0_generation_proposal": {
+    "fit_requests": 417,
+    "input_tokens": 165019,
+    "max_output_tokens_each": 256,
+    "output_tokens_hard_cap": 106752,
+    "attempt_limit": "B must specify in approved budget",
+    "measured_gpu_seconds": null,
+    "approved": false
+  },
+  "first_week_gpu_selector_throughput": "NOT_RUN_B_PENDING_APPROVAL",
+  "blocked_semantic_work": [
+    "long-pack source checks",
+    "preferred G0 target generation and answer/source acceptance",
+    "133 subject candidates plus 1 update candidate",
+    "controlled background semantic verification",
+    "selector window labels",
+    "independent 80-example review"
+  ]
+}
