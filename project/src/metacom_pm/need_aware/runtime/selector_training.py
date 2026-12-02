@@ -312,3 +312,48 @@ def score_candidates(scorer, query, windows, *, selector_id, adapter_sha256, sup
         sc = {w.window_id: float(torch.sigmoid(scorer.logit_gap(query, w.text))) for w in windows}   # unrounded
     return dict(task_id=supply_record['task_id'], selector_id=selector_id, adapter_sha256=adapter_sha256,
                 candidate_digest=candidate_digest(supply_record), scores=sorted(sc.items()))
+
+
+# ------------------------------------------------------------------ batched scoring (S0 / S1 / S2, CPU or GPU)
+class BatchReranker:
+    """E0's scorer (evidence.QwenReranker: same prompt, truncation, left padding, P(yes) from log_softmax over
+    [no, yes]) with a device / dtype / batch choice and an optional SHA-bound LoRA merged once. S1/S2 are the base
+    reranker + a merged adapter, so their scoring cost equals S0's on the same device."""
+
+    def __init__(self, model, tokenizer, *, device='cpu', batch=32, max_length=1024):
+        from ..agent import evidence as EV
+        self.EV, self.model, self.tok, self.device, self.batch, self.max_length = EV, model, tokenizer, device, batch, max_length
+        self.yes = tokenizer.convert_tokens_to_ids('yes')
+        self.no = tokenizer.convert_tokens_to_ids('no')
+        self.pre = tokenizer.encode(EV.QwenReranker.PREFIX, add_special_tokens=False)
+        self.suf = tokenizer.encode(EV.QwenReranker.SUFFIX, add_special_tokens=False)
+        self.tokens = 0
+
+    def score(self, query, documents):
+        import torch
+        pairs = [f'<Instruct>: {self.EV.RERANK_INSTRUCTION}\n<Query>: {query}\n<Document>: {d}' for d in documents]
+        out = []
+        with torch.inference_mode():
+            for i in range(0, len(pairs), self.batch):
+                enc = self.tok(pairs[i:i + self.batch], padding=False, truncation='longest_first',
+                               return_attention_mask=False, max_length=self.max_length - len(self.pre) - len(self.suf))
+                ids = [self.pre + e + self.suf for e in enc['input_ids']]
+                self.tokens += sum(map(len, ids))
+                b = self.tok.pad({'input_ids': ids}, padding=True, return_tensors='pt')
+                b = {k: v.to(self.device) for k, v in b.items()}
+                last = self.model(**b).logits[:, -1, :].float()
+                two = torch.stack([last[:, self.no], last[:, self.yes]], dim=1)
+                out += torch.nn.functional.log_softmax(two, dim=1)[:, 1].exp().tolist()
+        return out
+
+
+def equivalence(stored_record, new_scores, *, keep=15):
+    """Technical S0 equivalence of a re-implementation/device against the stored CPU fp32 E0 record (no labels).
+    new_scores: window_id -> P(yes) in DENSE order of the stored candidates."""
+    cpu = {c['window_id']: c['rerank_score'] for c in stored_record['candidates']}
+    diff = [abs(cpu[w] - new_scores[w]) for w in cpu]
+    stored_top = [c['window_id'] for c in stored_record['candidates']][:keep]
+    order = sorted(stored_record['candidates'], key=lambda c: (-new_scores[c['window_id']], c['lo'], c['window_id']))
+    new_top = [c['window_id'] for c in order][:keep]
+    return dict(max_abs_diff=max(diff), mean_abs_diff=sum(diff) / len(diff), top_set_equal=set(stored_top) == set(new_top),
+                top_order_equal=stored_top == new_top, top_overlap=len(set(stored_top) & set(new_top)))

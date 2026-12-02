@@ -290,3 +290,78 @@ def test_g1_g2_matched_compute_and_valid_pair_normalisation():
     a = T.reader_step_loss(nll, 12., lp_c, lp_r, method='G2', weight=.1, margin=.5, n_valid=2)
     assert torch.allclose(a, nll / 12 + .1 * torch.nn.functional.softplus(torch.tensor(.5 - .5)) / 2)
     assert torch.allclose(T.reader_step_loss(nll, 12., lp_c, None, method='G2', weight=.1, margin=.5, n_valid=2), nll / 12)
+
+
+# ------------------------------------------------------------------ researcher 12-02 supplement (items 2, 4, 5)
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/need_aware'))
+
+
+class PadTok(RerankTok):
+    """RerankTok + batch calls + left padding (HF surface used by BatchReranker)."""
+    def __call__(self, text, **kw):
+        if isinstance(text, list):
+            return {'input_ids': [super(PadTok, self).__call__(t, **kw)['input_ids'] for t in text]}
+        return super().__call__(text, **kw)
+
+    def pad(self, enc, padding=True, return_tensors='pt'):
+        ids = enc['input_ids']; n = max(map(len, ids))
+        return {'input_ids': torch.tensor([[0] * (n - len(x)) + x for x in ids]),
+                'attention_mask': torch.tensor([[0] * (n - len(x)) + [1] * len(x) for x in ids])}
+
+
+def test_batch_reranker_matches_single_scoring_and_bench_reports_equivalence(setup):
+    import resource_learning_run as RLR
+    from test_need_aware_wp3_supply import WordTok
+    task, store = setup
+    model, tok, wt = tiny_reranker(), PadTok(), WordTok()
+    wins = EV.windows(store.units, wt)                             # the frozen window size (shared_windows rebuilds it)
+    br = S.BatchReranker(model, tok, batch=3)
+    sc = br.score(query_text(task), [w.text for w in wins])
+    one = S.RerankScorer(model, tok)
+    assert all(abs(x - float(torch.sigmoid(one.logit_gap(query_text(task), w.text)))) < 1e-5 for x, w in zip(sc, wins))
+    order = sorted(range(len(wins)), key=lambda i: (-sc[i], wins[i].lo, wins[i].window_id))
+    rec = dict(task_id=task.task_id, store_id=store.store_id, window_spec='x',
+               candidates=[dict(window_id=wins[i].window_id, lo=wins[i].lo, hi=wins[i].hi, dense_rank=i,
+                                rerank_score=round(sc[i], 6)) for i in order])
+    r = RLR.bench_task(br, task, store, rec, RLR.shared_windows(store, rec, wt), count)
+    assert r['max_abs_diff'] < 1e-5 and r['top_set_equal'] and r['pack_equal'] and r['windows'] == len(wins)
+
+
+def test_format_report_is_strict_and_gold_free():
+    import resource_learning_run as RLR
+    rows = [dict(model_label='Qwen35', reader_id='G1', arm='method:E', text='Final Answer: B', finish_reason='eos', output_tokens=5),
+            dict(model_label='Qwen35', reader_id='G1', arm='method:E', text='The answer is B because ...', finish_reason='length',
+                 output_tokens=64),
+            dict(model_label='Qwen35', reader_id='G0', arm='method:A', text=' Final Answer: C\n', finish_reason='eos', output_tokens=6)]
+    out = RLR.format_report(rows)
+    e, a0 = out['Qwen35|G1|method:E'], out['Qwen35|G0|method:A']
+    assert e['format_failure'] == 1 and e['length_stop'] == 1 and e['format_failure_rate'] == .5
+    assert a0['format_failure'] == 0 and a0['length_stop'] == 0
+
+
+def test_training_approval_scopes_smoke_and_full():
+    import resource_learning_run as RLR
+    base = dict(protocol=RLR.TRAIN_APPROVAL_PROTOCOL, authorized=True, kind='reader', methods=['G1'], executor_checkout_head='h',
+                fit_sha256='f', train_config_sha256='c', runtime_sha256='r', base_sha256='b', max_gpu_seconds=900,
+                researcher='x', decision_evidence='y')
+    kw = dict(kind='reader', method='G1', head='h', clean=True, fit_sha='f', config_sha='c', planned_steps=376,
+              runtime_sha='r', base_sha='b')
+    assert all(RLR.train_admission(dict(base, scope='smoke', approved_steps=20), **kw).values())
+    assert not RLR.train_admission(dict(base, scope='smoke', approved_steps=376), **kw)['steps']
+    assert all(RLR.train_admission(dict(base, scope='full', approved_steps=376), **kw).values())
+    assert not RLR.train_admission(dict(base, approved_steps=376), **kw)['scope']
+    assert not RLR.train_admission(dict(base, scope='full', approved_steps=376), **dict(kw, method='G2'))['method']
+    assert RLR.MAX_TRAIN_SEQUENCE >= 12000 > 8192                    # deployment-length packs, never 4096 by default
+
+
+def test_reader_log_reports_step_tokens_for_throughput():
+    rows = reader_rows()
+    nat = FakeNative()
+    enc_one = T.native_encoder(nat, turn_end_id=ChatTok.EOT, context_limit=256)
+    epochs = [T.encode_reply(e, enc_one, eos_ids=[ChatTok.EOT], turn_end_id=ChatTok.EOT)[0] for e in T.reader_epochs(rows, 17, 1)]
+    model = tiny_model(); LORA.apply(model, suffixes=('q_proj', 'v_proj'), r=4, alpha=8, seed=17)
+    out = T.train_reader(model, epochs, dict(learning_rate=1e-2, weight_decay=0., warmup_steps=1, gradient_accumulation=2,
+                                             pair_weight=.1, margin=.5, seed=17, method='G2'), guard=NoGuard(), max_steps=2)
+    assert all(x['step_tokens'] > 0 and x['max_seq_tokens'] > 0 for x in out['log'])

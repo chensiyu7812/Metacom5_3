@@ -56,6 +56,12 @@ LEDGERS = dict(w3='/opt/tokkio-data0/naa/20261128/agent_b/runs/w3-v11/model/LEDG
 SUPPLY_CACHES = ('/opt/tokkio-data0/naa/20261128/agent_b/wp3/supply_dev', '/opt/tokkio-data0/naa/20261128/agent_b/wp3/supply_confirm')
 TRAIN_LOCK = '/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock'
 TRAIN_APPROVAL_PROTOCOL = 'naa-rl-train-approval-v1'
+# Researcher 2026-12-02 (record 5e862d01): G1/G2 train on deployment-length (~8k) evidence packs; the plan's initial
+# 4096 is NOT the default. The cap is the common native input cap (12,000) so every 8,192-evidence pack + target
+# fits without truncation; memory/throughput are measured in the 20-step smoke and reported if they do not fit.
+MAX_TRAIN_SEQUENCE = M.COMMON_INPUT_CAP
+DEPLOY_EVIDENCE = EV.NATIVE_BUDGET
+TARGET_MAX_NEW_TOKENS = 384           # self-distillation replies (same cap as the RC Act protocol); length stops are reported
 PREVIEW_PROTOCOL = 'naa-rl-manifest-preview-v1'
 # Experiment-1 arm -> historical ledger arm whose real per-call time is the closest measured analogue
 ARM_ANALOGUE = {'N': ('w40', 'NoMem'), 'O': ('w40', 'OptOnly'), 'B1': ('w3', 'B1'), 'E0': ('w3', 'E0'),
@@ -328,6 +334,39 @@ def direct_ids(path):
     return out
 
 
+INDEX_FIELDS = ('logical_id', 'task_id', 'task_mode', 'persona_group', 'arm', 'model_label', 'model_id', 'request_sha256',
+                'status', 'duplicate_of', 'reason')
+
+
+def runner_manifest(out, rows, labels, bindings, versions, max_new_tokens, a, scope):
+    """naa-wp2-manifest-v1 exactly as naa_wp3 manifest builds it, so the W3 execution path (naa_agent.py infer ->
+    export -> seal_wp2_export) runs it unchanged. Never an authorization; caps are proposals bound later."""
+    from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
+    from metacom_pm.need_aware.runtime.budget import default_caps
+    order = {x: i for i, x in enumerate(labels)}
+    rows = sorted(rows, key=lambda r: order[r['model_label']])          # stable: file order inside a model
+    dedupe = Q.deduplicate(rows)
+    NA.jsonl(out / 'requests.private.jsonl', rows)
+    NA.jsonl(out / 'requests.index.jsonl', [{k: r.get(k) for k in INDEX_FIELDS if r.get(k) is not None or k == 'request_sha256'}
+                                            for r in rows])
+    caps = default_caps(dedupe['physical_unique'], gpu_seconds=a.gpu_seconds, max_physical_calls=a.max_physical_calls,
+                        per_model_gpu_seconds=a.per_model_gpu_seconds)
+    caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP, max_model_loads_per_model=2, teardown_seconds=10)
+    m = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False, scope=scope, model_order=labels,
+             bindings={x: {**bindings[x].__dict__, 'g_id': bindings[x].g_id, 'decode': bindings[x].decode(max_new_tokens)}
+                       for x in labels},
+             checkpoints={x: NA.checkpoint_headers(bindings[x]) for x in labels}, runtime=NA.runtime_pins(),
+             versions=versions, caps=caps, counts=dedupe, order_rule='model order, then input file order',
+             requests_file='requests.private.jsonl', requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+             requests=[{k: r.get(k) for k in ('logical_id', 'task_id', 'task_mode', 'persona_group', 'arm', 'model_label',
+                                              'request_sha256', 'status', 'reason', 'duplicate_of')
+                        if r.get(k) is not None or k == 'request_sha256'} for r in rows],
+             executor_checkout_head=git('rev-parse', 'HEAD'))
+    m['scope_sha256'] = digest({k: m[k] for k in ('requests_sha256', 'model_order', 'caps', 'versions')})
+    NA.jdump(out / 'MANIFEST.json', m)
+    return manifest_sha256(m), dedupe
+
+
 def cmd_materialize(a):
     """Private requests for the named arms; the preview manifest is never executable and binds no approval."""
     t0 = time.monotonic()
@@ -401,8 +440,104 @@ def cmd_materialize(a):
                    status=dict(Counter(f"{r['model_label']}|{r['arm']}|{r['status']}" for r in rows)),
                    input_tokens={k: dict(p50=pct(v, .5), p95=pct(v, .95), max=max(v)) for k, v in sorted(toks.items())},
                    cpu_seconds=round(time.monotonic() - t0, 1))
+    if a.gpu_seconds:
+        preview['runner_manifest_sha256'], _ = runner_manifest(out, rows, labels, bindings, versions, RL.SP.MAX_NEW_TOKENS, a,
+                                                               'NAA resource learning: ' + ','.join(preview['arms']))
     NA.jdump(out / 'RUN_MANIFEST.preview.json', preview)
     print(json.dumps({k: preview[k] for k in ('counts', 'status', 'input_tokens', 'cpu_seconds')}, indent=1))
+
+
+# ------------------------------------------------------------------ self-distillation targets (researcher item 3)
+class _Slot:
+    """Minimal task identity for message-only rows (e.g. ESConv L3): the request layer needs id / mode / owner."""
+    def __init__(self, task_id, owner):
+        self.task_id, self.task_mode, self.persona_group = task_id, 'generation', owner
+
+
+def cmd_materialize_targets(a):
+    """G0 (= base Qwen35) natural replies under CLEAN Direct evidence for fit-only rows (L1: training task + A's
+    training-side Direct ids; L3: A's messages as given). A checks answer/source before any becomes a target.
+    Requests use the natural protocol (no MCQ instruction); greedy decode; length stops are kept and reported."""
+    t0 = time.monotonic()
+    rows = read_jsonl(a.targets)
+    forbidden = set(Path(a.forbidden_owners).read_text().split())
+    smap, cache = stores(a.store_root) if a.store_root else ({}, None)
+    by_task = {t.task_id: t for t in load_runtime(Path(a.tasks))} if a.tasks else {}
+    count = NA.SymmetricCounter(['Qwen35', 'G0e'])
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    native = M.NativeTokenizer(spec)
+    decode = spec.decode(a.max_new_tokens)
+    versions = dict(rl=RL.RL_VERSION, writer=WRITER_VERSION, reader=R.READER_VERSION, protocol=RL.NATURAL,
+                    purpose='self-distillation target candidates (fit only)', request=Q.REQUEST_VERSION,
+                    binding=M.BINDING_VERSION, max_new_tokens=a.max_new_tokens)
+    out_rows, seen, how = [], set(), Counter()
+    for r in rows:
+        if r.get('split') != 'fit' or r['owner_id'] in forbidden:
+            raise SystemExit(r['target_id'] + ': target generation is fit-only and never for a reserved owner')
+        if r['target_id'] in seen:
+            raise SystemExit('duplicate target_id ' + r['target_id'])
+        seen.add(r['target_id'])
+        if r.get('task_id'):
+            t, store = by_task[r['task_id']], cache.get(smap[r['task_id']])
+            if t.persona_group != r['owner_id']:
+                raise SystemExit(r['target_id'] + ': owner differs from the task owner')
+            b = RL.provide('diag', 'X:direct_clean', t, store, count_tokens=count,
+                           explicit=dict(material_id=r['target_id'], task_id=t.task_id, source_ids=r['source_ids']))
+            msgs = RL.render(t, store, b, RL.NATURAL)
+            slot = _Slot(r['target_id'], r['owner_id'])
+            tr = dict(RL.trace(b, reader_id='G0', protocol=RL.NATURAL), task_id=t.task_id, source_type=r['source_type'])
+            how['direct_clean_rendered'] += 1
+        else:
+            msgs, slot = r['messages'], _Slot(r['target_id'], r['owner_id'])
+            if not msgs or msgs[-1]['role'] != 'user' or any('Final Answer:' in m['content'] for m in msgs):
+                raise SystemExit(r['target_id'] + ': messages must end with the user turn and carry no MCQ instruction')
+            tr = dict(version=RL.RL_VERSION, arm_id='fit:target', reader_id='G0', protocol=RL.NATURAL, as_given=True,
+                      source_type=r['source_type'])
+            how['as_given'] += 1
+        ids = native.chat_ids(msgs)
+        out_rows.append(Q.make(slot, 'fit:target', spec, msgs, ids, decode, tr, M.capacity(ids, decode), versions))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    toks = [len(r['input_ids']) for r in out_rows]
+    if a.gpu_seconds:
+        msha, dedupe = runner_manifest(out, out_rows, ['Qwen35'], {'Qwen35': spec}, versions, a.max_new_tokens, a,
+                                       'NAA resource learning: G0 self-distillation target candidates (fit only)')
+    else:
+        NA.jsonl(out / 'requests.private.jsonl', out_rows); msha, dedupe = None, Q.deduplicate(out_rows)
+    s = dict(protocol='naa-rl-target-requests-v1', targets_sha256=NA.file_sha(a.targets), render=dict(how), counts=dedupe,
+             by_source_type=dict(Counter(r['trace']['source_type'] for r in out_rows)),
+             input_tokens=dict(p50=pct(toks, .5), p95=pct(toks, .95), max=max(toks) if toks else None),
+             max_new_tokens=a.max_new_tokens, runner_manifest_sha256=msha, cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'TARGET_REQUESTS_SUMMARY.json', s); print(json.dumps(s, indent=1))
+
+
+# ------------------------------------------------------------------ gold-free 64-token protocol report (researcher item 4)
+def format_report(predictions):
+    """predictions: rows with model_label, arm, reader_id (or adapter), text, finish_reason, output_tokens,
+    max_new_tokens. Strict parse = the shared short-protocol parser; NO gold is read."""
+    from metacom_pm.need_aware.evaluation.short_mcq import extract_short_answer
+    by = defaultdict(list)
+    for p in predictions:
+        by[(p['model_label'], p.get('reader_id', 'G0'), p['arm'])].append(p)
+    out = {}
+    for (m, g, arm), ps in sorted(by.items()):
+        parsed = [extract_short_answer(p.get('text') or '') or None for p in ps]   # '' = strict parse failure
+        lengths = [p['output_tokens'] for p in ps if p.get('output_tokens') is not None]
+        out[f'{m}|{g}|{arm}'] = dict(
+            n=len(ps), format_failure=sum(x is None for x in parsed),
+            format_failure_rate=round(sum(x is None for x in parsed) / len(ps), 4),
+            length_stop=sum(p.get('finish_reason') == 'length' for p in ps),
+            length_stop_rate=round(sum(p.get('finish_reason') == 'length' for p in ps) / len(ps), 4),
+            output_tokens=dict(p50=pct(lengths, .5), p95=pct(lengths, .95), max=max(lengths) if lengths else None),
+            technical_failure=sum(p.get('status') not in (None, 'completed') for p in ps))
+    return out
+
+
+def cmd_format_report(a):
+    rows = read_jsonl(a.predictions)
+    out = dict(protocol='naa-rl-format-report-v1', predictions_sha256=NA.file_sha(a.predictions),
+               parser='evaluation.short_mcq.extract_short_answer (naa-short-mcq-v1 strict, gold-free)',
+               by_model_reader_arm=format_report(rows))
+    NA.jdump(Path(a.out), out); print(json.dumps(out['by_model_reader_arm'], indent=1)[:3000])
 
 
 # ------------------------------------------------------------------ reader data check
@@ -412,6 +547,7 @@ def render_fit_rows(rows, store_root, tasks):
     ESConv L3) are kept as given."""
     smap, cache = stores(store_root) if store_root else ({}, None)
     by_task = {t.task_id: t for t in load_runtime(Path(tasks))} if tasks else {}
+    count = NA.SymmetricCounter(['Qwen35', 'G0e'])        # the deployment evidence counter (same as materialize)
     how = Counter()
     for r in rows:
         tid = r.get('task_id')
@@ -422,9 +558,13 @@ def render_fit_rows(rows, store_root, tasks):
         t, store = by_task[tid], cache.get(smap[tid])
         if t.persona_group != r['owner_id']:
             raise T.ContractError(r['example_id'] + ': owner differs from the task owner')
-        b = RL.provide('diag', 'X:train', t, store, count_tokens=lambda s: 0,
-                       explicit=dict(material_id=r['example_id'], task_id=tid, source_ids=r['source_ids'],
-                                     order=r.get('order', 'chronological')))
+        try:
+            b = RL.provide('diag', 'X:train', t, store, count_tokens=count,
+                           explicit=dict(material_id=r['example_id'], task_id=tid, source_ids=r['source_ids'],
+                                         order=r.get('order', 'chronological')))
+        except RL.NotEvaluable as exc:
+            raise T.ContractError(r['example_id'] + ': ' + str(exc)) from exc
+        r['_evidence_tokens'] = b.packed.tokens
         msgs = RL.render(t, store, b, RL.NATURAL)
         if 'messages' in r and r['messages'] != msgs:
             raise T.ContractError(r['example_id'] + ': messages differ from the B renderer')
@@ -480,12 +620,21 @@ def cmd_check_reader(a):
                              tokens=len(native.chat_ids(r['messages']))))
     lens = [len(e['chosen'].input_ids) for e in enc]
     rej = sum(len(e['rejected']) for e in enc)
+    ev = defaultdict(list)
+    for r in rows:
+        if '_evidence_tokens' in r:
+            ev[r.get('source_type', 'plumbing')].append(r.pop('_evidence_tokens'))
+    evidence = {k: dict(rows=len(v), p50=pct(v, .5), p95=pct(v, .95), max=max(v),
+                        at_least_deploy_fraction=round(sum(x >= a.deploy_min for x in v) / len(v), 4))
+                for k, v in sorted(ev.items())}
     plan = T.reader_plan(len(enc), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
     pre = measured_prefill()['Qwen35']
     tok = cfg['epochs'] * (sum(lens) + sum(len(x.input_ids) for e in enc for x in e['rejected']))
     out = dict(protocol='naa-rl-check-reader-v1', fit_sha256=NA.file_sha(a.fit), plumbing=bool(plumbing), render=how,
                contract=contract, max_train_sequence=a.max_seq, over_cap_refused=len(over), over_cap_examples=over[:10],
                encoded=len(enc), rejected_forwards_per_epoch=rej,
+               evidence_tokens_by_source_type=evidence, deployment_evidence_min=a.deploy_min,
+               deployment_reference='WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547',
                seq_tokens=dict(p50=pct(lens, .5), p95=pct(lens, .95), max=max(lens) if lens else None),
                plan=plan, compute_parity='G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0',
                time_bound=dict(tokens_per_arm=tok, seconds_per_arm=round(tok / (pre / 4)),
@@ -493,7 +642,8 @@ def cmd_check_reader(a):
                turn_end=T.TURN_END['Qwen35'], prompt_equals_inference_chat_ids=True,
                executor_checkout_head=git('rev-parse', 'HEAD'), cpu_seconds=round(time.monotonic() - t0, 1))
     NA.jdump(Path(a.out), out)
-    print(json.dumps({k: out[k] for k in ('render', 'over_cap_refused', 'encoded', 'seq_tokens', 'plan', 'time_bound')}, indent=1))
+    print(json.dumps({k: out[k] for k in ('render', 'over_cap_refused', 'encoded', 'seq_tokens', 'evidence_tokens_by_source_type',
+                                          'plan', 'time_bound')}, indent=1))
 
 
 def cmd_check_selector(a):
@@ -520,13 +670,21 @@ def cmd_check_selector(a):
 
 
 # ------------------------------------------------------------------ GPU training (approval-bound)
+def approved_steps_for(ap, planned_steps):
+    """scope 'smoke' = the first 20 optimizer steps of the real run (technical: memory / throughput / finite; the
+    adapter is not a model); scope 'full' = exactly the planned steps."""
+    return min(T.SMOKE_STEPS, planned_steps) if ap.get('scope') == 'smoke' else planned_steps
+
+
 def train_admission(ap, *, kind, method, head, clean, fit_sha, config_sha, planned_steps, runtime_sha, base_sha):
     """Pure (CPU-testable): every binding a resource-learning training approval must carry."""
     return dict(protocol=ap.get('protocol') == TRAIN_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
                 kind=ap.get('kind') == kind, method=method in (ap.get('methods') or []),
+                scope=ap.get('scope') in ('smoke', 'full'),
                 head=ap.get('executor_checkout_head') == head, clean=bool(clean), data=ap.get('fit_sha256') == fit_sha,
                 config=ap.get('train_config_sha256') == config_sha,
-                steps=isinstance(ap.get('approved_steps'), int) and ap['approved_steps'] == planned_steps > 0,
+                steps=isinstance(ap.get('approved_steps'), int) and planned_steps > 0
+                      and ap['approved_steps'] == approved_steps_for(ap, planned_steps),
                 runtime=ap.get('runtime_sha256') == runtime_sha, base=ap.get('base_sha256') == base_sha,
                 seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
                 evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
@@ -536,7 +694,7 @@ def reader_cfg(method):
     c = config()['reader']
     return dict(method=method, learning_rate=c['learning_rate'], weight_decay=c['weight_decay'],
                 gradient_accumulation=c['gradient_accumulation'], pair_weight=c['pair_weight_G2'], margin=c['margin'],
-                seed=c['seed'], epochs=c['epochs'], warmup_ratio=c['warmup_ratio'], max_train_sequence=c['initial_max_train_sequence'],
+                seed=c['seed'], epochs=c['epochs'], warmup_ratio=c['warmup_ratio'], max_train_sequence=MAX_TRAIN_SEQUENCE,
                 lora=dict(suffixes=c['lora']['suffixes'], r=c['lora']['r'], alpha=c['lora']['alpha'], dropout=c['lora']['dropout']))
 
 
@@ -579,7 +737,7 @@ def cmd_train_reader(a):
     t_lock = time.monotonic()
     safe_device_guard(initial=True)
     guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=a.save_reserve, close_reserve=10.,
-                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(),
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(own_pid=os.getpid()),
                          on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
     import torch
     from transformers import AutoModelForMultimodalLM
@@ -598,14 +756,145 @@ def cmd_train_reader(a):
             LORA.save(out / f'adapter_epoch{ep + 1}', model, meta_cfg)
     receipt = T.train_reader(model, epochs, cfg, guard=guard, device='cuda:0', max_steps=ap['approved_steps'],
                              log_path=out / 'steps.jsonl', peak=torch.cuda.max_memory_reserved, on_epoch_end=on_epoch_end)
-    meta = LORA.save(out / 'adapter', model, meta_cfg)
-    rec = dict(kind='reader', method=a.method, approval_sha256=NA.file_sha(a.approval), train_data_sha256=NA.file_sha(a.fit),
+    smoke_only = ap['scope'] == 'smoke'
+    meta = LORA.save(out / ('adapter_SMOKE_ONLY_not_a_model' if smoke_only else 'adapter'), model, meta_cfg)
+    rec = dict(kind='reader', method=a.method, scope=ap['scope'], planned_steps=plan['total_steps'], approval_sha256=NA.file_sha(a.approval), train_data_sha256=NA.file_sha(a.fit),
                order_sha256=order_sha, base_g_id=b.g_id, lora_modules=len(names), init_adapter_sha256=init_sha, adapter=meta,
                adapter_config_sha256=digest(meta['config']), trainer=receipt, load_s=round(load_s, 1),
                peak_reserved_bytes=torch.cuda.max_memory_reserved(), gpu_wall_seconds=round(time.monotonic() - t_lock, 1),
                executor_checkout_head=git('rev-parse', 'HEAD'), train_config_sha256=config_sha, runtime=rt,
                command=list(sys.argv))
     NA.jdump(out / 'TRAIN_RECEIPT.json', rec)
+
+
+RERANK_BENCH_PROTOCOL = 'naa-rl-rerank-bench-approval-v1'
+
+
+def shared_windows(store, rec, bge_tok):
+    """The stored E0 candidate windows (dense order) with their texts, recomputed by the frozen window function."""
+    by = {w.window_id: w for w in EV.windows(store.units, bge_tok)}
+    dense = sorted(rec['candidates'], key=lambda c: c['dense_rank'])
+    missing = [c['window_id'] for c in dense if c['window_id'] not in by]
+    if missing:
+        raise SystemExit('stored candidate windows cannot be rebuilt: ' + rec['task_id'])
+    return [by[c['window_id']] for c in dense]
+
+
+def bench_task(scorer, task, store, rec, wins, count_tokens, *, clock=time.monotonic, sync=lambda: None):
+    """Score one task's 128 shared windows (texts rebuilt on CPU beforehand); timing + technical equivalence with the
+    stored CPU fp32 S0 record."""
+    before = scorer.tokens
+    sync(); t0 = clock()
+    sc = scorer.score(query_text(task), [w.text for w in wins])
+    sync(); sec = clock() - t0
+    new = {w.window_id: x for w, x in zip(wins, sc)}
+    eq = S.equivalence(rec, new)
+    s0 = RL.provide('method', 'A', task, store, count_tokens=count_tokens, supply_record=rec)
+    alt = dict(task_id=task.task_id, selector_id='S1', adapter_sha256='0' * 64, candidate_digest=RL.candidate_digest(rec),
+               scores=sorted(new.items()))
+    s1 = RL.provide('method', 'F', task, store, count_tokens=count_tokens, supply_record=rec, score_record=alt)
+    return dict(task_id=task.task_id, seconds=round(sec, 4), tokens=scorer.tokens - before, windows=len(wins),
+                pack_equal=s0.delivered_ids() == s1.delivered_ids(), **eq)
+
+
+def cmd_rerank_bench(a):
+    """GPU batched reranking: throughput of S0 and of the S1/S2 path (base + merged LoRA) + equivalence with the
+    stored CPU fp32 E0 scores. Refuses before any lock / device access without a bound approval."""
+    import fcntl
+    from metacom_pm.need_aware.runtime.authorization import executor_clean
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no rerank-bench approval: refused (CPU preparation only)')
+    ap = json.loads(Path(a.approval).read_text())
+    ids = Path(a.task_ids).read_text().split()
+    configs = a.configs.split(',')
+    checks = dict(protocol=ap.get('protocol') == RERANK_BENCH_PROTOCOL, authorized=ap.get('authorized') is True,
+                  head=ap.get('executor_checkout_head') == git('rev-parse', 'HEAD'), clean=executor_clean(ROOT)['clean'],
+                  tasks=ap.get('task_ids_sha256') == NA.file_sha(a.task_ids), configs=ap.get('configs') == configs,
+                  seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                  evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+    if not all(checks.values()):
+        raise SystemExit('rerank-bench approval does not bind this run: refused ' + json.dumps(checks))
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('bench output exists; no silent restart')
+    out.mkdir(parents=True)
+    tasks = {t.task_id: t for t in load_runtime(Path(a.tasks))}
+    smap, cache = stores(a.store_root)
+    recs = {t: json.loads((Path(a.supply_out) / 'e0' / f'{t}.json').read_text()) for t in ids}
+    from transformers import AutoTokenizer
+    bge_tok = AutoTokenizer.from_pretrained(NA.BGE_PATH, local_files_only=True)
+    t_cpu = time.monotonic()
+    wins = {t: shared_windows(cache.get(smap[t]), recs[t], bge_tok) for t in ids}          # CPU, before the GPU lock
+    cpu_windows_s = round(time.monotonic() - t_cpu, 1)
+    from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
+    safe_storage_guard(out)
+    lock = open(TRAIN_LOCK, 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    t_lock = time.monotonic()
+    safe_device_guard(initial=True)
+    guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=30., close_reserve=10.,
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(own_pid=os.getpid()), guard_every=1,
+                         on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
+    import torch
+    from transformers import AutoModelForCausalLM
+    from metacom_pm.need_aware.runtime import lora as LORA
+    tok = AutoTokenizer.from_pretrained(a.reranker, padding_side='left', local_files_only=True)
+    count = NA.SymmetricCounter(['Qwen35', 'G0e'])
+    results, stop = {}, None
+    log = open(out / 'bench.jsonl', 'a')
+    try:
+        for cfg in configs:                       # e.g. S0:fp32:32  or  S12:bf16:64 (S1/S2 path = base + merged LoRA)
+            path, dtype, batch = cfg.split(':')
+            dt = dict(fp32=torch.float32, bf16=torch.bfloat16)[dtype]
+            guard.check()
+            l0 = time.monotonic()
+            model = AutoModelForCausalLM.from_pretrained(a.reranker, dtype=dt, local_files_only=True).eval()
+            merged = None
+            if path == 'S12':                     # zero-initialised LoRA (B = 0) merged: identical weights, real code path
+                LORA.apply(model, suffixes=('q_proj', 'v_proj'), r=8, alpha=16, seed=17)
+                tmp = out / f'zero_adapter_{dtype}'
+                meta = LORA.save(tmp, model, dict(suffixes=['q_proj', 'v_proj'], r=8, alpha=16, seed=17))
+                model = AutoModelForCausalLM.from_pretrained(a.reranker, dtype=dt, local_files_only=True).eval()
+                merged = LORA.merge(model, tmp, expected_sha256=meta['adapter_sha256'],
+                                    expected_config_sha256=LORA.config_digest(meta['config']))
+            model = model.to('cuda:0')
+            load_s = time.monotonic() - l0
+            torch.cuda.reset_peak_memory_stats()
+            scorer = S.BatchReranker(model, tok, device='cuda:0', batch=int(batch))
+            rows = []
+            for tid in ids:
+                guard.check()
+                r = bench_task(scorer, tasks[tid], cache.get(smap[tid]), recs[tid], wins[tid], count,
+                               sync=torch.cuda.synchronize)
+                r['config'] = cfg
+                rows.append(r); log.write(json.dumps(r) + '\n'); log.flush()
+            sec = [r['seconds'] for r in rows]
+            results[cfg] = dict(tasks=len(rows), load_s=round(load_s, 1), seconds_total=round(sum(sec), 1),
+                                seconds_per_task=dict(p50=pct(sec, .5), p95=pct(sec, .95), max=max(sec)),
+                                tokens_per_s=round(sum(r['tokens'] for r in rows) / sum(sec)),
+                                peak_reserved_GiB=round(torch.cuda.max_memory_reserved() / 2 ** 30, 2),
+                                max_abs_diff_vs_cpu_fp32=max(r['max_abs_diff'] for r in rows),
+                                top15_set_equal=sum(r['top_set_equal'] for r in rows),
+                                top15_order_equal=sum(r['top_order_equal'] for r in rows),
+                                pack_equal=sum(r['pack_equal'] for r in rows), merged_adapter=merged)
+            del model, scorer; torch.cuda.empty_cache()
+    except T.TrainStop as exc:
+        stop = exc.reason
+    finally:
+        log.close()
+    cfgx = config()
+    f = cfgx['data']['personamem_v2']['formal_target']
+    est = {k: dict(formal_tasks=f, hours_per_selector=round(f * v['seconds_per_task']['p50'] / 3600, 2),
+                   hours_S0_S1_S2=round(3 * f * v['seconds_per_task']['p50'] / 3600, 2),
+                   hours_S0_S1_S2_p95=round(3 * f * v['seconds_per_task']['p95'] / 3600, 2)) for k, v in results.items()}
+    rec = dict(protocol='naa-rl-rerank-bench-v1', approval_sha256=NA.file_sha(a.approval), stop=stop or 'done',
+               results=results, full_test_estimate=est, gpu_wall_seconds=round(time.monotonic() - t_lock, 1),
+               cpu_window_rebuild_s=cpu_windows_s,
+               executor_checkout_head=git('rev-parse', 'HEAD'), command=list(sys.argv),
+               note='S1/S2 = base + merged LoRA (zero-init here: identical weights, so equal cost and equal scores to S0 '
+                    'on the same device/dtype); stored CPU fp32 E0 records are the S0 reference')
+    NA.jdump(out / 'RERANK_BENCH.json', rec)
+    print(json.dumps(dict(results=results, full_test_estimate=est), indent=1))
 
 
 def cmd_train_selector(a):
@@ -633,13 +922,24 @@ def main(argv=None):
     m.add_argument('--supply-out'); m.add_argument('--direct'); m.add_argument('--explicit')
     m.add_argument('--models', default='Qwen35,G0e'); m.add_argument('--protocol', default=RL.MCQ, choices=RL.PROTOCOLS)
     m.add_argument('--inventory', default=INV)
+    for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+        m.add_argument(x, type=int, help='with --gpu-seconds: also write the W3-compatible MANIFEST.json (never an approval)')
+    mt = s.add_parser('materialize-targets')
+    for x in ('--targets', '--forbidden-owners', '--out'):
+        mt.add_argument(x, required=True)
+    mt.add_argument('--store-root'); mt.add_argument('--tasks'); mt.add_argument('--inventory', default=INV)
+    mt.add_argument('--max-new-tokens', type=int, default=TARGET_MAX_NEW_TOKENS)
+    for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+        mt.add_argument(x, type=int)
+    fr = s.add_parser('format-report'); fr.add_argument('--predictions', required=True); fr.add_argument('--out', required=True)
     pr = s.add_parser('plumbing-reader')
     for x in ('--tasks', '--store-root', '--out'):
         pr.add_argument(x, required=True)
     pr.add_argument('--budget', type=int, default=EV.NATIVE_BUDGET); pr.add_argument('--limit', type=int, default=80)
     cr = s.add_parser('check-reader'); cr.add_argument('--fit', required=True); cr.add_argument('--out', required=True)
     cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
-    cr.add_argument('--max-seq', type=int, default=4096); cr.add_argument('--inventory', default=INV)
+    cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE); cr.add_argument('--inventory', default=INV)
+    cr.add_argument('--deploy-min', type=int, default=6000, help='evidence tokens counted as deployment-length (report only)')
     cs = s.add_parser('check-selector')
     for x in ('--fit', '--store-root', '--supply-out', '--out'):
         cs.add_argument(x, required=True)
@@ -649,11 +949,17 @@ def main(argv=None):
         tr.add_argument(x, required=True)
     tr.add_argument('--approval'); tr.add_argument('--store-root'); tr.add_argument('--tasks'); tr.add_argument('--forbidden-owners')
     tr.add_argument('--save-reserve', type=float, default=180.); tr.add_argument('--inventory', default=INV)
+    rb = s.add_parser('rerank-bench')
+    for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--configs', '--out'):
+        rb.add_argument(x, required=True)
+    rb.add_argument('--approval'); rb.add_argument('--reranker', default=RERANKER_PATH)
     ts = s.add_parser('train-selector'); ts.add_argument('--method', required=True); ts.add_argument('--approval')
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
      'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader,
-     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector}[a.cmd](a)
+     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector,
+     'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
+     'rerank-bench': cmd_rerank_bench}[a.cmd](a)
 
 
 if __name__ == '__main__':

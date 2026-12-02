@@ -668,6 +668,7 @@ def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.
                     pg['lr'] = cfg['learning_rate'] * min(1., (step + 1) / max(1, cfg['warmup_steps']))
                 opt.zero_grad(set_to_none=True)
                 total, rank_vals = 0., []
+                step_tokens = sum(len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected']) for e in group)
                 for e in group:
                     guard.check()
                     nll, lp_c = _reply_logp(model, e['chosen'], device)
@@ -696,7 +697,8 @@ def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.
                     for p, q in zip(params, prev):
                         q.copy_(p.detach())
                 step += 1
-                entry = dict(step=step, epoch=ep, loss=total, valid_pairs=n_valid,
+                entry = dict(step=step, epoch=ep, loss=total, valid_pairs=n_valid, step_tokens=step_tokens,
+                             max_seq_tokens=max(len(e['chosen'].input_ids) for e in group),
                              pair_term_mean=(sum(rank_vals) / len(rank_vals)) if rank_vals else None, grad_norm=gn,
                              grad_finite=True, lr=lr_used, adapter_update_l2=upd, applied=True, seconds=clock() - s0,
                              elapsed=guard.elapsed())
@@ -707,6 +709,13 @@ def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.
                     base_grads = sum(p.grad is not None for n, p in model.named_parameters() if '.lora_' not in n)
                     smoke = evaluate_smoke(log, planned_steps=min(max_steps, planned), guard=guard, peak_bytes=peak(),
                                            base_grads=base_grads)
+                    w = log[:smoke_steps]
+                    smoke['throughput'] = dict(tokens=sum(x['step_tokens'] for x in w),
+                                               seconds=round(sum(x['seconds'] for x in w), 3),
+                                               tokens_per_s=round(sum(x['step_tokens'] for x in w) / max(1e-9, sum(x['seconds'] for x in w)), 1),
+                                               max_seq_tokens=max(x['max_seq_tokens'] for x in w),
+                                               projected_planned_steps_s=round(smoke['step_seconds_p50'] * planned, 1)
+                                               if smoke['step_seconds_p50'] else None)
                     if not smoke['passed']:
                         stop = 'technical smoke failed'; break
             if stop:
