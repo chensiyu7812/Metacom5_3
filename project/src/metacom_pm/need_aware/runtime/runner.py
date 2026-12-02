@@ -107,7 +107,9 @@ def _pending(rows, ledger, caps, budget, model_label):
 
 
 def run(manifest, approval, ledger, backend_factory, *, clock=time.monotonic, guard=lambda: None,
-        result_kind='model', only_models=None):
+        result_kind='model', only_models=None, consecutive_start=None):
+    """consecutive_start ({model_label: n}, RC-WP2 2026-12-02): technical failures that ended an EARLIER run phase on the
+    same ledger without a success after them, so the consecutive-failure stop counts across phases. Default: none."""
     budget = NAABatchBudget(manifest, approval, ledger)
     caps = manifest['caps']
     rows = manifest['requests']
@@ -123,7 +125,8 @@ def run(manifest, approval, ledger, backend_factory, *, clock=time.monotonic, gu
         if model_label not in approval['models'] or (only_models and model_label not in only_models):
             continue
         try:
-            _model(model_label, rows, manifest, ledger, budget, backend_factory, clock=clock, guard=guard, caps=caps)
+            _model(model_label, rows, manifest, ledger, budget, backend_factory, clock=clock, guard=guard, caps=caps,
+                   consecutive=(consecutive_start or {}).get(model_label, 0))
         except ModelStop as exc:
             model_stops[model_label] = str(exc)
             ledger.add('MODEL_STOP', model_label=model_label, reason=str(exc),
@@ -156,11 +159,10 @@ def _reuse(rows, ledger, model_label):
                        reused_from=row['duplicate_of'], independent_observation=False)
 
 
-def _model(model_label, rows, manifest, ledger, budget, backend_factory, *, clock, guard, caps):
+def _model(model_label, rows, manifest, ledger, budget, backend_factory, *, clock, guard, caps, consecutive=0):
     if smoke_state(ledger, model_label, caps)[0] == 'complete':
         if evaluate_smoke(ledger, model_label, caps) == 'failed':
             raise ModelStop('technical smoke failed')
-    consecutive = 0
     while True:
         queue = _pending(rows, ledger, caps, budget, model_label)
         if not queue:
