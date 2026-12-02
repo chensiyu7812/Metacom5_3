@@ -341,7 +341,10 @@ class BatchReranker:
                 self.tokens += sum(map(len, ids))
                 b = self.tok.pad({'input_ids': ids}, padding=True, return_tensors='pt')
                 b = {k: v.to(self.device) for k, v in b.items()}
-                last = self.model(**b).logits[:, -1, :].float()
+                try:                                       # left padding: position -1 is every row's last token
+                    last = self.model(**b, logits_to_keep=1).logits[:, -1, :].float()
+                except TypeError:
+                    last = self.model(**b).logits[:, -1, :].float()
                 two = torch.stack([last[:, self.no], last[:, self.yes]], dim=1)
                 out += torch.nn.functional.log_softmax(two, dim=1)[:, 1].exp().tolist()
         return out
