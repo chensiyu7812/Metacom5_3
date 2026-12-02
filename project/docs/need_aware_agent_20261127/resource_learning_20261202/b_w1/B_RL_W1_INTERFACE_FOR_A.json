@@ -1,5 +1,5 @@
 {
- "protocol": "naa-b-rl-w1-interface-v1",
+ "protocol": "naa-b-rl-w1-interface-v2",
  "utc": "2026-12-02T07:16:21Z",
  "plan": {
   "pr": 55,
@@ -8,7 +8,7 @@
  },
  "execution_tree": {
   "branch": "work/naa-resource-learning-b-20261202",
-  "head": "e7cc049ac68e15e06dcd405fb18967d819945a56",
+  "head": "20c87222 (code) on branch work/naa-resource-learning-b-20261202",
   "base": "a8852ac1",
   "decision": "a8852ac1 code == B's executed d9da8c52 minus WP2 online R2A (r2a.py, rc_wp2_b.py, its test) and minus runner consecutive_start (opt-in, default off). Nothing to cherry-pick: the plan stops online R2A. A branches its data/eval modules from e7cc049a (or a8852ac1) and B merges; the common SHA is fixed after both modules exist.",
   "b_owned_paths": [
@@ -29,10 +29,11 @@
   "runtime_dev.jsonl": "RuntimeTask rows (data/contracts.RuntimeTask, unchanged schema) for Ddiag / Dselect; histories under the runtime root (HistoryResolver). No gold.",
   "direct.jsonl (diag only)": "{task_id, source_ids:[unit ids]} or the WP3 form {task_id, status:'located_unique', spans:[{source_id}]}; used ONLY by diag:C / diag:Cn; method arms refuse it.",
   "explicit.jsonl (matched controls)": "{material_id, task_id, arm:'X:<name>', source_ids:[unit ids in the owner's legal store], order:'chronological'|'given'}; units outside the store at that cutoff are refused; > 8192 evidence tokens -> not_evaluable.",
-  "train_fit.jsonl": "section 4.3 + {task_id, source_ids} for rows B renders (natural protocol = WP3 prompt without MCQ instruction); rows with only messages (e.g. ESConv L3) are taken as given. Required: example_id, group_id, owner_id, split='fit', chosen, rejected ([] or [1]), pair_mask (== bool(rejected)), source_ids, source_type L1|L2|L3, provenance, verification. L2 groups = exactly two L2 anchors. No 'Final Answer:' in prompts.",
+  "train_fit.jsonl": "section 4.3 + {task_id, source_ids} for rows B renders (natural protocol = WP3 prompt without MCQ instruction); rows with only messages (e.g. ESConv L3) are taken as given. Required: example_id, group_id, owner_id, split='fit', chosen, rejected ([] or [1]), pair_mask (== bool(rejected)), source_ids, source_type L1|L2|L3, provenance, verification. L2 groups = exactly two L2 anchors. No 'Final Answer:' in prompts. Researcher 12-02: L1/L2 inputs must be deployment-length evidence packs (8,192 cap, same counter as runtime); check-reader reports evidence tokens by source_type.",
   "selector_fit.jsonl": "{example_id, group_id, owner_id, split='fit', task_id, positive_unit_ids, negative_unit_ids (proven inapplicable/unrelated only), provenance, [source_family], [flip:{partner_example_id, own_unit_ids, other_unit_ids}]}; B maps units to the shared 128 candidate windows; unlabelled windows are never negatives.",
   "forbidden_owners.txt": "one owner id per line: every diag/select/confirm/test owner; training refuses them.",
-  "never_sent_to_b": "eval_*_private, gold, option correctness, test answers"
+  "never_sent_to_b": "eval_*_private, gold, option correctness, test answers",
+  "targets.jsonl (self-distillation)": "{target_id, owner_id, split:'fit', source_type L1|L3, and either task_id + source_ids (training-side clean Direct units; B renders the natural protocol) or messages (as given, e.g. ESConv L3)}; plus forbidden_owners.txt. B returns G0 outputs (greedy, 384 new tokens, length stops kept) for A's answer/source checks; accepted outputs become train_fit chosen targets; training inputs remain deployment-length packs (source_ids ~8k)."
  },
  "commands": {
   "env": "env CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python scripts/need_aware/resource_learning_run.py",
@@ -41,10 +42,13 @@
   "materialize": "--tasks <runtime_dev.jsonl> --store-root <B store root> --supply-out <B supply dir> --direct <direct.jsonl> --explicit <explicit.jsonl> --arms diag:N,diag:O,diag:B1,diag:E0,diag:C,diag:Cn,diag:X:neutral,diag:X:target --models Qwen35,G0e --out <dir>",
   "check-reader": "--fit <train_fit.jsonl> --store-root <B fit stores> --tasks <fit runtime tasks> --forbidden-owners <file> --max-seq 4096 --out <json>",
   "check-selector": "--fit <selector_fit.jsonl> --store-root <B fit stores> --supply-out <B fit supply> --out <json>",
-  "tests": "PYTHONPATH=src:tests /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python -m pytest -p no:cacheprovider tests/test_naa_resource_learning_b.py"
+  "tests": "PYTHONPATH=src:tests /opt/tokkio-data0/tokkio_envs/naa-cpu-py311/bin/python -m pytest -p no:cacheprovider tests/test_naa_resource_learning_b.py",
+  "materialize-targets": "--targets <targets.jsonl> --forbidden-owners <file> --store-root <B fit stores> --tasks <fit runtime tasks> [--gpu-seconds N] --out <dir>",
+  "format-report": "--predictions <exported predictions jsonl> --out <json>  (strict parser, no gold)",
+  "execution (unchanged W3 path)": "materialize/materialize-targets with --gpu-seconds write MANIFEST.json (naa-wp2-manifest-v1); after approval: naa_agent.py infer -> export -> seal_wp2_export (plumbing run 1,644/1,644 FINISHED on the WP3 confirm wiring manifest)"
  },
  "verified": {
-  "cpu_regression": "89/89 passed (resource learning + WP3 supply + WP4 backend + agent + runtime + reply + W4 revision + v11) on e7cc049a",
+  "cpu_regression": "93/93 passed on 2bb0977b; resource-learning file 15/15 on 20c87222",
   "wiring_equivalence": "140 exposed WP3 confirm tasks: every comparable request byte-identical to the historical W3 manifest be1a4b97 (Qwen B1 140, E0 140, C 131, Cn 131; G0e C 55; identical not-evaluable sets). Wiring only, never Ddiag.",
   "reader_lengths_plumbing": "80 legal training-side owners, PLUMBING replies: evidence 8192 -> train seq p50 8402 (80/80 > 4096, refused, no truncation); evidence 3400 -> p50 3612 (0 over 4096)."
  },

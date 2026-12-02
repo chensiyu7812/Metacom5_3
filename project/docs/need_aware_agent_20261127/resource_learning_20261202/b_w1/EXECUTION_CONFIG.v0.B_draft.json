@@ -62,7 +62,13 @@
   "maximum_additional_training_sources_after_census": 1,
   "actual_accepted_counts": null,
   "actual_splits": null,
-  "human_training_audit_target": 80
+  "human_training_audit_target": 80,
+  "natural_targets": {
+   "primary": "G0 (base Qwen35) greedy natural reply under clean Direct evidence, natural protocol, max_new_tokens 384; A accepts only after answer+source checks",
+   "supplementary": "ESConv human replies / templates",
+   "command": "resource_learning_run.py materialize-targets",
+   "counts_by_source": "A reports"
+  }
  },
  "models": {
   "reader_base": "Qwen3.5-9B (existing pinned local Qwen35)",
@@ -199,9 +205,19 @@
    "checkpoints": "adapter_epoch1 + final adapter",
    "smoke": {
     "steps": 20,
-    "peak_gpu_limit_gib": 46
+    "scope": "approval scope 'smoke' = first 20 real optimizer steps, adapter saved as SMOKE_ONLY",
+    "peak_gpu_limit_gib": 46,
+    "reports": [
+     "peak_reserved_bytes",
+     "step_seconds_p50",
+     "tokens_per_s",
+     "max_seq_tokens",
+     "projected_planned_steps_s"
+    ]
    },
-   "OPEN_max_train_sequence": "4096 cannot hold 8192-evidence packs (80/80 measured over cap, p50 8402); choose evidence<=~3400 for training or approve <=8.5k after memory smoke"
+   "max_train_sequence": 12000,
+   "max_train_sequence_basis": "researcher 12-02: deployment-length packs; 12,000 = common native input cap; 8,192-evidence training rows measured p50 8,402 tokens; no truncation",
+   "linear_attention_kernels": "fla / causal_conv1d NOT installed: Qwen3.5 24 linear-attention layers use transformers torch_chunk_gated_delta_rule (same as all past inference); 8k training memory/throughput measured only by the smoke; installing kernels would be a new runtime identity"
   }
  },
  "selector": {
@@ -351,6 +367,11 @@
   "human_final_split_candidate": {
    "RealPref_open": 80,
    "ESC_or_skill_or_natural_support": 40
+  },
+  "format_report": {
+   "command": "resource_learning_run.py format-report",
+   "parser": "evaluation.short_mcq.extract_short_answer (strict, gold-free)",
+   "scope": "Dselect G0/G1/G2: format failure rate, length stops (finish_reason=length at 64), output tokens"
   }
  },
  "decisions": {
@@ -447,5 +468,15 @@
    "torch": "2.7.1+cu128",
    "transformers": "5.17.0"
   }
+ },
+ "researcher_supplement_20261202": {
+  "record": "B private receipts/RESEARCHER_INSTRUCTION_RECORD.supplement-1.json (instruction sha256 5e862d01...)",
+  "items": [
+   "PR #55 is the only research basis; AGENTS.md top note (commit dae54bb0)",
+   "G1/G2 train on deployment-length (~8k) evidence packs; 4096 not default; 20-step smoke measures 8k memory/throughput",
+   "L1/L3 targets prefer G0 self-distillation under clean Direct evidence passing answer+source checks",
+   "Dselect: G0/G1/G2 short-answer format failure + length truncation",
+   "week 1: S0/S1/S2 measured GPU batch rerank throughput + full test-set time"
+  ]
  }
 }
