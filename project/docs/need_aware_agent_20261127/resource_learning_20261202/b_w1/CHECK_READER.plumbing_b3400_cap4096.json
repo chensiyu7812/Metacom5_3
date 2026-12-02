@@ -1,0 +1,48 @@
+{
+ "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+ "contract": {
+  "examples": 80,
+  "groups": 80,
+  "owners": 80,
+  "plumbing_rows": 80,
+  "rejected_per_row": {
+   "0": 40,
+   "1": 40
+  },
+  "rows_sha256": "93c258537eabfc3f0f3ecfff3178fc621409c88f175be0b2003dd7a84a6b8f5c",
+  "schema": "naa-wp4-reply-v1",
+  "split": {
+   "fit": 80
+  },
+  "with_rejected": 40
+ },
+ "cpu_seconds": 4.8,
+ "encoded": 80,
+ "executor_checkout_head": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+ "fit_sha256": "4aac18373a0aa090c798d8d2bf71064262e0cb52ec106db70a7a95e79b7b7bce",
+ "max_train_sequence": 4096,
+ "over_cap_refused": 0,
+ "plan": {
+  "steps_per_epoch": 5,
+  "total_steps": 10,
+  "warmup_steps": 1
+ },
+ "plumbing": true,
+ "prompt_equals_inference_chat_ids": true,
+ "protocol": "naa-rl-check-reader-v1",
+ "rejected_forwards_per_epoch": 40,
+ "render": {
+  "b_rendered": 80
+ },
+ "seq_tokens": {
+  "max": 3660,
+  "p50": 3612,
+  "p95": 3626
+ },
+ "time_bound": {
+  "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+  "seconds_per_arm": 655,
+  "tokens_per_arm": 866990
+ },
+ "turn_end": 248046
+}

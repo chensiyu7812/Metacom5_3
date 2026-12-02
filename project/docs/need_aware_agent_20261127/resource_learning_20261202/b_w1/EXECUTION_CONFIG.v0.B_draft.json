@@ -1,0 +1,486 @@
+{
+ "schema": "naa-resource-learning-execution-config-v0",
+ "status": "DRAFT_B_FIELDS_ONLY (A fills data fields; researcher approves budget/scope; original EXPERIMENT_CONFIG.json unchanged)",
+ "date_jst": "2026-12-02",
+ "authority": {
+  "master": "MASTER_PLAN_ZH.md",
+  "work_orders": "WORK_ORDERS_ZH.md",
+  "research_anchor": "7fb27c10d4b916a7b1bad89b9d25e1de344cf2e4",
+  "historical_b_execution": "d9da8c52d568cc025e6ffea37ddada3df28f0561",
+  "new_execution_sha": null,
+  "adopted": true,
+  "gpu_authorized": false,
+  "training_authorized": false,
+  "paid_api_authorized": false,
+  "formal_test_authorized": false,
+  "authorization_scope": null,
+  "default_branch_merge": false,
+  "adoption_record": "B private receipts/RESEARCHER_INSTRUCTION_RECORD.adoption.json (instruction sha256 136de342...; CPU preparation only)",
+  "candidate_execution_sha": "e7cc049ac68e15e06dcd405fb18967d819945a56",
+  "candidate_execution_note": "branch work/naa-resource-learning-b-20261202 = a8852ac1 + B layer only; becomes the common SHA after A merges its CPU data/eval modules and both sign the joint config"
+ },
+ "data": {
+  "personamem_v2": {
+   "repo": "bowen-upenn/PersonaMem-v2",
+   "revision": "ed956dea41521fc4499acbc63f966e0fd3c053ba",
+   "upstream_code": "d29d91d016add354e459dfeb0d24af08bc402e2a",
+   "mode": "text_32k",
+   "declared_train": 18500,
+   "declared_val": 2600,
+   "declared_benchmark": 5000,
+   "split_check": "owner/history/source-family and historical exposure census; no assumed train-val disjointness",
+   "diagnosis_n": 500,
+   "diagnosis_max_total_with_reference_supplement": 700,
+   "diagnosis_reference_pair_target": 400,
+   "development_selection_n_min": 300,
+   "formal_target": 5000,
+   "formal_independent_min_target": 1000,
+   "official_prompt_sensitivity_n": 300
+  },
+  "split_seed": 20261202,
+  "fit_tune_diag_confirm_disjoint": true,
+  "excluded_sources_from_fit": [
+   "all evaluation owners and source families",
+   "ES-MemEval DG and historical evaluation materials",
+   "three review-v2 Support Skills",
+   "RealPref",
+   "ESC-Eval role cards"
+  ],
+  "L1_target": 1000,
+  "L2_group_target": 800,
+  "L2_anchors_per_group": 2,
+  "L2_reduced_min_groups": 500,
+  "L3_target": 400,
+  "total_positive_target": 3000,
+  "total_positive_target_range": [
+   2200,
+   3400
+  ],
+  "minimum_G1_candidate_positive": 1200,
+  "minimum_G1_general_no_memory_esc": 200,
+  "fallback_general_assistance_source": "ZiLaotou/MemCalib train only; only if license/provenance and real applicability checked",
+  "maximum_additional_training_sources_after_census": 1,
+  "actual_accepted_counts": null,
+  "actual_splits": null,
+  "human_training_audit_target": 80,
+  "natural_targets": {
+   "primary": "G0 (base Qwen35) greedy natural reply under clean Direct evidence, natural protocol, max_new_tokens 384; A accepts only after answer+source checks",
+   "supplementary": "ESConv human replies / templates",
+   "command": "resource_learning_run.py materialize-targets",
+   "counts_by_source": "A reports"
+  }
+ },
+ "models": {
+  "reader_base": "Qwen3.5-9B (existing pinned local Qwen35)",
+  "diagnosis_reference": "Gemma-4-12B-it (existing pinned local G0e)",
+  "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+  "actual_identity": {
+   "Qwen35": {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "chat_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "turn_end_id": 248046,
+    "decode_eos": [
+     248044,
+     248046
+    ],
+    "small_files_sha256_verified": true
+   },
+   "G0e": {
+    "model_id": "google/gemma-4-12B-it",
+    "revision": "707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7",
+    "g_id": "naag:G0e:09b4e26528fd05a35a3a95fff2a477ed55cbe09527af96c28704678f5ff21868",
+    "chat_template_sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+    "turn_end_id": 106,
+    "decode_eos": [
+     1,
+     50,
+     106
+    ],
+    "small_files_sha256_verified": true
+   },
+   "reranker": {
+    "id": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "model_safetensors_sha256": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+    "architecture": "Qwen3ForCausalLM",
+    "layers": 28,
+    "tie_word_embeddings": true
+   }
+  },
+  "optional_strong_teacher_reference_n": 100,
+  "teacher_required": false
+ },
+ "retrieval": {
+  "dense": "existing BGE-small / E0 implementation",
+  "window_tokens": 256,
+  "overlap_tokens": 32,
+  "dense_top_n": 128,
+  "rerank_top_n": 15,
+  "native_evidence_cap": 8192,
+  "packing": "complete original turns; dedup; chronological; no gold or options in retrieval",
+  "allow_b1_reference": true,
+  "same_candidates_for_S0_S1_S2": true,
+  "cache_offline_only_for_quality": true,
+  "evidence_counter": "max over Qwen35 and G0e native tokenizers for every pack, independent of the requested models"
+ },
+ "diagnosis": {
+  "arms": [
+   "N",
+   "O",
+   "B1",
+   "E0",
+   "Direct",
+   "Direct+seeded_background"
+  ],
+  "primary_diagnostic": "Qwen Direct+seeded_background minus Direct",
+  "meaningful_loss_target_pp": 10,
+  "controlled_types": [
+   "unrelated",
+   "other_holder",
+   "temporal_competition"
+  ],
+  "matched_group_target_each": [
+   150,
+   200
+  ],
+  "min_group_each_for_stable_description": 100,
+  "length_match_tolerance_fraction": 0.05,
+  "balance_positions": [
+   "front",
+   "middle",
+   "end"
+  ],
+  "supplemental_comparisons_not_primary": true
+ },
+ "reader": {
+  "G0": "base",
+  "G1": "matched anti-distractor SFT",
+  "G2": "identical positive data and SFT + symmetric verified response-pair ranking",
+  "objective": "SFT + weight * mean_valid softplus(margin - (mean_logp_chosen - mean_logp_rejected))",
+  "pair_weight_G1": 0,
+  "pair_weight_G2": 0.1,
+  "margin": 0.5,
+  "sft_positive_data_identical": true,
+  "paired_groups_keep_both_anchors": true,
+  "match_negative_forward_budget": true,
+  "lora": {
+   "suffixes": [
+    "q_proj",
+    "v_proj",
+    "in_proj_qkv"
+   ],
+   "r": 8,
+   "alpha": 16,
+   "dropout": 0
+  },
+  "precision": "bf16 if locally verified",
+  "optimizer": "AdamW",
+  "learning_rate": 0.0001,
+  "weight_decay": 0,
+  "warmup_ratio": 0.05,
+  "schedule": "linear warmup then constant",
+  "microbatch": 1,
+  "gradient_accumulation": 16,
+  "epochs": 2,
+  "seed": 17,
+  "max_train_sequence": 12000,
+  "max_train_sequence_source": "researcher 2026-12-02 (deployment-length ~8k evidence packs); effective value bound by train-reader admission",
+  "legacy_diagnostic_max_train_sequence": 4096,
+  "legacy_diagnostic_note": "plan v1.0 initial_max_train_sequence (EXPERIMENT_CONFIG.json unchanged); diagnostic comparison only, never training or admission",
+  "truncate_key_evidence": false,
+  "native_turn_end": 248046,
+  "smoke_steps": 20,
+  "peak_gpu_limit_gib": 46,
+  "main_checkpoint": "matched final update at 2 epochs; unmatched incomplete runs reported separately",
+  "actual_train_config": {
+   "trainer": "runtime.training.train_reader (naa-rl-reader-trainer-v1)",
+   "lora_modules_measured": {
+    "layers": 32,
+    "modules": 40,
+    "params_r8": 3473408
+   },
+   "precision": "bf16 weights, fp32 LoRA (existing LORA.apply)",
+   "gradient_checkpointing": true,
+   "logits": "reply positions only (_tail_logits)",
+   "pair_normalisation": "mean over valid pairs in the accumulation step",
+   "epoch_order": "group_order(rows, f'{seed}|e{epoch}') identical for G1/G2",
+   "warmup_steps": "ceil(0.05 * total_steps)",
+   "checkpoints": "adapter_epoch1 + final adapter",
+   "smoke": {
+    "steps": 20,
+    "scope": "approval scope 'smoke' = first 20 real optimizer steps, adapter saved as SMOKE_ONLY",
+    "peak_gpu_limit_gib": 46,
+    "reports": [
+     "peak_reserved_bytes",
+     "step_seconds_p50",
+     "tokens_per_s",
+     "max_seq_tokens",
+     "projected_planned_steps_s"
+    ]
+   },
+   "max_train_sequence": 12000,
+   "max_train_sequence_basis": "researcher 12-02: deployment-length packs; 12,000 = common native input cap; 8,192-evidence training rows (deployment counter) measured p50 8,293 / max 8,394 tokens; no truncation",
+   "linear_attention_kernels": "fla / causal_conv1d NOT installed: Qwen3.5 24 linear-attention layers use transformers torch_chunk_gated_delta_rule (same as all past inference); 8k training memory/throughput measured only by the smoke; installing kernels would be a new runtime identity"
+  }
+ },
+ "selector": {
+  "S0": "frozen E0 reranker",
+  "S1": "ordinary verified pairwise supervision",
+  "S2": "identical supervision + verified group bidirectional flip margin",
+  "objective": "pairwise + group_weight*softplus(margin - ((s(xa,ea)-s(xa,eb))-(s(xb,ea)-s(xb,eb)))/2)",
+  "group_weight_S1": 0,
+  "group_weight_S2": 0.1,
+  "margin": 0.5,
+  "rank": 8,
+  "alpha": 16,
+  "target_modules": {
+   "proposal": [
+    "q_proj",
+    "v_proj"
+   ],
+   "measured": {
+    "layers": 28,
+    "modules": 56,
+    "params_r8": 1146880
+   },
+   "alternatives": {
+    "attn_qkvo": {
+     "layers": 28,
+     "modules": 112,
+     "params_r8": 2293760
+    },
+    "all_linear": {
+     "layers": 28,
+     "modules": 196,
+     "params_r8": 5046272
+    }
+   },
+   "status": "to fix in the joint config before approval"
+  },
+  "microbatch": 1,
+  "gradient_accumulation": 16,
+  "learning_rate": 2e-05,
+  "epochs": 2,
+  "seed": 17,
+  "actual_train_config": {
+   "trainer": "runtime.selector_training.train_selector (naa-rl-selector-trainer-v1)",
+   "score": "z_yes - z_no at the last position, official E0 prompt (P(yes)=sigmoid, same scale as S0)",
+   "base_pairwise": "softplus(-(s(x,w+)-s(x,w-))) [plan names \"ordinary pairwise ranking\" without a formula: B choice, RankNet]",
+   "group_term": "softplus(0.5 - (m_a + m_b)/2) on the two items of a verified flip group (exact plan formula; no extra forward)",
+   "items": "(x, w+, w-) from A unit-level labels mapped to the shared 128 candidate windows; unlabelled windows never negatives; max 8 pairs/row",
+   "gpu_body": "not enabled until target modules are fixed (CLI refuses)"
+  }
+ },
+ "method_arms": {
+  "A": [
+   "S0",
+   "G0"
+  ],
+  "B": [
+   "S0",
+   "G2"
+  ],
+  "C": [
+   "S2",
+   "G0"
+  ],
+  "D": [
+   "S2",
+   "G2"
+  ],
+  "E": [
+   "S0",
+   "G1"
+  ],
+  "F": [
+   "S1",
+   "G0"
+  ],
+  "R": [
+   "B1",
+   "G0"
+  ],
+  "N": [
+   "none",
+   "G0"
+  ],
+  "O": [
+   "options_only",
+   "G0"
+  ]
+ },
+ "evaluation": {
+  "mcq_protocol": "naa-short-mcq-v1 (modified official question/options; strict parser)",
+  "max_new_tokens": 64,
+  "enable_thinking": false,
+  "do_sample": false,
+  "num_beams": 1,
+  "primary_comparisons": [
+   "B-E",
+   "D-A"
+  ],
+  "primary_endpoint": "paired strict MCQ accuracy on preregistered independent formal tasks",
+  "alpha_two_sided": 0.05,
+  "multiplicity": "Holm across 2 primary comparisons",
+  "cluster_unit": "owner/source-family",
+  "ci_method": "paired cluster bootstrap",
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 20261202,
+  "primary_p": "cluster-aware paired test; choose and freeze before formal outputs; sign-flip assumptions disclosed",
+  "mcnemar": "sensitivity only when independent pairs; not cluster-blind primary",
+  "interaction": "descriptive only",
+  "main_formal_priority_arms": [
+   "A",
+   "E",
+   "B",
+   "D"
+  ],
+  "secondary_formal_subset_min": 1000,
+  "no_memory_options_only_diagnostic_n": 500,
+  "official_original_protocol_sensitivity_n": 300,
+  "candidate_meaningful_G2_vs_G0_pp": 5,
+  "candidate_G2_vs_G1_pp": 3,
+  "candidate_esc_overall_noninferiority_margin": 0.2,
+  "candidate_open_behavior_noninferiority_pp": 5,
+  "freeze_margins_before_formal": true,
+  "only_new_external_behavior_benchmark": "RealPref",
+  "realpref_open_target": 300,
+  "esc_eval_card_target": 120,
+  "es_memeval_dg_scope": "34 existing/exposed scenarios; official compatibility only, separate natural appropriateness",
+  "skill_training": false,
+  "skill_eval_positions_target": 80,
+  "skill_arms": [
+   "None",
+   "M",
+   "K",
+   "MK"
+  ],
+  "skill_model_arms": [
+   "G0",
+   "selected_final_reader"
+  ],
+  "live_latency_task_target": 100,
+  "live_latency_min_repetitions": 2,
+  "human_calibration_replies_target": [
+   100,
+   150
+  ],
+  "human_final_pairs_target": 120,
+  "human_reviewers_min": 2,
+  "human_final_split_candidate": {
+   "RealPref_open": 80,
+   "ESC_or_skill_or_natural_support": 40
+  },
+  "format_report": {
+   "command": "resource_learning_run.py format-report",
+   "parser": "evaluation.short_mcq.extract_short_answer (strict, gold-free)",
+   "scope": "Dselect G0/G1/G2: format failure rate, length stops (finish_reason=length at 64), output tokens"
+  }
+ },
+ "decisions": {
+  "G1_near_ceiling_recovery_candidate_fraction": 0.8,
+  "max_scientific_revision": 1,
+  "no_new_online_planning": true,
+  "new_pm_training": false,
+  "no_new_rl_or_dpo": true,
+  "no_new_skill_library": true,
+  "formal_select_after_test": false,
+  "insufficient_pairs": "apply master section 5.2; no fake labels; keep G1 if qualified",
+  "no_external_behavior_evidence": "narrow claims, no demonstrated general companion behavior",
+  "all_methods_fail": "stop mechanism, analysis-only candidate not guaranteed publishable"
+ },
+ "budget": {
+  "paid_api_default_usd": 0,
+  "gpu_seconds_hard_cap": null,
+  "cpu_rerank_hours_cap": null,
+  "train_steps_hard_cap": null,
+  "physical_call_cap": null,
+  "actual_budget_requires_researcher_approval": true,
+  "use_50_dev_requests_to_estimate": true,
+  "single_gpu_owner": "B",
+  "keep_existing_machine_guards": true,
+  "no_unbounded_retry": true,
+  "b_estimate_from_real_ledgers": {
+   "file": "B private budget/BUDGET_ESTIMATE.json",
+   "gpu_stages_planned_s": {
+    "Dselect_A_E_B_D_C_F_R|Qwen35": 4663,
+    "T1_diag|G0e": 8624,
+    "T1_diag|Qwen35": 3774,
+    "T1_matched_controls|G0e": 5783,
+    "T1_matched_controls|Qwen35": 2433,
+    "formal_A_E_B_D|Qwen35": 35650,
+    "formal_secondary_C_F_R_min1000|Qwen35": 5879
+   },
+   "gpu_stages_worst_s": {
+    "Dselect_A_E_B_D_C_F_R|Qwen35": 7237,
+    "T1_diag|G0e": 23972,
+    "T1_diag|Qwen35": 5605,
+    "T1_matched_controls|G0e": 7662,
+    "T1_matched_controls|Qwen35": 2958,
+    "formal_A_E_B_D|Qwen35": 48135,
+    "formal_secondary_C_F_R_min1000|Qwen35": 8283
+   },
+   "cpu_rerank_hours_p50": {
+    "Ddiag": 9.8,
+    "Dselect": 5.9,
+    "fit_tasks_assumed_L1_plus_L2_anchors": 51.1,
+    "formal": 98.3
+   },
+   "reader_hours_per_arm": {
+    "mean_seq_2500": 4.8,
+    "mean_seq_3500": 6.8,
+    "mean_seq_6500": 12.5
+   },
+   "status": "estimate only; joint request uses measured 50-request quantiles + 20-step smoke"
+  }
+ },
+ "deliverables": [
+  "T1_diagnosis",
+  "T2_primary_methods",
+  "T3_open_and_ESC",
+  "T4_system_descriptive",
+  "data_census_and_split_manifest",
+  "training_receipts",
+  "private_predictions_and_scores",
+  "public_aggregate_and_reproduction"
+ ],
+ "derived_from": {
+  "file": "EXPERIMENT_CONFIG.json",
+  "commit": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+  "sha256": "97b1a9e389a73a4086f359f3015b52bd2045b72b63d239d0105b12d0e638a2a1"
+ },
+ "hardware_actual": {
+  "gpus": [
+   "0, NVIDIA RTX A4500, 20470 MiB, 1 MiB, 0 %, 570.86.15",
+   "1, NVIDIA RTX A6000, 49140 MiB, 1 MiB, 2 %, 570.86.15"
+  ],
+  "disk_free_GB": {
+   "/": 28.1,
+   "/opt/tokkio-data0": 185.5
+  },
+  "cpu": {
+   "cores": 24,
+   "mem_GB": 134.7
+  },
+  "runtime_env": {
+   "cuda": "12.8",
+   "python": "3.12.14",
+   "python_executable": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+   "safetensors": "0.8.0",
+   "tokenizers": "0.23.2",
+   "torch": "2.7.1+cu128",
+   "transformers": "5.17.0"
+  }
+ },
+ "researcher_supplement_20261202": {
+  "record": "B private receipts/RESEARCHER_INSTRUCTION_RECORD.supplement-1.json (instruction sha256 5e862d01...)",
+  "items": [
+   "PR #55 is the only research basis; AGENTS.md top note (commit dae54bb0)",
+   "G1/G2 train on deployment-length (~8k) evidence packs; 4096 not default; 20-step smoke measures 8k memory/throughput",
+   "L1/L3 targets prefer G0 self-distillation under clean Direct evidence passing answer+source checks",
+   "Dselect: G0/G1/G2 short-answer format failure + length truncation",
+   "week 1: S0/S1/S2 measured GPU batch rerank throughput + full test-set time"
+  ]
+ }
+}

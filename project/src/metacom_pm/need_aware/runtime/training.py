@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+import math
 import random
 import time
 
@@ -568,3 +569,191 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
                 complete=complete, stop=stop, seconds=round(guard.elapsed(), 3), tokens=tokens, smoke=smoke, log=log,
                 cfg=cfg, realised=dict(lr=[e['lr'] for e in applied], zero_update_steps=sum(
                     e['adapter_update_l2'] == 0. for e in applied), all_finite=all(e.get('grad_finite') for e in log)))
+
+
+# ---------------------------------------------------------------- 2026-12-02 resource learning: G1 / G2 (PR #55 7.2)
+# G1 = matched anti-distractor SFT, G2 = the SAME positives/order/steps + a response-pair ranking term on valid pairs.
+#   L = sum_i NLL(chosen_i) / sum_i |chosen_i|  +  w * mean_{valid i} softplus(m - (lp(chosen_i) - lp(rejected_i)))
+# lp = mean token log-prob (as _reply_logp). Both methods run every chosen AND rejected forward; G1's w = 0
+# (compute parity). The pair term is normalised by the number of VALID pairs in the accumulation step (plan:
+# "mean_valid"), unlike train_reply (U3), which divides by the step size; train_reply is unchanged.
+READER_SCHEMA = 'naa-rl-train-fit-v1'
+READER_TRAINER_VERSION = 'naa-rl-reader-trainer-v1'
+READER_METHODS = ('G1', 'G2')
+SOURCE_TYPES = ('L1', 'L2', 'L3')
+
+
+def validate_fit_rows(rows, *, forbidden_owners=(), forbidden_families=()):
+    """Section 4.3 train_fit contract on top of validate_reply: fit only, <= 1 rejected, pair_mask == has rejected,
+    L1/L2/L3 source type, L2 rows grouped in two-anchor groups. Labels/semantics stay A's audit."""
+    summary = validate_reply(rows, forbidden_owners=forbidden_owners)
+    fams = set(forbidden_families)
+    groups = defaultdict(list)
+    for r in rows:
+        for k in ('pair_mask', 'source_ids', 'source_type', 'verification'):
+            if k not in r:
+                raise ContractError(f"{r['example_id']}: missing {k}")
+        if r['split'] != 'fit':
+            raise ContractError(r['example_id'] + ': training reads split=fit rows only')
+        if r['source_type'] not in SOURCE_TYPES:
+            raise ContractError(r['example_id'] + ': source_type must be L1|L2|L3')
+        if len(r['rejected']) > 1 or bool(r['pair_mask']) != bool(r['rejected']):
+            raise ContractError(r['example_id'] + ': at most one rejected reply, present iff pair_mask')
+        if r.get('source_family') in fams:
+            raise ContractError(r['example_id'] + ': source family reserved for development/confirmation/test')
+        groups[r['group_id']].append(r)
+    l2 = {g: v for g, v in groups.items() if any(x['source_type'] == 'L2' for x in v)}
+    bad = [g for g, v in l2.items() if len(v) != 2 or any(x['source_type'] != 'L2' for x in v)]
+    if bad:
+        raise ContractError('L2 groups must hold exactly two L2 anchors: ' + ','.join(bad[:3]))
+    summary.update(schema=READER_SCHEMA, source_type=dict(Counter(r['source_type'] for r in rows)),
+                   valid_pairs=sum(bool(r['pair_mask']) for r in rows), l2_groups=len(l2),
+                   l2_two_way_pair_groups=sum(all(x['pair_mask'] for x in v) for v in l2.values()))
+    return summary
+
+
+def reader_epochs(rows, seed, epochs):
+    """Epoch e uses group_order(rows, f'{seed}|e{e}'): fixed, identical for G1 and G2, groups kept adjacent."""
+    return [group_order(rows, f'{seed}|e{e}') for e in range(epochs)]
+
+
+def reader_plan(n_rows, accumulation, epochs, warmup_ratio):
+    per = -(-n_rows // accumulation)
+    total = per * epochs
+    return dict(steps_per_epoch=per, total_steps=total, warmup_steps=max(1, math.ceil(warmup_ratio * total)))
+
+
+def reader_step_loss(nll_sum, denom, lp_chosen, lp_rejected, *, method, weight, margin, n_valid):
+    """One example's share of the step objective (summing over the step gives L exactly)."""
+    import torch.nn.functional as F
+    sft = nll_sum / denom
+    if lp_rejected is None:
+        return sft
+    rank = F.softplus(margin - (lp_chosen - lp_rejected)) / max(1, n_valid)
+    return sft + (0. if method == 'G1' else weight) * rank
+
+
+def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.monotonic, max_steps, log_path=None,
+                 peak=lambda: None, smoke_steps=SMOKE_STEPS, on_epoch_end=None):
+    """epochs_encoded: one list per epoch of encode_reply rows (chosen + [rejected] when pair_mask) in the fixed
+    order. cfg: method G1|G2, learning_rate, weight_decay, warmup_steps, gradient_accumulation, pair_weight,
+    margin, seed. Typed stops (deadline, smoke failure, non-finite) return a receipt; nothing is retried."""
+    import json as _json
+    import torch
+    from . import lora as LORA
+    if cfg['method'] not in READER_METHODS:
+        raise ValueError('method must be G1 or G2')
+    torch.manual_seed(cfg['seed'])
+    named = LORA.trainable(model)
+    params = [p for _, p in named]
+    if not params or any('.lora_' not in n for n, _ in named):
+        raise ValueError('only adapter parameters may be trainable')
+    opt = torch.optim.AdamW(params, lr=cfg['learning_rate'], betas=(.9, .999), eps=1e-8, weight_decay=cfg['weight_decay'])
+    acc, step, log, stop, smoke = cfg['gradient_accumulation'], 0, [], None, None
+    prev = [p.detach().clone() for p in params]
+    tokens = dict(processed=0, chosen_target=0, rejected_forwards=0)
+    planned = sum(-(-len(e) // acc) for e in epochs_encoded)
+    sink = open(log_path, 'a') if log_path else None
+    model.train()
+    try:
+        for ep, encoded in enumerate(epochs_encoded):
+            for g in range(0, len(encoded), acc):
+                if step >= max_steps:
+                    stop = 'max_steps'; break
+                s0 = clock()
+                group = encoded[g:g + acc]
+                denom = sum(e['chosen'].target_tokens for e in group)
+                n_valid = sum(bool(e['rejected']) for e in group)
+                for pg in opt.param_groups:
+                    pg['lr'] = cfg['learning_rate'] * min(1., (step + 1) / max(1, cfg['warmup_steps']))
+                opt.zero_grad(set_to_none=True)
+                total, rank_vals = 0., []
+                step_tokens = sum(len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected']) for e in group)
+                for e in group:
+                    guard.check()
+                    nll, lp_c = _reply_logp(model, e['chosen'], device)
+                    lp_r = None
+                    if e['rejected']:
+                        guard.check()
+                        lp_r = _reply_logp(model, e['rejected'][0], device)[1]
+                        tokens['rejected_forwards'] += 1
+                        rank_vals.append(float(torch.nn.functional.softplus(cfg['margin'] - (lp_c - lp_r))))
+                    loss = reader_step_loss(nll, denom, lp_c, lp_r, method=cfg['method'], weight=cfg['pair_weight'],
+                                            margin=cfg['margin'], n_valid=n_valid)
+                    loss.backward()
+                    total += float(loss)
+                    tokens['processed'] += len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected'])
+                    tokens['chosen_target'] += e['chosen'].target_tokens
+                gn = float(torch.nn.utils.clip_grad_norm_(params, 1.0))
+                lr_used = float(opt.param_groups[0]['lr'])
+                if not (math.isfinite(total) and math.isfinite(gn)):
+                    stop = 'non-finite loss or gradient'
+                    log.append(dict(step=step + 1, epoch=ep, loss=total, grad_norm=gn, grad_finite=False, lr=lr_used,
+                                    applied=False))
+                    break
+                opt.step()
+                with torch.no_grad():
+                    upd = math.sqrt(sum(float((p.detach() - q).float().pow(2).sum()) for p, q in zip(params, prev)))
+                    for p, q in zip(params, prev):
+                        q.copy_(p.detach())
+                step += 1
+                entry = dict(step=step, epoch=ep, loss=total, valid_pairs=n_valid, step_tokens=step_tokens,
+                             max_seq_tokens=max(len(e['chosen'].input_ids) for e in group),
+                             pair_term_mean=(sum(rank_vals) / len(rank_vals)) if rank_vals else None, grad_norm=gn,
+                             grad_finite=True, lr=lr_used, adapter_update_l2=upd, applied=True, seconds=clock() - s0,
+                             elapsed=guard.elapsed())
+                log.append(entry)
+                if sink:
+                    sink.write(_json.dumps(entry) + '\n'); sink.flush()
+                if step == smoke_steps and smoke is None:
+                    base_grads = sum(p.grad is not None for n, p in model.named_parameters() if '.lora_' not in n)
+                    smoke = evaluate_smoke(log, planned_steps=min(max_steps, planned), guard=guard, peak_bytes=peak(),
+                                           base_grads=base_grads)
+                    w = log[:smoke_steps]
+                    smoke['throughput'] = dict(tokens=sum(x['step_tokens'] for x in w),
+                                               seconds=round(sum(x['seconds'] for x in w), 3),
+                                               tokens_per_s=round(sum(x['step_tokens'] for x in w) / max(1e-9, sum(x['seconds'] for x in w)), 1),
+                                               max_seq_tokens=max(x['max_seq_tokens'] for x in w),
+                                               projected_planned_steps_s=round(smoke['step_seconds_p50'] * planned, 1)
+                                               if smoke['step_seconds_p50'] else None)
+                    if not smoke['passed']:
+                        stop = 'technical smoke failed'; break
+            if stop:
+                break
+            if on_epoch_end:
+                on_epoch_end(ep, step)
+    except TrainStop as exc:
+        stop = exc.reason
+    finally:
+        if sink:
+            sink.close()
+    stop = stop or 'epochs_done'
+    applied = [e for e in log if e.get('applied')]
+    return dict(version=READER_TRAINER_VERSION, method=cfg['method'], steps=step, planned_steps=planned,
+                approved_steps=max_steps, complete=stop in ('epochs_done', 'max_steps') and step == max_steps == planned,
+                stop=stop, seconds=round(guard.elapsed(), 3), tokens=tokens, smoke=smoke, log=log, cfg=cfg,
+                realised=dict(lr=[e['lr'] for e in applied], zero_update_steps=sum(e['adapter_update_l2'] == 0.
+                                                                                     for e in applied),
+                              all_finite=all(e.get('grad_finite') for e in log)))
+
+
+def validate_reader_comparison(receipts):
+    """G2 - G1 is a fair comparison only with identical data, order, init, config and realised steps/schedules."""
+    if sorted(r['method'] for r in receipts) != ['G1', 'G2']:
+        raise ContractError('exactly one G1 and one G2 receipt required')
+    for f in ('train_data_sha256', 'base_g_id', 'init_adapter_sha256', 'adapter_config_sha256', 'order_sha256'):
+        if len({r[f] for r in receipts}) != 1:
+            raise ContractError('G1/G2 differ in ' + f)
+    tr = [r['trainer'] for r in receipts]
+    if len({t['steps'] for t in tr}) != 1 or not all(t['complete'] for t in tr):
+        raise ContractError('unequal or incomplete realised optimizer steps')
+    if tr[0]['realised']['lr'] != tr[1]['realised']['lr']:
+        raise ContractError('G1/G2 realised learning-rate schedules differ')
+    if tr[0]['tokens']['rejected_forwards'] != tr[1]['tokens']['rejected_forwards']:
+        raise ContractError('G1/G2 negative forwards differ (compute parity)')
+    if [{k: v for k, v in t['cfg'].items() if k != 'method'} for t in tr][0] != \
+            [{k: v for k, v in t['cfg'].items() if k != 'method'} for t in tr][1]:
+        raise ContractError('G1/G2 configuration differs beyond the method')
+    if receipts[0]['adapter']['adapter_sha256'] == receipts[1]['adapter']['adapter_sha256']:
+        raise ContractError('G1 and G2 point to the same adapter bytes')
+    return dict(matched_steps=tr[0]['steps'])
