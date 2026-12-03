@@ -1,5 +1,26 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 final A/B interface after accepted PR73
+
+The researcher accepted PR73 `661f2bf3` and seal `0f4fe7c3`. Continue the
+[final interface handoff](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/a/final_interface/INTERFACE_SYNC_ZH.md),
+without a new overall plan. Keep all 103 full-context atoms and 32 state/behavior
+QA rows. The eight separate revisions require real human review; original and
+revision cannot both enter a view's fit. G1 positive admission is independent of
+negative review. Preserve all real errors and pairs; G2 remains NOT_RUN.
+
+Use the unchanged 44-view development evidence through the B-compatible runtime
+adapter, jointly isolated from Open-dev60. References remain with A and are not
+in the B bundle. Apply only PR73's sealed allocation delta to B's historical
+forbidden-family snapshot. All 48 new views use H0/H2, at most 96 calls including
+failures, one attempt per arm, no retries or H1/H3. After B's approved generation
+and actual human positive admissions, compile one final G1 fit with all 135
+auxiliary rows, qualified natural targets and bounded existing support reuse,
+then hand it directly to B for validation. Auxiliary-only training is not mixed
+capability learning. This interface is CPU preparation, not generation/training
+approval. No new model calls, GPU, formal tests, trainer changes, v2.2 or new
+Planner/Writer/RL framework. Preserve PR69, original freezes and prior seals.
+
 ## 2026-12-04 finite mixed-supervision CPU preparation after accepted PR #72
 
 The researcher accepted PR #72 and authorized bounded CPU preparation under the
