@@ -1,0 +1,144 @@
+{
+ "protocol": "naa-b-semver-stage0-summary-v1",
+ "utc": "2026-12-03T03:45:54.856613Z",
+ "stage_cap_gpu_s": 2400,
+ "stage_gpu_s": 2011.6,
+ "weights": {
+  "fetch_receipt_sha256": "da2458da7dd911ba30c532e8dbdc48d539be6d6fb4c9fbde4196079eb6456530",
+  "all_sha256_verified": true,
+  "files": 6
+ },
+ "teacher": {
+  "model": "Qwen3.5-27B-Q4_K_M.gguf sha 84b5f7f1",
+  "runtime": "llama.cpp b12900 (source build, llama-server sha 7fff4c99)",
+  "load_s": [
+   14.5,
+   14.0
+  ],
+  "np8": {
+   "ctx": 163840,
+   "peak_vram_mib": 27363,
+   "mean_util_pct": 72.1,
+   "per_slot_decode_tok_s": 17.9,
+   "aggregate_decode_tok_s_after_load": 113.7
+  },
+  "np16": {
+   "ctx": 262144,
+   "peak_vram_mib": 34809,
+   "mean_util_pct": 57.3,
+   "per_slot_decode_tok_s": 11.1,
+   "aggregate_decode_tok_s_after_load": 105.6
+  },
+  "full_context": "longest J prompt 10,722 tokens (longest G1 view 10,391 at 8 slots) processed whole; context shift disabled",
+  "E": {
+   "calls": 16,
+   "ok": 16,
+   "mean_completion_tokens": [
+    264.5,
+    214.8
+   ]
+  },
+  "P": {
+   "calls": 16,
+   "ok": 16,
+   "mean_completion_tokens": [
+    36.3,
+    23.6
+   ]
+  },
+  "J": {
+   "contract_v2": {
+    "attempts": 18,
+    "parsed": 0,
+    "failures": {
+     "axis_shape": 6,
+     "item_enum_basis": 6,
+     "item_enum_speech_act": 1,
+     "json_blocks_0": 1,
+     "truncated": 1,
+     "transport_at_cap": 3
+    },
+    "think_tokens_p50": 5119,
+    "answer_tokens_p50": 2244
+   },
+   "contract_v2_1": {
+    "first_attempts": 16,
+    "parsed": 6,
+    "failures": {
+     "item_enum_support": 5,
+     "json_blocks_0": 3,
+     "item_keys": 1,
+     "truncated": 1
+    },
+    "retries_cut_by_phase_cap": 12,
+    "think_tokens_p50": 3071.0,
+    "answer_tokens_p50": 2368.0,
+    "call_wall_s": "434-594 at 16 slots"
+   },
+   "thinking_budget_always_exhausted": true
+  }
+ },
+ "minicheck": {
+  "model": "Bespoke-MiniCheck-7B 1ed7786b",
+  "runtime": "official MiniCheck b58b9fa / vLLM 0.10.1",
+  "load_s": 108.1,
+  "peak_vram_mib": 45071,
+  "pairs": 113,
+  "scored": 113,
+  "scoring_wall_s": 15.5,
+  "n_chunks": {
+   "1": 113
+  },
+  "coverage_whole_document": 113,
+  "doc_native_tokens_p50": 964,
+  "doc_native_tokens_max": 8886,
+  "max_prompt_native_tokens": 8992,
+  "max_model_len": 32768,
+  "labels": {
+   "1": 24,
+   "0": 89
+  }
+ },
+ "technical_failures": [
+  {
+   "phase": "minicheck",
+   "cause": "B compared A document_sha256 with the wrong hash (refused before GPU)",
+   "gpu_s": 0
+  },
+  {
+   "phase": "minicheck",
+   "cause": "offline config lookup (TRANSFORMERS_CACHE)",
+   "gpu_s": 36.5
+  },
+  {
+   "phase": "minicheck",
+   "cause": "vLLM 0.10 rejects GPU UUID",
+   "gpu_s": 43.5
+  },
+  {
+   "phase": "minicheck",
+   "cause": "zmq ipc path > 107 chars",
+   "gpu_s": 43.5
+  }
+ ],
+ "projection": {
+  "per_J_view_tokens": 5440,
+  "measured_aggregate_tok_s": "106-114",
+  "per_J_view_gpu_s_at_full_parse": 50,
+  "first_attempt_parse_rate": 0.375,
+  "stage1_views": 181,
+  "stage1_J_only_gpu_s": "~9,000 at 100% parse; ~14,500 with measured retries (cap 8,000)",
+  "stage2_views": 2617,
+  "stage2_J_only_gpu_s": "~131,000 (cap 95,000)"
+ },
+ "verdict": "Stage-1 execution condition NOT met: Q4_K_M on llama.cpp cannot process even the 110 calibration+regression records within the 8,000 s Stage-1 cap, nor the pool within 95,000 s; strict-contract first-attempt parse rate 37.5% (gate 95%). Per s3.11: stop, deliver real outputs + blocker; no automatic model switch or budget increase.",
+ "ledgers": {
+  "a_teacher_np8/LEDGER.jsonl": "4a1d81b076b229640e0d1f6e8619fad3e7c86aeb5f376fba48a67b4356b10055",
+  "b_minicheck.failed_gpu_uuid/LEDGER.jsonl": "bf2a618a61bc7a2559e6967f66683ea645e7b76e6f89927592ac54cb6af2820a",
+  "b_minicheck.failed_ipc_path/LEDGER.jsonl": "1fbc96cdfceae086cb770aaa8e7c4d3fe523ea39a3db593e0f34014d15f70740",
+  "b_minicheck.failed_offline_config/LEDGER.jsonl": "6f1c2404a4f28076aade844c1a31b12f63ab41072268aad530a34fe1fbf336dc",
+  "b_minicheck.refused_pre_gpu/LEDGER.jsonl": "1cb8ff803031a4b78ef8ba07f6cef6b69d19f3ae505e3606ed248bc8e1db7596",
+  "b_minicheck/LEDGER.jsonl": "9a52d23674904a121fbb4d83d4b00302cff3e134b7f3b73f4c683488446212c5",
+  "c_teacher_np16/LEDGER.jsonl": "33653b56f769df3f7829f545d77a4191b120a56b81cbd67e440c875d1e051394"
+ }
+}

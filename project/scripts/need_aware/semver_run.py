@@ -53,6 +53,7 @@ MC_CACHE = S / 'models/minicheck'
 NLTK_DATA = S / 'runtime/nltk_data_v2'
 CHAT_TEMPLATE = Path('/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b/chat_template.jinja')
 MC_PY = '/opt/tokkio-data0/tokkio_envs/naa-semver-minicheck-py312/bin/python'
+IPC_DIR = '/opt/tokkio-data0/naa/semver_ipc'
 A = Path('/opt/tokkio-data0/naa/resource_learning_20261202/a')
 A_POOL, A_REQ = A / 'semantic_pool1700_v1', A / 'semantic_requests1700_v1'
 A_POOL_MANIFEST_SHA = '1702ea6e7c4ee0cf82e1b354a3ef1aef5379f486656c9280430ffae17b4eeef4'
@@ -116,6 +117,11 @@ def sha_file(p, chunk=1 << 24):
 
 def canon(o):
     return json.dumps(o, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+
+
+def a_digest(value):
+    """A's contracts.digest(): sha256 of the canonical JSON encoding (used for A's document_sha256)."""
+    return sha_bytes(canon(value).encode())
 
 
 def read_jsonl(p):
@@ -203,8 +209,9 @@ def guarded_env(extra=None):
                    ('XDG_CACHE_HOME', 'cache/xdg'), ('TORCH_HOME', 'cache/torch'), ('TORCHINDUCTOR_CACHE_DIR', 'cache/inductor'),
                    ('TRITON_CACHE_DIR', 'cache/triton'), ('CUDA_CACHE_PATH', 'cache/cuda'), ('PYTHONPYCACHEPREFIX', 'cache/pyc')):
         env[k] = str(S / sub); (S / sub).mkdir(parents=True, exist_ok=True)
-    env.update(HF_HUB_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
-               NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1')
+    env.update(HF_HUB_CACHE=str(MC_CACHE), TRANSFORMERS_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1',  # transformers 4.55 prefers TRANSFORMERS_CACHE TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
+               NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1',
+               VLLM_RPC_BASE_PATH=IPC_DIR)   # zmq ipc socket paths must stay < 108 chars (data volume, short dir)
     env.update(extra or {})
     return env
 
@@ -231,6 +238,15 @@ def kill_group(proc, grace=20):
         with contextlib.suppress(ProcessLookupError):
             os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()
+
+
+def gpu_index_of(uuid):
+    """vLLM 0.10 parses CUDA_VISIBLE_DEVICES as integers: map the guarded UUID to its PCI-bus-order index."""
+    out = subprocess.run(['nvidia-smi', '--query-gpu=index,uuid', '--format=csv,noheader'], capture_output=True, text=True, timeout=10, check=True).stdout
+    idx = [i.strip() for i, u in (l.split(',') for l in out.strip().splitlines()) if u.strip() == uuid]
+    if len(idx) != 1:
+        raise ContractError('guarded GPU UUID not found exactly once')
+    return idx[0]
 
 
 class GPUSampler(threading.Thread):
@@ -603,7 +619,7 @@ class Runner:
         rq = dict(kind=kind, messages=messages, thinking=thinking, max_new=MAX_NEW[kind], decode=THINK if thinking else GREEDY,
                   gguf_sha256=IDENT['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']['sha256'])
         rsha = sha_bytes(canon(rq).encode()); seed = int(rsha[:8], 16)
-        last = None
+        last, hist = None, []
         for attempt in (1, 2):
             left = self.deadline - time.monotonic()
             if self.stop_submit.is_set() or left < 30:
@@ -614,7 +630,7 @@ class Runner:
             try:
                 r = self.t.chat(messages, thinking=thinking, max_new=MAX_NEW[kind], seed=seed + attempt - 1, timeout=min(self.timeout, left))
             except Exception as ex:  # noqa: BLE001 - every failure is a ledger record, never a silent pass
-                last = dict(status='transport_error', error=repr(ex)[:300])
+                last = dict(status='transport_error', error=repr(ex)[:300]); hist.append(dict(last, attempt=attempt))
                 self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, wall_s=round(time.monotonic() - t0, 2), **last)
                 continue
             ch = r['choices'][0]; msg = ch.get('message') or {}; tm = r.get('timings') or {}; us = r.get('usage') or {}
@@ -626,9 +642,10 @@ class Runner:
                        wall_s=round(time.monotonic() - t0, 2), reasoning_chars=len(reasoning), content_chars=len(content))
             self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, **rec)
             last = dict(rec, content=content, reasoning=reasoning, parsed=parsed, parse_status=pstat, attempts=attempt)
+            hist.append(dict(rec, attempt=attempt, content=content, reasoning=reasoning))
             if rec['status'] == 'ok':
                 break
-        return dict(key=key, kind=kind, request_sha256=rsha, **(last or {}))
+        return dict(key=key, kind=kind, request_sha256=rsha, history=hist, **(last or {}))
 
     def pmap(self, fn, jobs):
         with cf.ThreadPoolExecutor(self.t.np) as ex:
@@ -797,6 +814,7 @@ def kind_j(run, c):
         x = run.call(f"{r['example_id']}|{v}", 'J', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='J', status=x.get('status'), given=given,
                     judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
+                    history=x.get('history'),
                     target_sha256=sha_bytes(target_of(r, c['targets']).encode()))
     return run.pmap(one, jobs)
 
@@ -824,7 +842,8 @@ def kind_jm(run, c):
         msgs, given, sids, student, texts = j_messages(c, r, v, items_to_judge=items)
         x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='JM', status=x.get('status'), items_to_judge=items,
-                    judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'))
+                    judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
+                    history=x.get('history'))
     return run.pmap(one, jobs)
 
 
@@ -862,7 +881,7 @@ def kind_r(run, c):
             sents = [(sid, rct.sentences[rct._sent_id_to_index[sid]].text) for sid in sids]
             pres = preservation(sents, o['revised_target'], {str(s) for ed in o['edits'] for s in ed['reply_sentences']})
         return dict(key=r['example_id'], kind='R', status=x.get('status'), result=o, preservation=pres, error_report=report,
-                    raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'))
+                    raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'), history=x.get('history'))
     return run.pmap(one, [r for r in c['recs'] if r['example_id'] in todo])
 
 
@@ -901,7 +920,7 @@ def cmd_minicheck(a):
                 k = (v, norm(t))
                 if k not in seen:
                     seen.add(k)
-                    if sha_bytes(views[v]['document'].encode()) != views[v]['document_sha256']:
+                    if a_digest(views[v]['document']) != views[v]['document_sha256']:
                         raise ContractError('A view document hash mismatch')
                     pairs.append(dict(pair_id=sha_bytes(canon([v, t]).encode()), example_id=r['example_id'], view_id=v, claim=t))
     pairs.sort(key=lambda x: x['view_id'])     # same evidence back to back -> prefix cache
@@ -919,7 +938,8 @@ def cmd_minicheck(a):
     led('GPU_START', hard_deadline_in_s=round(remaining, 1))
     argv = [MC_PY, '-B', str(Path(__file__).resolve()), 'minicheck-worker', '--pairs', str(out / 'pairs.jsonl'), '--out', str(out / 'M.partial.jsonl'),
             '--chunk', str(a.chunk)]
-    proc = launch_guarded(argv, deadline=deadline, env=guarded_env(dict(CUDA_VISIBLE_DEVICES=L.GPU)), log=out / 'worker.log')
+    proc = launch_guarded(argv, deadline=deadline, env=guarded_env(dict(CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES=gpu_index_of(L.GPU))),
+                          log=out / 'worker.log')
     sampler = GPUSampler(L.GPU, proc.pid, led, lambda: kill_group(proc)); sampler.start()
     done = []
     try:
