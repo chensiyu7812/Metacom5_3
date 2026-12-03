@@ -238,6 +238,15 @@ def kill_group(proc, grace=20):
         proc.wait()
 
 
+def gpu_index_of(uuid):
+    """vLLM 0.10 parses CUDA_VISIBLE_DEVICES as integers: map the guarded UUID to its PCI-bus-order index."""
+    out = subprocess.run(['nvidia-smi', '--query-gpu=index,uuid', '--format=csv,noheader'], capture_output=True, text=True, timeout=10, check=True).stdout
+    idx = [i.strip() for i, u in (l.split(',') for l in out.strip().splitlines()) if u.strip() == uuid]
+    if len(idx) != 1:
+        raise ContractError('guarded GPU UUID not found exactly once')
+    return idx[0]
+
+
 class GPUSampler(threading.Thread):
     """Peak memory / utilisation of the approved GPU every 5 s; a foreign compute process is a safety stop."""
 
@@ -919,7 +928,8 @@ def cmd_minicheck(a):
     led('GPU_START', hard_deadline_in_s=round(remaining, 1))
     argv = [MC_PY, '-B', str(Path(__file__).resolve()), 'minicheck-worker', '--pairs', str(out / 'pairs.jsonl'), '--out', str(out / 'M.partial.jsonl'),
             '--chunk', str(a.chunk)]
-    proc = launch_guarded(argv, deadline=deadline, env=guarded_env(dict(CUDA_VISIBLE_DEVICES=L.GPU)), log=out / 'worker.log')
+    proc = launch_guarded(argv, deadline=deadline, env=guarded_env(dict(CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES=gpu_index_of(L.GPU))),
+                          log=out / 'worker.log')
     sampler = GPUSampler(L.GPU, proc.pid, led, lambda: kill_group(proc)); sampler.start()
     done = []
     try:
