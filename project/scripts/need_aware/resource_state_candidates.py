@@ -32,13 +32,15 @@ def proposal(row):
     """Explicit semantic output fields only; a proposal is not a confirmed change."""
     if row.get('disposition') == 'semantic_adaptation':
         return 'merged_disposition'
-    if (row.get('judgement') or {}).get('proposed_disposition') == 'semantic_adaptation':
+    judge = row.get('judgement') or {}
+    if any(judge.get(k) == 'semantic_adaptation' for k in ('proposed_disposition', 'disposition')):
         return 'teacher_proposal'
     if (row.get('result') or {}).get('semantic_adaptation_candidate') is True:
         return 'repair_proposal'
     if row.get('semantic_adaptation_candidate') is True:
         return 'target_proposal'
-    if any(v.get('proposed_disposition') == 'semantic_adaptation' for v in row.get('views', {}).values() if isinstance(v, dict)):
+    if any(v.get(k) == 'semantic_adaptation' for v in row.get('views', {}).values()
+           if isinstance(v, dict) for k in ('proposed_disposition', 'disposition')):
         return 'side_proposal'
     return None
 

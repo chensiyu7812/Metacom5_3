@@ -1,6 +1,8 @@
 # Repository Research Authority for Codex / Agents
 
-## 2026-12-03 NAA v2.1 proposed consolidated research plan (new work only)
+## 2026-12-03 NAA v2.1 adopted research authority (new work only)
+
+The researcher explicitly adopted PR #67 at `4e2756623df3571f52f577d21046cd684147073a`. A now executes DIAGNOSIS and PILOT_READY CPU work under those three fixed files; PILOT_RESULTS requires B's approved, sealed actual runs. This adoption supersedes conflicting earlier new-work plans, not historical data, scores, approvals or runtime identities. No new GPU, paid API, model-weight download or formal-test access is granted. Do not let the old 1,700-target repair pipeline block evidence-first pilot preparation.
 
 Read [v2.1 master plan](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/MASTER_PLAN_ZH.md), [configuration](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/EXPERIMENT_CONFIG_V21.json) and [A/B work orders](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/WORK_ORDERS_ZH.md). Upon researcher adoption, these supersede conflicting research-design and execution-order proposals for NEW NAA work; preserve all historical scoped approvals, frozen execution trees, data and results. The plan itself authorizes no GPU, training, paid calls, downloads, uploads or formal-test access. B owns the unique integrated execution tree and GPU. Do not make the paused old full repair pipeline a prerequisite for the pilot. No automatic main merge.
 
