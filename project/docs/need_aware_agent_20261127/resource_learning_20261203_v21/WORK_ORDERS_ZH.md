@@ -3,7 +3,7 @@
  
 ## A：数据、研究、独立评价
 1. **DIAGNOSIS**：立即对B封存50回归/36修复逐侧拆解失败（共同比较目标是否可实现、真实错误/任务遗漏、引用/J/M/JM分歧、不同状态/未知）；用旧RC-WP2真实48位置计算计划语义×最终任务表。提供40个C有效错误、10个正确的匿名可读研究者审查包（另列1格式失败）。核查60独立性；修PR#66 v2/v3状态归档字段兼容，保留历史结果。给B一个是否值得作唯一有限修正的明确有证据结论，不给60标签。
-2. **PILOT_READY**：并行盘点真实可见日期/来源（PersonaMem时间未知不补造），从合法PersonaMem/MemCalib/独立STALE式骨架/ESConv构造证据先行I/T/S/U 目标200组+100自然；先确定正确行为，再自然化，正负例逐侧有证。交40组研究者抽查。按owner/来源/模板家族冻结fit/tune/Cdev(400组目标)/Cconfirm，准备独立短状态、短行为和预选自然任务及R*来源注记。只用现有schema薄扩展L2合法证据变化，G1/G2同一fit。输出实际文件与真实缺口、与B核对一次；不等待1700全修。文献差异表简洁纳入Memory Trust Gap/MEME/STALE/MemCalib/PACMI/TEPA/StateGraph/MemAdapter及原相关工作；不能阻塞数据准备。
+2. **PILOT_READY**：并行盘点真实可见日期/来源（PersonaMem时间未知不补造），从合法PersonaMem/MemCalib/独立STALE式骨架/ESConv构造证据先行I/T/S/U 目标200组+100自然；先确定正确行为，再自然化，正负例逐侧有证。交40组研究者抽查。按owner/来源/模板家族冻结fit/tune/Cdev(400组目标)/Cconfirm，准备独立短状态、短行为和预选80组状态/自然任务（T30/S30/I10/U10）及其中60组T/S的R*来源注记。只用现有schema薄扩展L2合法证据变化，G1/G2同一fit。输出实际文件与真实缺口、与B核对一次；不等待1700全修。文献差异表简洁纳入Memory Trust Gap/MEME/STALE/MemCalib/PACMI/TEPA/StateGraph/MemAdapter及原相关工作；不能阻塞数据准备。
 3. **PILOT_RESULTS**（获批运行封存后）：独立复算G0/G1/G2×R0/R1、R*诊断、状态QA与行为/自然迁移；报告分子分母、配对簇CI、错误类型、成本，建议唯一下一分支。不得再发起无限新方法。
  
 ## B：共同执行、训练、系统
