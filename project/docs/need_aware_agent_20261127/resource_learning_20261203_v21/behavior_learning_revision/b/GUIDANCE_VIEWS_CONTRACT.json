@@ -1,0 +1,45 @@
+{
+ "protocol": "naa-v21-guidance-views-v1",
+ "owner": "A writes, B reads; B never reads A gold / rubric keys beyond what a view carries",
+ "common_execution_sha": "5e4d0b38ae4eba346eb0b291203687c277ca2799",
+ "renderer": "agent/guidance.py -> behavior.natural_messages(U0) + memory.reader (R0 raw / R1 meta / R* rstar / offline guidance); reader R0/R1/R* bytes unchanged since 169bab51",
+ "delivery": {
+  "dir": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v1/ (suggested)",
+  "files": {
+   "GUIDANCE_VIEWS.private.jsonl": "one row per task view (48)",
+   "FORBIDDEN_OWNERS.txt": "every reserved owner (dev/tune/Cconfirm/test/exposure)",
+   "FORBIDDEN_FAMILIES.txt": "optional: reserved source / template families",
+   "MANIFEST.json": "sha256 of the above, counts by source_kind, frozen-before-generation statement"
+  }
+ },
+ "row_fields": {
+  "protocol": "'naa-v21-guidance-views-v1'",
+  "view_id": "unique; becomes the logical id stem (<view_id>|guide:H0|Qwen35)",
+  "group_id": "shared by the two sides of an implicit-state group; = view_id otherwise",
+  "source_kind": "'MemCalib_general' | 'implicit_state' | 'researcher_verified'",
+  "source_family / owner_id": "fit-side legal identities; owner_id must not be in FORBIDDEN_OWNERS",
+  "split": "'fit' only",
+  "system": "normal system prompt, identical for H0..H3 (e.g. PR68 SYSTEM)",
+  "current_messages": "optional earlier turns of the current conversation [{role, content}]",
+  "query": "the current user request (natural; no MCQ instruction, no answer)",
+  "records": "[{source_id, order, speaker, speaker_label?, reported_at (real or null), original_text, original_text_sha256, coordinates}] - A PR68 unit() shape; whole; <= 8,192 evidence tokens on raw AND meta (deploy counter) else every condition N/A (never cut); no invented dates",
+  "state_notes": "[{units: [source_id], status: current|historical|conditional|unknown, text <= 300 chars}] - state only: no action, reply, option, applicability label (Ignore/Bound/Control/u_star/use_level refused); [] -> H1 N/A (reported in the fixed denominator)",
+  "guidance": "[{kind: must|may|must_not|unknown, units: [source_id] or [] for a task-level requirement, text <= 400 chars}] 1..12 items, >= 1 must/must_not; no reference reply / answer letter / gold wording; rendered segment <= 512 Qwen35 native tokens else H2/H3 N/A (pre-registered, never shortened)",
+  "provenance": "free: source file sha, original task id / cut point, rubric atom ids, reviewer, behaviour basis (B(x) stays with A)"
+ },
+ "conditions": {
+  "H0": "R1 normal input (byte-identical to R0 without real metadata)",
+  "H1": "H0 evidence turn + R* notes",
+  "H2": "H1 (or H0 when no notes) evidence turn + offline guidance segment",
+  "H3": "H2 messages on the 27B (identical tokenizer.json + chat template bytes, so identical native ids)",
+  "invariant": "system / current turns / request byte-identical; offline segments appended after the whole evidence; decode greedy, seed 0, enable_thinking False, 384 new tokens"
+ },
+ "b_outputs": {
+  "qwen35_manifest": "b/guidance48_v1/MANIFEST.json (W3 runner)",
+  "h3": "b/guidance48_v1/h3/H3_REQUESTS.private.jsonl",
+  "normal_inputs": "b/guidance48_v1/NORMAL_INPUTS.private.jsonl: R0/R1 student messages + sha per view (later fit rows are rebuilt from these; never from H1/H2/H3)",
+  "summary": "b/guidance48_v1/GUIDANCE_REQUESTS_SUMMARY.json"
+ },
+ "b_command": "resource_learning_run.py materialize-guidance --views <A>/GUIDANCE_VIEWS.private.jsonl --forbidden-owners <A>/FORBIDDEN_OWNERS.txt [--forbidden-families ...] --expect-views 48 --h3 --gpu-seconds 4000 --out <B>/guidance48_v1  (exec tree 5e4d0b38, paper1-judges-py312, CUDA_VISIBLE_DEVICES=)",
+ "plumbing_check": "18 PLUMBING views built from PR68 fit groups (placeholder notes/guidance, never sent to a model): R0/R1 18/18 byte-identical to A PR68 messages_by_representation; runner plumbing 48/48"
+}

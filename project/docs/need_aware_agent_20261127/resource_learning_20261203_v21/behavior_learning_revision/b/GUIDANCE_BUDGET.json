@@ -1,0 +1,132 @@
+{
+ "protocol": "naa-v21-guidance-budget-v1",
+ "status": "REQUEST (not an approval); B CPU only so far, 0 new GPU s",
+ "exec_head": "5e4d0b38ae4eba346eb0b291203687c277ca2799",
+ "gpu": "RTX A6000 48 GB, B sole executor, sequential under the historical exclusive lock",
+ "measured_basis": {
+  "qwen35_hf_decode_tok_s": {
+   "p50": 21.4,
+   "min": 20.2,
+   "sources": [
+    "20261127 wp2-exec-v2-model (894 calls)",
+    "20261129 system-joint2-1 (280)",
+    "20261129 state-joint-final-1 (159)",
+    "20261129 rc-wp2-1 (200)"
+   ]
+  },
+  "qwen35_ttft_s_by_input": {
+   "<=2k": {
+    "p50": 0.18,
+    "p95": 0.31
+   },
+   "2-4k": {
+    "p50": 0.48,
+    "p95": 0.61
+   },
+   "4-6k": {
+    "p50": 1.1,
+    "p95": 1.11
+   },
+   "6-8k": {
+    "p50": 1.41,
+    "p95": 1.49
+   },
+   "8-10k": {
+    "p50": 1.59,
+    "p95": 1.66
+   },
+   "rare_outlier_max": 35.8
+  },
+  "qwen35_384_token_call_s": {
+   "p50": 17.9,
+   "p95": 19.6,
+   "max": 50.9
+  },
+  "qwen35_load_s": [
+   37.7,
+   38.4,
+   44.1,
+   51.1
+  ],
+  "qwen35_peak_reserved_GiB_at_9.2k_input": 20.0,
+  "qwen35_short_answer_analogue": "Ddiag Qwen35 diag:N 500 calls: gen p50 0.30 / p95 0.34 s, out p50 5 tokens, 0 length stops; ledger 0.55 s/call all-in",
+  "teacher27b_vllm": {
+   "load_s_cached": [
+    78.1,
+    120.1
+   ],
+   "load_s_cold": 264.2,
+   "single_stream_tok_s": [
+    19.5,
+    21.3
+   ],
+   "per_request_tok_s_under_concurrency": [
+    4.6,
+    8.8
+   ],
+   "peak_vram_MiB": 45983,
+   "kv": "14.4 GiB ~58.8k tokens",
+   "sources": "semver stage0 d/e, stage1 regression_t1/t2 ledgers"
+  }
+ },
+ "sessions": [
+  {
+   "name": "Qwen35 preflight40 + no-memory",
+   "manifest": "preflight_v1",
+   "manifest_sha256": "0a28b88ce4b24275c59cd9188fa569471960695119edfbd43e333d5ad077b15b",
+   "requests_sha256": "5cacf1aa8d33f7dd105ed43ab3a7ed0155ac6c5ead5b0422c16360f0ce39dde9",
+   "logical": 480,
+   "physical_unique": 480,
+   "physical_cap": 496,
+   "max_new_tokens": 64,
+   "input_tokens_max": 505,
+   "planned_s": 325,
+   "worst_s": 1881,
+   "cap_s": 2000,
+   "rule": "planned = load 51 + 480 x 0.55 + teardown 10; worst = every reply at 64 tokens: 480 x (0.31 + 63/20.2 + 0.36) + 61"
+  },
+  {
+   "name": "Qwen35 H0/H1/H2 (A 48 views)",
+   "manifest": "guidance48_v1 (after A delivery)",
+   "logical": 144,
+   "physical_unique_max": 144,
+   "physical_cap": 148,
+   "max_new_tokens": 384,
+   "input_cap": 12000,
+   "evidence_cap": 8192,
+   "guidance_segment_cap": 512,
+   "planned_s": 2883,
+   "worst_s": 3227,
+   "cap_s": 4000,
+   "rule": "upper planning: every input ~8k and every reply at 384 tokens: 144 x (1.59 + 383/21.4 + 0.15) + 61; worst 144 x (2.2 + 383/20.2 + 0.36) + 2 TTFT outliers 70 + 61; cap = 1.25 x planned + 300 rounded; real inputs re-costed at materialization; H1 N/A rows cost 0"
+  },
+  {
+   "name": "27B H3 (optional, own approval)",
+   "requests": 48,
+   "max_new_tokens": 384,
+   "np": 4,
+   "max_model_len": 12288,
+   "planned_s": 730,
+   "worst_s": 1371,
+   "cap_s": 1800,
+   "rule": "planned = cold load 264 + 12 waves x 35 s + teardown 45; worst = 12 waves x (384/4.6 + 5) + 264 + 45"
+  }
+ ],
+ "totals": {
+  "qwen35_cap_s": 6000,
+  "qwen35_planned_s": 3208,
+  "h3_cap_s": 1800,
+  "all_cap_s": 7800
+ },
+ "order": "preflight -> H0/H1/H2 -> H3 (if approved); never concurrent; each step skipped without its own approval file",
+ "not_requested": [
+  "training",
+  "G1/G2",
+  "7440 full Cdev matrix",
+  "old 500-row two-arm training",
+  "downloads",
+  "paid API",
+  "upload",
+  "formal test"
+ ]
+}
