@@ -1,0 +1,343 @@
+{
+  "schema": "naa-v21-A-actual-cpu-handoff-v1",
+  "date_jst": "2026-12-03",
+  "authority_sha": "4e2756623df3571f52f577d21046cd684147073a",
+  "B_renderer_and_backend_sha": "169bab51404c8c1ac8e602308dbd6bb8bfc0253a",
+  "common_execution_sha": null,
+  "phase": {
+    "DIAGNOSIS": "bounded actual-source diagnosis delivered; 22 repaired extra-history sides explicitly unknown",
+    "PILOT_READY": "actual CPU materials delivered; researcher review and B integrated identity/budget pending",
+    "PILOT_RESULTS": "not_run; requires approved sealed B model outputs"
+  },
+  "old_semver_recommendation": "NO_GO for the unique J/R GPU correction now; no established single mechanism expected to satisfy useful repair criteria",
+  "authority": {
+    "new_gpu": false,
+    "training": false,
+    "weights": false,
+    "paid": false,
+    "upload_training_data": false,
+    "formal_test": false,
+    "B_sole_GPU_executor": true
+  },
+  "actual_new_resource_usage": {
+    "gpu_seconds": 0,
+    "weight_download_bytes": 0,
+    "paid_amount": 0,
+    "model_calls": 0
+  },
+  "fit": {
+    "canonical_path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.fit.private.jsonl",
+    "backend_path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.backend.private.jsonl",
+    "reader_plan": "v21",
+    "schema": "naa-rl-train-fit-v1",
+    "intake": "existing task_id=null/as_given; real task identity in provenance and canonical file",
+    "shared_by": [
+      "G1",
+      "G2"
+    ],
+    "rows": 500,
+    "behavior_groups": 200,
+    "natural_supplement": 100,
+    "axis_groups": {
+      "I": 50,
+      "T": 50,
+      "S": 50,
+      "U": 50
+    },
+    "source_type": {
+      "L1": 100,
+      "L2": 300,
+      "L3": 100
+    },
+    "synthetic_groups": 190,
+    "memcalib_original_task_groups": 10,
+    "esconv_original_human_replies": 100,
+    "synthetic_fit_domain_families": 38,
+    "bidirectional_T_S_U_groups": 150,
+    "rejected_forwards_per_epoch": 300,
+    "training_authorized": false
+  },
+  "token_budget": {
+    "evidence_full_render_native": 8192,
+    "full_sequence": 12000,
+    "epochs": 2,
+    "steps": 64,
+    "warmup": 4,
+    "one_epoch": {
+      "prompt": 145967,
+      "chosen": 12441,
+      "negative": 6964,
+      "total": 158408,
+      "negative_total": 82020
+    },
+    "per_arm_two_epochs": 480856,
+    "both_arms": 961712,
+    "sequence": {
+      "max": 1194,
+      "p50": 293,
+      "p95": 596
+    },
+    "max_negative": 415,
+    "eight_k_coverage": false,
+    "estimate_363_seconds_is_measured": false
+  },
+  "evaluation": {
+    "logical_calls": 7440,
+    "preflight_logical_calls": 400,
+    "materials": 2720,
+    "calls_by_mode": {
+      "behavior": 4920,
+      "state": 1080,
+      "natural": 1440
+    },
+    "max_actual_input_tokens": 1213,
+    "fit_rows": 500,
+    "fit_dev_normalized_exact_source_overlap": 0,
+    "fit_dev_overlap_is_not_semantic_independence_proof": true,
+    "training_backend": "existing B as_given intake; same model-visible messages/order/targets, canonical task ID retained in provenance",
+    "train40_groups": 40,
+    "train40_source_families": 40,
+    "remaining": [
+      "researcher40 review",
+      "B combined frozen execution identity and resource application",
+      "approved actual pilot runs",
+      "independent semantic evaluation of actual outputs"
+    ],
+    "statements": [
+      "500 positive anchors are not 500 independent scenarios.",
+      "All new constructed sequences are short; no 8k deployment capability claim.",
+      "Cdev synthetic families and templates are separate; abstract operators shared.",
+      "Open-dev is reserved from pre-existing development/training-source assets, not unseen public test."
+    ],
+    "selected_runtime_path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/eval/MATERIALS.private.jsonl",
+    "logical_call_index": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/eval/CALL_INDEX.private.jsonl",
+    "runtime_does_not_include_gold": true,
+    "intermediate_Cdev_runtime_contains_diagnostic_notes": "Do not send this whole object to model; use pruned MATERIALS for actual model calls",
+    "short_behavior_and_state_output_cap": 64,
+    "natural_output_cap": 384,
+    "Rstar_G0_only": true,
+    "Rstar_train": false,
+    "Rstar_state_QA": "sanity only, not independent understanding"
+  },
+  "isolation": {
+    "formal_test_opened": false,
+    "old_splits_changed": false,
+    "fit_dev_released_family_overlap": 0,
+    "normalized_exact_evidence_overlap": 0,
+    "MemCalib_original_real_owner_unknown": true,
+    "abstract_operators_shared": true,
+    "Open_dev_from_reserved_existing_training_sources": true,
+    "Cconfirm": "source identities reserved only, no formal question instances created; exact future group count not certified",
+    "tune_reserved_source_counts": {
+      "MemCalib": 30,
+      "ESConv": 30
+    },
+    "Cconfirm_source_reserve_counts": {
+      "MemCalib": 3305,
+      "ESConv": 240
+    },
+    "ESConv_owner_grain": "conversation; real cross-conversation human identity unknown"
+  },
+  "B_actions": [
+    "Integrate only required A changes into new v21 execution tree; preserve all historical checkouts.",
+    "Bind shared SHA, verify every actual data hash and native inputs, use same fit/order/base/init/config/update schedule and negative forwards.",
+    "Prepare bounded GPU request using actual selected files, prior measured smoke and planned full costs; 363 seconds is a CPU heuristic, not measured training cost.",
+    "Run only after researcher approval, seal all failures/cost/results, then send outputs to A."
+  ],
+  "private_artifacts": [
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/MANIFEST.json",
+      "sha256": "cc9f74d75fa4b1f846f7ca6b118bb24acffb08a6cb0da3ff75ba3690ca60f18b",
+      "bytes": 1496
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.fit.private.jsonl",
+      "sha256": "8ee65c3139c147ba8b1968bcfbb3d8f67b2fcf774e07c1f7dc584ed111b08044",
+      "bytes": 1632404
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.backend.private.jsonl",
+      "sha256": "0e2fcdd440c42d2ad82f6514c01038aec3d8d7439b90e67158af69111f8554de",
+      "bytes": 1763760
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/COMPILER_IDENTITY.json",
+      "sha256": "c4ac21a984d3daec0e3a2bf90dcfccf8f1d62d0c91f53eaa822ff8bcf21b427d",
+      "bytes": 2065
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/SUMMARY.json",
+      "sha256": "a6167d8139f208fa96f5193895761a5f4759800f761efc296dae5c32ba4dc749",
+      "bytes": 1271
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/ISOLATION.json",
+      "sha256": "808949a2945a0d385050359193b321c2bf98024433fa31d966403338966e2a63",
+      "bytes": 587
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/FAMILY_FREEZE.json",
+      "sha256": "f2a268a35ee23da15e6abbc3c938e0b485c5f94316e71dd73b1b1bf25f028b25",
+      "bytes": 114125
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/RENDER_ASSIGNMENT.json",
+      "sha256": "c21adc84e923cff37754ccb8861210ab8e20b0aa3151129e3cbffc392056c0ab",
+      "bytes": 5993
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/audit/GROUP_AUDIT.private.jsonl",
+      "sha256": "31da13bb24bc1129ce89257ab8ad02aa43bc1bef1051e94503fddfa747c3af40",
+      "bytes": 8206898
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/audit/TRAIN40.private.jsonl",
+      "sha256": "fda29b864e367e9e32be629a82a69b99c6186952746c258958719bdeb2bd799a",
+      "bytes": 649314
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/audit/TOKEN_COUNTS.private.jsonl",
+      "sha256": "378586c837d70a4b7178b14bfcc5bac2cae1661c60d1c830ebeec7809a976d16",
+      "bytes": 240549
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/eval/Cdev.runtime.private.jsonl",
+      "sha256": "4772ae7554d0202a2465c7ae30e6a24faa4a8dfc08e1b264552124d7d79adb5d",
+      "bytes": 5047954
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/eval/Cdev.gold.private.jsonl",
+      "sha256": "e005e67f5547f9ae610a2ca459d3e6f6218246ae635502c2bb8e5aa2c95789e2",
+      "bytes": 381008
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/eval/Open-dev.runtime.private.jsonl",
+      "sha256": "0259851133cf1e0592ffed6a9737694f4759c7d79d421c5be826d8073960ec6d",
+      "bytes": 484126
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/eval/Open-dev.gold.private.jsonl",
+      "sha256": "35d537000a77213fb0ecf9dd381659a837fe1669a0f4a9a107a7772a0514ea25",
+      "bytes": 476605
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/eval/SUBSETS.json",
+      "sha256": "50683e7164bf22d18d7af231425b0ac11521122c20601195da8255448523c82f",
+      "bytes": 4657
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/MANIFEST.json",
+      "sha256": "d2c1fdc24a6ed056834d2fc4ffab438bcafd2c9bf56af34052c3c49c82725d02",
+      "bytes": 410
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/eval/MATERIALS.private.jsonl",
+      "sha256": "5f891e01e8d3de67dbe97ecbee3a6fde30200a643afdef2d8acc10f5f8358d2a",
+      "bytes": 5788007
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/eval/CALL_INDEX.private.jsonl",
+      "sha256": "3f03b36a360da1945f43814c0ce9de9f3bfeddf1d5304158155fbc34dcc1d11a",
+      "bytes": 1835996
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_handoff_v2/TRAIN40_REVIEW_ZH.private.html",
+      "sha256": "d858db4ac3937ca433677c5319359083705447333a7115842c7dc47a0bcdced5",
+      "bytes": 141999
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/B_CHECK_READER_RELEASE_v2.json",
+      "sha256": "37d6c262c5a95f3b65f0b82cd408cdc0a1659f8445b5f232ed0c798e8d3049bb",
+      "bytes": 1611
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/review_C50_v2/MANIFEST.json",
+      "sha256": "214533f67f5ea9d0286c5b2e6a2cf6c3c13e1e280f5c351ca63e5ea125846378",
+      "bytes": 570
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/review_C50_v2/REVIEW_ZH.private.html",
+      "sha256": "fa8d08abfbf1657f614b8fe7d36cd5c58d47be45208439d158aa754dbb49d0e8",
+      "bytes": 426779
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/diagnosis/model_flags_v1/MODEL_FLAG_SUMMARY.json",
+      "sha256": "c4a8b19718f3d3f0cb237511f4ec17a05c792ce9ab1719dfd67cce9c9ccb6fae",
+      "bytes": 15504
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/diagnosis/source_adjudication_v2/MANIFEST.json",
+      "sha256": "9b3dc64aa44df73aeb5ebf8c8058db3ca2caaa4f4b980364f59f09c2cab7708e",
+      "bytes": 305
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/diagnosis/source_adjudication_v2/SUMMARY.json",
+      "sha256": "ca1c6d45b6f90e2164b7a2f3741d64c298395b4337a17aa70c9c0abb9e582379",
+      "bytes": 2179
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/diagnosis/state_archive_v3/MANIFEST.json",
+      "sha256": "5c05249ad73ddd03c79824d6471efda2eb5289f4cba38d9127f15f425f7ef73a",
+      "bytes": 3762
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/diagnosis/rc_wp2_v1/SUMMARY.json",
+      "sha256": "7cddc5812153093ffce15076f71cc5dee0e47c7d834d49a0a8acd27ce07707e5",
+      "bytes": 4296
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/source_reservation_v2/MANIFEST.json",
+      "sha256": "39c72a94acee6bdfed8ff6f340426c08b856ae87f01fe1046dba596fbf5bdc17",
+      "bytes": 196
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/source_reservation_v2/SUMMARY.json",
+      "sha256": "2f1374eb382f43f20c5a19cb7cfbd199e0ee64c1dbdc6525c7b254e4a22628e1",
+      "bytes": 1759
+    },
+    {
+      "path": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/receipts/EXPOSURE_RECORD.calibration60_ide_selection.json",
+      "sha256": "4f1ea97ad808e0144ac3d8f4a9bafcd264ad3f0ae90bc017f9a4c66fb8e296b7",
+      "bytes": 735
+    }
+  ],
+  "public_script_sha256": {
+    "v21_diagnosis.py": "b97c5f6cdc5e9689170f90aa8b29ad27875400db9b2f7e41a3a85fb70cee0c8e",
+    "v21_package_cpu.py": "93e5f9c41cd019fa772a36d4adcde57b16ba732e88b5589af12e0511b62e12ac",
+    "v21_pilot_assets.py": "80804077a93eca218136e4c57a2e887d1caac6d25c9aee85e34924428a4331b3",
+    "v21_reserve_sources.py": "87af53e8b04a7530c850ad21f25a6ee18b52fa5eb1cf13ed02efce61281c0c1d",
+    "v21_review_packets.py": "0a726ad3a35cae050b93fc71d98fb5199763d8c45158e9844ca183cb0d5ac27e",
+    "v21_source_review.py": "ddfe1ebfeddbe7d524f6b2a27c8fa7666de37ae22e40cb8e76186e9f176d91ee"
+  },
+  "CPU_reproduction": {
+    "environment": "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    },
+    "require_new_output_directory": true,
+    "build_script": "project/scripts/need_aware/v21_pilot_assets.py",
+    "build_args": {
+      "families": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/authored_inputs_v2/SCENARIO_FAMILIES.private.json",
+      "mem-targets": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/authored_inputs_v2/MEMCALIB_TARGETS.private.json",
+      "old-root": "/opt/tokkio-data0/naa/resource_learning_20261202/a",
+      "b-root": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-v21-b",
+      "out": "NEW_EMPTY_DIRECTORY"
+    },
+    "existing_B_check": [
+      "project/scripts/need_aware/resource_learning_run.py",
+      "check-reader",
+      "--plan",
+      "v21",
+      "--fit",
+      "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.backend.private.jsonl",
+      "--max-seq",
+      "12000",
+      "--out",
+      "NEW_RECEIPT_PATH"
+    ],
+    "package_script": "project/scripts/need_aware/v21_package_cpu.py",
+    "no_live_B_execution_checkout_edits": true
+  }
+}

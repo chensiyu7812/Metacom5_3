@@ -7,7 +7,13 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/need_aware'))
-from resource_state_candidates import preserve, read_rows
+from resource_state_candidates import preserve, read_rows, proposal
+
+
+@pytest.mark.parametrize('field', ['proposed_disposition', 'disposition'])
+def test_both_wire_versions_keep_semantic_proposals(field):
+    assert proposal({'judgement': {field: 'semantic_adaptation'}}) == 'teacher_proposal'
+    assert proposal({'disposition': 'unknown', 'views': {'G1': {field: 'semantic_adaptation'}}}) == 'side_proposal'
 
 
 def dump(path, rows):
