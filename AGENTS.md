@@ -1,5 +1,9 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-03 NAA v2.1 behavior-learning revision (proposed new-work authority)
+
+Upon researcher adoption, read [complete revised plan](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/MASTER_PLAN_ZH.md), [revision config](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/EXPERIMENT_CONFIG_BEHAVIOR.json) and [work orders](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/WORK_ORDERS_ZH.md). Keep PR #67's numeric trainer configuration, PR #68 and B's actual execution tree unchanged until integrated by B. The old full semantic repair line stops; the immediate scientific experiment is the bounded fit-side guidance diagnostic, not full training of the existing 500 short examples. No new GPU, training, teacher generation, download, paid call, upload or formal-test access is granted by this document. B remains sole GPU executor. Preserve all prior scoped approvals, results and frozen trees. No automatic main merge.
+
 ## 2026-12-03 NAA v2.1 adopted research authority (new work only)
 
 The researcher explicitly adopted PR #67 at `4e2756623df3571f52f577d21046cd684147073a`. A now executes DIAGNOSIS and PILOT_READY CPU work under those three fixed files; PILOT_RESULTS requires B's approved, sealed actual runs. This adoption supersedes conflicting earlier new-work plans, not historical data, scores, approvals or runtime identities. No new GPU, paid API, model-weight download or formal-test access is granted. Do not let the old 1,700-target repair pipeline block evidence-first pilot preparation.

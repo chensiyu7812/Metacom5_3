@@ -1,0 +1,215 @@
+{
+  "schema": "naa-v21-behavior-learning-revision-v1",
+  "date_jst": "2026-12-03",
+  "status": "proposed_for_researcher_adoption_cpu_only",
+  "inherits": {
+    "plan_sha": "4e2756623df3571f52f577d21046cd684147073a",
+    "A_sha": "7f7f52d9982b228cb2469d9ad8392366801aa62f",
+    "B_sha": "169bab51404c8c1ac8e602308dbd6bb8bfc0253a",
+    "trainer_cli": "--plan v21",
+    "numeric_config": "../EXPERIMENT_CONFIG_V21.json",
+    "numeric_config_unchanged": true,
+    "common_execution_sha": null
+  },
+  "authority": {
+    "new_gpu": false,
+    "training": false,
+    "teacher_generation": false,
+    "download": false,
+    "paid": false,
+    "upload": false,
+    "formal_test": false,
+    "B_sole_gpu_executor": true,
+    "old_semver": "stop_on_adoption_no_budget_transfer"
+  },
+  "old_assets": {
+    "fit500": "preserve_explicit_control_not_default_main_fit",
+    "Cdev400": "preserve_secondary",
+    "preflight40": true,
+    "full_toy_training_required": false,
+    "correct_stable_event_identity_and_review_memcalib_I_for_used_controls": true
+  },
+  "guidance": {
+    "split": "fit",
+    "task_views_target": 48,
+    "source_targets": {
+      "MemCalib_general": 28,
+      "independent_implicit_state_views": 12,
+      "researcher_verified_complex_views": 8
+    },
+    "implicit_groups": 6,
+    "conditions": [
+      "H0_G0_normal",
+      "H1_G0_source_state_Rstar",
+      "H2_G0_state_plus_behavior",
+      "H3_existing_27B_same_guidance_optional"
+    ],
+    "normal_representation": "R1_or_byte_identical_R0",
+    "state_only_no_action": true,
+    "H3_requires_new_approval": true,
+    "H3_not_gate": true,
+    "G0_logical_calls": 144,
+    "all_four_logical_calls": 192,
+    "natural_max_new_tokens": 384,
+    "evidence_cap": 8192,
+    "guidance_token_target_max": 512,
+    "full_context_verified": true,
+    "human_review_replies_target": [
+      144,
+      192
+    ],
+    "candidate_recovery_reference_count": 12,
+    "candidate_positive_reference_count": 24,
+    "reference_not_hard_gate": true,
+    "hidden_inference_certainty_check": true,
+    "actual_use_levels": [
+      "Ignore",
+      "Bound",
+      "Control",
+      "unknown"
+    ],
+    "keep_overuse_underuse_separate": true
+  },
+  "main_fit": {
+    "complex_natural_positive_target": [
+      160,
+      240
+    ],
+    "direct_aux_target": [
+      100,
+      150
+    ],
+    "natural_protection_target": [
+      50,
+      80
+    ],
+    "total_target": [
+      310,
+      470
+    ],
+    "complex_source_views_cap_including_guidance": 240,
+    "expansion_new_views_cap": 192,
+    "expansion_default_calls_cap": 384,
+    "total_natural_generation_cap": 576,
+    "optional_existing_teacher_extra_cap": 48,
+    "old_synthetic_default_rows": 0,
+    "max_generic_fraction": 0.2,
+    "minimum_planning_not_hard_gate": {
+      "complex_natural": 120,
+      "direct_aux": 60,
+      "verified_negative_rows": 40,
+      "overuse_negative_target": 10,
+      "underuse_negative_target": 10,
+      "natural_support": 30
+    },
+    "context_ge_2k_target_fraction": 0.3333333333,
+    "auxiliary_same_both_arms": true,
+    "MCQ": {
+      "conditional_on_actual_source_audit": true,
+      "max_fit_tasks": 96,
+      "max_rollouts": 3,
+      "max_calls": 288,
+      "verified_reasoning_only": true,
+      "skip_if_invalid_or_no_sampler": true
+    },
+    "reserve_reallocation": {
+      "requires_researcher_adoption_and_explicit_record": true,
+      "pre_outcome_only": true,
+      "uninstantiated_unexposed_source_reserve_only": true,
+      "complex_views_max_including_first48": 240,
+      "aux_source_cap": 150,
+      "never_move_existing_dev_confirm_test_or_exposure": true
+    },
+    "human_audit_batch": {
+      "accepted_target": 30,
+      "nonaccepted_target": 20,
+      "severe_all": true
+    },
+    "max_scientific_revision_or_expansion_after_pilot": 1,
+    "actual_fit_sha": null
+  },
+  "reader": {
+    "base": "Qwen35",
+    "methods": [
+      "G0",
+      "G1",
+      "G2"
+    ],
+    "same_fit_order_init_steps_negative_forward": true,
+    "loss": "existing mean-response-token ranking + SFT",
+    "lambda_G1": 0,
+    "lambda_G2": 0.1,
+    "margin": 0.5,
+    "lora": {
+      "suffixes": [
+        "q_proj",
+        "v_proj",
+        "in_proj_qkv"
+      ],
+      "r": 8,
+      "alpha": 16,
+      "dropout": 0
+    },
+    "lr": 0.0001,
+    "weight_decay": 0,
+    "gradient_accumulation": 16,
+    "microbatch": 1,
+    "epochs": 2,
+    "seed": 17,
+    "warmup_ratio": 0.05,
+    "turn_end": 248046,
+    "max_train_sequence": 12000,
+    "technical_smoke_steps": 20,
+    "peak_reserved_GiB_cap": 46,
+    "probe_no_update": true,
+    "Rstar_or_guidance_in_fit": false,
+    "conditional_pair_margin_diagnostic": "on verified two-anchor cross-incompatible pairs, opposite preference signs under the two actual views; no new loss, no automatic capability claim"
+  },
+  "development": {
+    "preflight40_explicit_nested": true,
+    "no_memory_control": true,
+    "complex_group_target": 24,
+    "long_or_competing_group_target": 12,
+    "implicit_group_target": 12,
+    "Open_dev_existing": 60,
+    "independent_support_tasks_min_target": 8,
+    "Dselect_existing": 300,
+    "representations": [
+      "R0",
+      "R1"
+    ],
+    "Rstar_G0_diagnostic_only": true,
+    "Cdev400_secondary_not_gate": true,
+    "formal_opened": false
+  },
+  "formal": {
+    "inherit_v21_stats": true,
+    "primary_mechanism_endpoint": "T/S/U group both-correct",
+    "contrasts": [
+      "G0R1-G0R0",
+      "G1R1-G0R1",
+      "G2R1-G1R1"
+    ],
+    "holm": true,
+    "bootstrap_reps": 10000,
+    "seed": 20261202,
+    "Cconfirm_target_min_planning": 400,
+    "freeze_after_power": true,
+    "public_arms": "G0R0, selected, same-render G0, matched G1 if G2 selected; dedupe",
+    "personamem_default": 5000,
+    "personamem_min_target_if_subset": 1000,
+    "realpref_target": 300,
+    "esc_target": 120,
+    "skill_positions_target": 80,
+    "latency_tasks_target": 100,
+    "independent_human_min": 2,
+    "human_final_pairs_target": 120,
+    "formal_test_opened": false
+  },
+  "deliverables_now": [
+    "GUIDANCE_READY",
+    "GUIDANCE_RESULTS"
+  ],
+  "new_runtime_identity": null,
+  "actual_gpu_budget": null
+}
