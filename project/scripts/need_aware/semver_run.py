@@ -53,6 +53,7 @@ MC_CACHE = S / 'models/minicheck'
 NLTK_DATA = S / 'runtime/nltk_data_v2'
 CHAT_TEMPLATE = Path('/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b/chat_template.jinja')
 MC_PY = '/opt/tokkio-data0/tokkio_envs/naa-semver-minicheck-py312/bin/python'
+IPC_DIR = '/opt/tokkio-data0/naa/semver_ipc'
 A = Path('/opt/tokkio-data0/naa/resource_learning_20261202/a')
 A_POOL, A_REQ = A / 'semantic_pool1700_v1', A / 'semantic_requests1700_v1'
 A_POOL_MANIFEST_SHA = '1702ea6e7c4ee0cf82e1b354a3ef1aef5379f486656c9280430ffae17b4eeef4'
@@ -209,7 +210,8 @@ def guarded_env(extra=None):
                    ('TRITON_CACHE_DIR', 'cache/triton'), ('CUDA_CACHE_PATH', 'cache/cuda'), ('PYTHONPYCACHEPREFIX', 'cache/pyc')):
         env[k] = str(S / sub); (S / sub).mkdir(parents=True, exist_ok=True)
     env.update(HF_HUB_CACHE=str(MC_CACHE), TRANSFORMERS_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1',  # transformers 4.55 prefers TRANSFORMERS_CACHE TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
-               NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1')
+               NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1',
+               VLLM_RPC_BASE_PATH=IPC_DIR)   # zmq ipc socket paths must stay < 108 chars (data volume, short dir)
     env.update(extra or {})
     return env
 
