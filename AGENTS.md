@@ -1,5 +1,28 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 finite mixed-supervision CPU preparation after accepted PR #72
+
+The researcher accepted PR #72 and authorized bounded CPU preparation under the
+unchanged PR #69 architecture. Read the [mixed-supervision handoff](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/a/mixed_supervision/MIXED_SUPERVISION_READY_ZH.md).
+Preserve all 191 original replies, scores, candidates and seals. The new version
+contains 135 source-reviewed auxiliary rows (80 with complete original context,
+23 restored correct labels, 32 short state/applicability/action targets), a human
+review queue for the original 25 positives and 9 complete actual recovery pairs,
+and 8 separately identified minimal revision candidates. Human natural admissions
+remain zero; pending never means accepted. Do not drop correct source labels just
+because a model violated them. Three new candidate concerns are separate from the
+original PR72 scores, not retrospective rescoring.
+
+One new 48-view candidate design is fixed at 16 MemCalib + 24 implicit views /
+12 new worlds + 8 ESConv, H0/H2 only, maximum 96 calls including failures, no
+hidden retries. A separate 44-view complex natural development set is frozen with
+source/scenario-family isolation and separate runtime/reference files. These are
+NOT_RUN designs, not permission for generation, GPU or training. B must supply a
+specific combined run application against the actually admitted fit and receive
+approval. Keep all trainer numbers, PR69 architecture and historical requests
+unchanged; G2 remains NOT_RUN with actual pairs preserved. No new Planner, Writer,
+RL framework, v2.2, formal-test opening or automatic main merge.
+
 ## 2026-12-03 GUIDANCE_RESULTS delivered from B's sealed runs
 
 The researcher accepted PR #71's actual preflight results and directed A to proceed
