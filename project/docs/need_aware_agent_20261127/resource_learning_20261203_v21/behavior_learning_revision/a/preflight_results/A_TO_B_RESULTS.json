@@ -1,0 +1,50 @@
+{
+  "identity": "naa-v21-A-preflight480-results-v1",
+  "reviewer": "A AI; not human gold; post-run source reading",
+  "date_jst": "2026-12-03",
+  "accepted_guidance_commit": "a0155ff79414f035c3ae2fa2e1fa9572b0482457",
+  "research_authority": "PR69 fc76a0ee3815f09504f3f1e9e8499e833fb09aa6; accepted PR70 v3; researcher requested immediate preflight analysis",
+  "execution_commit": "5e4d0b38ae4eba346eb0b291203687c277ca2799",
+  "B_seal": "/opt/tokkio-data0/naa/20261129/handoff/B_V21_GUIDANCE_SEALED/preflight/PREFLIGHT_SEAL.json",
+  "private_results": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1",
+  "private_artifacts_sha256": {
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/IDENTITY.json": "ccfa6dac7a547b131d23152330a1d4449f49083fcbf6ee1fd3d9591f5351480e",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/JOINED.private.jsonl": "da26b668062b2d28c971d7c76dd76016d710c9040442c76d73f342886101f279",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/STATE_REVIEW.private.jsonl": "76ecbf325fab523a14d5949d111ddba44aaa2775c0f32eb3ccaa32dd7205cbf0",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/STATE_REVIEW_PROTOCOL.json": "6e443c92556004cca987728203bb3892383d7b7cbfebefe644156eff1a3e8042",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/BEHAVIOR_SCORES.private.jsonl": "a443f61da525e14eafcb7c02181a522e3a4a4b834bd9f9b5d8e377e9e1c02464",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/CASES_ZH.private.html": "1bff8e3ee44f1f5d84f141546c4fa706142463d88fa281d8a5dd5cd422ec5294",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/CROSS_PROBE_CASES.private.jsonl": "f463ec8906ff70571e4855806e6a3268f392d4c015d54ab4afc0a2d42a0964c5",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/INPUT_IDENTITY.json": "e8bb4042ecd9b94541763db552a95161c33007d9387e82386f3cd8f7e6136a17",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/MANIFEST.json": "24c31067502f5cb65166ded5b94e17f3285ac13922922a130bd9d95b8fb83581",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/STATE_SCORES.private.jsonl": "855a8287535543691da97b36c96813b2cb6281277cc67287f1a8c21886f6ff8b",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/SUMMARY.json": "332662f2c02b3e8912361ef98b1f75b9995d852608d0b1d03e3ac08f29d0e2b2",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/analysis/TRUNCATION22.private.jsonl": "2f655a5d6e623eced9ab60a122dcbe17ab31f38de5530fde3de472d8f0d28f61"
+  },
+  "frozen_v3_unchanged": {
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v3/GUIDANCE_VIEWS.private.jsonl": "85ca43b7beb97f84f576fec24227d01e8a42e55131dc60ea45c9291de22cd6fd",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v3/requests.private.jsonl": "cd4b078ccf39d3c37c324a9a02bf1038c1301a31b4323737dadbd60bb1e3ade4",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v3/h3/H3_REQUESTS.private.jsonl": "3b27d17dac6831f5ca98f5ed884e4d801116748d9e0c136df1a1491ab12e205d"
+  },
+  "calls_analyzed": 480,
+  "state_source_reviews": 200,
+  "behavior_frozen_scores": 280,
+  "new_A_model_calls": 0,
+  "decision": "Old controlled-task ceiling and option cues; proceed unchanged v3 exploratory guidance; no extra prerequisite experiment.",
+  "guidance48_status": "At handoff, only preflight seal available; human review remains pending. GUIDANCE_RESULTS begins on B sealed 48-view results.",
+  "natural_training_examples_derived_from_preflight": 0,
+  "permissions": {
+    "GPU_owner": "B",
+    "new_budget_requested": false,
+    "formal_test_opened": false,
+    "private_data_uploaded": false
+  },
+  "checks": {
+    "B_seal_files_verified": 15,
+    "fixed_denominators": true,
+    "state_review_output_request_hashes": true,
+    "summary_reconciled": true,
+    "v3_sha256_unchanged": true
+  },
+  "recompute": "python project/scripts/need_aware/guidance_preflight_results.py --sealed /opt/tokkio-data0/naa/20261129/handoff/B_V21_GUIDANCE_SEALED/preflight --old-pilot /opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2 --state-review /opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/preflight_results_v1/STATE_REVIEW.private.jsonl --out <NEW_OUTPUT_DIRECTORY>"
+}
