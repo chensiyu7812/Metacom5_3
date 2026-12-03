@@ -17,6 +17,7 @@ from metacom_pm.need_aware.data import short_protocol as SP
 from metacom_pm.need_aware.memory import reader as R
 from metacom_pm.need_aware.memory.writer import MemoryWriter, write_for_task
 from metacom_pm.need_aware.runtime import lora as LORA
+from metacom_pm.need_aware.runtime import models as M
 from metacom_pm.need_aware.runtime import selector_training as S
 from metacom_pm.need_aware.runtime import training as T
 
@@ -512,3 +513,46 @@ def test_training_budget_uses_the_real_smoke_throughput_and_flags_longer_rows():
     assert b['worst_s'] == round(1.5 * 42 + 100) and b['memory_within_smoke'] and b['memory_note'] is None
     longer = RLR.smoke_budget(10000, 9000, receipt, steps)
     assert not longer['memory_within_smoke'] and longer['memory_note'] == RLR.SMOKE_MEMORY_SEQ_NOTE
+
+
+def test_matched_plan_requires_same_order_plan_and_only_evidence_changes():
+    import resource_learning_run as RLR
+    rows = reader_rows()
+    clean = [dict(r, source_ids=[]) if r['source_type'] in ('L1', 'L2') else dict(r) for r in rows]
+    m = RLR.matched_plan(rows, clean, seed=17, epochs=2, accumulation=2, warmup_ratio=.05)
+    assert m['pairing']['evidence_changed'] == 3 and m['plan']['total_steps'] == 4
+    with pytest.raises(T.ContractError):
+        RLR.matched_plan(rows, clean[:-1], seed=17, epochs=2, accumulation=2, warmup_ratio=.05)
+
+
+def _reader_receipt(method, scope='full', complete=True, adapter='a'):
+    tr = dict(version=T.READER_TRAINER_VERSION, method=method, steps=4, complete=complete, realised=dict(lr=[1e-5, 1e-4]),
+              tokens=dict(rejected_forwards=0))
+    return dict(kind='reader', method=method, scope=scope, trainer=tr, adapter=dict(adapter_sha256=adapter * 64),
+                adapter_config_sha256='c' * 64, init_adapter_sha256='d' * 64, base_g_id=M.QWEN35.g_id,
+                train_data_sha256=('e' if method == 'G1' else 'f') * 64, train_config_sha256='9' * 64)
+
+
+def test_only_complete_full_adapters_get_an_identity_and_enter_the_adapted_manifest(tmp_path):
+    import resource_learning_run as RLR
+    (tmp_path / 'TRAIN_RECEIPT.json').write_text('{}')
+    with pytest.raises(T.ContractError):
+        RLR.adapter_identity(_reader_receipt('G1', scope='smoke'), tmp_path)
+    with pytest.raises(T.ContractError):
+        RLR.adapter_identity(_reader_receipt('G1', complete=False), tmp_path)
+    recs = [_reader_receipt('G1', adapter='a'), _reader_receipt('Gclean', adapter='b')]
+    idents = [RLR.adapter_identity(r, tmp_path) for r in recs]
+    spec, decode = M.QWEN35, M.QWEN35.decode(64)
+    base = [dict(task_id='t1', arm='diag:N', model_label='Qwen35', status='ready', messages=[dict(role='user', content='q')],
+                 input_ids=[1, 2], request_sha256='naareq:base1', trace=dict(generator_id=spec.g_id)),
+            dict(task_id='t1', arm='diag:C', model_label='Qwen35', status='not_evaluable', request_sha256=None)]
+    bindings, rows, _ = RLR.adapted_requests(base, spec, decode, idents, recs)
+    assert sorted(bindings) == ['Qwen35+G1', 'Qwen35+Gclean'] and len(rows) == 4
+    ready = [r for r in rows if r['status'] == 'ready']
+    assert len({r['request_sha256'] for r in ready}) == 2 and all(r['input_from'] == 'naareq:base1' for r in ready)
+    assert all(r['messages'] == base[0]['messages'] and r['input_ids'] == [1, 2] for r in ready)
+    with pytest.raises(T.ContractError):
+        RLR.adapted_requests(base, spec, decode, idents, [recs[0], _reader_receipt('Gclean', scope='smoke', adapter='b')])
+    with pytest.raises(T.ContractError):                      # unequal realised steps / LR -> not a matched comparison
+        bad = dict(recs[1], trainer=dict(recs[1]['trainer'], realised=dict(lr=[1e-5, 5e-5])))
+        RLR.adapted_requests(base, spec, decode, idents, [recs[0], bad])

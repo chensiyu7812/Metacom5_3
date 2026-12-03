@@ -12,6 +12,8 @@
   plumbing-reader  PLUMBING train_fit rows from legal training-side stores (real lengths; never supervision)
   check-reader     A train_fit -> contract, B renderer, native ids + turn end, no truncation, G1/G2 parity, steps,
                    time / memory bound
+  check-matched    G1 + Gclean fit: pairing, seeded order, plan/config identity, training budget (smoke throughput)
+  manifest-adapted Dselect G1/Gclean adapters on the byte-identical G0 base requests (complete full-scope adapters only)
   check-selector   A selector fit labels -> window items, flip groups, steps, forward tokens
   train-reader     G1 | G2 on GPU   (refuses before any lock / device access without naa-rl-train-approval-v1)
   train-selector   S1 | S2 on GPU   (same)
@@ -697,6 +699,53 @@ def cmd_check_reader(a):
                                           'plan', 'time_bound', 'smoke_budget') if k in out}, indent=1))
 
 
+def matched_plan(rows_g1, rows_clean, *, seed, epochs, accumulation, warmup_ratio):
+    """Pure (CPU-testable) G1/Gclean matching before any GPU (researcher decision #6 B.5): only the evidence differs
+    (validate_clean_pairing), the seeded epoch order of example ids, the step plan and therefore the learning-rate
+    schedule are identical; both arms start from the base + the same seeded LoRA init (never a SMOKE_ONLY adapter)."""
+    pairing = T.validate_clean_pairing(rows_g1, rows_clean)
+    order = {m: [[r['example_id'] for r in ep] for ep in T.reader_epochs(rows, seed, epochs)]
+             for m, rows in (('G1', rows_g1), ('Gclean', rows_clean))}
+    plans = {m: T.reader_plan(len(rows), accumulation, epochs, warmup_ratio)
+             for m, rows in (('G1', rows_g1), ('Gclean', rows_clean))}
+    if order['G1'] != order['Gclean']:
+        raise T.ContractError('G1 and Gclean epoch orders differ')
+    if plans['G1'] != plans['Gclean']:
+        raise T.ContractError('G1 and Gclean step plans differ')
+    return dict(pairing=pairing, order_sha256=digest(order['G1']), plan=plans['G1'])
+
+
+def cmd_check_matched(a):
+    """G1 + Gclean: pairing, order, plan, config identity, and the training budget from the two check-reader outputs."""
+    cfg = config()['reader']
+    g1, clean = read_jsonl(a.fit_g1), read_jsonl(a.fit_clean)
+    m = matched_plan(g1, clean, seed=cfg['seed'], epochs=cfg['epochs'], accumulation=cfg['gradient_accumulation'],
+                     warmup_ratio=cfg['warmup_ratio'])
+    cfgs = {}
+    for meth in ('G1', 'Gclean'):
+        c = reader_cfg(meth); c['warmup_steps'] = m['plan']['warmup_steps']
+        cfgs[meth] = digest({k: v for k, v in c.items() if k != 'method'})
+    if cfgs['G1'] != cfgs['Gclean']:
+        raise T.ContractError('G1 and Gclean train configs differ')
+    checks = {meth: json.loads(Path(p).read_text()) for meth, p in (('G1', a.check_g1), ('Gclean', a.check_clean))}
+    for meth, path in (('G1', a.fit_g1), ('Gclean', a.fit_clean)):
+        c = checks[meth]
+        if c['fit_sha256'] != NA.file_sha(path) or c['over_cap_refused'] or 'smoke_budget' not in c or c['plan'] != m['plan']:
+            raise T.ContractError(meth + ': check-reader output does not bind this file/plan or lacks smoke_budget')
+    budget = {meth: {k: checks[meth]['smoke_budget'][k] for k in ('tokens_per_arm', 'planned_s', 'worst_s', 'memory_within_smoke')}
+              | dict(rows=checks[meth]['encoded'], seq_tokens=checks[meth]['seq_tokens'],
+                     proposed_cap_s=int(math.ceil(checks[meth]['smoke_budget']['worst_s'] / 100.) * 100))
+              for meth in ('G1', 'Gclean')}
+    out = dict(protocol='naa-rl-check-matched-v1', fit_sha256={'G1': NA.file_sha(a.fit_g1), 'Gclean': NA.file_sha(a.fit_clean)},
+               matched=m, train_config_sha256=cfgs['G1'], init='base + LoRA seeded init (same seed both arms); SMOKE_ONLY never loaded',
+               budget=budget, total=dict(planned_s=sum(b['planned_s'] for b in budget.values()),
+                                         worst_s=sum(b['worst_s'] for b in budget.values()),
+                                         proposed_cap_s=sum(b['proposed_cap_s'] for b in budget.values())),
+               order='sequential on the A6000: G1 then Gclean (separate approvals, same head)',
+               executor_checkout_head=git('rev-parse', 'HEAD'))
+    NA.jdump(Path(a.out), out); print(json.dumps(out, indent=1, ensure_ascii=False)[:3000])
+
+
 def cmd_check_selector(a):
     t0 = time.monotonic()
     rows = read_jsonl(a.fit)
@@ -832,6 +881,107 @@ def cmd_train_reader(a):
                executor_checkout_head=git('rev-parse', 'HEAD'), train_config_sha256=config_sha, runtime=rt,
                command=list(sys.argv))
     NA.jdump(out / 'TRAIN_RECEIPT.json', rec)
+    if not smoke_only and receipt['complete']:
+        NA.jdump(out / 'ADAPTER_IDENTITY.json', adapter_identity(rec, out))
+
+
+def adapter_identity(rec, out):
+    """Inference identity of a COMPLETE full-scope adapter only (a SMOKE_ONLY adapter never gets one, so it can never be
+    bound into an evaluation manifest)."""
+    if rec['scope'] != 'full' or not rec['trainer']['complete']:
+        raise T.ContractError('only a complete full-scope adapter has an inference identity')
+    return dict(method=rec['method'], adapter_sha256=rec['adapter']['adapter_sha256'],
+                adapter_config_sha256=rec['adapter_config_sha256'], init_adapter_sha256=rec['init_adapter_sha256'],
+                base_g_id=rec['base_g_id'], train_data_sha256=rec['train_data_sha256'],
+                train_receipt_sha256=NA.file_sha(Path(out) / 'TRAIN_RECEIPT.json'), trainer_version=rec['trainer']['version'],
+                adapter_path=str(Path(out) / 'adapter'))
+
+
+def adapted_requests(rows, spec, decode, idents, receipts, methods=('G1', 'Gclean')):
+    """Pure: G1/Gclean adapted Qwen35 on the byte-identical base requests (W4-E rule; researcher decision #6 B.6 same
+    evidence). Every base row is kept (not_evaluable included) so all generators share one denominator."""
+    if sorted(i['method'] for i in idents) != sorted(methods) or sorted(r['method'] for r in receipts) != sorted(methods):
+        raise T.ContractError('exactly one adapter per method: ' + ','.join(methods))
+    for k in ('init_adapter_sha256', 'base_g_id', 'trainer_version', 'adapter_config_sha256'):
+        if len({i[k] for i in idents}) != 1:
+            raise T.ContractError('adapters differ in ' + k)
+    by_m = {r['method']: r for r in receipts}
+    for i in idents:
+        r = by_m[i['method']]
+        if r['scope'] != 'full' or not r['trainer']['complete'] or r['adapter']['adapter_sha256'] != i['adapter_sha256']:
+            raise T.ContractError(i['method'] + ': not a complete full-scope adapter of this receipt')
+    comparison = T.validate_matched_comparison(receipts, methods)
+    bindings, out_rows = {}, []
+    for i in sorted(idents, key=lambda x: x['method']):
+        bnd = M.adapted_binding(spec, i, decode)
+        lab = bnd['label']
+        bindings[lab] = bnd
+        for r in rows:
+            n = dict(r, model_label=lab, g_id=bnd['g_id'], logical_id=Q.logical_id(r['task_id'], r['arm'], lab),
+                     input_from=r['request_sha256'])
+            if r['status'] == 'ready':
+                n['request_sha256'] = Q.physical_identity(bnd['g_id'], r['messages'], r['input_ids'], decode)
+                n['trace'] = dict(r['trace'], generator_id=bnd['g_id'])
+            n.pop('duplicate_of', None)
+            out_rows.append(n)
+    shas = [r['request_sha256'] for r in out_rows if r['status'] == 'ready']
+    if len(set(shas)) != len(shas) or set(shas) & {r['request_sha256'] for r in rows}:
+        raise T.ContractError('adapted requests collide with each other or with base requests')
+    return bindings, out_rows, comparison
+
+
+def cmd_manifest_adapted(a):
+    """Dselect G1/Gclean manifest on the exact G0 base inputs (CPU; never an authorization)."""
+    from metacom_pm.need_aware.runtime import lora as LORA
+    from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
+    from metacom_pm.need_aware.runtime.budget import default_caps
+    base, rows = NA.load_full(a.base_manifest_dir)
+    if base['model_order'] != ['Qwen35']:
+        raise SystemExit('adapted manifest reuses a base-Qwen35 manifest')
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    decode = base['bindings']['Qwen35']['decode']
+    if spec.g_id != base['bindings']['Qwen35']['g_id'] or spec.decode(decode['max_new_tokens']) != decode:
+        raise SystemExit('base binding changed since the base manifest')
+    idents = [json.loads(Path(p).read_text()) for p in a.adapter_identity]
+    receipts = []
+    for i in idents:
+        if NA.file_sha(Path(i['adapter_path']) / 'adapter.safetensors') != i['adapter_sha256']:
+            raise SystemExit('adapter bytes differ from identity ' + i['method'])
+        rec = Path(i['adapter_path']).parent / 'TRAIN_RECEIPT.json'
+        if NA.file_sha(rec) != i['train_receipt_sha256']:
+            raise SystemExit('training receipt differs from identity ' + i['method'])
+        cfg = json.loads((Path(i['adapter_path']) / 'adapter.json').read_text())['config']
+        if LORA.config_digest(cfg) != i['adapter_config_sha256']:
+            raise SystemExit('actual adapter.json config differs from identity ' + i['method'])
+        receipts.append(json.loads(rec.read_text()))
+    bindings, out_rows, comparison = adapted_requests(rows, spec, decode, idents, receipts)
+    checkpoints = {f"Qwen35+{i['method']}": dict(base['checkpoints']['Qwen35'], adapter=dict(
+        path=i['adapter_path'], sha256=i['adapter_sha256'], config_sha256=i['adapter_config_sha256'])) for i in idents}
+    if set(checkpoints) != set(bindings):
+        raise SystemExit('adapter labels differ between bindings and checkpoints')
+    labels = sorted(bindings)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    dedupe = Q.deduplicate(out_rows)
+    NA.jsonl(out / 'requests.private.jsonl', out_rows)
+    NA.jsonl(out / 'requests.index.jsonl', [{k: r.get(k) for k in INDEX_FIELDS if r.get(k) is not None or k == 'request_sha256'}
+                                            for r in out_rows])
+    caps = default_caps(dedupe['physical_unique'], gpu_seconds=a.gpu_seconds, max_physical_calls=a.max_physical_calls,
+                        per_model_gpu_seconds=a.per_model_gpu_seconds)
+    caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP, max_model_loads_per_model=2, teardown_seconds=10)
+    m = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
+             scope='NAA resource learning Dselect: G1/Gclean adapted Qwen35 on the byte-identical G0 inputs',
+             base_manifest_sha256=manifest_sha256(base), model_order=labels, bindings=bindings, checkpoints=checkpoints,
+             runtime=base['runtime'], versions=dict(base['versions'], adapted_binding=M.ADAPTED_BINDING_VERSION), caps=caps,
+             counts=dedupe, order_rule='model order, then base file order', adapter_identities={i['method']: i for i in idents},
+             training_comparison=comparison, requests_file='requests.private.jsonl',
+             requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+             requests=[{k: r.get(k) for k in ('logical_id', 'task_id', 'task_mode', 'persona_group', 'arm', 'model_label',
+                                              'request_sha256', 'status', 'reason')
+                        if r.get(k) is not None or k == 'request_sha256'} for r in out_rows],
+             executor_checkout_head=git('rev-parse', 'HEAD'))
+    m['scope_sha256'] = digest({k: m[k] for k in ('requests_sha256', 'model_order', 'caps', 'versions')})
+    NA.jdump(out / 'MANIFEST.json', m)
+    print(json.dumps(dict(manifest_sha256=manifest_sha256(m), counts=dedupe, labels=labels), indent=1))
 
 
 RERANK_BENCH_PROTOCOL = 'naa-rl-rerank-bench-approval-v1'
@@ -1330,6 +1480,12 @@ def main(argv=None):
     cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
     cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE,
                     help='effective 12,000 (researcher 12-02); 4096 only as the legacy diagnostic comparison')
+    ma = s.add_parser('manifest-adapted'); ma.add_argument('--base-manifest-dir', required=True)
+    ma.add_argument('--adapter-identity', nargs='+', required=True); ma.add_argument('--out', required=True)
+    ma.add_argument('--gpu-seconds', type=float, default=6000); ma.add_argument('--per-model-gpu-seconds', type=float)
+    ma.add_argument('--max-physical-calls', type=int); ma.add_argument('--inventory', default=INV)
+    cm = s.add_parser('check-matched'); cm.add_argument('--fit-g1', required=True); cm.add_argument('--fit-clean', required=True)
+    cm.add_argument('--check-g1', required=True); cm.add_argument('--check-clean', required=True); cm.add_argument('--out', required=True)
     cr.add_argument('--smoke-receipt', help='TRAIN_RECEIPT.json of the 8k smoke (steps.jsonl beside it): adds smoke_budget')
     cr.add_argument('--inventory', default=INV)
     cr.add_argument('--deploy-min', type=int, default=6000, help='evidence tokens counted as deployment-length (report only)')
@@ -1383,7 +1539,7 @@ def main(argv=None):
     ts = s.add_parser('train-selector'); ts.add_argument('--method', required=True); ts.add_argument('--approval')
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
-     'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader,
+     'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader, 'check-matched': cmd_check_matched, 'manifest-adapted': cmd_manifest_adapted,
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
