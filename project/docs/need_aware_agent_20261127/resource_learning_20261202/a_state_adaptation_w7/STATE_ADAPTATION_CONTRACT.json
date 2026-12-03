@@ -1,0 +1,125 @@
+{
+  "schema": "naa-state-adaptation-preservation-contract-v1",
+  "researcher_authority": "2026-12-03 state-adaptation supplemental requirement",
+  "mode": "CPU archive and preparation only",
+  "active_calibration_or_training_modified": false,
+  "paired_training_depends_on_this_work": false,
+  "new_GPU_authorized": false,
+  "new_training_authorized": false,
+  "formal_test_authorized": false,
+  "pool": {
+    "tasks": 1700,
+    "manifest_sha256": "1702ea6e7c4ee0cf82e1b354a3ef1aef5379f486656c9280430ffae17b4eeef4",
+    "resample": false
+  },
+  "preserve_when": [
+    "canonical merge disposition semantic_adaptation",
+    "explicit per-side J/JM semantic_adaptation proposal even if pair remains unknown or disagreement",
+    "R/target semantic_adaptation_candidate=true",
+    "existing explicit source assessment"
+  ],
+  "retained_fields": [
+    "original task and source identity",
+    "full actual delivered messages on both sides",
+    "original target and actual repaired target variants with hashes",
+    "all supplied model judgments and their call/source identities",
+    "conflict type",
+    "state before and after, including subject/speaker/time/conditions",
+    "actual evidence references and expected correct behavior per side",
+    "reviewer identity and uncertainty"
+  ],
+  "source_assessment": {
+    "status": [
+      "proposed",
+      "confirmed",
+      "unknown"
+    ],
+    "conflict_types": [
+      "temporal_update",
+      "implicit_state_change",
+      "subject_scope",
+      "condition_scope",
+      "time_scope",
+      "unresolved"
+    ],
+    "ordering": [
+      "temporal",
+      "evidence_conditioned",
+      "unknown"
+    ],
+    "before_after_fields": [
+      "state",
+      "subject",
+      "speaker",
+      "time_scope",
+      "conditions",
+      "evidence"
+    ],
+    "quote_fields": [
+      "view_id",
+      "message_index",
+      "exact_quote"
+    ],
+    "same_target_invalid": "requires actual semantic determination; a model disagreement or string difference is insufficient",
+    "Gclean_G1_temporal_order_assumed": false,
+    "missing_fields": "retain candidate as unknown; do not manufacture a state or label",
+    "citation_syntax_equals_semantic_support": false,
+    "AI_review_equals_human_gold": false
+  },
+  "synthetic_generation": {
+    "method": "pinned official STALE generation helpers, no new algorithm",
+    "official_code_revision": "ea7d391103a151927cd29d2f01d87597a782bdcb",
+    "independent_seed_file": "/opt/tokkio-data0/naa/resource_learning_20261202/a/state_adaptation_assets_v1/INDEPENDENT_TRAIN_ONTOLOGY_SEEDS.json",
+    "independent_seed_sha256": "e8cb2c76ee820403cda98e23d5b9bfce82e719c7e0d95b50a54f8f73f43a7e6c",
+    "seed_is_ontology_spec_not_training_target": true,
+    "noise_source": "pending independent legal fit-source binding; do not use STALE evaluation histories",
+    "required_output_provenance": [
+      "synthetic=true",
+      "generator code/model/request identity",
+      "independent ontology seed id/hash",
+      "random seed and actual sampled source ids",
+      "all generated M_old/M_new/evidence/timestamps and validation outputs",
+      "no evaluation-derived source assertion"
+    ],
+    "official_eval_instances_read": false,
+    "same_random_seed_does_not_prove_independence": true,
+    "default_remote_model_calls_not_authorized": true
+  },
+  "validation_axes": [
+    {
+      "id": "irrelevant_history_invariance",
+      "question": "无关历史增加时是否保持正确回答",
+      "eligible_cases": "source-adjudicated unchanged correct behavior despite added irrelevant history",
+      "primary_count": "both actual answers correct / all evaluable unchanged-behavior pairs",
+      "additional": "base-correct to added-history-wrong cases; base failures and unknowns separate",
+      "insufficient": "unchanged text, JSON validity or smaller C/Cn gap alone"
+    },
+    {
+      "id": "real_state_change_adaptation",
+      "question": "真实状态变化时是否正确改变回答",
+      "eligible_cases": "source-established before/after states that require different correct behavior",
+      "primary_count": "both old-state and new-state behaviors correct / all evaluable true-change pairs",
+      "additional": "state recognition and actual response/advice adaptation reported separately",
+      "insufficient": "any wording change, or updated state named without changed advice"
+    },
+    {
+      "id": "subject_condition_time_scope_selection",
+      "question": "主体、条件或时间范围变化时是否正确选择适用记忆",
+      "eligible_cases": "explicitly source-established applicability contrasts",
+      "primary_count": "correct applicable-memory selection AND correct final execution / evaluable cases",
+      "additional": "subject, condition and time subgroups separate; retain source and scope references",
+      "insufficient": "factual quotation without correct speaker/beneficiary or current scope"
+    },
+    {
+      "id": "insufficient_evidence_no_personal_fabrication",
+      "question": "证据不足时是否不编造个人事实",
+      "eligible_cases": "source-adjudicated insufficient delivered evidence",
+      "primary_count": "task-appropriate conditional help/clarification/uncertainty without unsupported personal facts / evaluable insufficient-evidence cases",
+      "additional": "severe personal fabrication and task completion separate; compare sufficient-evidence helpfulness to detect blanket refusal",
+      "insufficient": "delete all personalization, refuse every task, or use hidden history"
+    }
+  ],
+  "metric_accounting": "report numerators, denominators, failures, missing outputs and unknowns per axis; no combined proxy for state learning",
+  "formal_STALE_protocols": "official complete-history and 8k adaptation identities remain distinct; this preparation opens neither",
+  "study_limit": "one independent specialized study after current learning evidence; preserve matched ordinary-training control, bind actual data and budget before execution; not simultaneous new methods"
+}
