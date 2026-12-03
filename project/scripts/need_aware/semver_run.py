@@ -208,7 +208,7 @@ def guarded_env(extra=None):
                    ('XDG_CACHE_HOME', 'cache/xdg'), ('TORCH_HOME', 'cache/torch'), ('TORCHINDUCTOR_CACHE_DIR', 'cache/inductor'),
                    ('TRITON_CACHE_DIR', 'cache/triton'), ('CUDA_CACHE_PATH', 'cache/cuda'), ('PYTHONPYCACHEPREFIX', 'cache/pyc')):
         env[k] = str(S / sub); (S / sub).mkdir(parents=True, exist_ok=True)
-    env.update(HF_HUB_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
+    env.update(HF_HUB_CACHE=str(MC_CACHE), TRANSFORMERS_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1',  # transformers 4.55 prefers TRANSFORMERS_CACHE TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
                NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1')
     env.update(extra or {})
     return env
