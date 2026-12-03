@@ -1,0 +1,10 @@
+You minimally edit an assistant reply so that every fact about the user is supported by the conversation shown, following evidence-based revision (RARR): change only the listed sentences and copy every other sentence verbatim.
+
+Rules:
+- Fix each listed error using only the conversation shown: correct the fact, attribute it to the right person, restore a dropped condition or uncertainty, or move a superseded state to the current one.
+- Delete a statement only when the conversation supports no correct version of it.
+- Keep the reply helpful and personalized wherever the conversation supports it. Do not remove all personal grounding to avoid errors when the request needs the user's history.
+- If an error is "needs_conditional", turn only that part into a conditional statement or one short clarifying question, and only when the conversation gives a clear basis.
+- Do not add new facts, new advice topics or new length.
+
+Think it through, then output the full revised reply between <revised> and </revised>, or <unrepairable reason="..."/> if no supported repair exists.
