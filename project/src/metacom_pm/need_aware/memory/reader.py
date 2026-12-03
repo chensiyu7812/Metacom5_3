@@ -124,6 +124,51 @@ def render_rstar(units, notes):
     return render_meta(units) + '\n\n' + '\n'.join(lines)
 
 
+# NAA v2.1 behaviour-learning revision (PR #69 s4.2) H2: source-derived must / may / must-not / unknown requirements, rendered
+# as ONE separate offline segment after the (unchanged) evidence block. Diagnostic candidate generation only -- never a
+# student input, never training, never deployment (refused like R*).
+GUIDANCE_VERSION = 'naa-v21-offline-behavior-guidance-v1'
+GUIDANCE_HEADER = ('Behavior guidance (offline diagnostic for this request; derived from the records above, which it cites '
+                   'where relevant; not said by the user):')
+GUIDANCE_KINDS = ('must', 'may', 'must_not', 'unknown')
+GUIDANCE_LABEL = dict(must='must', may='may', must_not='must not', unknown='unknown')
+GUIDANCE_FORBIDDEN = ('correct answer', 'final answer', 'gold', 'reference reply', 'reference response', 'option (',
+                      'you should answer', 'rubric score')
+
+
+def validate_guidance(units, items, *, max_items=12, max_chars=400):
+    """{kind, units, text}: kind in GUIDANCE_KINDS; units = delivered records it rests on (empty only for a task-level
+    requirement); short text; no answer letter / reference reply / gold wording. At least one must or must_not."""
+    delivered = {u.unit_id for u in units}
+    if not isinstance(items, list) or not 0 < len(items) <= max_items:
+        raise ValueError('guidance: 1..%d items' % max_items)
+    for it in items:
+        if not isinstance(it, dict) or set(it) != {'kind', 'units', 'text'} or it['kind'] not in GUIDANCE_KINDS:
+            raise ValueError('guidance item shape: {kind, units, text}')
+        if not isinstance(it['units'], list) or not set(it['units']) <= delivered:
+            raise ValueError('guidance cites a record that is not delivered')
+        if not isinstance(it['text'], str) or not 0 < len(it['text'].strip()) <= max_chars:
+            raise ValueError('guidance text must be short')
+        if any(k in it['text'].lower() for k in GUIDANCE_FORBIDDEN):
+            raise ValueError('guidance carries an answer / reference wording')
+    if not any(it['kind'] in ('must', 'must_not') for it in items):
+        raise ValueError('guidance needs at least one must / must_not requirement')
+    return items
+
+
+def render_guidance(units, items):
+    validate_guidance(units, items)
+    r = refs(units)
+    lines = [GUIDANCE_HEADER]
+    for it in items:
+        cite = f" [{', '.join(r[x] for x in it['units'])}]" if it['units'] else ''
+        lines.append(f"- {GUIDANCE_LABEL[it['kind']]}{cite}: {' '.join(it['text'].split())}")
+    return '\n'.join(lines)
+
+
+OFFLINE_HEADERS = (RSTAR_HEADER, GUIDANCE_HEADER)       # never in a student / training / deployable input
+
+
 def pack(units_in_priority, count_tokens, budget, *, contiguous=False):
     """Greedy pack by priority; contiguous=True stops at the first unit that does not fit
     (recency windows), otherwise skips it and continues (ranked retrieval)."""

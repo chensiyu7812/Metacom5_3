@@ -350,7 +350,7 @@ INDEX_FIELDS = ('logical_id', 'task_id', 'task_mode', 'persona_group', 'arm', 'm
                 'status', 'duplicate_of', 'reason')
 
 
-def runner_manifest(out, rows, labels, bindings, versions, max_new_tokens, a, scope):
+def runner_manifest(out, rows, labels, bindings, versions, max_new_tokens, a, scope, caps_extra=None):
     """naa-wp2-manifest-v1 exactly as naa_wp3 manifest builds it, so the W3 execution path (naa_agent.py infer ->
     export -> seal_wp2_export) runs it unchanged. Never an authorization; caps are proposals bound later."""
     from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
@@ -364,6 +364,7 @@ def runner_manifest(out, rows, labels, bindings, versions, max_new_tokens, a, sc
     caps = default_caps(dedupe['physical_unique'], gpu_seconds=a.gpu_seconds, max_physical_calls=a.max_physical_calls,
                         per_model_gpu_seconds=a.per_model_gpu_seconds)
     caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP, max_model_loads_per_model=2, teardown_seconds=10)
+    caps.update(caps_extra or {})
     m = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False, scope=scope, model_order=labels,
              bindings={x: {**bindings[x].__dict__, 'g_id': bindings[x].g_id, 'decode': bindings[x].decode(max_new_tokens)}
                        for x in labels},
@@ -530,6 +531,204 @@ def cmd_materialize_targets(a):
              input_tokens=dict(p50=pct(toks, .5), p95=pct(toks, .95), max=max(toks) if toks else None),
              max_new_tokens=a.max_new_tokens, runner_manifest_sha256=msha, cpu_seconds=round(time.monotonic() - t0, 1))
     NA.jdump(out / 'TARGET_REQUESTS_SUMMARY.json', s); print(json.dumps(s, indent=1))
+
+
+# ------------------------------------------------------------------ NAA v2.1 behaviour revision (PR #69 fc76a0ee) s4.2
+REVISION_CONFIG = PLAN_V21 / 'behavior_learning_revision/EXPERIMENT_CONFIG_BEHAVIOR.json'
+GUIDANCE_PROTOCOL = 'naa-v21-guidance-requests-v1'
+GUIDANCE_SEGMENT_CAP = 512            # s4.2 recommended native-token ceiling of the H2 guidance segment (over -> N/A, never cut)
+PREFLIGHT_PROTOCOL = 'naa-v21-preflight-requests-v1'
+PREFLIGHT_MAX_NEW = 64                # A's short behaviour / state output cap (B_INTERFACE short_behavior_and_state_output_cap)
+H3_REQUESTS_PROTOCOL = 'naa-v21-guidance-h3-requests-v1'
+SEMVER_ROOT = Path('/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver')
+
+
+def a_sha(v):
+    """A's canonical JSON digest (v21_pilot_assets.sha)."""
+    return hashlib.sha256(json.dumps(v, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def teacher_shares_native_ids(spec):
+    """H3 input ids == H2 Qwen35 ids only if the teacher snapshot carries byte-identical tokenizer + chat template files."""
+    rec = json.loads((SEMVER_ROOT / 'models/FETCH_RECEIPT_SUBSTITUTE.json').read_text())
+    same = {f: file_sha(Path(spec.path) / f) == file_sha(Path(rec['snapshot']) / f)
+            for f in ('tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja')}
+    return all(same.values()), dict(teacher_repo=rec.get('repo'), teacher_commit=rec['commit'], same_files=same)
+
+
+def cmd_materialize_guidance(a):
+    """A's frozen fit-side guidance views -> Qwen35 H0/H1/H2 natural requests (W3 runner manifest) + optional H3 requests for the
+    existing 27B + the normal student inputs (R0/R1) each later fit row must be rebuilt from. No model call, no score."""
+    from metacom_pm.need_aware.agent import guidance as GD
+    t0 = time.monotonic()
+    views = read_jsonl(a.views)
+    if a.expect_views is not None and len(views) != a.expect_views:
+        raise SystemExit(f'{len(views)} views, expected {a.expect_views}')
+    if len({v['view_id'] for v in views}) != len(views):
+        raise SystemExit('duplicate view_id')
+    forbidden = set(Path(a.forbidden_owners).read_text().split())
+    forbidden_fam = set(Path(a.forbidden_families).read_text().split()) if a.forbidden_families else set()
+    bad = [v['view_id'] for v in views if v.get('split') != 'fit' or v['owner_id'] in forbidden or v['source_family'] in forbidden_fam]
+    if bad:
+        raise SystemExit(f'{len(bad)} views are not fit-only legal (split / reserved owner / reserved family), e.g. {bad[:3]}')
+    count = deploy_counter()
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    native = M.NativeTokenizer(spec)
+    decode = spec.decode(a.max_new_tokens)
+    shared, teacher = teacher_shares_native_ids(spec) if a.h3 else (None, None)
+    if a.h3 and not shared:
+        raise SystemExit('teacher tokenizer / chat template differ from Qwen35: H3 needs its own native count')
+    versions = dict(rl=RL.RL_VERSION, reader=R.READER_VERSION, meta=R.META_VERSION, rstar=R.RSTAR_VERSION,
+                    guidance=R.GUIDANCE_VERSION, render=GD.GUIDANCE_RENDER_VERSION, protocol=GUIDANCE_PROTOCOL,
+                    purpose='offline guidance candidate generation, fit only (PR #69 s4.2); never a student input',
+                    request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, max_new_tokens=a.max_new_tokens,
+                    revision_config_sha256=file_sha(REVISION_CONFIG), views_sha256=NA.file_sha(a.views))
+    rows, normals, h3, audit = [], [], [], []
+    for v in views:
+        slot = _Slot(v['view_id'], v['owner_id'])
+        seg = GD.segments(v)                                            # validates records / notes / guidance
+        ev = {k: count(seg[k]) for k in ('raw', 'meta')}
+        g_tok = native.count('\n\n' + seg['guidance'])
+        n_tok = native.count(seg['notes']) if seg['notes'] else 0
+        msgs, reason = {}, {}
+        for cond in ('H0', 'H1', 'H2'):
+            if max(ev.values()) > RL.BUDGET:
+                reason[cond] = f'evidence {max(ev.values())} > {RL.BUDGET} on the common pack (never truncated)'
+            elif cond == 'H2' and g_tok > GUIDANCE_SEGMENT_CAP:
+                reason[cond] = f'H2 N/A: guidance segment {g_tok} > {GUIDANCE_SEGMENT_CAP} native tokens (pre-registered, never cut)'
+            else:
+                try:
+                    msgs[cond] = GD.condition_messages(v, cond)
+                except GD.NotApplicable as exc:
+                    reason[cond] = str(exc)
+        if 'H0' in msgs:
+            GD.assert_nested(v, msgs)
+        r0 = GD.normal_messages(v, 'raw')
+        h0_sha = digest(msgs['H0']) if 'H0' in msgs else None
+        for cond in ('H0', 'H1', 'H2'):
+            if cond not in msgs:
+                rows.append(Q.not_evaluable(slot, f'guide:{cond}', spec, reason[cond], versions)); continue
+            ids = native.chat_ids(msgs[cond])
+            tr = dict(version=GD.GUIDANCE_RENDER_VERSION, view_id=v['view_id'], group_id=v['group_id'], condition=cond,
+                      source_kind=v['source_kind'], source_family=v['source_family'], offline_guidance=cond != 'H0',
+                      student_input=cond == 'H0', normal_messages_sha256=h0_sha, evidence_tokens=ev,
+                      notes_tokens=n_tok if cond != 'H0' and v['state_notes'] else 0, guidance_tokens=g_tok if cond == 'H2' else 0,
+                      r1_equals_r0=seg['r1_equals_r0'], delivered_ids=[r['source_id'] for r in v['records']])
+            rows.append(Q.make(slot, f'guide:{cond}', spec, msgs[cond], ids, decode, tr, M.capacity(ids, decode), versions))
+        h2 = next((r for r in rows if r['logical_id'] == Q.logical_id(v['view_id'], 'guide:H2', spec.label)), None)
+        if a.h3 and h2 and h2['status'] == 'ready':
+            d3 = dict(max_new_tokens=a.max_new_tokens, greedy=True, enable_thinking=False)
+            h3.append(dict(protocol=H3_REQUESTS_PROTOCOL, logical_id=f"{v['view_id']}|guide:H3|Teacher27B", view_id=v['view_id'],
+                           group_id=v['group_id'], source_kind=v['source_kind'], messages=h2['messages'],
+                           messages_sha256=digest(h2['messages']), h2_request_sha256=h2['request_sha256'],
+                           native_input_tokens=len(h2['input_ids']), decode=d3, teacher=teacher,
+                           request_sha256='naa-h3:' + digest(dict(protocol=H3_REQUESTS_PROTOCOL, messages=h2['messages'], decode=d3,
+                                                                    teacher=teacher['teacher_commit']))))
+        normals.append(dict(view_id=v['view_id'], group_id=v['group_id'], owner_id=v['owner_id'], source_family=v['source_family'],
+                            source_kind=v['source_kind'], R1_messages=GD.normal_messages(v, 'meta'), R0_messages=r0,
+                            R1_messages_sha256=digest(GD.normal_messages(v, 'meta')), R0_messages_sha256=digest(r0),
+                            r1_equals_r0=seg['r1_equals_r0'], metadata_coverage=seg['metadata_coverage']))
+        audit.append(dict(view_id=v['view_id'], source_kind=v['source_kind'], evidence_tokens=ev, notes_tokens=n_tok,
+                          guidance_tokens=g_tok, r1_equals_r0=seg['r1_equals_r0'], na={c: reason[c] for c in reason}))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    if a.gpu_seconds:
+        # natural 384-token replies: a length stop is an observed outcome, not a technical failure (naa_system precedent:
+        # smoke_max_length_stops=16 of 16); empty / invalid outputs still fail the smoke
+        msha, dedupe = runner_manifest(out, rows, ['Qwen35'], {'Qwen35': spec}, versions, a.max_new_tokens, a,
+                                       'NAA v2.1 GUIDANCE: G0 Qwen35 H0/H1/H2 natural replies on A frozen fit-side views',
+                                       caps_extra=dict(smoke_max_length_stops=16))
+    else:
+        NA.jsonl(out / 'requests.private.jsonl', rows); msha, dedupe = None, Q.deduplicate(rows)
+    NA.jsonl(out / 'NORMAL_INPUTS.private.jsonl', normals)
+    NA.jsonl(out / 'GUIDANCE_AUDIT.private.jsonl', audit)
+    if a.h3:
+        NA.jsonl(out / 'h3/H3_REQUESTS.private.jsonl', h3)
+    toks = defaultdict(list)
+    for r in rows:
+        if r['status'] == 'ready':
+            toks[r['arm']].append(len(r['input_ids']))
+    dist = lambda xs: dict(n=len(xs), p50=pct(xs, .5), p95=pct(xs, .95), max=max(xs)) if xs else dict(n=0)
+    s = dict(protocol=GUIDANCE_PROTOCOL, executor_checkout_head=git('rev-parse', 'HEAD'), views=len(views),
+             views_sha256=NA.file_sha(a.views), revision_config_sha256=versions['revision_config_sha256'],
+             by_source_kind=dict(Counter(v['source_kind'] for v in views)), groups=len({v['group_id'] for v in views}),
+             status=dict(Counter(f"{r['arm']}|{r['status']}" for r in rows)), counts=dedupe,
+             na_reasons=dict(Counter(r['reason'].split(':')[0] for r in rows if r['status'] == 'not_evaluable')),
+             qwen35_input_tokens={k: dist(v) for k, v in sorted(toks.items())},
+             evidence_tokens_meta=dist([x['evidence_tokens']['meta'] for x in audit]),
+             guidance_segment_tokens=dist([x['guidance_tokens'] for x in audit]),
+             notes_tokens=dist([x['notes_tokens'] for x in audit if x['notes_tokens']]),
+             r1_equals_r0=sum(x['r1_equals_r0'] for x in audit), max_new_tokens=a.max_new_tokens,
+             h3=dict(requests=len(h3), teacher=teacher, input_tokens=dist([r['native_input_tokens'] for r in h3]),
+                     requests_sha256=NA.file_sha(out / 'h3/H3_REQUESTS.private.jsonl')) if a.h3 else None,
+             normal_inputs_sha256=NA.file_sha(out / 'NORMAL_INPUTS.private.jsonl'), runner_manifest_sha256=msha,
+             requests_sha256=NA.file_sha(out / 'requests.private.jsonl'), cpu_seconds=round(time.monotonic() - t0, 1),
+             statements=['H1/H2/H3 are offline diagnostic inputs: never student inputs, never training rows, never deployable',
+                         'no model call; no score; no gold read'])
+    NA.jdump(out / 'GUIDANCE_REQUESTS_SUMMARY.json', s); print(json.dumps({k: s[k] for k in ('status', 'counts', 'qwen35_input_tokens')}, indent=1))
+
+
+def cmd_materialize_preflight(a):
+    """A's frozen Cdev preflight40 G0 calls (as_given MATERIALS, CALL_INDEX preflight=true, reader G0) + a no-memory control per
+    raw behaviour material (same system / request / options; the records turn replaced by the reader's empty block).
+    Reads only runtime MATERIALS / CALL_INDEX / SUBSETS (never Cdev gold)."""
+    t0 = time.monotonic()
+    calls = [c for c in read_jsonl(a.call_index) if c['preflight'] and c['reader'] == 'G0']
+    subsets = json.loads(Path(a.subsets).read_text())
+    groups = {c['material_id'].split(':')[0] for c in calls}
+    if groups != set(subsets['preflight40']) or len(groups) != 40:
+        raise SystemExit('preflight calls are not exactly A frozen preflight40')
+    need = {c['material_id'] for c in calls}
+    mats = {}
+    for m in read_jsonl(a.materials):
+        if m['material_id'] in need:
+            mats[m['material_id']] = m
+    if set(mats) != need:
+        raise SystemExit('missing preflight materials')
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    native = M.NativeTokenizer(spec)
+    decode = spec.decode(PREFLIGHT_MAX_NEW)
+    versions = dict(protocol=PREFLIGHT_PROTOCOL, purpose='Cdev preflight40 G0 + no-memory control (ceiling / memory dependence)',
+                    request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, reader=R.READER_VERSION, max_new_tokens=PREFLIGHT_MAX_NEW,
+                    revision_config_sha256=file_sha(REVISION_CONFIG), materials_sha256=NA.file_sha(a.materials),
+                    call_index_sha256=NA.file_sha(a.call_index), subsets_sha256=NA.file_sha(a.subsets))
+    rows = []
+    for c in calls:
+        m = mats[c['material_id']]
+        if m['split'] != 'Cdev' or m['formal'] or m['max_new_tokens'] != PREFLIGHT_MAX_NEW or a_sha(m['messages']) != m['messages_sha256']:
+            raise SystemExit(m['material_id'] + ': material identity / split / cap')
+        slot = _Slot(m['task_id'], m['source_family'])
+        tr = dict(version=PREFLIGHT_PROTOCOL, a_logical_id=c['logical_id'], material_id=m['material_id'], group_id=m['group_id'],
+                  view=m['view'], mode=m['mode'], as_given=True, a_messages_sha256=m['messages_sha256'], diagnostic_only=m['view'] == 'rstar')
+        ids = native.chat_ids(m['messages'])
+        rows.append(Q.make(slot, f"pf:{m['view']}-{m['mode']}", spec, m['messages'], ids, decode, tr, M.capacity(ids, decode), versions))
+    for c in calls:                                   # no-memory control: raw behaviour anchors only
+        m = mats[c['material_id']]
+        if (m['view'], m['mode']) != ('raw', 'behavior'):
+            continue
+        msgs = m['messages']
+        if len(msgs) != 3 or msgs[1]['role'] != 'user' or not msgs[1]['content'].startswith(R.RAW_HEADER):
+            raise SystemExit(m['material_id'] + ': unexpected layout for the no-memory control')
+        nomem = [dict(msgs[0]), dict(role='user', content=R.EMPTY_BLOCK), dict(msgs[2])]
+        slot = _Slot(m['task_id'], m['source_family'])
+        tr = dict(version=PREFLIGHT_PROTOCOL, a_logical_id=None, material_id=m['material_id'], group_id=m['group_id'], view='nomem',
+                  mode='behavior', derived_from=m['messages_sha256'], change='records turn -> reader EMPTY_BLOCK; system/request/options identical')
+        ids = native.chat_ids(nomem)
+        rows.append(Q.make(slot, 'pf:nomem-behavior', spec, nomem, ids, decode, tr, M.capacity(ids, decode), versions))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    if a.gpu_seconds:
+        msha, dedupe = runner_manifest(out, rows, ['Qwen35'], {'Qwen35': spec}, versions, PREFLIGHT_MAX_NEW, a,
+                                       'NAA v2.1 GUIDANCE: Cdev preflight40 G0 + no-memory control (short answers)')
+    else:
+        NA.jsonl(out / 'requests.private.jsonl', rows); msha, dedupe = None, Q.deduplicate(rows)
+    toks = defaultdict(list)
+    for r in rows:
+        toks[r['arm']].append(len(r['input_ids']))
+    s = dict(protocol=PREFLIGHT_PROTOCOL, executor_checkout_head=git('rev-parse', 'HEAD'), groups=len(groups),
+             by_axis=dict(Counter(g.split('-')[2] for g in groups)), status=dict(Counter(f"{r['arm']}|{r['status']}" for r in rows)),
+             counts=dedupe, input_tokens={k: dict(n=len(v), p50=pct(v, .5), max=max(v)) for k, v in sorted(toks.items())},
+             max_new_tokens=PREFLIGHT_MAX_NEW, runner_manifest_sha256=msha, requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+             versions=versions, cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'PREFLIGHT_REQUESTS_SUMMARY.json', s); print(json.dumps({k: s[k] for k in ('status', 'counts', 'input_tokens')}, indent=1))
 
 
 # ------------------------------------------------------------------ gold-free 64-token protocol report (researcher item 4)
@@ -823,10 +1022,12 @@ def reader_cfg(method, plan='v1'):
 
 
 def refuse_rstar(rows):
-    """R* (state notes) is diagnostic only (NAA v2.1 s4): no training row may carry an R* rendering."""
-    bad = [r['example_id'] for r in rows if any(R.RSTAR_HEADER in (m.get('content') or '') for m in r.get('messages') or [])]
+    """R* state notes and the PR #69 H2 behaviour-guidance segment are offline diagnostics (NAA v2.1 s4 / revision s4.2, s6.1):
+    no training / probe row may carry either in its input messages."""
+    bad = [r['example_id'] for r in rows
+           if any(h in (m.get('content') or '') for m in r.get('messages') or [] for h in R.OFFLINE_HEADERS)]
     if bad:
-        raise T.ContractError('R* renderings never enter training: ' + ','.join(bad[:5]))
+        raise T.ContractError('R* / offline guidance renderings never enter training: ' + ','.join(bad[:5]))
 
 
 def cmd_train_reader(a):
@@ -1623,6 +1824,18 @@ def main(argv=None):
     mt.add_argument('--max-new-tokens', type=int, default=TARGET_MAX_NEW_TOKENS)
     for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
         mt.add_argument(x, type=int)
+    mg = s.add_parser('materialize-guidance', help='NAA v2.1 PR #69 s4.2: H0/H1/H2 Qwen35 (+ optional H3 27B) requests')
+    for x in ('--views', '--forbidden-owners', '--out'):
+        mg.add_argument(x, required=True)
+    mg.add_argument('--forbidden-families'); mg.add_argument('--expect-views', type=int); mg.add_argument('--h3', action='store_true')
+    mg.add_argument('--inventory', default=INV); mg.add_argument('--max-new-tokens', type=int, default=TARGET_MAX_NEW_TOKENS)
+    mp = s.add_parser('materialize-preflight', help='NAA v2.1 PR #69 s4.2: Cdev preflight40 G0 + no-memory control requests')
+    for x in ('--materials', '--call-index', '--subsets', '--out'):
+        mp.add_argument(x, required=True)
+    mp.add_argument('--inventory', default=INV)
+    for sp in (mg, mp):
+        for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+            sp.add_argument(x, type=int)
     fr = s.add_parser('format-report'); fr.add_argument('--predictions', required=True); fr.add_argument('--out', required=True)
     pr = s.add_parser('plumbing-reader')
     for x in ('--tasks', '--store-root', '--out'):
@@ -1703,6 +1916,7 @@ def main(argv=None):
      'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader, 'check-matched': cmd_check_matched, 'manifest-adapted': cmd_manifest_adapted,
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
+     'materialize-guidance': cmd_materialize_guidance, 'materialize-preflight': cmd_materialize_preflight,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
      'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,
      'supply-gpu-check': cmd_supply_gpu_check, 'supply-gpu-rerank': cmd_supply_gpu_rerank,

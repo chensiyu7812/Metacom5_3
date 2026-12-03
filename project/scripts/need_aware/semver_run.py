@@ -1181,6 +1181,97 @@ def cmd_targets(a):
     print(json.dumps(dict(revised=len(rows), repair_failed_before_recheck=len(failed))))
 
 
+# ------------------------------------------------------------------- NAA v2.1 behaviour revision H3 (PR #69 s4.2, optional)
+# The existing 27B GPTQ-Int4 teacher on the SAME H2 messages (identical tokenizer.json + chat template bytes as Qwen35, so the
+# native prompt equals the H2 Qwen35 input ids), Non-Thinking natural reply, greedy, 384 new tokens. No E/P/J/M/R chain, no
+# retry on a length stop (deterministic), one retry only on a transport error. Own approval protocol; refuses before any
+# lock / device / byte read without it.
+H3_APPROVAL_PROTOCOL = 'naa-v21-guidance-h3-approval-v1'
+H3_REQUESTS_PROTOCOL = 'naa-v21-guidance-h3-requests-v1'
+H3_CFG = dict(thinking=False, max_new=384)
+H3_MAX_GPU_S = 3600.
+
+
+def h3_approval_check(path, requests_path):
+    ap = json.load(open(path))
+    for k, v in dict(protocol=H3_APPROVAL_PROTOCOL, authorized=True).items():
+        if ap.get(k) != v:
+            raise ContractError(f'approval {k}={ap.get(k)!r} != {v!r}')
+    actual = dict(requests_sha256=sha_file(requests_path), code_sha256=sha_file(__file__), identity_sha256=sha_file(IDENTITY),
+                  chat_template_sha256=sha_file(CHAT_TEMPLATE),
+                  executor_checkout_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
+    for k, v in actual.items():
+        if ap['binds'].get(k) != v:
+            raise ContractError(f'approval binds {k}={ap["binds"].get(k)} but actual {v}')
+    if not 0 < float(ap['max_gpu_seconds']) <= H3_MAX_GPU_S:
+        raise ContractError('H3 GPU cap outside (0, 3600]')
+    ev = ap.get('researcher_evidence') or {}
+    rec = Path(ev.get('record', ''))
+    if not rec.is_file() or json.load(open(rec)).get('verbatim_sha256') != ev.get('verbatim_sha256'):
+        raise ContractError('approval lacks a recorded researcher instruction')
+    return ap
+
+
+def cmd_natural(a):
+    ap = h3_approval_check(a.approval, a.requests)                       # before any lock / device / byte read
+    rows = read_jsonl(a.requests)
+    if any(r.get('protocol') != H3_REQUESTS_PROTOCOL or r['decode'] != dict(max_new_tokens=H3_CFG['max_new'], greedy=True,
+                                                                          enable_thinking=False) for r in rows):
+        raise ContractError('H3 request protocol / decode differs from the frozen H3 decode')
+    if len({r['logical_id'] for r in rows}) != len(rows):
+        raise ContractError('duplicate H3 logical ids')
+    ident = json.load(open(IDENTITY))
+    if sha_file(CHAT_TEMPLATE) != ident['teacher']['chat_template']['sha256']:
+        raise ContractError('chat template differs from the pinned identity')
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    led = Ledger(out / 'LEDGER.jsonl')
+    budget = float(ap['max_gpu_seconds']) - TEARDOWN_RESERVE_S
+    led('PHASE_START', phase='h3_natural', approval_sha256=sha_file(a.approval), requests_sha256=sha_file(a.requests),
+        code_sha256=sha_file(__file__), requests=len(rows), phase_budget_s=round(budget, 1), np=a.np, max_model_len=a.max_model_len,
+        decode=dict(GREEDY, **H3_CFG))
+    a.engine = 'vllm'
+    snapshot, idt = _verify_teacher_bytes(a, ident, led)
+    L = historical_guards()
+    lock = gpu_session(led, L)
+    eng = VllmEngine(led, np_slots=a.np, uuid=L.GPU, max_model_len=a.max_model_len, snapshot=snapshot)
+    results = []
+    try:
+        eng.start(deadline=time.monotonic() + budget, log=out / 'server.log')
+        deadline = eng.t0 + budget
+
+        def one(r):
+            base = dict(logical_id=r['logical_id'], view_id=r['view_id'], request_sha256=r['request_sha256'], teacher=idt)
+            for attempt in (1, 2):
+                left = deadline - time.monotonic()
+                if left < 30:
+                    led('NOT_EXECUTED', key=r['logical_id'], kind='H3', request_sha256=r['request_sha256'], reason='hard_deadline_near')
+                    return dict(base, status='not_executed')
+                t0 = time.monotonic()
+                led('ATTEMPT_START', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'])
+                try:
+                    res = eng.chat(r['messages'], cfg=H3_CFG, seed=0, timeout=min(a.timeout, left))
+                except Exception as ex:  # noqa: BLE001 - every failure is a ledger record
+                    led('ATTEMPT_RESULT', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'],
+                        status='transport_error', error=repr(ex)[:300], wall_s=round(time.monotonic() - t0, 2))
+                    continue
+                rec = dict(status='ok' if res['content'].strip() else 'empty', finish=res['finish'], prompt_tokens=res.get('prompt_tokens'),
+                           completion_tokens=res.get('completion_tokens'), wall_s=round(time.monotonic() - t0, 2),
+                           prompt_ids_match=res.get('prompt_tokens') == r['native_input_tokens'], reasoning_chars=len(res['reasoning']))
+                led('ATTEMPT_RESULT', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'], **rec)
+                return dict(base, **rec, attempts=attempt, output=res['content'], reasoning=res['reasoning'])
+            return dict(base, status='transport_error', attempts=2)
+        with cf.ThreadPoolExecutor(a.np) as ex:
+            results = list(ex.map(one, rows))
+    finally:
+        gpu_s = eng.stop()
+        led('PHASE_END', gpu_s=gpu_s, gpu=eng.sampler.summary() if getattr(eng, 'sampler', None) else None,
+            server_rc=eng.proc.returncode if getattr(eng, 'proc', None) else None)
+        lock.close()
+        write_jsonl(out / 'H3_OUTPUTS.private.jsonl', results)
+    print(json.dumps(dict(out=str(out), gpu_s=gpu_s, status={s: sum(r.get('status') == s for r in results)
+                                                            for s in {r.get('status') for r in results}})))
+
+
 # ------------------------------------------------------------------------------------------------------------- report
 def cmd_report(a):
     rep = {}
@@ -1297,8 +1388,13 @@ def main(argv=None):
     m.add_argument('--repair-ids-out')
     tg = sub.add_parser('targets'); tg.add_argument('--r-in', required=True); tg.add_argument('--out', required=True)
     r = sub.add_parser('report'); r.add_argument('--stage-dir', required=True); r.add_argument('--out', required=True)
+    n = sub.add_parser('natural', help='NAA v2.1 H3: existing 27B on the frozen H2 messages (approval-gated)')
+    n.add_argument('--requests', required=True); n.add_argument('--approval', required=True); n.add_argument('--out', required=True)
+    n.add_argument('--np', type=int, default=4); n.add_argument('--max-model-len', type=int, default=12288)
+    n.add_argument('--timeout', type=float, default=600.)
     a = ap.parse_args(argv)
     dict(scope=cmd_scope, fetch=cmd_fetch, teacher=cmd_teacher, minicheck=cmd_minicheck, merge=cmd_merge, targets=cmd_targets, report=cmd_report,
+         natural=cmd_natural,
          **{'minicheck-worker': cmd_minicheck_worker, 'fetch-substitute': cmd_fetch_substitute})[a.cmd](a)
 
 
