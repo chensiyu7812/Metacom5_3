@@ -1,0 +1,57 @@
+{
+  "budget": {
+    "G1": {
+      "memory_within_smoke": false,
+      "planned_s": 13006,
+      "proposed_cap_s": 16600,
+      "rows": 1700,
+      "seq_tokens": {
+        "max": 8531,
+        "p50": 8283,
+        "p95": 8401
+      },
+      "tokens_per_arm": 18991726,
+      "worst_s": 16557
+    },
+    "Gclean": {
+      "memory_within_smoke": true,
+      "planned_s": 1683,
+      "proposed_cap_s": 2500,
+      "rows": 1700,
+      "seq_tokens": {
+        "max": 1515,
+        "p50": 635,
+        "p95": 1034
+      },
+      "tokens_per_arm": 2189002,
+      "worst_s": 2403
+    }
+  },
+  "executor_checkout_head": "471d69bd0070c7043cb70f4b54efcc9d9a68d9fe",
+  "fit_sha256": {
+    "G1": "443c5f775fb3548013c146d9744444982c576bb6f2f94b121bda364401803dad",
+    "Gclean": "44d0e6eed02843cf0918f795c6e5431422ca9586ec10d71bc8c225b0b4a7c933"
+  },
+  "init": "base + LoRA seeded init (same seed both arms); SMOKE_ONLY never loaded",
+  "matched": {
+    "order_sha256": "23a4badd0da7257fcd166d364c23c8ec4cabad020dffb2750c5fc9202f663b62",
+    "pairing": {
+      "evidence_changed": 1098,
+      "identical": 602,
+      "rows": 1700
+    },
+    "plan": {
+      "steps_per_epoch": 107,
+      "total_steps": 214,
+      "warmup_steps": 11
+    }
+  },
+  "order": "sequential on the A6000: G1 then Gclean (separate approvals, same head)",
+  "protocol": "naa-rl-check-matched-v1",
+  "total": {
+    "planned_s": 14689,
+    "proposed_cap_s": 19100,
+    "worst_s": 18960
+  },
+  "train_config_sha256": "ebc8bb02c2aa817a9c2ba843cf1f8c29a18d210273b33a2f37fbfcdce2744cf6"
+}

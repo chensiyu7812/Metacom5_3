@@ -1,5 +1,9 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-03 researcher decision 7 (final): semantic supervision before training
+
+The latest researcher decision supersedes earlier decision-7 versions and pauses both the historical 407-row and 1,700-row G1/Gclean training applications. Preserve those files, budgets and results; they are not current training authorization. Process the original 1,700 paired records using official RefChecker, Bespoke-MiniCheck-7B and a validated stronger Thinking teacher. Historical lexical flags are navigation only, never final admission. A's frozen input identities and actual T1 results are in `project/docs/need_aware_agent_20261127/resource_learning_20261202/a_semantic_w7/`. B owns the sole GPU executor and a combined bounded download/GPU request. No new semantic-model GPU run, weight download, training or formal-test access is authorized by the CPU handoff. Keep the PR #55 framework, actual student-visible evidence, matched targets and original split isolation. The independently approved Ddiag execution and all historical records retain their own identities.
+
 ## 2026-12-02 current research authority: NAA resource learning (PR #55) — read this first
 
 The researcher adopted PR #55 on 2026-12-02. Its three files in `project/docs/need_aware_agent_20261127/resource_learning_20261202/` (`MASTER_PLAN_ZH.md`, `EXPERIMENT_CONFIG.json`, `WORK_ORDERS_ZH.md`, fixed commit `a8852ac157f94f619dae5485e7b60eb0d3fbb936`) are the only research basis for this round; where the NAA v1.1 section below or any older section differs, PR #55 prevails. Older sections remain authority only for their own historical scopes, locks, approvals and results. GPU runs, training, paid calls and formal-test access still need a specific bounded researcher approval.
