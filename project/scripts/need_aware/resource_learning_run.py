@@ -1007,7 +1007,28 @@ def mixed_packet_digest(packet):
     return textsha(json.dumps(packet, ensure_ascii=False, sort_keys=True))
 
 
-def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets):
+SUPPORT_REUSE_FIELDS = ('mode', 'natural_target', 'source_category', 'provenance')   # the only fields A's final compiler sets on reuse
+
+
+def verify_support_row(r, source, review):
+    """Pure: one support-protection row = an existing unpaired fit L3 human reply reused unchanged (A SUPPORT_REUSE7, byte-equal
+    to its prior release row); only mode / natural_target / source_category and added provenance keys may differ."""
+    eid = r['example_id']
+    if source is None or review is None:
+        raise T.ContractError(f'{eid}: support row is not in the supplied reuse set / reuse review')
+    if r.get('mode') != 'support' or r.get('source_type') != 'L3' or r.get('split') != 'fit' or r['rejected'] or r['pair_mask']:
+        raise T.ContractError(f'{eid}: support rows are unpaired fit L3 human replies')
+    if {k: x for k, x in r.items() if k not in SUPPORT_REUSE_FIELDS} != {k: x for k, x in source.items() if k not in SUPPORT_REUSE_FIELDS}:
+        raise T.ContractError(f'{eid}: support row differs from its reused source row')
+    sp, rp = source.get('provenance') or {}, r['provenance']
+    if any(rp.get(k) != x for k, x in sp.items()) or rp.get('reused_source_row_sha256') != digest(source):
+        raise T.ContractError(f'{eid}: support provenance does not extend its source row')
+    if review.get('source_row_sha256') != digest(source) or review.get('target_sha256') != textsha(r['chosen']) \
+            or review.get('messages_sha256') != digest(r['messages']) or not review.get('admission_basis'):
+        raise T.ContractError(f'{eid}: support reuse review does not bind this row')
+
+
+def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets, supports=None, support_reviews=None):
     """Pure: B's independent check of A's final mixed G1 fit (raises on the first break; returns identity counts).
     Every row: fit split, owner / family / source_ids of its view. Auxiliary rows (atom labels, restored labels,
     state_behavior_qa): B NORMAL_INPUTS R1 + one appended auxiliary task, unpaired; labels = unchanged u_star; QA answers carry
@@ -1019,6 +1040,10 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets)
     facts, nat = Counter(), Counter()
     for r in rows:
         p, eid = r['provenance'], r['example_id']
+        if r.get('mode') == 'support':
+            verify_support_row(r, (supports or {}).get(eid), (support_reviews or {}).get(eid))
+            facts['support|reused_L3'] += 1
+            continue
         vid = p.get('view_id')
         v, n = views.get(vid), normals.get(vid)
         if v is None or n is None:
@@ -1082,7 +1107,8 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets)
             facts['natural|minimal_revision'] += 1
             facts[f"natural|revised_original_{orig[0]['arm']}_{orig[0]['finish']}"] += 1
         else:
-            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length']
+            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length'
+                   and p.get('chosen_request_sha256') in (None, o['request_sha256'])]
             if not hit or p.get('counts_as_original_model_success') is False:
                 raise T.ContractError(f'{eid}: original target is not a B-sealed, not length-stopped output of {vid}')
             facts['natural|original'] += 1
@@ -1100,6 +1126,8 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets)
     dup = sorted(k for k, c in nat.items() if c > 1)
     if dup:
         raise T.ContractError(f'one natural target per view (original and revision never both): {dup[:3]}')
+    if rows and facts['support|reused_L3'] / len(rows) > SUPPORT_MAX_FRACTION:
+        raise T.ContractError(f"support rows {facts['support|reused_L3']}/{len(rows)} exceed {SUPPORT_MAX_FRACTION:.0%}")
     return dict(sorted(facts.items()))
 
 
@@ -1132,8 +1160,10 @@ def cmd_verify_fit_v21(a):
     revisions = {r['review_id']: r for p in a.revisions for r in read_jsonl(p)}
     reviews = {NA.file_sha(p): json.loads(Path(p).read_text()) for p in a.human_review}
     packets = {mixed_packet_digest(read_jsonl(p)): read_jsonl(p) for p in a.review_packets}
+    supports = {r['example_id']: r for p in a.support for r in read_jsonl(p)}
+    support_reviews = {r['example_id']: r for p in a.support_review for r in read_jsonl(p)}
     facts = verify_fit_v21(rows, views=views, normals=normals, sealed=load_sealed_by_view(a.sealed), revisions=revisions,
-                           reviews=reviews, packets=packets)
+                           reviews=reviews, packets=packets, supports=supports, support_reviews=support_reviews)
     if a.require_natural and not facts.get('natural|original', 0) + facts.get('natural|minimal_revision', 0):
         raise SystemExit('no human-admitted natural target: an auxiliary-only fit is not the final mixed G1 (researcher 12-04)')
     refuse_rstar(rows)
@@ -1171,6 +1201,7 @@ def cmd_verify_fit_v21(a):
              by_category=dict(Counter(f"{r['mode']}|{r.get('source_category')}" for r in rows)), encode=align,
              inputs=dict(views={p: NA.file_sha(p) for p in a.views}, normal_inputs={p: NA.file_sha(p) for p in a.normal_inputs},
                          sealed_roots=list(a.sealed), revisions={p: NA.file_sha(p) for p in a.revisions},
+                         support={p: NA.file_sha(p) for p in a.support + a.support_review},
                          human_review=sorted(reviews), review_packets=sorted(packets)),
              plan=plan, tokens_per_epoch=per_epoch, tokens_per_arm=tokens_per_arm, forwards_per_arm=forwards, max_seq_tokens=max_seq,
              memory=dict(max_seq_tokens=max_seq, smoke8k_max_seq=budget['smoke8k_max_seq'],
@@ -2415,7 +2446,7 @@ def main(argv=None):
         vf.add_argument(x, required=True)
     for x in ('--views', '--normal-inputs', '--sealed'):
         vf.add_argument(x, nargs='+', required=True)
-    for x in ('--revisions', '--human-review', '--review-packets'):
+    for x in ('--revisions', '--human-review', '--review-packets', '--support', '--support-review'):
         vf.add_argument(x, nargs='*', default=[])
     vf.add_argument('--forbidden-owners'); vf.add_argument('--forbidden-families'); vf.add_argument('--inventory', default=INV)
     vf.add_argument('--t1-cap', type=float, default=1200.); vf.add_argument('--require-natural', action='store_true')

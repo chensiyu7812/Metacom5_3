@@ -281,3 +281,21 @@ def test_t1_budget_reproduces_the_joint_request_rule():
     b = RLR.t1_budget(86364, 264, rec, steps, 1200)
     assert (b['expected_s'], b['upper_s'], b['worst_s'], b['covered']) == (262, 689, 1161, True)
     assert not RLR.t1_budget(192278, 270, rec, steps, 1200)['covered']
+
+
+def test_support_rows_are_unchanged_reused_l3_rows_bound_by_the_reuse_review():
+    src = dict(example_id='esc-1', group_id='esc', owner_id='esc', source_family='esc', split='fit', source_type='L3',
+               messages=[dict(role='user', content='hi')], chosen='I hear you.', rejected=[], pair_mask=False, source_ids=['esc:t0'],
+               provenance=dict(dialogue_id='esc'), verification=dict(accepted=True))
+    row = dict(src, mode='support', natural_target=True, source_category='ESConv',
+               provenance=dict(src['provenance'], reused_source_row_sha256=digest(src), reuse_review_sha256='r'))
+    rev = dict(example_id='esc-1', source_row_sha256=digest(src), target_sha256=TX(src['chosen']), messages_sha256=digest(src['messages']),
+               admission_basis='researcher-authorized existing support protection reuse')
+    row2, kw = _nat_world()
+    kw.update(supports={'esc-1': src}, support_reviews={'esc-1': rev})
+    rows = [row2, row] + [dict(_aux_row(), example_id=f'a{i}') for i in range(3)]
+    assert RLR.verify_fit_v21(rows, **kw)['support|reused_L3'] == 1
+    with pytest.raises(T.ContractError, match='differs from its reused source'):
+        RLR.verify_fit_v21([row2, dict(row, chosen='Edited.')] + rows[2:], **kw)
+    with pytest.raises(T.ContractError, match='exceed'):
+        RLR.verify_fit_v21([row2, row], **kw)
