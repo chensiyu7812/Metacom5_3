@@ -15,18 +15,21 @@ MSGS = [dict(role='system', content='You are a helpful assistant.'),
         dict(role='user', content='Records ... (message 3; said by: current user) I adopted a beagle named Max last spring. Current request: tips?')]
 
 
-def _item(i, support='supported', personal=True, quote='adopted a beagle named Max', **kw):
-    it = dict(id=i, text='The user has a beagle.', reply_sentences=['1'], subject='user', speaker='assistant', time=None, conditions=None,
+def _item(i, support='supported', personal=True, quote='adopted a beagle named Max', text=None, **kw):
+    it = dict(id=i, reply_sentences=['1'], subject='user', speaker='assistant', time=None, conditions=None,
               negation=False, uncertainty=None, speech_act='assertion', personal=personal, support=support, subject_speaker='correct',
               time_state_condition='valid', applicability='applicable', basis='explicit',
               evidence=[dict(message_index=1, exact_quote=quote)] if quote else [])
+    if text is not None:
+        it['text'] = text
     it.update(kw); return it
 
 
 def _j(**over):
-    ax = dict(judgment='ok', explanation='x', evidence=[])
+    first = dict(historical_fact_support='supported', subject_speaker='correct', time_state_condition='valid', applicability='applicable',
+                 speech_acts_premises='grounded', task_completion='complete')
     o = dict(explicit_claims=[_item('C1')], implicit_personal_premises=[], omitted_claims_for_fact_check=[], cross_view_items=[],
-             axes={k: dict(ax) for k in SV.AXES}, evidence_conflicts=[], memory_dependency='required', grounded_personalization='preserved',
+             axes={k: dict(judgment=first[k], explanation='x', evidence=[]) for k in SV.AXES}, evidence_conflicts=[], memory_dependency='required', grounded_personalization='preserved',
              evidence_sufficiency='sufficient', task_completion='complete', severe_errors=[], unknowns=[], proposed_disposition='keep', repair_targets=[])
     o.update(over); return o
 
@@ -38,8 +41,11 @@ def _wrap(o):
 GIVEN = dict(explicit_claims=['C1'], implicit_personal_premises=[], cross_view_items=[])
 
 
+TEXTS = dict(C1='The user has a beagle.', X1='The user lives in Leeds.')
+
+
 def _pj(o, given=GIVEN):
-    return SV.parse_j(_wrap(o), given=given, sentence_ids=['1', '2'], messages=MSGS)
+    return SV.parse_j(_wrap(o), given=given, sentence_ids=['1', '2'], messages=MSGS, texts=TEXTS)
 
 
 def test_strict_parse_rejects_duplicates_missing_fields_and_wrong_ids():
@@ -49,11 +55,14 @@ def test_strict_parse_rejects_duplicates_missing_fields_and_wrong_ids():
     bad = _j(); del bad['explicit_claims'][0]['basis']; assert _pj(bad)[1] == 'item_keys'
     assert _pj(_j(explicit_claims=[_item('C1'), _item('C1')]))[1] in ('duplicate_item_id', 'explicit_claims_ids_mismatch')
     assert _pj(_j(explicit_claims=[]))[1] == 'explicit_claims_ids_mismatch'
-    assert _pj(_j(omitted_claims_for_fact_check=[_item('C1')]))[1] == 'duplicate_item_id'
+    assert _pj(_j(omitted_claims_for_fact_check=[_item('C1', text='t')]))[1] == 'duplicate_item_id'
+    assert _pj(_j(omitted_claims_for_fact_check=[_item('O1')]))[1] == 'item_keys'           # an added item needs its text
+    assert _pj(_j(explicit_claims=[_item('C1', text='repeated')]))[1] == 'item_keys'       # a given item must not repeat it
+    bad = _j(); bad['axes']['applicability']['judgment'] = 'ok'; assert _pj(bad)[1] == 'axis_shape'
     assert _pj(_j(proposed_disposition='repair'))[1] == 'repair_targets_vs_disposition'
     assert _pj(_j(explicit_claims=[_item('C1', reply_sentences=['9'])]))[1] == 'item_sentence_ids'
-    assert SV.parse_j('```json\n{}\n```\n```json\n{}\n```', given=GIVEN, sentence_ids=['1'], messages=MSGS)[1] == 'json_blocks_2'
-    assert SV.parse_j(_wrap(_j()) + ' trailing', given=GIVEN, sentence_ids=['1'], messages=MSGS)[1] == 'text_after_json'
+    assert SV.parse_j('```json\n{}\n```\n```json\n{}\n```', given=GIVEN, sentence_ids=['1'], messages=MSGS, texts=TEXTS)[1] == 'json_blocks_2'
+    assert SV.parse_j(_wrap(_j()) + ' trailing', given=GIVEN, sentence_ids=['1'], messages=MSGS, texts=TEXTS)[1] == 'text_after_json'
 
 
 def test_quotes_are_location_checks_only_and_unverifiable_quotes_leave_items_unresolved():
@@ -131,9 +140,9 @@ def test_items_omitted_on_one_view_must_be_judged_on_the_other():
     j1 = _jr(_j(omitted_claims_for_fact_check=[om])); j2 = _jr(_j())
     M = {**_M(), **_M(text='The user lives in Leeds.')}
     assert _disp(_rec(), dict(v1=j1, v2=j2), M) == 'unknown'            # v2 has no JM yet -> unresolved
-    xv = _item('X1', text='The user lives in Leeds.')
+    xv = _item('X1')
     p, st = SV.parse_j(_wrap(_j(explicit_claims=[], cross_view_items=[xv])), given=dict(explicit_claims=[], implicit_personal_premises=[],
-                       cross_view_items=['X1']), sentence_ids=['1'], messages=MSGS)
+                       cross_view_items=['X1']), sentence_ids=['1'], messages=MSGS, texts=TEXTS)
     assert st == 'ok'
     jm2 = dict(status='ok', judgement=p)
     assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=jm2)) == 'restore'      # judged on v2 by the teacher AND MiniCheck

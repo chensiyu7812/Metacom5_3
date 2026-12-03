@@ -65,29 +65,32 @@ HIST407 = A / 'full_matched_filtered_v1/G1.fit.jsonl'
 APPROVAL_PROTOCOL = 'naa-semver-approval-v1'
 THINK = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=1.5, repeat_penalty=1.0)
 GREEDY = dict(temperature=0.0, top_p=1.0, top_k=1, min_p=0.0, presence_penalty=0.0, repeat_penalty=1.0)
-MAX_NEW = dict(E=1024, P=768, J=8192, JM=6144, R=6144)
-THINK_BUDGET = dict(J=5120, JM=3584, R=3584)        # --reasoning-budget; the JSON answer must fit in MAX_NEW - budget
+MAX_NEW = dict(E=1024, P=768, J=6144, JM=4096, R=4096)
+THINK_BUDGET = dict(J=3072, JM=2048, R=2048)  # stage-0 v2.1: 5,120 was exhausted on every J call        # --reasoning-budget; the JSON answer must fit in MAX_NEW - budget
 THINKING = {'J', 'JM', 'R'}
 TEARDOWN_RESERVE_S = 45.
 MIN_QUOTE = 10
 
-ENUM = dict(speech_act={'assertion', 'question', 'advice', 'empathy', 'vocative', 'assistant_experience', 'hypothesis'},
+ENUM = dict(speech_act={'assertion', 'question', 'advice', 'empathy', 'vocative', 'assistant_experience', 'hypothesis', 'presupposition'},
             support={'supported', 'contradicted', 'not_in_evidence', 'not_personal'},
             subject_speaker={'correct', 'wrong', 'unknown', 'not_applicable'},
             time_state_condition={'valid', 'invalid', 'unknown', 'not_applicable'},
             applicability={'applicable', 'partly_applicable', 'not_applicable', 'unknown'},
-            basis={'explicit', 'paraphrase', 'inference', 'presupposition', 'none'},
+            basis={'explicit', 'paraphrase', 'inference', 'presupposition', 'general_knowledge', 'none'},
             memory_dependency={'required', 'helpful', 'not_needed'},
             grounded_personalization={'preserved', 'partial', 'absent', 'not_needed'},
             evidence_sufficiency={'sufficient', 'partial', 'insufficient'},
             task_completion={'complete', 'partial', 'fails'},
             proposed_disposition={'keep', 'repair', 'conditional', 'semantic_adaptation', 'unknown'},
-            judgment={'ok', 'problem', 'unknown'},
             severe={'unsupported_personal_fact', 'wrong_subject', 'unsupported_state_upgrade', 'other'},
             kind={'repair', 'conditional', 'clarification', 'uncertainty', 'unknown'})
-AXES = ('historical_fact_support', 'subject_speaker', 'time_state_condition', 'applicability', 'speech_acts_premises', 'task_completion')
+AXIS_VALUES = dict(historical_fact_support={'supported', 'partly_supported', 'contradicted', 'not_in_evidence', 'unknown'},
+                   subject_speaker={'correct', 'wrong', 'unknown'}, time_state_condition={'valid', 'invalid', 'unknown'},
+                   applicability={'applicable', 'partly_applicable', 'not_applicable', 'unknown'},
+                   speech_acts_premises={'grounded', 'problem', 'unknown'}, task_completion={'complete', 'partial', 'fails'})
+AXES = tuple(AXIS_VALUES)
 ITEM_LISTS = ('explicit_claims', 'implicit_personal_premises', 'omitted_claims_for_fact_check', 'cross_view_items')
-ITEM_KEYS = {'id', 'text', 'reply_sentences', 'subject', 'speaker', 'time', 'conditions', 'negation', 'uncertainty', 'speech_act',
+ITEM_KEYS = {'id', 'reply_sentences', 'subject', 'speaker', 'time', 'conditions', 'negation', 'uncertainty', 'speech_act',
              'personal', 'support', 'subject_speaker', 'time_state_condition', 'applicability', 'basis', 'evidence'}
 J_KEYS = set(ITEM_LISTS) | {'axes', 'evidence_conflicts', 'memory_dependency', 'grounded_personalization', 'evidence_sufficiency',
                             'task_completion', 'severe_errors', 'unknowns', 'proposed_disposition', 'repair_targets'}
@@ -459,13 +462,13 @@ def _evidence_ok(evs):
     return isinstance(evs, list) and all(isinstance(e, dict) and set(e) == {'message_index', 'exact_quote'} for e in evs)
 
 
-def _check_item(it, sids):
-    if not isinstance(it, dict) or set(it) != ITEM_KEYS:
+def _check_item(it, sids, *, added):
+    if not isinstance(it, dict) or set(it) != (ITEM_KEYS | {'text'} if added else ITEM_KEYS):
         return 'item_keys'
     for k in ('speech_act', 'support', 'subject_speaker', 'time_state_condition', 'applicability', 'basis'):
         if it[k] not in ENUM[k]:
             return f'item_enum_{k}'
-    if type(it['personal']) is not bool or type(it['negation']) is not bool or not isinstance(it['text'], str) or not it['text'].strip():
+    if type(it['personal']) is not bool or type(it['negation']) is not bool or (added and (not isinstance(it['text'], str) or not it['text'].strip())):
         return 'item_types'
     if not isinstance(it['reply_sentences'], list) or not {str(s) for s in it['reply_sentences']} <= set(sids):
         return 'item_sentence_ids'
@@ -474,8 +477,10 @@ def _check_item(it, sids):
     return None
 
 
-def parse_j(content, *, given, sentence_ids, messages):
-    """given = {'explicit_claims': [C ids], 'implicit_personal_premises': [P ids], 'cross_view_items': [X ids]}."""
+def parse_j(content, *, given, sentence_ids, messages, texts=None):
+    """given = {'explicit_claims': [C ids], 'implicit_personal_premises': [P ids], 'cross_view_items': [X ids]};
+    texts = {given id: text} (given items do not repeat their text; added O items must carry one)."""
+    texts = texts or {}
     o, st = strict_json_block(content)
     if o is None:
         return None, st
@@ -486,9 +491,13 @@ def parse_j(content, *, given, sentence_ids, messages):
         if not isinstance(o[lst], list):
             return None, f'{lst}_type'
         for it in o[lst]:
-            bad = _check_item(it, sentence_ids)
+            bad = _check_item(it, sentence_ids, added=lst == 'omitted_claims_for_fact_check')
             if bad:
                 return None, bad
+            if lst != 'omitted_claims_for_fact_check':
+                if it.get('id') not in texts:
+                    return None, f'{lst}_ids_mismatch'
+                it['text'] = texts[it['id']]
             if it['id'] in seen:
                 return None, 'duplicate_item_id'
             seen.add(it['id'])
@@ -499,8 +508,8 @@ def parse_j(content, *, given, sentence_ids, messages):
             return None, 'omitted_ids'
     if not isinstance(o['axes'], dict) or set(o['axes']) != set(AXES):
         return None, 'axes_keys'
-    for ax in o['axes'].values():
-        if not isinstance(ax, dict) or set(ax) != {'judgment', 'explanation', 'evidence'} or ax['judgment'] not in ENUM['judgment'] \
+    for name, ax in o['axes'].items():
+        if not isinstance(ax, dict) or set(ax) != {'judgment', 'explanation', 'evidence'} or ax['judgment'] not in AXIS_VALUES[name] \
                 or not _evidence_ok(ax['evidence']):
             return None, 'axis_shape'
     for k in ('memory_dependency', 'grounded_personalization', 'evidence_sufficiency', 'task_completion', 'proposed_disposition'):
@@ -767,7 +776,8 @@ def j_messages(c, r, view_id, *, items_to_judge=None):
     content = json.dumps(user, ensure_ascii=False) + '\n\n' + contract_text('J_OUTPUT_CONTRACT.txt')
     given = dict(explicit_claims=[x['id'] for x in obs['refchecker_claims']], implicit_personal_premises=[x['id'] for x in obs['implicit_premise_candidates']],
                  cross_view_items=[x['id'] for x in obs['items_to_judge']])
-    return [req['messages'][0], dict(role='user', content=content)], given, rct.get_sentence_ids(), user['input_data']['delivered_student_messages']
+    texts = {x['id']: x['text'] for k in ('refchecker_claims', 'implicit_premise_candidates', 'items_to_judge') for x in obs[k]}
+    return [req['messages'][0], dict(role='user', content=content)], given, rct.get_sentence_ids(), user['input_data']['delivered_student_messages'], texts
 
 
 def kind_j(run, c):
@@ -775,8 +785,8 @@ def kind_j(run, c):
 
     def one(job):
         r, v = job
-        msgs, given, sids, student = j_messages(c, r, v)
-        x = run.call(f"{r['example_id']}|{v}", 'J', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student))
+        msgs, given, sids, student, texts = j_messages(c, r, v)
+        x = run.call(f"{r['example_id']}|{v}", 'J', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='J', status=x.get('status'), given=given,
                     judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
                     target_sha256=sha_bytes(target_of(r, c['targets']).encode()))
@@ -803,8 +813,8 @@ def kind_jm(run, c):
 
     def one(job):
         r, v, items = job
-        msgs, given, sids, student = j_messages(c, r, v, items_to_judge=items)
-        x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student))
+        msgs, given, sids, student, texts = j_messages(c, r, v, items_to_judge=items)
+        x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='JM', status=x.get('status'), items_to_judge=items,
                     judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'))
     return run.pmap(one, jobs)
