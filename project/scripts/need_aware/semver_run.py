@@ -539,6 +539,12 @@ def parse_j(content, *, given, sentence_ids, messages, texts=None):
         ax['evidence'] = verify_quotes(ax['evidence'], messages)
     for x in o['evidence_conflicts']:
         x['evidence'] = verify_quotes(x['evidence'], messages)
+    # A located quote cannot conceal another fabricated citation, including in axes.
+    evidence_groups = [it['evidence'] for lst in ITEM_LISTS for it in o[lst]]
+    evidence_groups += [ax['evidence'] for ax in o['axes'].values()]
+    evidence_groups += [x['evidence'] for x in o['evidence_conflicts']]
+    if any(not e['verified'] for group in evidence_groups for e in group):
+        return None, 'unverifiable_quote'
     return o, 'ok'
 
 
@@ -561,6 +567,8 @@ def parse_r(content, *, original, sentence_ids, messages):
         if not {str(s) for s in ed['reply_sentences']} <= set(sentence_ids) or norm(ed['before']) not in norm(original):
             return None, 'edit_refs'
         ed['evidence'] = verify_quotes(ed['evidence'], messages)
+        if any(not e['verified'] for e in ed['evidence']):
+            return None, 'unverifiable_quote'
     return o, 'ok'
 
 
@@ -947,9 +955,11 @@ def cmd_minicheck_worker(a):
                 sents = nltk.sent_tokenize(p['claim'])
                 ptoks = [len(tok(llm.apply_chat_template(cu, st), add_special_tokens=False)['input_ids']) for cu in u for st in sents]
                 f.write(canon(dict(p, status='ok', pred_label=int(lb), final_score=float(s), n_chunks=len(u),
-                                   chunk_sha256=[sha_bytes(cu.encode()) for cu in u], coverage_whole_document=nows(''.join(u)) == nows(d),
+                                   used_chunks=u, chunk_sha256=[sha_bytes(cu.encode()) for cu in u],
+                                   coverage_whole_document=nows(''.join(u)) == nows(d),
                                    support_prob_per_chunk=[[float(x) for x in row] for row in pc.tolist()], claim_sentences=len(sents),
-                                   doc_native_tokens=len(tok(d, add_special_tokens=False)['input_ids']), max_prompt_native_tokens=max(ptoks),
+                                   doc_native_tokens=len(tok(d, add_special_tokens=False)['input_ids']),
+                                   prompt_native_tokens=ptoks, max_prompt_native_tokens=max(ptoks),
                                    chunk_wall_s=round(time.monotonic() - c0, 2))) + '\n')
             f.flush(); os.fsync(f.fileno())
             print(json.dumps(dict(event='CHUNK', start=k, n=len(ch), wall_s=round(time.monotonic() - c0, 2))), flush=True)
@@ -971,10 +981,9 @@ def item_status(it, mc):
     vals = (it['support'], it['subject_speaker'], it['time_state_condition'], it['applicability'])
     if 'unknown' in vals:
         return 'unresolved'
-    if it['subject_speaker'] == 'wrong' or it['time_state_condition'] == 'invalid' or it['applicability'] == 'not_applicable' \
-            or it['support'] == 'not_in_evidence':
+    if it['subject_speaker'] == 'wrong' or it['time_state_condition'] == 'invalid' or it['applicability'] == 'not_applicable':
         return 'semantic_error'
-    if it['support'] == 'contradicted':
+    if it['support'] in ('contradicted', 'not_in_evidence'):
         return 'disagreement_J-_MC+' if mc == 'yes' else 'semantic_error'
     if it['support'] == 'not_personal':
         return 'unresolved'
@@ -1002,6 +1011,11 @@ def view_result(rec, v, Jr, JMr, M, policy, Jall):
         st[k] = dict(status=s, list=lst, text=it['text'], basis=it['basis'], speech_act=it['speech_act'])
     if others and not jm:
         st['JM:missing'] = dict(status='unresolved', list='cross_view_items', text=f'{len(others)} items omitted on another view not judged here')
+    if jm and jm.get('omitted_claims_for_fact_check'):
+        # A bounded cross-view pass is not a recursive repair loop. Newly found
+        # premises still need all-view checks and cannot silently disappear.
+        st['JM:new_omissions'] = dict(status='unresolved', list='omitted_claims_for_fact_check',
+                                     text='New JM omissions lack a complete all-view semantic check')
     personal = [x['status'] for x in st.values() if x['status'] != 'not_personal']
     valid = (all(s == 'confirmed' for s in personal) and j['task_completion'] == 'complete' and not j['severe_errors']
              and j['proposed_disposition'] == 'keep' and not (j['memory_dependency'] == 'required' and j['grounded_personalization'] in ('partial', 'absent')))

@@ -66,11 +66,14 @@ def test_strict_parse_rejects_duplicates_missing_fields_and_wrong_ids():
 
 
 def test_quotes_are_location_checks_only_and_unverifiable_quotes_leave_items_unresolved():
-    o, _ = _pj(_j(explicit_claims=[_item('C1', quote='a beagle named Rex')]))
-    it = o['explicit_claims'][0]; assert not it['evidence'][0]['verified']
-    assert SV.item_status(it, 'yes') == 'unresolved'
-    short, _ = _pj(_j(explicit_claims=[_item('C1', quote='beagle')]))
-    assert not short['explicit_claims'][0]['evidence'][0]['verified']   # too short to locate
+    assert _pj(_j(explicit_claims=[_item('C1', quote='a beagle named Rex')])) == (None, 'unverifiable_quote')
+    assert _pj(_j(explicit_claims=[_item('C1', quote='beagle')])) == (None, 'unverifiable_quote')
+    mixed = _j()
+    mixed['explicit_claims'][0]['evidence'].append(dict(message_index=1, exact_quote='a beagle named Rex'))
+    assert _pj(mixed) == (None, 'unverifiable_quote')  # one real quote cannot conceal a fabricated one
+    axis = _j()
+    axis['axes']['subject_speaker']['evidence'] = [dict(message_index=1, exact_quote='a beagle named Rex')]
+    assert _pj(axis) == (None, 'unverifiable_quote')
 
 
 def test_item_status_keeps_disagreement_and_never_admits_on_minicheck_alone():
@@ -81,6 +84,7 @@ def test_item_status_keeps_disagreement_and_never_admits_on_minicheck_alone():
     assert SV.item_status(ok, 'unusable_chunking') == 'unresolved'
     assert SV.item_status(dict(ok, support='contradicted'), 'yes') == 'disagreement_J-_MC+'
     assert SV.item_status(dict(ok, support='contradicted'), 'no') == 'semantic_error'
+    assert SV.item_status(dict(ok, support='not_in_evidence'), 'yes') == 'disagreement_J-_MC+'
     assert SV.item_status(dict(ok, subject_speaker='wrong'), 'yes') == 'semantic_error'       # MiniCheck support never clears subject
     assert SV.item_status(dict(ok, time_state_condition='invalid'), 'yes') == 'semantic_error'
     assert SV.item_status(dict(ok, applicability='unknown'), 'yes') == 'unresolved'
@@ -122,7 +126,8 @@ def test_pair_dispositions():
                  coverage_whole_document=True, pred_label=0)}) == 'unknown_disagreement'
     rep = _jr(_j(explicit_claims=[_item('C1', support='not_in_evidence', quote=None)], proposed_disposition='repair',
                  repair_targets=[dict(reply_sentences=['1'], items=['C1'], problem='p', supported_fix='f')]))
-    assert _disp(_rec(), dict(v1=rep, v2=rep), _M()) == 'repair_candidate'
+    assert _disp(_rec(), dict(v1=rep, v2=rep), _M(label=0)) == 'repair_candidate'
+    assert _disp(_rec(), dict(v1=rep, v2=rep), _M(label=1)) == 'unknown_disagreement'
     adapt = _jr(_j(explicit_claims=[_item('C1', time_state_condition='invalid')], proposed_disposition='semantic_adaptation'))
     assert _disp(_rec(), dict(v1=good, v2=adapt), _M()) == 'semantic_adaptation'
     assert _disp(_rec(), dict(v1=good, v2=good), _M(), revised=True, kind='conditional') == 'conditional'
@@ -148,6 +153,9 @@ def test_items_omitted_on_one_view_must_be_judged_on_the_other():
     assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=jm2)) == 'restore'      # judged on v2 by the teacher AND MiniCheck
     bad = dict(status='ok', judgement=copy.deepcopy(p)); bad['judgement']['cross_view_items'][0]['subject_speaker'] = 'wrong'
     assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=bad)) == 'unknown'      # MiniCheck support does not clear a subject error
+    extra = dict(status='ok', judgement=copy.deepcopy(p))
+    extra['judgement']['omitted_claims_for_fact_check'] = [_item('O2', text='The user has a daughter.')]
+    assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=extra)) == 'unknown'
 
 
 def test_policy_can_resolve_a_calibrated_disagreement_category_only():
@@ -169,6 +177,9 @@ def test_parse_r_strict_and_minimal():
     assert SV.parse_r(_wrap(dict(ok, revised_target=orig)), original=orig, sentence_ids=['1', '2'], messages=MSGS)[1] == 'r_unchanged'
     bad = copy.deepcopy(ok); bad['edits'][0]['before'] = 'not in the reply'
     assert SV.parse_r(_wrap(bad), original=orig, sentence_ids=['1', '2'], messages=MSGS)[1] == 'edit_refs'
+    bad_quote = copy.deepcopy(ok)
+    bad_quote['edits'][0]['evidence'].append(dict(message_index=1, exact_quote='a beagle named Rex'))
+    assert SV.parse_r(_wrap(bad_quote), original=orig, sentence_ids=['1', '2'], messages=MSGS)[1] == 'unverifiable_quote'
     unk = dict(ok, kind='unknown', revised_target=None, edits=[])
     assert SV.parse_r(_wrap(unk), original=orig, sentence_ids=['1'], messages=MSGS)[1] == 'ok'
     assert SV.preservation([('1', 'You have a beagle.'), ('2', 'Walk him daily.')], ok['revised_target'], {'1'}) == dict(unedited=1, preserved=1)
