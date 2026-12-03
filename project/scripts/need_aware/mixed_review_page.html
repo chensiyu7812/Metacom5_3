@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有限混合监督：逐题人工核验</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172d36;background:#eff3f4;line-height:1.65}body{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px}header,article{background:white;border:1px solid #cfdbdf;border-radius:10px;padding:22px;margin-bottom:20px}nav{position:sticky;top:0;background:#172d36;color:white;padding:12px;z-index:2;display:flex;gap:10px;flex-wrap:wrap;align-items:center}select,button,input,textarea{font:inherit;padding:7px;max-width:100%}textarea{box-sizing:border-box;width:100%;min-height:72px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;border-left:3px solid #b6c9d0;padding:12px;background:#f7f9fa}summary{cursor:pointer;font-weight:600;padding:8px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tag{display:inline-block;padding:2px 8px;background:#e8eff2;border-radius:4px}.flag{border-left:5px solid #c58020;padding:10px;background:#fff6e5}.judgment{border-top:1px solid #cad7dc;padding-top:12px}.muted{color:#526771;font-size:14px}.good{color:#166534}.empty{padding:20px}a{color:#17668a}#progress{margin-left:auto}@media(max-width:760px){body{padding:10px}.two{grid-template-columns:1fr}h1{font-size:23px}header,article{padding:14px}nav{position:static}}
+</style>
+<header><h1>有限混合监督 · 人工核验队列</h1>
+<p>先核验 <b>25 个原始正例候选、其中 9 个实际恢复配对</b>。带 R 编号的是单独提出的最小修订候选，不是新的模型成功。模型与引导条件默认匿名；完整实际英文回复和输入均保留。任何中文说明均为 <b>AI 预审</b>，不等于人工结论。</p>
+<p>请判断回复能否直接教给模型：任务与关键行为是否完成、事实和能力表述是否有据、是否自然完整。配对需分别判断正例和真实负例；负例应有具体错误，不能仅因风格较差而通过。未操作一律待核验。</p>
+<p class="flag">原 PR #72 的原始输出、计分、候选身份和封存不变。本页的新问题单独记载；导出判断不会自动修改训练集。自然目标须经实际人工确认和新的编译记录才可进入 fit。</p>
+<label>核验者姓名或自选匿名代号 <input id="reviewer" placeholder="由实际核验者填写"></label>
+<p class="muted">仅在本机浏览器保存草稿，无网络请求。导出只含逐条判断、备注及证据哈希。完整证据含私有研究数据，请勿公开上传。</p></header>
+<nav><label>筛选 <select id="filter"><option value="all">全部</option><option value="priority">新增问题优先</option><option value="pairs">9 个原始恢复配对</option><option value="revisions">最小修订候选</option><option value="pending">待核验</option><option value="MemCalib">MemCalib</option><option value="implicit">隐式状态</option><option value="ESConv">ESConv</option></select></label><input id="search" placeholder="搜索编号或中文任务"><button id="export">导出人工判断</button><span id="progress"></span></nav>
+<main id="cards"></main><p id="message" role="status"></p>
+<script>
+'use strict';
+const DATA=__PAYLOAD__, DIGEST='__DIGEST__', KEY='naa-mixed-review-'+DIGEST;
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={reviewer:'',responses:{}};try{state=JSON.parse(localStorage.getItem(KEY))||state}catch(e){}
+$('#reviewer').value=state.reviewer||'';
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function answer(id,k){return state.responses[id]?.[k]||'pending'}
+function opts(id,k){return ['pending','accept','reject'].map((v,i)=>`<option value="${v}" ${answer(id,k)===v?'selected':''}>${['待核验','接受','拒绝'][i]}</option>`).join('')}
+function evidence(rr){return rr.map(r=>`${r.source_id} | ${r.speaker_label||r.speaker} | 来源位置 ${r.order}\n${r.original_text}`).join('\n\n')}
+function judgment(r,k,label){return `<div class="judgment"><label>${label} <select data-id="${r.review_id}" data-key="${k}">${opts(r.review_id,k)}</select></label></div>`}
+function draw(){const f=$('#filter').value,q=$('#search').value.toLowerCase();let rows=DATA.filter(r=>(r.review_id+' '+r.title_zh+' '+r.current_AI_recheck.note_zh).toLowerCase().includes(q)).filter(r=>f==='all'||(f==='priority'&&r.current_AI_recheck.status.startsWith('hold'))||(f==='pairs'&&r.actual_H0_negative)||(f==='revisions'&&r.kind==='minimal_revision')||(f==='pending'&&(answer(r.review_id,'positive')==='pending'||(r.actual_H0_negative&&answer(r.review_id,'negative')==='pending')))||f===r.source_category);
+ rows.sort((a,b)=>Number(b.current_AI_recheck.status.startsWith('hold'))-Number(a.current_AI_recheck.status.startsWith('hold'))||Number(!!b.actual_H0_negative)-Number(!!a.actual_H0_negative)||a.review_id.localeCompare(b.review_id));
+ $('#cards').innerHTML=rows.map(r=>`<article id="${r.review_id}"><h2>${r.review_id} · ${esc(r.title_zh)}</h2><p><span class="tag">${esc(r.source_category)}</span> <span class="tag">${r.kind==='minimal_revision'?'人工最小修订候选 · 非原始成功':'原始实际输出'}</span> ${r.actual_H0_negative?'<span class="tag">实际恢复配对</span>':''} <span class="tag">人工：${answer(r.review_id,'positive')==='pending'?'待核验':answer(r.review_id,'positive')==='accept'?'接受':'拒绝'}</span></p>
+ <p><b>当前请求（原文）</b></p><pre>${esc(r.query)}</pre><p><b>任务与依据（AI 中文导读）</b> ${esc(r.zh?.state||'')} ${esc(r.zh?.behavior||'')}</p><p class="flag"><b>本轮 AI 复核：</b>${esc(r.current_AI_recheck.note_zh)}</p>
+ <details open><summary>直接相关证据原文（完整输入见下）</summary><pre>${esc(evidence(r.focus_records||[]))}</pre></details>
+ <div class="${r.actual_H0_negative?'two':''}"><section><h3>${r.kind==='minimal_revision'?'修订候选（完整文本）':'回复 A · 正例候选（完整实际文本）'}</h3><pre>${esc(r.chosen.output)}</pre>${judgment(r,'positive','能否作为自然训练目标？')}</section>${r.actual_H0_negative?`<section><h3>回复 B · 原始对照（完整实际文本）</h3><pre>${esc(r.actual_H0_negative.output)}</pre>${judgment(r,'negative','是否包含可验证的真实错误负例？')}</section>`:''}</div>
+ ${r.kind==='minimal_revision'?`<details><summary>未修改的原始回复与精确修改记录</summary><pre>${esc(r.original_output)}</pre><pre>${esc(JSON.stringify(r.edits,null,2))}</pre></details>`:''}
+ <label>判断原因／具体错误位置<textarea data-id="${r.review_id}" data-key="notes" placeholder="争议点、事实依据、拒绝原因；配对负例请写具体错误">${esc(state.responses[r.review_id]?.notes||'')}</textarea></label>
+ <details><summary>完整实际正常输入（不省略历史）</summary><pre>${esc(JSON.stringify(r.normal_messages,null,2))}</pre></details>
+ <details><summary>原 PR72 AI 计分、新预审与来源身份（展开解除匿名）</summary><pre>${esc(JSON.stringify({original_PR72_review:r.original_PR72_review,current_AI_recheck:r.current_AI_recheck,view_id:r.view_id,original_page_task:r.original_page_task,source_family:r.source_family,selected_arm:r.chosen.arm,model:r.chosen.model_id,normal_messages_sha256:r.normal_messages_sha256,output_sha256:r.chosen.output_sha256},null,2))}</pre></details></article>`).join('')||'<p class="empty">没有匹配项目。</p>';
+ const n=DATA.filter(r=>answer(r.review_id,'positive')!=='pending').length;$('#progress').textContent=`已判断 ${n}/${DATA.length}；原始候选 ${DATA.filter(r=>r.kind!=='minimal_revision').length}`;
+ for(const el of document.querySelectorAll('[data-id]'))el.addEventListener('input',()=>{const id=el.dataset.id;state.responses[id]??={};state.responses[id][el.dataset.key]=el.value;state.responses[id].edited_at=new Date().toISOString();save();if(el.tagName==='SELECT')draw()});
+}
+$('#reviewer').oninput=()=>{state.reviewer=$('#reviewer').value;save()};$('#filter').onchange=draw;$('#search').oninput=draw;
+function bundle(){return {schema:'naa-mixed-human-review-v1',packet_sha256:DIGEST,reviewer:state.reviewer.trim(),exported_at:new Date().toISOString(),decisions:DATA.map(r=>({review_id:r.review_id,view_id:r.view_id,kind:r.kind||'original',messages_sha256:r.normal_messages_sha256,output_sha256:r.chosen.output_sha256,negative_output_sha256:r.actual_H0_negative?.output_sha256||null,positive:answer(r.review_id,'positive'),negative:r.actual_H0_negative?answer(r.review_id,'negative'):'not_applicable',notes:state.responses[r.review_id]?.notes||'',edited_at:state.responses[r.review_id]?.edited_at||null}))}}
+$('#export').onclick=()=>{if(!state.reviewer.trim()){$('#message').textContent='请由实际核验者填写姓名或匿名代号后导出。';return}const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(bundle(),null,2)],{type:'application/json'}));a.href=u;a.download='MIXED_HUMAN_REVIEW.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#message').textContent='已导出判断；训练集未被自动修改。'};draw();
+</script></html>

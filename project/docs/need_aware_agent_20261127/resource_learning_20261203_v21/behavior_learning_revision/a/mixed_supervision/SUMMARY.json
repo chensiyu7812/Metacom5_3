@@ -1,0 +1,148 @@
+{
+  "date_jst": "2026-12-04",
+  "scope": "v2.1 limited mixed-supervision CPU preparation",
+  "runtime_source_commit": "5e4d0b38ae4eba346eb0b291203687c277ca2799",
+  "original_A_results_seal_sha256": "5267bed32b0e3a42a0b116886c7b514283e42b11f9ba80c355e171366e452bba",
+  "original_outputs_preserved": 191,
+  "original_scores_unchanged": true,
+  "human_positive_decisions": 0,
+  "human_negative_decisions": 0,
+  "natural_targets_in_fit": 0,
+  "original_natural_candidates": 25,
+  "original_complete_recovery_pairs": 9,
+  "new_AI_hold_concerns": 3,
+  "minimal_revision_candidates": 8,
+  "revisions_in_fit": 0,
+  "G1": {
+    "status": "AUXILIARY_FIT_READY_NATURAL_PENDING_NOT_RUN",
+    "rows": 135,
+    "source_category": {
+      "MemCalib": 119,
+      "implicit": 12,
+      "ESConv": 4
+    },
+    "source_families": 40,
+    "actual_negative_rows_in_fit": 0,
+    "tokens_by_mode": {
+      "original80_context_complete": {
+        "rows": 80,
+        "prompt_tokens": 52419,
+        "target_tokens": 160
+      },
+      "restored_source_atom": {
+        "rows": 23,
+        "prompt_tokens": 16422,
+        "target_tokens": 46
+      },
+      "state_behavior_qa": {
+        "rows": 32,
+        "prompt_tokens": 23157,
+        "target_tokens": 3935
+      }
+    },
+    "tokens_by_source": {
+      "MemCalib": {
+        "rows": 119,
+        "prompt_tokens": 80523,
+        "target_tokens": 2111
+      },
+      "implicit": {
+        "rows": 12,
+        "prompt_tokens": 7230,
+        "target_tokens": 1579
+      },
+      "ESConv": {
+        "rows": 4,
+        "prompt_tokens": 4245,
+        "target_tokens": 451
+      }
+    },
+    "prompt_tokens": 91998,
+    "auxiliary_target_tokens": 4141,
+    "natural_target_tokens": 0,
+    "max_sequence_tokens": 1455,
+    "sequences_ge_2k": 0,
+    "two_epoch_target_tokens": 8282,
+    "numeric_training_config_unchanged": true,
+    "auxiliary_fit_is_not_a_sufficient_mixed_learning_application": true
+  },
+  "G2": {
+    "status": "NOT_RUN",
+    "pending_actual_pairs": 9,
+    "eligible_negative_rows": 0
+  },
+  "atom_audit": {
+    "original80_retained": 80,
+    "original80_full_source_prompts": 0,
+    "new80_full_source_prompts": 80,
+    "restored_correct_source_atoms": 23,
+    "explicit_label_disputes_held": 13,
+    "label_changes": 0,
+    "remaining_old_held_pool_not_automatically_admitted": true
+  },
+  "direct_state_behavior": {
+    "rows": 32,
+    "source_category": {
+      "MemCalib": 16,
+      "implicit": 12,
+      "ESConv": 4
+    }
+  },
+  "candidate_design": {
+    "views": 48,
+    "MemCalib": 16,
+    "implicit_views": 24,
+    "implicit_groups": 12,
+    "ESConv": 8,
+    "logical_calls_cap": 96,
+    "H0": 48,
+    "H2": 48,
+    "H1": 0,
+    "H3": 0,
+    "max_new_tokens": 384,
+    "input_tokens_total": 64542,
+    "maximum_generated_tokens": 36864,
+    "actual_calls": 0,
+    "outputs": 0
+  },
+  "development": {
+    "views": 44,
+    "MemCalib": 12,
+    "implicit_views": 24,
+    "implicit_groups": 12,
+    "ESConv": 8,
+    "complex_groups": 24,
+    "competing_MemCalib_groups": 12,
+    "runtime_reference_separate": true,
+    "source_and_scenario_disjoint": true,
+    "r0_equals_r1": 44,
+    "status": "FROZEN_NOT_RUN",
+    "formal_evaluation": false
+  },
+  "actual_gpu_seconds": 0,
+  "actual_model_calls": 0,
+  "downloads": 0,
+  "formal_test_opened": false,
+  "B_joint_application_required": true,
+  "structural_validation": {
+    "schema": "naa-rl-train-fit-v1",
+    "examples": 135,
+    "owners": 40,
+    "groups": 129,
+    "split": {
+      "fit": 135
+    },
+    "with_rejected": 0,
+    "rejected_per_row": {
+      "0": 135
+    },
+    "rows_sha256": "d9ce9aaa163fec49a00ccbeb8fb1d5f6cda6cbf2ac23b2faf2f2d1654756114e",
+    "source_type": {
+      "L1": 123,
+      "L2": 12
+    },
+    "valid_pairs": 0,
+    "l2_groups": 6,
+    "l2_two_way_pair_groups": 0
+  }
+}
