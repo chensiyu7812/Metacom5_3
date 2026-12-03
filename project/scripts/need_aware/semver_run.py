@@ -723,6 +723,9 @@ def cmd_teacher(a):
     ident = json.load(open(IDENTITY))
     recs, targets = _scoped(a)
     ap, out, led, remaining = phase_open(a, 'teacher')
+    if a.j_thinking == 'off':   # candidate protocol (supplementary authorization s2): structured Non-Thinking J / JM, Thinking repair R
+        KIND_CFG['J'] = dict(KIND_CFG['Jn']); KIND_CFG['JM'] = dict(thinking=False, max_new=1536)
+    led('PROTOCOL', j_thinking=a.j_thinking, kind_cfg=KIND_CFG)
     if sha_file(CHAT_TEMPLATE) != ident['teacher']['chat_template']['sha256']:
         raise ContractError('chat template differs from the pinned identity')
     snapshot, idt = _verify_teacher_bytes(a, ident, led)
@@ -1280,6 +1283,7 @@ def main(argv=None):
     t.add_argument('--kinds', required=True); t.add_argument('--engine', choices=['vllm', 'llama'], default='vllm')
     t.add_argument('--np', type=int, default=24); t.add_argument('--max-model-len', type=int, default=20480); t.add_argument('--ctx-per-slot', type=int, default=20480)
     t.add_argument('--timeout', type=float, default=1500.); t.add_argument('--repair-ids'); t.add_argument('--repair-from-j', type=int, default=0)
+    t.add_argument('--j-thinking', choices=['on', 'off'], default='on')
     mc = sub.choices['minicheck']
     mc.add_argument('--chunk', type=int, default=128)
     mc.add_argument('--group', action='append', required=True, help='E,P,J,JM jsonl paths of one target set (repeat for revised targets)')
