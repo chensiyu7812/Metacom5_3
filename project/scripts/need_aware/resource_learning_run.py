@@ -28,6 +28,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -960,6 +961,255 @@ def cmd_compile_fit_v21(a):
                      indent=1, ensure_ascii=False))
 
 
+# ---- researcher 12-04: A's own standard mixed fit (PR #73) is verified by B, not recompiled. Trainer core unchanged.
+FIT_VERIFY_PROTOCOL = 'naa-v21-fit-verify-v1'
+AUX_TASK_HEADER = {'original80_context_complete': 'Auxiliary applicability task:',
+                   'restored_source_atom': 'Auxiliary applicability task:',
+                   'state_behavior_qa': 'Auxiliary source-state task:'}
+ATOM_MODES = ('original80_context_complete', 'restored_source_atom')
+QA_FIELDS = ('state', 'applicability', 'next_action', 'uncertainty', 'evidence')
+textsha = lambda t: hashlib.sha256(t.encode()).hexdigest()
+
+
+def load_sealed_by_view(roots):
+    """view_id -> every completed model output B sealed for it (Qwen35 exports incl. length stops, 27B H3 outputs), with arm,
+    finish and bytes. Original targets, admitted negatives and the originals of minimal revisions are checked against these."""
+    got = defaultdict(list)
+    for root in map(Path, roots):
+        for p in sorted(root.glob('*/export/predictions.*.jsonl')):
+            for r in read_jsonl(p):
+                if r.get('status') == 'completed':
+                    got[r['task_id']].append(dict(arm=r['arm'], output=r['output'], output_sha256=textsha(r['output']),
+                                                  finish='length' if r['finish_reason'] == 'length' else 'stop',
+                                                  request_sha256=r['request_sha256']))
+        for p in sorted(root.glob('*/run/H3_OUTPUTS.private.jsonl')):
+            for r in read_jsonl(p):
+                if r.get('status') == 'ok':
+                    got[r['view_id']].append(dict(arm='guide:H3', output=r['output'], output_sha256=textsha(r['output']),
+                                                  finish='length' if r['finish'] == 'length' else 'stop',
+                                                  request_sha256=r['request_sha256']))
+    return dict(got)
+
+
+def apply_revision(original, edits):
+    """A's minimal-revision rule re-run by B: in order, each edit's `old` occurs exactly once in the intermediate text at its
+    stated offset and is replaced by `new`; trailing whitespace is trimmed once at the end. No insertion without an anchor."""
+    s = original
+    for e in edits:
+        if not e['old'] or s.count(e['old']) != 1 or s.index(e['old']) != e['start_in_intermediate']:
+            raise T.ContractError('revision edit is not a unique span at its stated offset')
+        s = s.replace(e['old'], e['new'], 1)
+    return s.rstrip()
+
+
+def mixed_packet_digest(packet):
+    """A's review-packet identity (mixed_admit_human.packet_digest)."""
+    return textsha(json.dumps(packet, ensure_ascii=False, sort_keys=True))
+
+
+def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets):
+    """Pure: B's independent check of A's final mixed G1 fit (raises on the first break; returns identity counts).
+    Every row: fit split, owner / family / source_ids of its view. Auxiliary rows (atom labels, restored labels,
+    state_behavior_qa): B NORMAL_INPUTS R1 + one appended auxiliary task, unpaired; labels = unchanged u_star; QA answers carry
+    exactly the five fields and cite only labels visible in the input. Natural rows: input == B R1; an actual human acceptance
+    bound to the export / packet / output bytes; an original target is a B-sealed, not length-stopped output of that view; a
+    minimal revision keeps its own identity (never counted as an original success), its original is a B-sealed output of the
+    view and the stated edits reproduce it exactly; a negative is that view's admitted actual sealed H0 output; one target
+    per view."""
+    facts, nat = Counter(), Counter()
+    for r in rows:
+        p, eid = r['provenance'], r['example_id']
+        vid = p.get('view_id')
+        v, n = views.get(vid), normals.get(vid)
+        if v is None or n is None:
+            raise T.ContractError(f'{eid}: view or B NORMAL_INPUTS missing for {vid}')
+        if r.get('split') != 'fit' or r['owner_id'] != v['owner_id'] or r['source_family'] != v['source_family']:
+            raise T.ContractError(f'{eid}: split / owner_id / source_family differ from view {vid}')
+        if r['source_ids'] != [x['source_id'] for x in v['records']]:
+            raise T.ContractError(f'{eid}: source_ids differ from the delivered records of {vid}')
+        R1, mode = n['R1_messages'], r.get('mode')
+        if mode in AUX_TASK_HEADER:
+            if r.get('natural_target') or r['rejected'] or r['pair_mask']:
+                raise T.ContractError(f'{eid}: auxiliary rows are unpaired and not natural targets')
+            last = r['messages'][-1]
+            if p.get('normal_messages_sha256') != n['R1_messages_sha256'] or r['messages'][:-1] != R1[:-1] or last['role'] != 'user' \
+                    or not last['content'].startswith(R1[-1]['content'] + '\n\n' + AUX_TASK_HEADER[mode]):
+                raise T.ContractError(f'{eid}: auxiliary input is not B NORMAL_INPUTS R1 + its auxiliary task')
+            if mode in ATOM_MODES:
+                atom = p['original_atom']
+                if r['chosen'] != ATOM_LABEL.get(atom['u_star']):
+                    raise T.ContractError(f'{eid}: label differs from the unchanged source label')
+                if not last['content'].endswith('\n' + atom['text']):
+                    raise T.ContractError(f'{eid}: atom statement differs from the source atom')
+            else:
+                d = json.loads(r['chosen'])
+                seen = '\n'.join(m['content'] for m in R1)
+                if not isinstance(d, dict) or set(d) != set(QA_FIELDS) or not isinstance(d['evidence'], list) or not d['evidence'] \
+                        or any(e != 'Current request' and not (re.fullmatch(r'H\d+', e) and f'[{e}]' in seen) for e in d['evidence']):
+                    raise T.ContractError(f'{eid}: state_behavior_qa needs the five fields and input-visible evidence labels')
+            facts[f'auxiliary|{mode}'] += 1
+            continue
+        if mode != 'natural':
+            raise T.ContractError(f'{eid}: unknown mode {mode!r}')
+        if not r.get('natural_target') or r['messages'] != R1:
+            raise T.ContractError(f'{eid}: natural input is not B NORMAL_INPUTS R1')
+        ver, out_sha = r['verification'], textsha(r['chosen'])
+        if ver.get('human_judgement') is not True or not str(ver.get('reviewer') or '').strip() or not ver.get('reviewed_at'):
+            raise T.ContractError(f'{eid}: natural target without an actual human admission')
+        ex = reviews.get(p.get('human_export_sha256'))
+        packet = packets.get((ex or {}).get('packet_sha256'))
+        if ex is None or packet is None:
+            raise T.ContractError(f'{eid}: human review export / packet not supplied or not bound')
+        item = next((x for x in packet if x['review_id'] == p.get('review_id')), None)
+        dec = next((x for x in ex['decisions'] if x['review_id'] == p.get('review_id')), None)
+        if item is None or dec is None or dec.get('positive') != 'accept' or item['view_id'] != vid or dec.get('view_id') != vid \
+                or item['chosen']['output_sha256'] != out_sha or dec.get('output_sha256') != out_sha or p.get('output_sha256') != out_sha \
+                or item['normal_messages_sha256'] != n['R1_messages_sha256'] or dec.get('messages_sha256') != n['R1_messages_sha256']:
+            raise T.ContractError(f'{eid}: the human acceptance does not bind this input / output')
+        outs = sealed.get(vid, [])
+        if r.get('target_origin') == 'minimal_revision':
+            rev = revisions.get(p['review_id'])
+            if rev is None or rev['view_id'] != vid or rev['chosen']['output'] != r['chosen'] \
+                    or p.get('counts_as_original_model_success') is not False:
+                raise T.ContractError(f'{eid}: minimal revision without its own identity')
+            orig = [o for o in outs if o['output'] == rev['original_output'] and o['output_sha256'] == rev['original_output_sha256']]
+            if not orig or p.get('original_output_sha256') != rev['original_output_sha256']:
+                raise T.ContractError(f'{eid}: the revised original is not a B-sealed output of {vid}')
+            if r['chosen'] == rev['original_output'] or apply_revision(rev['original_output'], rev['edits']) != r['chosen']:
+                raise T.ContractError(f'{eid}: target is not the stated minimal edit of the sealed original')
+            if not (dec.get('notes') or '').strip():
+                raise T.ContractError(f'{eid}: accepting a revision needs review notes')
+            facts['natural|minimal_revision'] += 1
+            facts[f"natural|revised_original_{orig[0]['arm']}_{orig[0]['finish']}"] += 1
+        else:
+            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length']
+            if not hit or p.get('counts_as_original_model_success') is False:
+                raise T.ContractError(f'{eid}: original target is not a B-sealed, not length-stopped output of {vid}')
+            facts['natural|original'] += 1
+            facts[f"natural|original_{hit[0]['arm']}"] += 1
+        if r['pair_mask']:
+            neg = r['rejected']
+            h0 = [o for o in outs if o['arm'] == 'guide:H0' and len(neg) == 1 and o['output'] == neg[0] and o['finish'] != 'length']
+            if not h0 or dec.get('negative') != 'accept' or not (dec.get('notes') or '').strip() \
+                    or dec.get('negative_output_sha256') != textsha(neg[0]):
+                raise T.ContractError(f'{eid}: negative is not an admitted actual sealed H0 output of {vid}')
+            facts['natural|admitted_negative'] += 1
+        elif r['rejected']:
+            raise T.ContractError(f'{eid}: rejected text without pair_mask')
+        nat[vid] += 1
+    dup = sorted(k for k, c in nat.items() if c > 1)
+    if dup:
+        raise T.ContractError(f'one natural target per view (original and revision never both): {dup[:3]}')
+    return dict(sorted(facts.items()))
+
+
+def t1_budget(tokens_per_arm, forwards, receipt, steps, cap_s, *, save_s=10., margin=1.25, reserve_s=300.):
+    """Pure: T1 GPU seconds from the real 8k smoke (same rule as the G1 joint request). expected = load + tokens / steady +
+    first-step overhead + save; upper = tokens at 1/4 steady + 1 s per forward (short-row cost not measured); worst = 1.25 x
+    upper + 300. covered only if worst <= the approved cap (else re-apply for T1 only; never shorten the run)."""
+    rest = steps[1:]
+    steady = sum(x['step_tokens'] for x in rest) / sum(x['seconds'] for x in rest)
+    first = max(0., steps[0]['seconds'] - steps[0]['step_tokens'] / steady)
+    load = receipt['load_s']
+    expected = load + tokens_per_arm / steady + first + save_s
+    upper = load + first + tokens_per_arm / (steady / 4) + forwards * 1. + save_s
+    worst = margin * upper + reserve_s
+    return dict(steady_tokens_per_s=round(steady, 1), first_step_overhead_s=round(first), load_s=load, tokens_per_arm=tokens_per_arm,
+                forwards=forwards, expected_s=round(expected), upper_s=round(upper), worst_s=round(worst), cap_s=cap_s,
+                covered=worst <= cap_s, smoke8k_peak_reserved_GiB=round(receipt['peak_reserved_bytes'] / 2 ** 30, 2),
+                smoke8k_max_seq=receipt['trainer']['smoke']['throughput']['max_seq_tokens'],
+                rule='expected = load + tokens/steady + first-step overhead + save; upper = tokens at steady/4 + 1 s per forward; '
+                     'worst = 1.25 x upper + 300; covered iff worst <= cap')
+
+
+def cmd_verify_fit_v21(a):
+    """A's final mixed G1 fit (aux + human-admitted natural) -> B verification + actual tokens / steps / composition / memory /
+    T1 budget. Writes no fit; the verified file itself is what a training approval binds (fit_sha256)."""
+    t0 = time.monotonic()
+    rows = read_jsonl(a.fit)
+    views = {v['view_id']: v for p in a.views for v in read_jsonl(p)}
+    normals = {n['view_id']: n for p in a.normal_inputs for n in read_jsonl(p)}
+    revisions = {r['review_id']: r for p in a.revisions for r in read_jsonl(p)}
+    reviews = {NA.file_sha(p): json.loads(Path(p).read_text()) for p in a.human_review}
+    packets = {mixed_packet_digest(read_jsonl(p)): read_jsonl(p) for p in a.review_packets}
+    facts = verify_fit_v21(rows, views=views, normals=normals, sealed=load_sealed_by_view(a.sealed), revisions=revisions,
+                           reviews=reviews, packets=packets)
+    if a.require_natural and not facts.get('natural|original', 0) + facts.get('natural|minimal_revision', 0):
+        raise SystemExit('no human-admitted natural target: an auxiliary-only fit is not the final mixed G1 (researcher 12-04)')
+    refuse_rstar(rows)
+    forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ()
+    forbidden_fam = set(Path(a.forbidden_families).read_text().split()) if a.forbidden_families else ()
+    contract = T.validate_fit_rows(rows, forbidden_owners=forbidden, forbidden_families=forbidden_fam)
+    cfg = reader_cfg('G1', 'v21')
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
+    encoded, align = T.encode_reply(rows, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])
+    enc = {e['example_id']: e for e in encoded}
+    plan, steps = fit_composition(rows, enc, cfg)
+    by = defaultdict(lambda: dict(rows=0, target_tokens=[], seq_tokens=[], pairs=0))
+    for r in rows:
+        e, d = enc[r['example_id']], by[r['mode']]
+        d['rows'] += 1; d['pairs'] += r['pair_mask']
+        d['target_tokens'].append(e['chosen'].target_tokens); d['seq_tokens'].append(len(e['chosen'].input_ids))
+    dist = lambda xs: dict(sum=sum(xs), p50=pct(xs, .5), p95=pct(xs, .95), max=max(xs))
+    total_t = sum(sum(d['target_tokens']) for d in by.values())
+    by_mode = {m: dict(rows=d['rows'], pairs=d['pairs'], target_tokens=dist(d['target_tokens']), seq_tokens=dist(d['seq_tokens']),
+                       share_of_all_target_tokens=round(sum(d['target_tokens']) / total_t, 4)) for m, d in sorted(by.items())}
+    per_epoch = sum(len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected']) for e in encoded)
+    tokens_per_arm, forwards = cfg['epochs'] * per_epoch, cfg['epochs'] * (len(rows) + contract['valid_pairs'])
+    max_seq = max(len(e['chosen'].input_ids) for e in encoded)
+    rec_path = Path(a.smoke_receipt)
+    receipt = json.loads(rec_path.read_text())
+    budget = t1_budget(tokens_per_arm, forwards, receipt, read_jsonl(rec_path.parent / 'steps.jsonl'), a.t1_cap)
+    natural_steps = [x for x in steps if x['rows_by_mode'].get('natural')]
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    NA.jsonl(out / 'STEP_COMPOSITION.jsonl', steps)
+    s = dict(protocol=FIT_VERIFY_PROTOCOL, fit=str(a.fit), fit_sha256=NA.file_sha(a.fit), executor_checkout_head=git('rev-parse', 'HEAD'),
+             train_config_sha256=digest({k: v for k, v in dict(cfg, warmup_steps=plan['warmup_steps']).items() if k != 'method'}),
+             plan_config=cfg['plan_config'], identity=facts, contract=contract, rows=len(rows), by_mode=by_mode,
+             by_source_type=dict(Counter(r['source_type'] for r in rows)),
+             by_category=dict(Counter(f"{r['mode']}|{r.get('source_category')}" for r in rows)), encode=align,
+             inputs=dict(views={p: NA.file_sha(p) for p in a.views}, normal_inputs={p: NA.file_sha(p) for p in a.normal_inputs},
+                         sealed_roots=list(a.sealed), revisions={p: NA.file_sha(p) for p in a.revisions},
+                         human_review=sorted(reviews), review_packets=sorted(packets)),
+             plan=plan, tokens_per_epoch=per_epoch, tokens_per_arm=tokens_per_arm, forwards_per_arm=forwards, max_seq_tokens=max_seq,
+             memory=dict(max_seq_tokens=max_seq, smoke8k_max_seq=budget['smoke8k_max_seq'],
+                         smoke8k_peak_reserved_GiB=budget['smoke8k_peak_reserved_GiB'], within_smoke=max_seq <= budget['smoke8k_max_seq'],
+                         peak_cap_GiB=46),
+             t1_budget=dict(budget, smoke_receipt=str(rec_path), smoke_receipt_sha256=NA.file_sha(rec_path)),
+             step_summary=dict(rows_per_step=[x['rows'] for x in steps], steps_with_natural=len(natural_steps),
+                               natural_sft_share=dict(min=min((x['sft_share_by_mode']['natural'] for x in natural_steps), default=0),
+                                                      max=max((x['sft_share_by_mode']['natural'] for x in natural_steps), default=0))),
+             smoke=dict(technical_smoke_steps=T.SMOKE_STEPS, planned_steps=plan['total_steps'],
+                        verdict_source='trainer evaluate_smoke at step 20 of the real run' if plan['total_steps'] >= T.SMOKE_STEPS
+                        else f"NOT_RUN: {plan['total_steps']} < {T.SMOKE_STEPS} planned steps; the trainer never reaches step 20; "
+                             'a post-run technical check of all planned steps is reported instead and never called the 20-step smoke',
+                        rule='no row cycling or duplication; numeric config unchanged; per-step finite / adapter-only / deadline / '
+                             'device / storage guards stay on'),
+             statements=['A fit verified as given (not recompiled); trainer core and --plan v21 numeric config unchanged',
+                         'no model call, no GPU'], cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'FIT_VERIFY_SUMMARY.json', s)
+    print(json.dumps({k: s[k] for k in ('fit_sha256', 'identity', 'rows', 'by_mode', 'plan', 'tokens_per_arm', 'max_seq_tokens',
+                                        't1_budget', 'smoke')}, indent=1, ensure_ascii=False))
+
+
+DEV_REFERENCE_KEYS = ('reference', 'references', 'gold', 'answer', 'answers', 'rubric', 'expected', 'label', 'labels')
+
+
+def dev_task(t):
+    """Pure: one frozen development runtime row -> the Open-dev task shape. A's DEVELOPMENT_RUNTIME44 rows (view_id,
+    R0_messages, R1_messages) map 1:1 (raw = R0, meta = R1); Open-dev rows pass through. A row carrying any evaluation-reference
+    field is refused (B reads runtime inputs only, never references)."""
+    bad = [k for k in t if k.lower() in DEV_REFERENCE_KEYS]
+    if bad:
+        raise T.ContractError(f"{t.get('task_id') or t.get('view_id')}: development runtime rows never carry references ({bad})")
+    if 'messages_by_representation' in t:
+        return t
+    return dict(task_id=t['view_id'], split=t['split'], owner_id=t['owner_id'], source_family=t['source_family'],
+                group_id=t['group_id'], source=t['source_category'], scenario_family=t.get('scenario_family'),
+                messages_by_representation=dict(raw=t['R0_messages'], meta=t['R1_messages']))
+
+
 def dev_messages(t):
     """Pure: one frozen development task -> {arm: messages} for the natural G0/G1 comparison (R0 raw, R1 meta). Never fit,
     never offline guidance; the reply cap and decode are the deployment ones."""
@@ -980,7 +1230,9 @@ def cmd_materialize_dev_natural(a):
     manifest). G1 = manifest-adapted --methods G1 on this base: byte-identical inputs, only the adapter differs. The dev
     families file it writes is the forbidden-families input of compile-fit-v21 (dev frozen before training)."""
     t0 = time.monotonic()
-    tasks = [t for p in a.dev for t in read_jsonl(p)]
+    if any(w in Path(p).name.upper() for p in a.dev for w in ('REFERENCE', 'GOLD')):
+        raise SystemExit('--dev takes runtime files only (never an evaluation reference / gold file)')
+    tasks = [dev_task(t) for p in a.dev for t in read_jsonl(p)]
     if len({t['task_id'] for t in tasks}) != len(tasks):
         raise SystemExit('duplicate dev task_id')
     if a.expect is not None and len(tasks) != a.expect:
@@ -1017,9 +1269,9 @@ def cmd_materialize_dev_natural(a):
     toks = defaultdict(list)
     for r in rows:
         if r['status'] == 'ready':
-            toks[f"{r['arm']}|{r['trace']['source']}"].append(len(r['input_ids']))
+            toks[f"{r['arm']}|{r['trace']['split']}|{r['trace']['source']}"].append(len(r['input_ids']))
     s = dict(protocol=DEV_NATURAL_PROTOCOL, executor_checkout_head=git('rev-parse', 'HEAD'), tasks=len(tasks),
-             by_split=dict(Counter(t['split'] for t in tasks)), by_source=dict(Counter(t.get('source') for t in tasks)),
+             by_split=dict(Counter(t['split'] for t in tasks)), by_source=dict(Counter(f"{t['split']}|{t.get('source')}" for t in tasks)),
              families=len({t['source_family'] for t in tasks}), dev_families_sha256=NA.file_sha(out / 'DEV_FAMILIES.txt'),
              status=dict(Counter(f"{r['arm']}|{r['status']}" for r in rows)), counts=dedupe,
              r1_equals_r0=sum(t['messages_by_representation']['raw'] == t['messages_by_representation']['meta'] for t in tasks),
@@ -2158,6 +2410,15 @@ def main(argv=None):
     cf.add_argument('--support-fit'); cf.add_argument('--support-ids'); cf.add_argument('--support-plan-n', type=int, default=20)
     cf.add_argument('--forbidden-owners'); cf.add_argument('--forbidden-families'); cf.add_argument('--plan-only', action='store_true')
     cf.add_argument('--inventory', default=INV)
+    vf = s.add_parser('verify-fit-v21', help='NAA v2.1 B verification of A final mixed G1 fit + actual tokens/steps/memory/T1 budget (CPU)')
+    for x in ('--fit', '--out', '--smoke-receipt'):
+        vf.add_argument(x, required=True)
+    for x in ('--views', '--normal-inputs', '--sealed'):
+        vf.add_argument(x, nargs='+', required=True)
+    for x in ('--revisions', '--human-review', '--review-packets'):
+        vf.add_argument(x, nargs='*', default=[])
+    vf.add_argument('--forbidden-owners'); vf.add_argument('--forbidden-families'); vf.add_argument('--inventory', default=INV)
+    vf.add_argument('--t1-cap', type=float, default=1200.); vf.add_argument('--require-natural', action='store_true')
     md = s.add_parser('materialize-dev-natural', help='NAA v2.1 G0 natural dev requests (R0/R1) for the G0/G1 comparison')
     md.add_argument('--dev', nargs='+', required=True); md.add_argument('--out', required=True); md.add_argument('--fit-families')
     md.add_argument('--expect', type=int); md.add_argument('--inventory', default=INV)
@@ -2246,7 +2507,7 @@ def main(argv=None):
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'materialize-guidance': cmd_materialize_guidance, 'materialize-preflight': cmd_materialize_preflight,
-     'compile-fit-v21': cmd_compile_fit_v21, 'materialize-dev-natural': cmd_materialize_dev_natural,
+     'compile-fit-v21': cmd_compile_fit_v21, 'verify-fit-v21': cmd_verify_fit_v21, 'materialize-dev-natural': cmd_materialize_dev_natural,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
      'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,
      'supply-gpu-check': cmd_supply_gpu_check, 'supply-gpu-rerank': cmd_supply_gpu_rerank,

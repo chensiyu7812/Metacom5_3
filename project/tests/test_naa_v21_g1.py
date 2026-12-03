@@ -2,6 +2,7 @@
 unchanged source labels, no length-stopped target, step composition = the trainer's own plan, G0/G1 single-adapter comparison,
 dev inputs never fit / offline. Plumbing tests; no capability."""
 import hashlib
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -152,3 +153,131 @@ def test_dev_messages_never_fit_or_offline():
     bad = [SYS, dict(role='user', content='r\n\n' + R.RSTAR_HEADER), dict(role='user', content='q')]
     with pytest.raises(T.ContractError):
         RLR.dev_messages(dict(t, messages_by_representation=dict(raw=m, meta=bad)))
+
+
+# ---- researcher 12-04: verify A's own mixed fit (aux + human-admitted natural / minimal revision), DEV44 adapter, T1 budget
+R1 = [SYS, dict(role='user', content='Records.\n[H1] (message 0) The user likes tea.'), dict(role='user', content='Plan a drink.')]
+TX = RLR.textsha
+
+
+def _vworld():
+    views = {'v0': dict(view_id='v0', owner_id='o0', source_family='f0', records=[dict(source_id='v0:e:0')])}
+    normals = {'v0': dict(view_id='v0', R1_messages=R1, R1_messages_sha256=digest(R1))}
+    return views, normals
+
+
+def _aux_row(mode='restored_source_atom', chosen='Control', u='C', text='The user likes tea.', suffix=None):
+    head = RLR.AUX_TASK_HEADER[mode]
+    tail = suffix or (f'{head} assign one use level. Return only the label.\nAtomic memory statement:\n{text}'
+                      if mode != 'state_behavior_qa' else f'{head} answer with five fields.')
+    return dict(example_id='a1', group_id='a1', owner_id='o0', source_family='f0', split='fit', mode=mode, natural_target=False,
+                source_ids=['v0:e:0'], source_type='L1', rejected=[], pair_mask=False, chosen=chosen,
+                messages=R1[:-1] + [dict(role='user', content=R1[-1]['content'] + '\n\n' + tail)],
+                provenance=dict(view_id='v0', normal_messages_sha256=digest(R1), original_atom=dict(u_star=u, text=text)),
+                verification=dict(accepted=True, human_judgement=False))
+
+
+def _nat_world(chosen='A good plan.', finish='stop', arm='guide:H2', revision=None, decision='accept', neg=None):
+    views, normals = _vworld()
+    sealed = {'v0': [dict(arm=arm, output=revision['original_output'] if revision else chosen, finish=finish, request_sha256='q',
+                          output_sha256=TX(revision['original_output'] if revision else chosen))]}
+    if neg:
+        sealed['v0'].append(dict(arm='guide:H0', output=neg, output_sha256=TX(neg), finish='stop', request_sha256='q0'))
+    rid = 'R01' if revision else 'N01'
+    packet = [dict(review_id=rid, view_id='v0', normal_messages_sha256=digest(R1), chosen=dict(output_sha256=TX(chosen)))]
+    dec = dict(review_id=rid, view_id='v0', messages_sha256=digest(R1), output_sha256=TX(chosen), positive=decision,
+               negative='accept' if neg else 'not_applicable', negative_output_sha256=TX(neg) if neg else None, notes='checked')
+    export = dict(packet_sha256=RLR.mixed_packet_digest(packet), decisions=[dec])
+    row = dict(example_id='mixed-natural-' + rid, group_id='mixed-natural-v0', owner_id='o0', source_family='f0', split='fit',
+               mode='natural', natural_target=True, source_ids=['v0:e:0'], source_type='L1', messages=R1, chosen=chosen,
+               rejected=[neg] if neg else [], pair_mask=bool(neg),
+               target_origin='minimal_revision' if revision else 'original',
+               verification=dict(accepted=True, human_judgement=True, reviewer='reviewer', reviewed_at='t'),
+               provenance=dict(view_id='v0', review_id=rid, human_export_sha256='EXP', output_sha256=TX(chosen),
+                               original_output_sha256=revision['original_output_sha256'] if revision else None,
+                               counts_as_original_model_success=not revision))
+    kw = dict(views=views, normals=normals, sealed=sealed, revisions={rid: revision} if revision else {},
+              reviews={'EXP': export}, packets={export['packet_sha256']: packet})
+    return row, kw
+
+
+def test_auxiliary_rows_are_r1_plus_task_with_unchanged_labels():
+    views, normals = _vworld()
+    kw = dict(views=views, normals=normals, sealed={}, revisions={}, reviews={}, packets={})
+    qa = _aux_row('state_behavior_qa', chosen=json.dumps(dict(state='s', applicability='a', next_action='n', uncertainty='u',
+                                                                evidence=['H1', 'Current request'])))
+    assert RLR.verify_fit_v21([_aux_row(), qa], **kw) == {'auxiliary|restored_source_atom': 1, 'auxiliary|state_behavior_qa': 1}
+    for bad, msg in ((_aux_row(chosen='Ignore'), 'unchanged source label'),
+                     (_aux_row(suffix='Answer: Control'), 'auxiliary task'),
+                     (dict(_aux_row(), owner_id='f0x'), 'owner_id'),
+                     (_aux_row('state_behavior_qa', chosen=json.dumps(dict(state='s', applicability='a', next_action='n',
+                                                                            uncertainty='u', evidence=['H9']))), 'visible')):
+        with pytest.raises(T.ContractError, match=msg):
+            RLR.verify_fit_v21([bad], **kw)
+
+
+def test_natural_original_needs_human_acceptance_and_exact_unstopped_sealed_output():
+    row, kw = _nat_world()
+    assert RLR.verify_fit_v21([row], **kw) == {'natural|original': 1, 'natural|original_guide:H2': 1}
+    row, kw = _nat_world(finish='length')
+    with pytest.raises(T.ContractError, match='not length-stopped'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world(decision='pending')
+    with pytest.raises(T.ContractError, match='human acceptance'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world()
+    row['owner_id'] = 'f0'          # A's admit owner=source_family differs from the view owner (implicit views)
+    with pytest.raises(T.ContractError, match='owner_id'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world()
+    row['verification']['human_judgement'] = False
+    with pytest.raises(T.ContractError, match='human admission'):
+        RLR.verify_fit_v21([row], **kw)
+
+
+def test_minimal_revision_keeps_its_identity_and_reproduces_from_the_sealed_original():
+    orig = 'Try green tea. Then rest. Also the'
+    rev = dict(review_id='R01', view_id='v0', original_output=orig, original_output_sha256=TX(orig),
+               edits=[dict(old=' Also the', new='', start_in_intermediate=orig.index(' Also the'))],
+               chosen=dict(output='Try green tea. Then rest.'))
+    assert RLR.apply_revision(orig, rev['edits']) == 'Try green tea. Then rest.'
+    row, kw = _nat_world(chosen='Try green tea. Then rest.', finish='length', revision=rev)
+    facts = RLR.verify_fit_v21([row], **kw)
+    assert facts['natural|minimal_revision'] == 1 and facts['natural|revised_original_guide:H2_length'] == 1
+    row['provenance']['counts_as_original_model_success'] = True
+    with pytest.raises(T.ContractError, match='own identity'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world(chosen='Try green tea.', revision=dict(rev, chosen=dict(output='Try green tea.')))
+    with pytest.raises(T.ContractError, match='minimal edit'):
+        RLR.verify_fit_v21([row], **kw)
+    with pytest.raises(T.ContractError, match='unique span'):
+        RLR.apply_revision('a a', [dict(old='a', new='b', start_in_intermediate=0)])
+
+
+def test_admitted_negative_is_the_views_sealed_h0_output_and_one_target_per_view():
+    row, kw = _nat_world(neg='Coffee is best.')
+    assert RLR.verify_fit_v21([row], **kw)['natural|admitted_negative'] == 1
+    kw['reviews']['EXP']['decisions'][0]['negative'] = 'pending'
+    with pytest.raises(T.ContractError, match='negative'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world()
+    with pytest.raises(T.ContractError, match='one natural target per view'):
+        RLR.verify_fit_v21([row, dict(row, example_id='dup')], **kw)
+
+
+def test_dev_runtime44_rows_map_to_the_dev_interface_and_never_carry_references():
+    m = [SYS, dict(role='user', content='r'), dict(role='user', content='q')]
+    row = dict(view_id='d1', split='complex-natural-dev', owner_id='o', source_family='f', group_id='g', source_category='implicit',
+               R0_messages=m, R1_messages=m, provenance={})
+    t = RLR.dev_task(row)
+    assert t['task_id'] == 'd1' and RLR.dev_messages(t) == {'dev:R0': m, 'dev:R1': m}
+    with pytest.raises(T.ContractError, match='references'):
+        RLR.dev_task(dict(row, reference='gold text'))
+
+
+def test_t1_budget_reproduces_the_joint_request_rule():
+    rec = dict(load_s=26.0, peak_reserved_bytes=24.86 * 2 ** 30, trainer=dict(smoke=dict(throughput=dict(max_seq_tokens=8330))))
+    steps = [dict(step_tokens=181068, seconds=285.4)] + [dict(step_tokens=1587.3 * 100, seconds=100.)] * 19
+    b = RLR.t1_budget(86364, 264, rec, steps, 1200)
+    assert (b['expected_s'], b['upper_s'], b['worst_s'], b['covered']) == (262, 689, 1161, True)
+    assert not RLR.t1_budget(192278, 270, rec, steps, 1200)['covered']
