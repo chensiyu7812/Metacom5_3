@@ -1,0 +1,55 @@
+{
+  "status": "ACTUAL_INPUTS_PREPARED_EXECUTION_DEPENDENCIES_PENDING",
+  "pool_manifest_sha256": "1702ea6e7c4ee0cf82e1b354a3ef1aef5379f486656c9280430ffae17b4eeef4",
+  "teacher_request_count": 2798,
+  "teacher_prompt_sha256": "6391bd3fdf8062f7767a019b54fe30a676a2e48e118df3cd6521296adea6a207",
+  "phases": [
+    {
+      "phase": "regression",
+      "records": 50,
+      "shared_original_extractions": 50,
+      "original_teacher_assessments": 83,
+      "max_single_repair_targets": 50,
+      "max_repaired_extractions": 50,
+      "max_repaired_teacher_assessments": 83
+    },
+    {
+      "phase": "calibration",
+      "records": 60,
+      "shared_original_extractions": 60,
+      "original_teacher_assessments": 98,
+      "max_single_repair_targets": 60,
+      "max_repaired_extractions": 60,
+      "max_repaired_teacher_assessments": 98
+    },
+    {
+      "phase": "remaining_fixed_pool",
+      "records": 1590,
+      "shared_original_extractions": 1590,
+      "original_teacher_assessments": 2617,
+      "max_single_repair_targets": 1590,
+      "max_repaired_extractions": 1590,
+      "max_repaired_teacher_assessments": 2617
+    }
+  ],
+  "original_extraction_count": 1700,
+  "original_distinct_evidence_checks": 2798,
+  "minicheck_claim_calls": "Count after real explicit and implicit claim extraction; not fabricated now",
+  "official_refchecker_inputs": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_pool1700_v1/refchecker",
+  "official_minicheck_document_field": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_pool1700_v1/runtime/views.private.jsonl:document",
+  "repair_input_rule": "Gclean view only; same target rechecked independently under both views",
+  "model_downloads": 0,
+  "gpu_seconds": 0,
+  "actual_model_calls": 0,
+  "training_rows_produced": 0,
+  "required_B_binding": [
+    "actual model revisions and file hashes",
+    "isolated runtime identity",
+    "native template and complete-prompt lengths",
+    "finite claim/Thinking output limits without silent truncation",
+    "actual throughput, memory and parse failures",
+    "single approved phased GPU/download budget"
+  ],
+  "approval_status": "No new semantic GPU/download/paid approval in researcher decision 7",
+  "ordinary_batch_reapproval_required": false
+}

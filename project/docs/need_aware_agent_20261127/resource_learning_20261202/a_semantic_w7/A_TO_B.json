@@ -1,0 +1,73 @@
+{
+  "schema": "naa-A-decision7-final-handoff-v1",
+  "date_jst": "2026-12-03",
+  "status": "FIXED_INPUTS_READY_REAL_SEMANTIC_RUNS_PENDING",
+  "research_authority": "PR55 plus researcher decision7 final",
+  "A_worktree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-semantic-a",
+  "A_branch": "work/naa-semantic-supervision-a-20261203",
+  "B_integrated_commit": "07c41592",
+  "old_training_applications": {
+    "407": "PAUSED",
+    "1700": "PAUSED"
+  },
+  "old_files_immutable": true,
+  "fixed_pool_records": 1700,
+  "expected_original_extractions": 1700,
+  "distinct_evidence_views": 2798,
+  "calibration60_fixed": true,
+  "historical_regex_has_admission_authority": false,
+  "frozen_artifact_file_sha256": {
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/DECISION7_EXECUTION_STATUS_v1.json": "8d8c86c6776a1ff90a7c8a07b5a16094cc66ad389c146a6cd356ce0a4528ea6d",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_pool1700_v1/MANIFEST.json": "1702ea6e7c4ee0cf82e1b354a3ef1aef5379f486656c9280430ffae17b4eeef4",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_requests1700_v1/MANIFEST.json": "50512e28dd8e5b2fb3d1e487ca9170b215592a2ce76b9d463a05a40ad2de7cfb",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_compile_cpu_v1/matched_fit/MANIFEST.json": "85d18913b26605bf1dc60577f72ce5b75472190b51955ac85f7eea92a0b8b751",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/MANIFEST.json": "3be6da21a23e1c405b4ddf12615a9e1160d05f2578917fc04803f5aa488c2e9f",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/scale5000_v1/MANIFEST.json": "2c14f693387ded27133cdd7a33dc93cba61799a2691bb4c253cdc46251be74b5",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_source_audit_v1/DECISIONS.private.json": "c50c0e992c3bc876cba3c9567e36ad60e70f7940c82d3f9d17394e7f53304152",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_source_audit_v1/SAMPLE.private.jsonl": "07f7ae8bcfb63cc3daad093f65328db2c9d384e160c5a601c808e8927093adb5",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a/T1_real_diagnostic_v1/MANIFEST.json": "36cc5217418c832ddb115082b1f64317f9832c0ed1455bc92d028145ad27fb43"
+  },
+  "private_pool": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_pool1700_v1",
+  "private_requests": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_requests1700_v1",
+  "B_model_input_allowlist": [
+    "semantic_pool1700_v1/refchecker/input.*.private.json",
+    "semantic_pool1700_v1/runtime/views.private.jsonl",
+    "semantic_requests1700_v1/teacher.original.requests.private.jsonl"
+  ],
+  "A_only_metadata_not_prompt": [
+    "runtime/records.private.jsonl:original_provenance",
+    "private/historical_navigation.private.jsonl",
+    "private/calibration_key.private.jsonl",
+    "private/exposure_exclusions.private.json"
+  ],
+  "blind_review_file": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_requests1700_v1/blind.review_forms.private.jsonl",
+  "fixed_order_phases": [
+    "regression50",
+    "calibration60",
+    "remaining1590"
+  ],
+  "actual_semantic_model_calls": 0,
+  "recovered_or_repaired_records": 0,
+  "final_training_files": null,
+  "training_authorized": false,
+  "native_evidence_budget": 8192,
+  "student_max_seq": 12000,
+  "teacher_thinking_budget": "B separate native measured budget, not64",
+  "one_repair_per_record": true,
+  "minicheck_full_document_required": true,
+  "execution_owner": "B only",
+  "new_gpu_and_download_budget": "Pending concrete phased request and researcher approval; no automatic carryover from Ddiag/8k smoke",
+  "paid_or_external_private_data_upload_authorized": false,
+  "formal_test_opened": false,
+  "T1_actual_result": "/opt/tokkio-data0/naa/resource_learning_20261202/a/T1_real_diagnostic_v1/RESULT.json",
+  "T1_actual_gpu_seconds": 15221.688998914324,
+  "new_A_gpu_seconds": 0,
+  "commands": [
+    "env CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 PYTHONPATH=project/src /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python project/scripts/need_aware/resource_semantic_pool.py --root /opt/tokkio-data0/naa/resource_learning_20261202/a --out <NEW_IMMUTABLE_POOL_DIRECTORY>",
+    "env CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 PYTHONPATH=project/src /opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python project/scripts/need_aware/resource_semantic_requests.py --pool /opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_pool1700_v1 --out <NEW_IMMUTABLE_REQUEST_DIRECTORY>"
+  ],
+  "code_sha256": {
+    "project/scripts/need_aware/resource_semantic_pool.py": "648a697b32bbcaabae2e3998e3780f2a131350d68484ef1d99f0281717a330e6",
+    "project/scripts/need_aware/resource_semantic_requests.py": "636ae93cb7c81fc433a34aaa34f1dcea1c5500d84e83d1af65e0e6b9b659f673"
+  }
+}

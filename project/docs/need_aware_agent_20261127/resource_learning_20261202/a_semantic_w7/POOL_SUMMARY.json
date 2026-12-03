@@ -1,0 +1,97 @@
+{
+  "schema": "naa-semantic-fixed1700-v1",
+  "status": "REAL_INPUTS_FROZEN_MODELS_NOT_RUN",
+  "original_fit_manifest_sha256": "85d18913b26605bf1dc60577f72ce5b75472190b51955ac85f7eea92a0b8b751",
+  "historical407_manifest_sha256": "3be6da21a23e1c405b4ddf12615a9e1160d05f2578917fc04803f5aa488c2e9f",
+  "records": 1700,
+  "main": 1360,
+  "supplement": 340,
+  "paired_contract": {
+    "rows": 1700,
+    "evidence_changed": 1098,
+    "identical": 602
+  },
+  "shared_extractions": 1700,
+  "distinct_evidence_checks": 2798,
+  "source_counts": {
+    "PersonaMem official correct reply verbatim": 1428,
+    "ESConv_original_human": 207,
+    "existing source-repaired PersonaMem reply": 57,
+    "PrefEval released reminder-method response exact prefix": 8
+  },
+  "condition_counts": {
+    "Cn": 747,
+    "C": 387,
+    "R": 294,
+    "original_short_context": 215,
+    "X:reused_supplement": 57
+  },
+  "semantic_dispositions": {
+    "UNKNOWN_NOT_RUN": 1700
+  },
+  "restored": 0,
+  "repaired": 0,
+  "new_training_rows": 0,
+  "historical_dispositions": {
+    "source_risk_hold": 1053,
+    "retained": 407,
+    "supplement_ratio_tail_trim": 240
+  },
+  "calibration_rule": {
+    "seed": "naa-semantic-calibration60-20261203-v1",
+    "size": 60,
+    "population": "the original 1700 paired records only",
+    "exclusion": "all recorded earlier source reviews, exact duplicated targets of those reviews, and four first-per-origin records read during interface inspection",
+    "historical_retained": "30: 8 each assigned C/Cn/R plus 6 other conditions, round-robin source origins",
+    "historical_risk": "30: 5 per historical risk-navigation family; balance conditions within each family, unique IDs",
+    "risk_family_precedence": [
+      "current_assistant_experience",
+      "assistant_only_original_reconstruction",
+      "unanchored_vocative",
+      "background_withdrawal_anchor_collision",
+      "unanchored_personal_premise",
+      "unanchored_possessive"
+    ],
+    "within_cell": "ascending digest([seed, example_id])",
+    "shortfall": "stop and disclose, never substitute silently",
+    "no_resampling": true,
+    "risk_flags_are_not_error_labels": true,
+    "not_an_independent_human_gold": true,
+    "frozen_before_any_new_model_output": true
+  },
+  "calibration_histories": {
+    "old_retained": 30,
+    "old_risk": 30
+  },
+  "calibration_conditions": {
+    "Cn": 20,
+    "C": 18,
+    "R": 16,
+    "original_short_context": 4,
+    "X:reused_supplement": 2
+  },
+  "prior_exposed_ids": 92,
+  "prior_exposed_target_digests": 59,
+  "subsets": {
+    "calibration": {
+      "records": 60,
+      "shared_extractions": 60,
+      "distinct_evidence_checks": 98
+    },
+    "regression": {
+      "records": 50,
+      "shared_extractions": 50,
+      "distinct_evidence_checks": 83
+    }
+  },
+  "real_model_calls": 0,
+  "gpu_seconds": 0,
+  "model_downloads": 0,
+  "formal_test_opened": false,
+  "no_new_training_files": true,
+  "old_rule_final_admission": false,
+  "actual_repair_limit_per_record": 1,
+  "full_pool_order_preserved": true,
+  "student_inputs_unchanged": true,
+  "note": "Actual model receipts and bounded calibration are required before any training compilation. CPU identity checks are not semantic outcomes."
+}
