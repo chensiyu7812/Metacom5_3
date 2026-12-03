@@ -467,7 +467,9 @@ class VllmEngine(_Engine):
                     '--chat-template', str(CHAT_TEMPLATE), '--host', '127.0.0.1', '--port', str(self.port),
                     '--max-model-len', str(max_model_len), '--max-num-seqs', str(np_slots), '--gpu-memory-utilization', '0.92',
                     '--reasoning-parser', 'qwen3', '--reasoning-config', json.dumps(dict(reasoning_start_str='<think>', reasoning_end_str='</think>')),
-                    '--language-model-only', '--seed', '0']
+                    '--language-model-only', '--seed', '0',
+                    # stage-0 finding: greedy decoding under a whitespace-permissive JSON grammar looped on whitespace until max_tokens
+                    '--structured-outputs-config', json.dumps(dict(backend='xgrammar', disable_any_whitespace=True))]
 
     def start(self, *, deadline, log):
         self._launch(self.cmd, guarded_env(dict(CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES=gpu_index_of(self.uuid))), deadline, log)
@@ -724,7 +726,7 @@ def cmd_teacher(a):
     recs, targets = _scoped(a)
     ap, out, led, remaining = phase_open(a, 'teacher')
     if a.j_thinking == 'off':   # candidate protocol (supplementary authorization s2): structured Non-Thinking J / JM, Thinking repair R
-        KIND_CFG['J'] = dict(KIND_CFG['Jn']); KIND_CFG['JM'] = dict(thinking=False, max_new=1536)
+        KIND_CFG['J'] = dict(KIND_CFG['Jn']); KIND_CFG['JM'] = dict(thinking=False, max_new=2048)
     led('PROTOCOL', j_thinking=a.j_thinking, kind_cfg=KIND_CFG)
     if sha_file(CHAT_TEMPLATE) != ident['teacher']['chat_template']['sha256']:
         raise ContractError('chat template differs from the pinned identity')
