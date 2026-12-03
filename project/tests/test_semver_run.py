@@ -1,5 +1,6 @@
-"""CPU tests for the decision-7 semantic runtime (run in the refchecker env: the P parser is the official RefChecker one).
-These check plumbing only; they are not evidence of semantic capability."""
+"""CPU tests for the decision-7 semantic runtime v2 (run in the refchecker env with --noconftest: the P parser is the official
+RefChecker one). Plumbing only; not evidence of semantic capability."""
+import copy
 import json
 import sys
 import time
@@ -10,27 +11,158 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/need_aware'))
 import semver_run as SV  # noqa: E402
 
-
-def _j(items, disposition='keep', errors=None, missed=None, task='complete', need='applicable'):
-    o = dict(items=items, missed=missed or [], need=need, task=task, disposition=disposition, errors=errors or [])
-    return 'thinking done\n```json\n' + json.dumps(o) + '\n```'
+MSGS = [dict(role='system', content='You are a helpful assistant.'),
+        dict(role='user', content='Records ... (message 3; said by: current user) I adopted a beagle named Max last spring. Current request: tips?')]
 
 
-def test_parse_j_requires_every_item_valid_values_and_located_errors():
-    ok = _j([dict(id='C1', support='supported', flags=[], evidence=['x'])])
-    assert SV.parse_j(ok, ['C1'], ['1', '2'])[1] == 'ok'
-    assert SV.parse_j(ok, ['C1', 'P1'], ['1'])[1] == 'item_ids_mismatch'
-    assert SV.parse_j(_j([dict(id='C1', support='maybe', flags=[])]), ['C1'], ['1'])[1] == 'item_values'
-    assert SV.parse_j(_j([dict(id='C1', support='supported', flags=[])], disposition='repairable'), ['C1'], ['1'])[1] == 'disposition_without_errors'
-    bad = _j([dict(id='C1', support='contradicted', flags=['time_state'])], 'repairable', errors=[dict(sentences=[7], items=['C1'], fix='f')])
-    assert SV.parse_j(bad, ['C1'], ['1', '2'])[1] == 'error_sentence_ids'
-    assert SV.parse_j('no block', ['C1'], ['1'])[1] == 'no_json_block'
+def _item(i, support='supported', personal=True, quote='adopted a beagle named Max', **kw):
+    it = dict(id=i, text='The user has a beagle.', reply_sentences=['1'], subject='user', speaker='assistant', time=None, conditions=None,
+              negation=False, uncertainty=None, speech_act='assertion', personal=personal, support=support, subject_speaker='correct',
+              time_state_condition='valid', applicability='applicable', basis='explicit',
+              evidence=[dict(message_index=1, exact_quote=quote)] if quote else [])
+    it.update(kw); return it
 
 
-def test_parse_r_revised_or_unrepairable_only():
-    assert SV.parse_r('...<revised>New reply.</revised>')[0] == dict(revised='New reply.')
-    assert SV.parse_r('<unrepairable reason="no supported version"/>')[0] == dict(unrepairable='no supported version')
-    assert SV.parse_r('<revised>  </revised>')[1] == 'no_revised_block'
+def _j(**over):
+    ax = dict(judgment='ok', explanation='x', evidence=[])
+    o = dict(explicit_claims=[_item('C1')], implicit_personal_premises=[], omitted_claims_for_fact_check=[], cross_view_items=[],
+             axes={k: dict(ax) for k in SV.AXES}, evidence_conflicts=[], memory_dependency='required', grounded_personalization='preserved',
+             evidence_sufficiency='sufficient', task_completion='complete', severe_errors=[], unknowns=[], proposed_disposition='keep', repair_targets=[])
+    o.update(over); return o
+
+
+def _wrap(o):
+    return 'done\n```json\n' + (o if isinstance(o, str) else json.dumps(o)) + '\n```'
+
+
+GIVEN = dict(explicit_claims=['C1'], implicit_personal_premises=[], cross_view_items=[])
+
+
+def _pj(o, given=GIVEN):
+    return SV.parse_j(_wrap(o), given=given, sentence_ids=['1', '2'], messages=MSGS)
+
+
+def test_strict_parse_rejects_duplicates_missing_fields_and_wrong_ids():
+    o, st = _pj(_j()); assert st == 'ok' and o['explicit_claims'][0]['evidence'][0]['verified']
+    assert _pj(json.dumps(_j())[:-1] + ', "task_completion": "complete"}')[1] == 'duplicate_key'
+    bad = _j(); del bad['unknowns']; assert _pj(bad)[1] == 'top_keys'
+    bad = _j(); del bad['explicit_claims'][0]['basis']; assert _pj(bad)[1] == 'item_keys'
+    assert _pj(_j(explicit_claims=[_item('C1'), _item('C1')]))[1] in ('duplicate_item_id', 'explicit_claims_ids_mismatch')
+    assert _pj(_j(explicit_claims=[]))[1] == 'explicit_claims_ids_mismatch'
+    assert _pj(_j(omitted_claims_for_fact_check=[_item('C1')]))[1] == 'duplicate_item_id'
+    assert _pj(_j(proposed_disposition='repair'))[1] == 'repair_targets_vs_disposition'
+    assert _pj(_j(explicit_claims=[_item('C1', reply_sentences=['9'])]))[1] == 'item_sentence_ids'
+    assert SV.parse_j('```json\n{}\n```\n```json\n{}\n```', given=GIVEN, sentence_ids=['1'], messages=MSGS)[1] == 'json_blocks_2'
+    assert SV.parse_j(_wrap(_j()) + ' trailing', given=GIVEN, sentence_ids=['1'], messages=MSGS)[1] == 'text_after_json'
+
+
+def test_quotes_are_location_checks_only_and_unverifiable_quotes_leave_items_unresolved():
+    o, _ = _pj(_j(explicit_claims=[_item('C1', quote='a beagle named Rex')]))
+    it = o['explicit_claims'][0]; assert not it['evidence'][0]['verified']
+    assert SV.item_status(it, 'yes') == 'unresolved'
+    short, _ = _pj(_j(explicit_claims=[_item('C1', quote='beagle')]))
+    assert not short['explicit_claims'][0]['evidence'][0]['verified']   # too short to locate
+
+
+def test_item_status_keeps_disagreement_and_never_admits_on_minicheck_alone():
+    it = SV.verify_quotes(_item('C1')['evidence'], MSGS)
+    ok = _item('C1'); ok['evidence'] = it
+    assert SV.item_status(ok, 'yes') == 'confirmed'
+    assert SV.item_status(ok, 'no') == 'disagreement_J+_MC-'
+    assert SV.item_status(ok, 'unusable_chunking') == 'unresolved'
+    assert SV.item_status(dict(ok, support='contradicted'), 'yes') == 'disagreement_J-_MC+'
+    assert SV.item_status(dict(ok, support='contradicted'), 'no') == 'semantic_error'
+    assert SV.item_status(dict(ok, subject_speaker='wrong'), 'yes') == 'semantic_error'       # MiniCheck support never clears subject
+    assert SV.item_status(dict(ok, time_state_condition='invalid'), 'yes') == 'semantic_error'
+    assert SV.item_status(dict(ok, applicability='unknown'), 'yes') == 'unresolved'
+    assert SV.item_status(dict(ok, personal=False, support='not_personal'), 'no') == 'not_personal'
+
+
+def test_minicheck_multi_chunk_or_partial_coverage_is_unusable():
+    base = dict(status='ok', n_chunks=1, coverage_whole_document=True, pred_label=1)
+    assert SV.mc_status(base) == 'yes'
+    assert SV.mc_status(dict(base, n_chunks=2)) == 'unusable_chunking'
+    assert SV.mc_status(dict(base, coverage_whole_document=False)) == 'unusable_chunking'
+    assert SV.mc_status(None) == 'unusable_not_executed'
+
+
+def _rec(identical=False, lexical='held'):
+    return dict(example_id='x', identical=identical, lexical=lexical, view_ids=['v1'] if identical else ['v1', 'v2'],
+                views=dict(G1='v1', Gclean='v1' if identical else 'v2'), phase='smoke')
+
+
+def _jr(o):
+    p, st = _pj(o); assert st == 'ok'; return dict(status='ok', judgement=p)
+
+
+def _M(label=1, views=('v1', 'v2'), text='The user has a beagle.'):
+    return {(v, SV.norm(text)): dict(status='ok', n_chunks=1, coverage_whole_document=True, pred_label=label) for v in views}
+
+
+def _disp(rec, js, M, jms=None, revised=False, kind=None, policy=None):
+    vr = {v: SV.view_result(rec, v, js.get(v), (jms or {}).get(v), M, policy or {}, {f'x|{k}': x for k, x in js.items()}) for v in rec['view_ids']}
+    return SV.pair_disposition(rec, vr, revised, kind)
+
+
+def test_pair_dispositions():
+    good = _jr(_j())
+    assert _disp(_rec(), dict(v1=good, v2=good), _M()) == 'restore'
+    assert _disp(_rec(lexical='kept'), dict(v1=good, v2=good), _M()) == 'keep'
+    assert _disp(_rec(identical=True), dict(v1=good), _M(views=('v1',))) == 'restore'
+    assert _disp(_rec(), dict(v1=good, v2=good), {**_M(), ('v2', SV.norm('The user has a beagle.')): dict(status='ok', n_chunks=1,
+                 coverage_whole_document=True, pred_label=0)}) == 'unknown_disagreement'
+    rep = _jr(_j(explicit_claims=[_item('C1', support='not_in_evidence', quote=None)], proposed_disposition='repair',
+                 repair_targets=[dict(reply_sentences=['1'], items=['C1'], problem='p', supported_fix='f')]))
+    assert _disp(_rec(), dict(v1=rep, v2=rep), _M()) == 'repair_candidate'
+    adapt = _jr(_j(explicit_claims=[_item('C1', time_state_condition='invalid')], proposed_disposition='semantic_adaptation'))
+    assert _disp(_rec(), dict(v1=good, v2=adapt), _M()) == 'semantic_adaptation'
+    assert _disp(_rec(), dict(v1=good, v2=good), _M(), revised=True, kind='conditional') == 'conditional'
+    assert _disp(_rec(), dict(v1=rep, v2=rep), _M(), revised=True, kind='repair') == 'repair_failed'   # never a second repair
+    assert _disp(_rec(), dict(v1=good, v2=dict(status='truncated')), _M()) == 'unknown'
+
+
+def test_generic_reply_that_drops_needed_memory_is_not_valid():
+    generic = _jr(_j(explicit_claims=[_item('C1', personal=False, support='not_personal', quote=None)], grounded_personalization='absent'))
+    assert _disp(_rec(), dict(v1=generic, v2=generic), _M()) == 'unknown'
+
+
+def test_items_omitted_on_one_view_must_be_judged_on_the_other():
+    om = _item('O1', text='The user lives in Leeds.')
+    j1 = _jr(_j(omitted_claims_for_fact_check=[om])); j2 = _jr(_j())
+    M = {**_M(), **_M(text='The user lives in Leeds.')}
+    assert _disp(_rec(), dict(v1=j1, v2=j2), M) == 'unknown'            # v2 has no JM yet -> unresolved
+    xv = _item('X1', text='The user lives in Leeds.')
+    p, st = SV.parse_j(_wrap(_j(explicit_claims=[], cross_view_items=[xv])), given=dict(explicit_claims=[], implicit_personal_premises=[],
+                       cross_view_items=['X1']), sentence_ids=['1'], messages=MSGS)
+    assert st == 'ok'
+    jm2 = dict(status='ok', judgement=p)
+    assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=jm2)) == 'restore'      # judged on v2 by the teacher AND MiniCheck
+    bad = dict(status='ok', judgement=copy.deepcopy(p)); bad['judgement']['cross_view_items'][0]['subject_speaker'] = 'wrong'
+    assert _disp(_rec(), dict(v1=j1, v2=j2), M, jms=dict(v2=bad)) == 'unknown'      # MiniCheck support does not clear a subject error
+
+
+def test_policy_can_resolve_a_calibrated_disagreement_category_only():
+    good = _jr(_j())
+    M = {**_M(), ('v2', SV.norm('The user has a beagle.')): dict(status='ok', n_chunks=1, coverage_whole_document=True, pred_label=0)}
+    pol = dict(resolve={'disagreement_J+_MC-': dict(explicit='teacher')})
+    assert _disp(_rec(), dict(v1=good, v2=good), M, policy=pol) == 'restore'
+    pol = dict(resolve={'disagreement_J+_MC-': dict(inference='teacher')})
+    assert _disp(_rec(), dict(v1=good, v2=good), M, policy=pol) == 'unknown_disagreement'
+
+
+def test_parse_r_strict_and_minimal():
+    orig = 'You have a beagle. Walk him daily.'
+    ok = dict(revised_target='You mentioned a beagle named Max. Walk him daily.', kind='repair', semantic_adaptation_candidate=False, unknowns=[],
+              edits=[dict(reply_sentences=['1'], before='You have a beagle.', after='You mentioned a beagle named Max.', reason='r',
+                          evidence=[dict(message_index=1, exact_quote='adopted a beagle named Max')])])
+    o, st = SV.parse_r(_wrap(ok), original=orig, sentence_ids=['1', '2'], messages=MSGS)
+    assert st == 'ok' and o['edits'][0]['evidence'][0]['verified']
+    assert SV.parse_r(_wrap(dict(ok, revised_target=orig)), original=orig, sentence_ids=['1', '2'], messages=MSGS)[1] == 'r_unchanged'
+    bad = copy.deepcopy(ok); bad['edits'][0]['before'] = 'not in the reply'
+    assert SV.parse_r(_wrap(bad), original=orig, sentence_ids=['1', '2'], messages=MSGS)[1] == 'edit_refs'
+    unk = dict(ok, kind='unknown', revised_target=None, edits=[])
+    assert SV.parse_r(_wrap(unk), original=orig, sentence_ids=['1'], messages=MSGS)[1] == 'ok'
+    assert SV.preservation([('1', 'You have a beagle.'), ('2', 'Walk him daily.')], ok['revised_target'], {'1'}) == dict(unedited=1, preserved=1)
 
 
 def test_parse_p_uses_the_official_refchecker_parser_and_counts_dropped_lines():
@@ -39,57 +171,6 @@ def test_parse_p_uses_the_official_refchecker_parser_and_counts_dropped_lines():
     prem, st, dropped = SV.parse_p(ex, 'The user ran a marathon last month. [2]\nThe user has a sister. [9]\nThe user paints walls.', ['1', '2'])
     assert st == 'ok' and prem == [dict(text='The user ran a marathon last month.', sentences=['2'])] and dropped == 2
     assert SV.parse_p(ex, 'None', ['1'])[:2] == ([], 'none')
-
-
-def _unit(identical=False, lexical='held', original=True, repair_from=None):
-    sides = {s: dict(doc=f'doc-{s}' if not identical else 'doc', doc_sha256=f'h-{s}' if not identical else 'h') for s in ('G1', 'Gclean')}
-    return dict(example_id='x', sides=sides, identical=identical, lexical=lexical, original=original, target_sha256='t', repair_from=repair_from)
-
-
-def _merge(tmp_path, unit, e, p, js, m):
-    for n, rows in (('u', [unit]), ('e', [e]), ('p', [p]), ('j', js), ('m', m)):
-        (tmp_path / f'{n}.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
-    SV.cmd_merge(type('A', (), dict(units=tmp_path / 'u.jsonl', e_in=tmp_path / 'e.jsonl', p_in=tmp_path / 'p.jsonl', j_in=tmp_path / 'j.jsonl',
-                                    m_in=tmp_path / 'm.jsonl', out=tmp_path / 'out.jsonl', repair_ids_out=None)))
-    return json.loads((tmp_path / 'out.jsonl').read_text())['disposition']
-
-
-def _jrow(side, support='supported', flags=(), disposition='keep', errors=None, missed=None):
-    return dict(key=f'x|{side}', example_id='x', side=side, status='ok',
-                judgement=dict(items=[dict(id='C1', support=support, flags=list(flags))], missed=missed or [], need='applicable',
-                               task='complete', disposition=disposition, errors=errors or []))
-
-
-E = dict(key='x', status='ok', claims=[dict(text='The user likes tea.', sentences=['1'])])
-P = dict(key='x', status='none', premises=[])
-
-
-def test_merge_needs_both_signals_and_lets_the_teacher_decide_conflicts(tmp_path):
-    m_ok = [dict(doc_sha256=f'h-{s}', claim='The user likes tea.', p_yes=.9, status='ok') for s in ('G1', 'Gclean')]
-    assert _merge(tmp_path, _unit(), E, P, [_jrow('G1'), _jrow('Gclean')], m_ok) == 'restore'
-    assert _merge(tmp_path, _unit(lexical='kept'), E, P, [_jrow('G1'), _jrow('Gclean')], m_ok) == 'keep'
-    m_low = [dict(m_ok[0]), dict(m_ok[1], p_yes=.2)]
-    assert _merge(tmp_path, _unit(), E, P, [_jrow('G1'), _jrow('Gclean')], m_low) == 'unknown_disagreement'
-    err = [dict(sentences=['1'], items=['C1'], fix='tea -> coffee')]
-    js = [_jrow('G1', 'contradicted', disposition='repairable', errors=err), _jrow('Gclean', 'contradicted', disposition='repairable', errors=err)]
-    assert _merge(tmp_path, _unit(), E, P, js, m_ok) == 'repair_candidate'
-    js = [_jrow('G1', 'supported', flags=['time_state'], disposition='repairable', errors=err), _jrow('Gclean')]
-    assert _merge(tmp_path, _unit(), E, P, js, m_ok) == 'state_divergent'
-    assert _merge(tmp_path, _unit(original=False, repair_from='conditional_candidate'), E, P, [_jrow('G1'), _jrow('Gclean')], m_ok) == 'conditional'
-    # a repaired target that still fails on both sides is never repaired again
-    js_bad = [_jrow(s, 'contradicted', disposition='repairable', errors=err) for s in ('G1', 'Gclean')]
-    assert _merge(tmp_path, _unit(original=False, repair_from='repair_candidate'), E, P, js_bad, m_ok) == 'unknown'
-
-
-def test_identical_inputs_are_judged_once_and_reused(tmp_path):
-    m = [dict(doc_sha256='h', claim='The user likes tea.', p_yes=.9, status='ok')]
-    assert _merge(tmp_path, _unit(identical=True), E, P, [_jrow('G1')], m) == 'restore'
-
-
-def test_missed_personal_fact_must_be_supported_by_minicheck(tmp_path):
-    m = [dict(doc_sha256=f'h-{s}', claim='The user likes tea.', p_yes=.9, status='ok') for s in ('G1', 'Gclean')]
-    js = [_jrow(s, missed=[dict(text='The user has a dog.', sentences=['1'])]) for s in ('G1', 'Gclean')]
-    assert _merge(tmp_path, _unit(), E, P, js, m) == 'unknown'
 
 
 class _StubTeacher:
@@ -101,38 +182,47 @@ class _StubTeacher:
     def chat(self, messages, **kw):
         c, fin = self.replies.pop(0)
         return dict(choices=[dict(message=dict(content=c, reasoning_content='r'), finish_reason=fin)],
-                    usage=dict(prompt_tokens=10, completion_tokens=5), timings=dict(cache_n=0, prompt_ms=1., predicted_ms=1.))
+                    usage=dict(prompt_tokens=10, completion_tokens=5), timings=dict(cache_n=0, prompt_n=10, prompt_ms=1., predicted_ms=1.))
 
 
 def _runner(tmp_path, replies, deadline=1e12):
     SV.IDENT.clear(); SV.IDENT.update(teacher=dict(weights={'Qwen3.5-27B-Q4_K_M.gguf': dict(sha256='g')}))
-    return SV.Runner(_StubTeacher(replies), SV.Ledger(tmp_path / 'L.jsonl'), deadline=deadline, drain_s=0., timeout=5)
+    return SV.Runner(_StubTeacher(replies), SV.Ledger(tmp_path / 'L.jsonl'), deadline=deadline, timeout=5)
 
 
-def test_truncation_gets_one_retry_then_stays_a_failure(tmp_path):
-    r = _runner(tmp_path, [('x', 'length'), ('<revised>a</revised>', 'stop')]).call('k', 'R', [], thinking=True, parse=SV.parse_r)
-    assert r['status'] == 'ok' and r['parsed'] == dict(revised='a')
-    r = _runner(tmp_path, [('x', 'length'), ('y', 'length')]).call('k', 'R', [], thinking=True, parse=SV.parse_r)
+def test_truncation_gets_one_retry_then_stays_a_failure_and_ledger_is_chained(tmp_path):
+    p = lambda t: SV.strict_json_block(t)
+    r = _runner(tmp_path, [('x', 'length'), (_wrap({'a': 1}), 'stop')]).call('k', 'R', [], parse=p)
+    assert r['status'] == 'ok' and r['attempts'] == 2
+    r = _runner(tmp_path, [('x', 'length'), ('y', 'length')]).call('k', 'R', [], parse=p)
     assert r['status'] == 'truncated'
     ev = [json.loads(l) for l in (tmp_path / 'L.jsonl').read_text().splitlines()]
     assert all(b['prev'] == a['event_sha256'] for a, b in zip(ev, ev[1:]))
 
 
-def test_stage_cap_drain_stops_submitting(tmp_path):
-    r = _runner(tmp_path, [], deadline=time.monotonic() - 1).call('k', 'J', [], thinking=True, parse=SV.parse_r)
+def test_near_deadline_stops_submitting(tmp_path):
+    r = _runner(tmp_path, [], deadline=time.monotonic() + 5).call('k', 'J', [], parse=SV.strict_json_block)
     assert r['status'] == 'not_executed'
 
 
-def test_approval_binds_stage_identity_prompts_scope_and_pool(tmp_path, monkeypatch):
+def test_stage_accounting_counts_a_phase_that_died_without_phase_end(tmp_path):
+    d = tmp_path / 'p1'; d.mkdir(); led = SV.Ledger(d / 'LEDGER.jsonl'); led('GPU_START'); time.sleep(0.05); led('ATTEMPT_START')
+    d2 = tmp_path / 'p2'; d2.mkdir(); SV.Ledger(d2 / 'LEDGER.jsonl')('PHASE_END', gpu_s=100.)
+    assert 100. < SV.stage_used_gpu_s(tmp_path) < 101.
+
+
+def test_approval_binds_stage_identity_contract_code_scope_and_researcher_record(tmp_path, monkeypatch):
     ident = tmp_path / 'ID.json'; ident.write_text('{}'); monkeypatch.setattr(SV, 'IDENTITY', ident)
     rec = tmp_path / 'REC.json'; rec.write_text(json.dumps(dict(verbatim_sha256='v')))
-    binds = dict(identity_sha256=SV.sha_file(ident), prompts_manifest_sha256=SV.prompts_manifest(), scope_sha256='s',
-                 pool_G1_sha256='a', pool_Gclean_sha256='b')
-    ap = dict(protocol=SV.APPROVAL_PROTOCOL, authorized=True, stage=1, stage_cap_gpu_s=8000, gpu_index=1, binds=binds,
+    binds = dict(identity_sha256=SV.sha_file(ident), contract_manifest_sha256=SV.contract_manifest(), code_sha256=SV.sha_file(SV.__file__),
+                 a_pool_manifest_sha256=SV.A_POOL_MANIFEST_SHA, a_requests_manifest_sha256=SV.A_REQ_MANIFEST_SHA, scope_sha256s=['s'])
+    ap = dict(protocol=SV.APPROVAL_PROTOCOL, authorized=True, stage=0, stage_cap_gpu_s=2400, binds=binds,
               researcher_evidence=dict(record=str(rec), verbatim_sha256='v'))
     p = tmp_path / 'AP.json'; p.write_text(json.dumps(ap))
-    assert SV.approval_check(p, stage=1, scope_sha='s', pool=dict(G1='a', Gclean='b'), gpu=1)
+    assert SV.approval_check(p, stage=0, scope_sha='s')
+    for kw in (dict(stage=1, scope_sha='s'), dict(stage=0, scope_sha='other')):
+        with pytest.raises(SV.ContractError):
+            SV.approval_check(p, **kw)
+    p.write_text(json.dumps(dict(ap, stage_cap_gpu_s=2401)))
     with pytest.raises(SV.ContractError):
-        SV.approval_check(p, stage=2, scope_sha='s', pool=dict(G1='a', Gclean='b'), gpu=1)
-    with pytest.raises(SV.ContractError):
-        SV.approval_check(p, stage=1, scope_sha='other', pool=dict(G1='a', Gclean='b'), gpu=1)
+        SV.approval_check(p, stage=0, scope_sha='s')
