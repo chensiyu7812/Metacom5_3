@@ -1,0 +1,10 @@
+Answer format (B execution contract v3; your final answer is constrained by a JSON schema after your reasoning). This format replaces the field list in the instruction above: claim ids, reply sentence numbers and spans are attached by the program, so refer to them only by id or sentence number and do not restate them.
+
+"items": exactly one entry for every id in tool_observations (refchecker_claims, implicit_premise_candidates, items_to_judge):
+  status: "supported" | "contradicted" | "not_in_evidence" | "not_personal" (general knowledge, advice, or a question/suggestion that presupposes nothing about this user) | "unknown";
+  errors (any that apply, even when the words match the evidence): "wrong_subject" (belongs to another person, or an earlier supporter's experience is claimed as the assistant's own), "time_state" (superseded by a later statement, or a past / planned / tentative state presented as current or settled), "condition" (a condition, negation or uncertainty lost, added or reversed), "not_applicable" (does not fit the current request or violates a boundary the user set);
+  evidence: up to 2 short verbatim quotes (10-160 characters) with the message_index they come from. A quote shows location only.
+"missed": key personal claims or implicit personal premises (including those inside questions, suggestions, empathy, vocatives and the assistant's own claimed experiences) that the lists omitted, with their reply sentence numbers, judged the same way.
+"axes": one judgment for each of the six dimensions.
+memory_dependency, grounded_personalization, evidence_sufficiency, severe_errors (type + reply sentence numbers).
+"disposition": "keep" | "repair" | "conditional" | "semantic_adaptation" | "unknown"; for "repair" or "conditional" give repair_basis (reply sentence numbers, problem, the fix the visible evidence supports). Use "unknown" whenever a judgment is unresolved.

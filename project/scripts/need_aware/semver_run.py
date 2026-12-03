@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """Decision-7 semantic supervision runtime (B) executing A's frozen contract (semantic_pool1700_v1 + semantic_requests1700_v1).
 
-  scope      CPU: phase ids -> one record per pair: A extraction / views / teacher request ids (mapped by delivered messages +
-             original reply), identical-view flag, historical lexical flag (navigation only)
-  fetch      Stage 0: pinned revisions, every weight file sha256-verified
-  teacher    GPU: llama-server under the historical pidfd worker_guard (hard deadline kills the whole process group), after the
-             historical storage + device guards; kinds in order, one server session:
+  scope      CPU: phase ids -> one record per pair (A extraction / views / request ids; identical-view flag; lexical flag = navigation)
+  fetch / fetch-substitute   pinned weights, every file sha256-verified (Q4_K_M GGUF + MiniCheck; GPTQ-Int4 substitute)
+  teacher    GPU: guarded server (historical pidfd worker_guard + storage / device guards + exclusive lock); engine vllm (GPTQ-Int4,
+             Qwen3 reasoning parser, thinking_token_budget, JSON-schema structured outputs) or llama (stage-0 Q4_K_M record). Kinds:
                E   official RefChecker LLMExtractor subsentence claims (custom_llm_api_func -> local teacher), shared by views
                P   implicit user premise candidates (official parse_claims), shared by views
-               J   A's assessment request per distinct view + tool_observations (RefChecker claims, P candidates; NEVER MiniCheck)
-               JM  cross-view check: items J omitted on one view are judged on every other view (same request + contract)
-               R   one repair: A's ONE_REPAIR instruction on the Gclean view only
-  minicheck  GPU: official MiniCheck('Bespoke-MiniCheck-7B') worker under worker_guard; keeps the 4 official outputs, native
-             lengths and the chunk audit (multi-chunk or coverage mismatch -> unusable, never max-over-fragments)
-  merge      CPU: DISPOSITION_RULE_v2 -> keep / restore / repair & conditional candidates / semantic_adaptation / unknown(...)
-  targets    CPU: one repair -> revised targets for full re-verification (unknown / unparseable -> repair_failed)
-  report     CPU: ledgers -> identity, VRAM peak + util, throughput per parallel-slot setting, think/answer tokens, failures, GPU s
+               J   Thinking assessment per distinct view on A's request + tool_observations (never MiniCheck), contract v3
+               Jn  the same assessment without Thinking (supplementary authorization s2 comparison)
+               JM  items J missed on one view judged on every other view (same request + contract)
+               R   one repair on the Gclean view (A's ONE_REPAIR instruction + contract v3)
+               RV  fresh E, P, J, JM on the revised targets within the same session
+  minicheck  GPU: official MiniCheck('Bespoke-MiniCheck-7B') worker; 4 official outputs + native lengths + chunk audit
+  merge      CPU: DISPOSITION_RULE_v3
+  report     CPU: ledgers -> identity, VRAM, throughput, failures, GPU s
 Every GPU command refuses before any lock / device access without a naa-semver-approval-v1 for its stage.
 """
 from __future__ import annotations
@@ -43,16 +42,18 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / 'project/src'
 DOCS = ROOT / 'project/docs/need_aware_agent_20261127/resource_learning_20261202/b_w1'
-CONTRACT = DOCS / 'semver_prompts_v2'
+CONTRACT = DOCS / 'semver_prompts_v3'
 B = Path('/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b')
 S = B / 'semver'
 IDENTITY = S / 'plan/SEMVER_IDENTITY.json'
 LLAMA_SERVER = S / 'runtime/llama.cpp-b12900/src/build/bin/llama-server'
 GGUF = S / 'models/teacher/Qwen3.5-27B-Q4_K_M.gguf'
 MC_CACHE = S / 'models/minicheck'
+SUB_CACHE = S / 'models/teacher_gptq'
 NLTK_DATA = S / 'runtime/nltk_data_v2'
 CHAT_TEMPLATE = Path('/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b/chat_template.jinja')
 MC_PY = '/opt/tokkio-data0/tokkio_envs/naa-semver-minicheck-py312/bin/python'
+VLLM_PY = '/opt/tokkio-data0/tokkio_envs/naa-semver-vllm019-py312/bin/python'
 IPC_DIR = '/opt/tokkio-data0/naa/semver_ipc'
 A = Path('/opt/tokkio-data0/naa/resource_learning_20261202/a')
 A_POOL, A_REQ = A / 'semantic_pool1700_v1', A / 'semantic_requests1700_v1'
@@ -64,38 +65,27 @@ A_REQ_READ = ('teacher.original.requests.private.jsonl', 'SEMANTIC_INSTRUCTION.t
 FIT = A / 'full_compile_cpu_v1/matched_fit'
 HIST407 = A / 'full_matched_filtered_v1/G1.fit.jsonl'
 APPROVAL_PROTOCOL = 'naa-semver-approval-v1'
-THINK = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=1.5, repeat_penalty=1.0)
-GREEDY = dict(temperature=0.0, top_p=1.0, top_k=1, min_p=0.0, presence_penalty=0.0, repeat_penalty=1.0)
-MAX_NEW = dict(E=1024, P=768, J=6144, JM=4096, R=4096)
-THINK_BUDGET = dict(J=3072, JM=2048, R=2048)  # stage-0 v2.1: 5,120 was exhausted on every J call        # --reasoning-budget; the JSON answer must fit in MAX_NEW - budget
-THINKING = {'J', 'JM', 'R'}
+THINK = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0)
+GREEDY = dict(temperature=0.0, top_p=1.0, top_k=1, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0)
+# decode per kind (v3). Jn = Non-Thinking assessment (supplementary authorization s2 comparison); J / JM / R / RV use Thinking.
+KIND_CFG = dict(E=dict(thinking=False, max_new=1024), P=dict(thinking=False, max_new=768),
+                Jn=dict(thinking=False, max_new=2048), J=dict(thinking=True, budget=2048, max_new=4096),
+                JM=dict(thinking=True, budget=1536, max_new=3072), R=dict(thinking=True, budget=2048, max_new=4096))
 TEARDOWN_RESERVE_S = 45.
 MIN_QUOTE = 10
-
-ENUM = dict(speech_act={'assertion', 'question', 'advice', 'empathy', 'vocative', 'assistant_experience', 'hypothesis', 'presupposition'},
-            support={'supported', 'contradicted', 'not_in_evidence', 'not_personal'},
-            subject_speaker={'correct', 'wrong', 'unknown', 'not_applicable'},
-            time_state_condition={'valid', 'invalid', 'unknown', 'not_applicable'},
-            applicability={'applicable', 'partly_applicable', 'not_applicable', 'unknown'},
-            basis={'explicit', 'paraphrase', 'inference', 'presupposition', 'general_knowledge', 'none'},
-            memory_dependency={'required', 'helpful', 'not_needed'},
-            grounded_personalization={'preserved', 'partial', 'absent', 'not_needed'},
-            evidence_sufficiency={'sufficient', 'partial', 'insufficient'},
-            task_completion={'complete', 'partial', 'fails'},
-            proposed_disposition={'keep', 'repair', 'conditional', 'semantic_adaptation', 'unknown'},
-            severe={'unsupported_personal_fact', 'wrong_subject', 'unsupported_state_upgrade', 'other'},
-            kind={'repair', 'conditional', 'clarification', 'uncertainty', 'unknown'})
-AXIS_VALUES = dict(historical_fact_support={'supported', 'partly_supported', 'contradicted', 'not_in_evidence', 'unknown'},
-                   subject_speaker={'correct', 'wrong', 'unknown'}, time_state_condition={'valid', 'invalid', 'unknown'},
-                   applicability={'applicable', 'partly_applicable', 'not_applicable', 'unknown'},
-                   speech_acts_premises={'grounded', 'problem', 'unknown'}, task_completion={'complete', 'partial', 'fails'})
+STATUS = ('supported', 'contradicted', 'not_in_evidence', 'not_personal', 'unknown')
+ERRORS = ('wrong_subject', 'time_state', 'condition', 'not_applicable')
+AXIS_VALUES = dict(historical_fact_support=('supported', 'partly_supported', 'contradicted', 'not_in_evidence', 'unknown'),
+                   subject_speaker=('correct', 'wrong', 'unknown'), time_state_condition=('valid', 'invalid', 'unknown'),
+                   applicability=('applicable', 'partly_applicable', 'not_applicable', 'unknown'),
+                   speech_acts_premises=('grounded', 'problem', 'unknown'), task_completion=('complete', 'partial', 'fails'))
 AXES = tuple(AXIS_VALUES)
-ITEM_LISTS = ('explicit_claims', 'implicit_personal_premises', 'omitted_claims_for_fact_check', 'cross_view_items')
-ITEM_KEYS = {'id', 'reply_sentences', 'subject', 'speaker', 'time', 'conditions', 'negation', 'uncertainty', 'speech_act',
-             'personal', 'support', 'subject_speaker', 'time_state_condition', 'applicability', 'basis', 'evidence'}
-J_KEYS = set(ITEM_LISTS) | {'axes', 'evidence_conflicts', 'memory_dependency', 'grounded_personalization', 'evidence_sufficiency',
-                            'task_completion', 'severe_errors', 'unknowns', 'proposed_disposition', 'repair_targets'}
-R_KEYS = {'revised_target', 'kind', 'edits', 'semantic_adaptation_candidate', 'unknowns'}
+TOP_ENUM = dict(memory_dependency=('required', 'helpful', 'not_needed'), grounded_personalization=('preserved', 'partial', 'absent', 'not_needed'),
+                evidence_sufficiency=('sufficient', 'partial', 'insufficient'),
+                disposition=('keep', 'repair', 'conditional', 'semantic_adaptation', 'unknown'))
+SEVERE = ('unsupported_personal_fact', 'wrong_subject', 'unsupported_state_upgrade', 'other')
+PROBLEMS = ('unsupported_personal_fact', 'wrong_subject', 'time_state', 'condition', 'not_applicable', 'task_incomplete', 'other')
+R_KINDS = ('repair', 'conditional', 'clarification', 'uncertainty', 'unknown')
 
 
 class ContractError(RuntimeError):
@@ -211,7 +201,7 @@ def guarded_env(extra=None):
         env[k] = str(S / sub); (S / sub).mkdir(parents=True, exist_ok=True)
     env.update(HF_HUB_CACHE=str(MC_CACHE), TRANSFORMERS_CACHE=str(MC_CACHE), HF_HUB_OFFLINE='1',  # transformers 4.55 prefers TRANSFORMERS_CACHE TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONNOUSERSITE='1',
                NLTK_DATA=str(NLTK_DATA), VLLM_NO_USAGE_STATS='1', DO_NOT_TRACK='1',
-               VLLM_RPC_BASE_PATH=IPC_DIR)   # zmq ipc socket paths must stay < 108 chars (data volume, short dir)
+               VLLM_RPC_BASE_PATH=IPC_DIR, VLLM_CACHE_ROOT=str(S / 'cache/vllm'))   # vLLM compile caches never on the root disk   # zmq ipc socket paths must stay < 108 chars (data volume, short dir)
     env.update(extra or {})
     return env
 
@@ -281,7 +271,7 @@ class GPUSampler(threading.Thread):
 
 
 # ------------------------------------------------------------------------------------------------------------- approval
-STAGE_CAPS = {0: 2400, 1: 8000, 2: 95000}
+STAGE_CAPS = {0: 3600, 1: 8000, 2: 93800}   # decision-7 supplementary authorization (total 105,400 unchanged)
 
 
 def approval_check(path, *, stage, scope_sha):
@@ -396,34 +386,32 @@ def free_port():
         s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
 
 
-class Teacher:
-    def __init__(self, led, *, np_slots, ctx_per_slot, reasoning_budget, uuid):
-        self.led, self.np, self.port, self.uuid = led, np_slots, free_port(), uuid
-        self.cmd = [str(LLAMA_SERVER), '--model', str(GGUF), '--chat-template-file', str(CHAT_TEMPLATE), '--jinja',
-                    '--n-gpu-layers', '999', '--ctx-size', str(np_slots * ctx_per_slot), '--parallel', str(np_slots), '--kv-unified',
-                    '--flash-attn', 'on', '--no-context-shift', '--reasoning-format', 'deepseek', '--reasoning-budget', str(reasoning_budget),
-                    '--host', '127.0.0.1', '--port', str(self.port), '--no-webui', '--metrics', '--threads-http', str(max(4, np_slots + 2))]
+class _Engine:
+    """One guarded teacher server process (historical pidfd worker_guard + GPU sampler); OpenAI-style chat endpoint."""
+    name = 'base'
 
-    def start(self, *, deadline, log):
+    def __init__(self, led, *, np_slots, uuid):
+        self.led, self.np, self.port, self.uuid = led, np_slots, free_port(), uuid
+
+    def _launch(self, cmd, env, deadline, log):
         self.t0 = time.monotonic()
-        self.led('GPU_START', cmd=self.cmd, hard_deadline_in_s=round(deadline - self.t0, 1))
-        self.proc = launch_guarded(self.cmd, deadline=deadline, env=guarded_env(dict(CUDA_VISIBLE_DEVICES=self.uuid)), log=log)
+        self.led('GPU_START', engine=self.name, cmd=cmd, hard_deadline_in_s=round(deadline - self.t0, 1))
+        self.proc = launch_guarded(cmd, deadline=deadline, env=env, log=log)
         self.sampler = GPUSampler(self.uuid, self.proc.pid, self.led, lambda: kill_group(self.proc)); self.sampler.start()
-        while time.monotonic() - self.t0 < 900:
+
+    def _wait_ready(self, probe, limit=1200):
+        while time.monotonic() - self.t0 < limit:
             if self.proc.poll() is not None:
-                raise ContractError(f'llama-server exited rc={self.proc.returncode} during load')
+                raise ContractError(f'{self.name} server exited rc={self.proc.returncode} during load')
             try:
-                with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/health', timeout=5) as r:
-                    if json.load(r).get('status') == 'ok':
-                        with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/props', timeout=5) as p:
-                            props = json.load(p)
-                        self.led('LOAD_OK', load_s=round(time.monotonic() - self.t0, 1), n_ctx=props.get('default_generation_settings', {}).get('n_ctx'),
-                                 total_slots=props.get('total_slots'), build=props.get('build_info'), model_path=props.get('model_path'))
-                        return
+                info = probe()
+                if info is not None:
+                    self.led('LOAD_OK', load_s=round(time.monotonic() - self.t0, 1), **info)
+                    return
             except (urllib.error.URLError, ConnectionError, TimeoutError, json.JSONDecodeError, OSError):
                 pass
-            time.sleep(2)
-        raise ContractError('llama-server not healthy within 900 s')
+            time.sleep(3)
+        raise ContractError(f'{self.name} server not ready within {limit} s')
 
     def stop(self):
         if getattr(self, 'proc', None):
@@ -432,16 +420,77 @@ class Teacher:
             self.sampler.stop.set()
         return round(time.monotonic() - self.t0, 1) if hasattr(self, 't0') else 0.
 
-    def chat(self, messages, *, thinking, max_new, seed, timeout):
-        body = dict(messages=messages, max_tokens=max_new, seed=seed, stream=False, cache_prompt=True,
-                    chat_template_kwargs=dict(enable_thinking=bool(thinking)), **(THINK if thinking else GREEDY))
+    def _post(self, body, timeout):
         req = urllib.request.Request(f'http://127.0.0.1:{self.port}/v1/chat/completions', data=json.dumps(body).encode(),
                                      headers={'Content-Type': 'application/json'})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.load(r)
 
 
-# ------------------------------------------------------------------------------------------------------- strict parsers
+class LlamaEngine(_Engine):
+    """Stage-0 original candidate (Q4_K_M GGUF on llama.cpp b12900); kept for the record."""
+    name = 'llama.cpp'
+
+    def __init__(self, led, *, np_slots, uuid, ctx_per_slot, reasoning_budget):
+        super().__init__(led, np_slots=np_slots, uuid=uuid)
+        self.cmd = [str(LLAMA_SERVER), '--model', str(GGUF), '--chat-template-file', str(CHAT_TEMPLATE), '--jinja',
+                    '--n-gpu-layers', '999', '--ctx-size', str(np_slots * ctx_per_slot), '--parallel', str(np_slots), '--kv-unified',
+                    '--flash-attn', 'on', '--no-context-shift', '--reasoning-format', 'deepseek', '--reasoning-budget', str(reasoning_budget),
+                    '--host', '127.0.0.1', '--port', str(self.port), '--no-webui', '--metrics', '--threads-http', str(max(4, np_slots + 2))]
+
+    def start(self, *, deadline, log):
+        self._launch(self.cmd, guarded_env(dict(CUDA_VISIBLE_DEVICES=self.uuid)), deadline, log)
+
+        def probe():
+            with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/health', timeout=5) as r:
+                return {} if json.load(r).get('status') == 'ok' else None
+        self._wait_ready(probe, 900)
+
+    def chat(self, messages, *, cfg, seed, timeout, schema=None):
+        body = dict(messages=messages, max_tokens=cfg['max_new'], seed=seed, stream=False, cache_prompt=True,
+                    chat_template_kwargs=dict(enable_thinking=cfg['thinking']), **(THINK if cfg['thinking'] else GREEDY))
+        body['repeat_penalty'] = body.pop('repetition_penalty')
+        r = self._post(body, timeout); ch = r['choices'][0]; m = ch.get('message') or {}; tm = r.get('timings') or {}; us = r.get('usage') or {}
+        return dict(content=m.get('content') or '', reasoning=m.get('reasoning_content') or '', finish=ch.get('finish_reason'),
+                    prompt_tokens=us.get('prompt_tokens'), completion_tokens=us.get('completion_tokens'), cache_n=tm.get('cache_n'),
+                    prompt_ms=tm.get('prompt_ms'), predicted_ms=tm.get('predicted_ms'))
+
+
+class VllmEngine(_Engine):
+    """Decision-7 supplementary authorization: Qwen3.5-27B-GPTQ-Int4 on the independent vLLM 0.19.1 env; native Qwen3 reasoning
+    parser separates reasoning from the answer; per-request thinking_token_budget; JSON-schema structured outputs after </think>."""
+    name = 'vllm'
+
+    def __init__(self, led, *, np_slots, uuid, max_model_len, snapshot):
+        super().__init__(led, np_slots=np_slots, uuid=uuid)
+        self.cmd = [VLLM_PY, '-B', '-m', 'vllm.entrypoints.openai.api_server', '--model', snapshot, '--served-model-name', 'teacher',
+                    '--chat-template', str(CHAT_TEMPLATE), '--host', '127.0.0.1', '--port', str(self.port),
+                    '--max-model-len', str(max_model_len), '--max-num-seqs', str(np_slots), '--gpu-memory-utilization', '0.92',
+                    '--reasoning-parser', 'qwen3', '--reasoning-config', json.dumps(dict(reasoning_start_str='<think>', reasoning_end_str='</think>')),
+                    '--language-model-only', '--seed', '0']
+
+    def start(self, *, deadline, log):
+        self._launch(self.cmd, guarded_env(dict(CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES=gpu_index_of(self.uuid))), deadline, log)
+
+        def probe():
+            with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/v1/models', timeout=5) as r:
+                d = json.load(r)
+            return dict(models=[m['id'] for m in d.get('data', [])], max_model_len=(d.get('data') or [{}])[0].get('max_model_len'))
+        self._wait_ready(probe, 1500)
+
+    def chat(self, messages, *, cfg, seed, timeout, schema=None):
+        body = dict(model='teacher', messages=messages, max_tokens=cfg['max_new'], seed=seed, stream=False,
+                    chat_template_kwargs=dict(enable_thinking=cfg['thinking']), **(THINK if cfg['thinking'] else GREEDY))
+        if cfg['thinking']:
+            body['thinking_token_budget'] = cfg['budget']
+        if schema is not None:
+            body['response_format'] = dict(type='json_schema', json_schema=dict(name='answer', schema=schema, strict=True))
+        r = self._post(body, timeout); ch = r['choices'][0]; m = ch.get('message') or {}; us = r.get('usage') or {}
+        return dict(content=m.get('content') or '', reasoning=m.get('reasoning') or m.get('reasoning_content') or '', finish=ch.get('finish_reason'),
+                    prompt_tokens=us.get('prompt_tokens'), completion_tokens=us.get('completion_tokens'))
+
+
+# ---------------------------------------------------------------------------------------------- v3 schemas and parsers
 def _no_dup(pairs):
     d = {}
     for k, v in pairs:
@@ -451,132 +500,124 @@ def _no_dup(pairs):
     return d
 
 
-def strict_json_block(content):
-    blocks = re.findall(r'```json\s*(.*?)\s*```', content or '', flags=re.S)
-    if len(blocks) != 1:
-        return None, f'json_blocks_{min(len(blocks), 2)}'
-    if not (content or '').rstrip().endswith('```'):
-        return None, 'text_after_json'
+def strict_json(content):
+    """Structured outputs give a bare JSON object; the llama path may wrap it in one fenced block. Duplicate keys always fail."""
+    c = (content or '').strip()
+    if not c.startswith('{'):
+        blocks = re.findall(r'```json\s*(.*?)\s*```', c, flags=re.S)
+        if len(blocks) != 1 or not c.endswith('```'):
+            return None, f'json_blocks_{min(len(blocks), 2)}'
+        c = blocks[0]
     try:
-        return json.loads(blocks[0], object_pairs_hook=_no_dup), 'ok'
+        o = json.loads(c, object_pairs_hook=_no_dup)
     except ValueError as ex:
         return None, 'duplicate_key' if 'duplicate key' in str(ex) else 'json_decode'
+    return (o, 'ok') if isinstance(o, dict) else (None, 'not_object')
 
 
 def verify_quotes(evs, messages):
     """Location check only (a quote demonstrates location, not semantic support)."""
     out = []
     for e in evs:
-        mi, q = e.get('message_index'), e.get('exact_quote')
+        mi, q = e.get('message_index'), e.get('quote')
         ok = (type(mi) is int and 0 <= mi < len(messages) and isinstance(q, str) and len(nows(q)) >= MIN_QUOTE
               and norm(q) in norm(messages[mi]['content']))
         out.append(dict(e, verified=bool(ok)))
     return out
 
 
-def _evidence_ok(evs):
-    return isinstance(evs, list) and all(isinstance(e, dict) and set(e) == {'message_index', 'exact_quote'} for e in evs)
+def _obj(props, req=None):
+    return dict(type='object', properties=props, required=list(req or props), additionalProperties=False)
 
 
-def _check_item(it, sids, *, added):
-    if not isinstance(it, dict) or set(it) != (ITEM_KEYS | {'text'} if added else ITEM_KEYS):
-        return 'item_keys'
-    for k in ('speech_act', 'support', 'subject_speaker', 'time_state_condition', 'applicability', 'basis'):
-        if it[k] not in ENUM[k]:
-            return f'item_enum_{k}'
-    if type(it['personal']) is not bool or type(it['negation']) is not bool or (added and (not isinstance(it['text'], str) or not it['text'].strip())):
-        return 'item_types'
-    if not isinstance(it['reply_sentences'], list) or not {str(s) for s in it['reply_sentences']} <= set(sids):
-        return 'item_sentence_ids'
-    if not _evidence_ok(it['evidence']):
-        return 'evidence_shape'
-    return None
+def _evidence_schema(n_msgs):
+    return dict(type='array', maxItems=2, items=_obj(dict(message_index=dict(type='integer', enum=list(range(n_msgs))),
+                                                          quote=dict(type='string', minLength=MIN_QUOTE, maxLength=160))))
 
 
-def parse_j(content, *, given, sentence_ids, messages, texts=None):
-    """given = {'explicit_claims': [C ids], 'implicit_personal_premises': [P ids], 'cross_view_items': [X ids]};
-    texts = {given id: text} (given items do not repeat their text; added O items must carry one)."""
-    texts = texts or {}
-    o, st = strict_json_block(content)
+def j_schema(item_ids, sentence_ids, n_msgs, *, allow_missed=True):
+    sids = dict(type='array', minItems=1, maxItems=4, items=dict(type='string', enum=list(sentence_ids)))
+    errs = dict(type='array', maxItems=4, items=dict(type='string', enum=list(ERRORS)))
+    item = _obj(dict(id=dict(type='string', enum=list(item_ids) or ['none']), status=dict(type='string', enum=list(STATUS)), errors=errs,
+                     evidence=_evidence_schema(n_msgs)))
+    missed = _obj(dict(text=dict(type='string', minLength=8, maxLength=200), reply_sentences=sids,
+                       kind=dict(type='string', enum=['explicit_claim', 'implicit_premise']), status=dict(type='string', enum=list(STATUS)),
+                       errors=errs, evidence=_evidence_schema(n_msgs)))
+    return _obj(dict(
+        items=dict(type='array', minItems=len(item_ids), maxItems=len(item_ids), items=item),
+        missed=dict(type='array', maxItems=4 if allow_missed else 0, items=missed),
+        axes=_obj({k: dict(type='string', enum=list(v)) for k, v in AXIS_VALUES.items()}),
+        **{k: dict(type='string', enum=list(v)) for k, v in TOP_ENUM.items()},
+        severe_errors=dict(type='array', maxItems=4, items=_obj(dict(type=dict(type='string', enum=list(SEVERE)), reply_sentences=sids))),
+        repair_basis=dict(type='array', maxItems=4, items=_obj(dict(reply_sentences=sids, problem=dict(type='string', enum=list(PROBLEMS)),
+                                                                     fix=dict(type='string', maxLength=200))))))
+
+
+def r_schema(sentence_ids, n_msgs):
+    return _obj(dict(kind=dict(type='string', enum=list(R_KINDS)), revised_target=dict(type=['string', 'null'], maxLength=2500),
+                     edits=dict(type='array', maxItems=6, items=_obj(dict(
+                         reply_sentences=dict(type='array', minItems=1, maxItems=4, items=dict(type='string', enum=list(sentence_ids))),
+                         after=dict(type='string', maxLength=800), problem=dict(type='string', enum=list(PROBLEMS)),
+                         evidence=_evidence_schema(n_msgs)))),
+                     semantic_adaptation_candidate=dict(type='boolean')))
+
+
+def parse_j3(content, *, item_ids, texts, sentence_ids, messages, allow_missed=True):
+    o, st = strict_json(content)
     if o is None:
         return None, st
-    if not isinstance(o, dict) or set(o) != J_KEYS:
+    keys = {'items', 'missed', 'axes', 'severe_errors', 'repair_basis'} | set(TOP_ENUM)
+    if set(o) != keys or not isinstance(o['items'], list) or not isinstance(o['missed'], list):
         return None, 'top_keys'
-    seen = set()
-    for lst in ITEM_LISTS:
-        if not isinstance(o[lst], list):
-            return None, f'{lst}_type'
-        for it in o[lst]:
-            bad = _check_item(it, sentence_ids, added=lst == 'omitted_claims_for_fact_check')
-            if bad:
-                return None, bad
-            if lst != 'omitted_claims_for_fact_check':
-                if it.get('id') not in texts:
-                    return None, f'{lst}_ids_mismatch'
-                it['text'] = texts[it['id']]
-            if it['id'] in seen:
-                return None, 'duplicate_item_id'
-            seen.add(it['id'])
-        ids = [it['id'] for it in o[lst]]
-        if lst in given and sorted(ids) != sorted(given[lst]):
-            return None, f'{lst}_ids_mismatch'
-        if lst == 'omitted_claims_for_fact_check' and not all(re.fullmatch(r'O\d+', i) for i in ids):
-            return None, 'omitted_ids'
-    if not isinstance(o['axes'], dict) or set(o['axes']) != set(AXES):
-        return None, 'axes_keys'
-    for name, ax in o['axes'].items():
-        if not isinstance(ax, dict) or set(ax) != {'judgment', 'explanation', 'evidence'} or ax['judgment'] not in AXIS_VALUES[name] \
-                or not _evidence_ok(ax['evidence']):
-            return None, 'axis_shape'
-    for k in ('memory_dependency', 'grounded_personalization', 'evidence_sufficiency', 'task_completion', 'proposed_disposition'):
-        if o[k] not in ENUM[k]:
-            return None, f'enum_{k}'
-    if not isinstance(o['evidence_conflicts'], list) or not all(isinstance(x, dict) and set(x) == {'description', 'evidence'}
-                                                                and _evidence_ok(x['evidence']) for x in o['evidence_conflicts']):
-        return None, 'conflicts_shape'
-    if not isinstance(o['unknowns'], list) or not isinstance(o['severe_errors'], list):
-        return None, 'list_types'
-    for se in o['severe_errors']:
-        if not isinstance(se, dict) or set(se) != {'type', 'items', 'reply_sentences'} or se['type'] not in ENUM['severe'] \
-                or not set(se['items']) <= seen or not {str(s) for s in se['reply_sentences']} <= set(sentence_ids):
-            return None, 'severe_shape'
-    rt = o['repair_targets']
-    if not isinstance(rt, list) or not all(isinstance(x, dict) and set(x) == {'reply_sentences', 'items', 'problem', 'supported_fix'} for x in rt):
-        return None, 'repair_targets_shape'
-    if (o['proposed_disposition'] in ('repair', 'conditional')) != bool(rt):
-        return None, 'repair_targets_vs_disposition'
-    for x in rt:
-        if not {str(s) for s in x['reply_sentences']} <= set(sentence_ids) or not set(x['items']) <= seen:
-            return None, 'repair_targets_refs'
-    for lst in ITEM_LISTS:   # location check of every quote; unverifiable quotes leave the item unresolved (never a silent pass)
-        for it in o[lst]:
-            it['evidence'] = verify_quotes(it['evidence'], messages)
-    for ax in o['axes'].values():
-        ax['evidence'] = verify_quotes(ax['evidence'], messages)
-    for x in o['evidence_conflicts']:
-        x['evidence'] = verify_quotes(x['evidence'], messages)
+    ids = [it.get('id') for it in o['items']]
+    if sorted(ids) != sorted(item_ids):
+        return None, 'duplicate_or_missing_item_id'
+    for it in o['items'] + o['missed']:
+        if it.get('status') not in STATUS or not set(it.get('errors') or []) <= set(ERRORS) or not isinstance(it.get('evidence'), list):
+            return None, 'item_values'
+        it['evidence'] = verify_quotes(it['evidence'], messages)
+    if not allow_missed and o['missed']:
+        return None, 'missed_not_allowed'
+    for k, m in enumerate(o['missed']):
+        if not {str(s) for s in m.get('reply_sentences') or []} <= set(sentence_ids) or not m['reply_sentences']:
+            return None, 'missed_sentence_ids'
+        m['id'] = f'M{k + 1}'
+    for it in o['items']:
+        it['text'] = texts[it['id']]
+    if set(o['axes']) != set(AXES) or any(o['axes'][k] not in AXIS_VALUES[k] for k in AXES):
+        return None, 'axes'
+    if any(o[k] not in TOP_ENUM[k] for k in TOP_ENUM):
+        return None, 'top_enum'
+    if (o['disposition'] in ('repair', 'conditional')) != bool(o['repair_basis']):
+        return None, 'repair_basis_vs_disposition'
+    for x in o['repair_basis'] + o['severe_errors']:
+        if not {str(s) for s in x.get('reply_sentences') or []} <= set(sentence_ids):
+            return None, 'basis_sentence_ids'
     return o, 'ok'
 
 
-def parse_r(content, *, original, sentence_ids, messages):
-    o, st = strict_json_block(content)
+def parse_r3(content, *, original_sents, messages):
+    """original_sents: [(sid, text)] of the original reply; 'before' is attached by the program from the sentence numbers."""
+    o, st = strict_json(content)
     if o is None:
         return None, st
-    if not isinstance(o, dict) or set(o) != R_KEYS or o['kind'] not in ENUM['kind'] or type(o['semantic_adaptation_candidate']) is not bool \
-            or not isinstance(o['edits'], list) or not isinstance(o['unknowns'], list):
+    if set(o) != {'kind', 'revised_target', 'edits', 'semantic_adaptation_candidate'} or o['kind'] not in R_KINDS:
         return None, 'r_keys'
     if o['kind'] == 'unknown':
         return o, 'ok'
+    orig = ' '.join(t for _, t in original_sents); sd = dict(original_sents)
     if not isinstance(o['revised_target'], str) or not o['revised_target'].strip() or not o['edits']:
         return None, 'r_empty'
-    if norm(o['revised_target']) == norm(original):
+    if norm(o['revised_target']) == norm(orig):
         return None, 'r_unchanged'
     for ed in o['edits']:
-        if not isinstance(ed, dict) or set(ed) != {'reply_sentences', 'before', 'after', 'reason', 'evidence'} or not _evidence_ok(ed['evidence']):
-            return None, 'edit_shape'
-        if not {str(s) for s in ed['reply_sentences']} <= set(sentence_ids) or norm(ed['before']) not in norm(original):
+        if not ed['reply_sentences'] or not {str(s) for s in ed['reply_sentences']} <= set(sd):
             return None, 'edit_refs'
+        ed['before'] = ' '.join(sd[str(s)] for s in ed['reply_sentences'])
         ed['evidence'] = verify_quotes(ed['evidence'], messages)
+    edited = {str(s) for ed in o['edits'] for s in ed['reply_sentences']}
+    keep = [t for sid, t in original_sents if sid not in edited]
+    o['preservation'] = dict(unedited=len(keep), preserved=sum(norm(t) in norm(o['revised_target']) for t in keep))
     return o, 'ok'
 
 
@@ -592,49 +633,41 @@ def parse_p(extractor, content, sentence_ids):
     return [dict(text=c.content, sentences=c.attributed_sent_ids) for c in claims], ('ok' if claims else 'empty'), max(0, len(lines) - len(claims))
 
 
-def preservation(sents, revised, edited_ids):
-    """RARR-style: sentences no edit names should survive verbatim (recorded; judged by re-verification and A's blind review)."""
-    keep = [s for sid, s in sents if sid not in edited_ids]
-    return dict(unedited=len(keep), preserved=sum(norm(s) in norm(revised) for s in keep))
-
-
 # ------------------------------------------------------------------------------------------------------- teacher phase
 class Runner:
-    def __init__(self, teacher, led, *, deadline, timeout):
-        self.t, self.led, self.deadline, self.timeout = teacher, led, deadline, timeout
+    def __init__(self, engine, led, *, deadline, timeout, identity):
+        self.t, self.led, self.deadline, self.timeout, self.identity = engine, led, deadline, timeout, identity
         self.stop_submit = threading.Event()
 
-    def call(self, key, kind, messages, *, parse):
-        """One logical request; at most one retry of the same input (transport error, truncation, parse failure).
-        Bounded per call by max_tokens + reasoning budget + HTTP timeout, and by the guard's hard deadline (kills the server)."""
-        thinking = kind in THINKING
-        rq = dict(kind=kind, messages=messages, thinking=thinking, max_new=MAX_NEW[kind], decode=THINK if thinking else GREEDY,
-                  gguf_sha256=IDENT['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']['sha256'])
+    def call(self, key, kind, messages, *, parse, schema=None):
+        """One logical request; at most one retry of the same input (transport error, truncation, contract failure). Bounded by
+        max_tokens + thinking budget + HTTP timeout, and by the guard's absolute deadline (kills the whole server group)."""
+        cfg = KIND_CFG[kind]
+        rq = dict(kind=kind, messages=messages, cfg=cfg, decode=THINK if cfg['thinking'] else GREEDY, schema=schema, engine=self.t.name,
+                  identity=self.identity)
         rsha = sha_bytes(canon(rq).encode()); seed = int(rsha[:8], 16)
         last, hist = None, []
         for attempt in (1, 2):
             left = self.deadline - time.monotonic()
             if self.stop_submit.is_set() or left < 30:
                 self.stop_submit.set(); self.led('NOT_EXECUTED', key=key, kind=kind, request_sha256=rsha, reason='hard_deadline_near')
-                return dict(key=key, kind=kind, status='not_executed', request_sha256=rsha)
+                return dict(key=key, kind=kind, status='not_executed', request_sha256=rsha, history=hist)
             t0 = time.monotonic()
             self.led('ATTEMPT_START', key=key, kind=kind, attempt=attempt, request_sha256=rsha)
             try:
-                r = self.t.chat(messages, thinking=thinking, max_new=MAX_NEW[kind], seed=seed + attempt - 1, timeout=min(self.timeout, left))
+                r = self.t.chat(messages, cfg=cfg, seed=seed + attempt - 1, timeout=min(self.timeout, left), schema=schema)
             except Exception as ex:  # noqa: BLE001 - every failure is a ledger record, never a silent pass
                 last = dict(status='transport_error', error=repr(ex)[:300]); hist.append(dict(last, attempt=attempt))
                 self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, wall_s=round(time.monotonic() - t0, 2), **last)
                 continue
-            ch = r['choices'][0]; msg = ch.get('message') or {}; tm = r.get('timings') or {}; us = r.get('usage') or {}
-            content, reasoning, finish = msg.get('content') or '', msg.get('reasoning_content') or '', ch.get('finish_reason')
-            parsed, pstat = (None, 'truncated') if finish == 'length' else parse(content)
-            rec = dict(status='ok' if pstat in ('ok', 'none', 'empty') else pstat, finish=finish, prompt_tokens=us.get('prompt_tokens'),
-                       completion_tokens=us.get('completion_tokens'), cache_n=tm.get('cache_n'), prompt_n=tm.get('prompt_n'),
-                       prompt_ms=tm.get('prompt_ms'), predicted_n=tm.get('predicted_n'), predicted_ms=tm.get('predicted_ms'),
-                       wall_s=round(time.monotonic() - t0, 2), reasoning_chars=len(reasoning), content_chars=len(content))
+            parsed, pstat = (None, 'truncated') if r['finish'] == 'length' else parse(r['content'])
+            rec = dict(status='ok' if pstat in ('ok', 'none', 'empty') else pstat, finish=r['finish'], prompt_tokens=r.get('prompt_tokens'),
+                       completion_tokens=r.get('completion_tokens'), wall_s=round(time.monotonic() - t0, 2),
+                       reasoning_chars=len(r['reasoning']), content_chars=len(r['content']),
+                       **{k: r[k] for k in ('cache_n', 'prompt_ms', 'predicted_ms') if k in r})
             self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, **rec)
-            last = dict(rec, content=content, reasoning=reasoning, parsed=parsed, parse_status=pstat, attempts=attempt)
-            hist.append(dict(rec, attempt=attempt, content=content, reasoning=reasoning))
+            hist.append(dict(rec, attempt=attempt, content=r['content'], reasoning=r['reasoning']))
+            last = dict(rec, content=r['content'], reasoning=r['reasoning'], parsed=parsed, parse_status=pstat, attempts=attempt)
             if rec['status'] == 'ok':
                 break
         return dict(key=key, kind=kind, request_sha256=rsha, history=hist, **(last or {}))
@@ -644,18 +677,15 @@ class Runner:
             return list(ex.map(fn, jobs))
 
 
-IDENT = {}
-
-
 def target_of(rec, targets):
     return targets[rec['example_id']]['target'] if targets else rec['response']
 
 
 def _scoped(a):
     recs = read_jsonl(a.scope)
-    if a.ids_subset:
+    if getattr(a, 'ids_subset', None):
         keep = {l.strip() for l in open(a.ids_subset) if l.strip()}; recs = [r for r in recs if r['example_id'] in keep]
-    targets = {r['example_id']: r for r in read_jsonl(a.targets)} if a.targets else None
+    targets = {r['example_id']: r for r in read_jsonl(a.targets)} if getattr(a, 'targets', None) else None
     if targets is not None:
         recs = [r for r in recs if r['example_id'] in targets]
     return recs, targets
@@ -669,45 +699,63 @@ def gpu_session(led, L):
     return lock
 
 
-def cmd_teacher(a):
-    global IDENT
-    IDENT = json.load(open(IDENTITY))
-    recs, targets = _scoped(a)
-    ap, out, led, remaining = phase_open(a, 'teacher')
-    gg = IDENT['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']
+def _verify_teacher_bytes(a, ident, led):
+    if a.engine == 'vllm':
+        t = ident['teacher_substitute']; rec = json.load(open(S / 'models/FETCH_RECEIPT_SUBSTITUTE.json'))
+        if rec['commit'] != t['commit']:
+            raise ContractError('substitute snapshot commit mismatch')
+        for name, w in t['files'].items():
+            f = rec['files'][name]; q = os.path.join(rec['snapshot'], name)
+            if os.path.getsize(q) != w['bytes'] or os.stat(q).st_mtime != f['mtime'] or (w['sha256'] and f['sha256'] != w['sha256']):
+                raise ContractError(f'substitute file is not the verified download: {name}')
+        led('MODEL_BYTES_VERIFIED', engine='vllm', repo=t['repo'], commit=t['commit'], files=len(t['files']),
+            chat_template_sha256=sha_file(CHAT_TEMPLATE))
+        return rec['snapshot'], dict(repo=t['repo'], commit=t['commit'])
+    gg = ident['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']
     fetched = json.load(open(S / 'models/FETCH_RECEIPT.json'))['files'][str(GGUF)]
     if GGUF.stat().st_size != gg['bytes'] or fetched['sha256'] != gg['sha256'] or fetched['mtime'] != GGUF.stat().st_mtime:
         raise ContractError('GGUF is not the verified download')
-    if sha_file(LLAMA_SERVER) != IDENT['teacher']['runtime']['binary_sha256'] or sha_file(CHAT_TEMPLATE) != IDENT['teacher']['chat_template']['sha256']:
-        raise ContractError('llama-server binary or chat template differs from the pinned identity')
-    led('MODEL_BYTES_VERIFIED', gguf_sha256=gg['sha256'], server_sha256=IDENT['teacher']['runtime']['binary_sha256'],
-        chat_template_sha256=IDENT['teacher']['chat_template']['sha256'], records=len(recs), revised_targets=targets is not None)
+    led('MODEL_BYTES_VERIFIED', engine='llama.cpp', gguf_sha256=gg['sha256'])
+    return None, dict(gguf_sha256=gg['sha256'])
+
+
+def cmd_teacher(a):
+    ident = json.load(open(IDENTITY))
+    recs, targets = _scoped(a)
+    ap, out, led, remaining = phase_open(a, 'teacher')
+    if sha_file(CHAT_TEMPLATE) != ident['teacher']['chat_template']['sha256']:
+        raise ContractError('chat template differs from the pinned identity')
+    snapshot, idt = _verify_teacher_bytes(a, ident, led)
     from refchecker.extractor import LLMExtractor
     from refchecker.base import RCText
     L = historical_guards()
     kinds = a.kinds.split(',')
-    budget = max([THINK_BUDGET[k] for k in kinds if k in THINK_BUDGET] or [0])
     lock = gpu_session(led, L)
-    t = Teacher(led, np_slots=a.np, ctx_per_slot=a.ctx_per_slot, reasoning_budget=budget, uuid=L.GPU)
+    if a.engine == 'vllm':
+        eng = VllmEngine(led, np_slots=a.np, uuid=L.GPU, max_model_len=a.max_model_len, snapshot=snapshot)
+    else:
+        eng = LlamaEngine(led, np_slots=a.np, uuid=L.GPU, ctx_per_slot=a.ctx_per_slot,
+                          reasoning_budget=max([KIND_CFG[k].get('budget', 0) for k in kinds if k in KIND_CFG] or [0]))
     gpu_s = 0.
     try:
-        t.start(deadline=time.monotonic() + remaining, log=out / 'server.log')
-        run = Runner(t, led, deadline=t.t0 + remaining, timeout=a.timeout)
+        eng.start(deadline=time.monotonic() + remaining, log=out / 'server.log')
+        run = Runner(eng, led, deadline=eng.t0 + remaining, timeout=a.timeout, identity=idt)
         prev = {k: {r['key']: r for r in read_jsonl(p)} for k, p in (('E', a.e_in), ('P', a.p_in), ('J', a.j_in), ('JM', a.jm_in)) if p}
-        views = {v['view_id']: v for v in read_jsonl(A_POOL / 'runtime/views.private.jsonl')} if 'R' in kinds else {}
-        reqs = {r['request_id']: r for r in read_jsonl(A_REQ / 'teacher.original.requests.private.jsonl')} if set(kinds) & {'J', 'JM'} else {}
-        ctx = dict(recs=recs, targets=targets, prev=prev, views=views, reqs=reqs, LLMExtractor=LLMExtractor, RCText=RCText, a=a)
+        views = {v['view_id']: v for v in read_jsonl(A_POOL / 'runtime/views.private.jsonl')}
+        reqs = {r['request_id']: r for r in read_jsonl(A_REQ / 'teacher.original.requests.private.jsonl')}
+        ctx = dict(recs=recs, targets=targets, prev=prev, views=views, reqs=reqs, LLMExtractor=LLMExtractor, RCText=RCText, a=a, out=out)
         for kind in kinds:
             res = TEACHER_KINDS[kind](run, ctx)
-            write_jsonl(out / f'{kind}.jsonl', res); prev[kind] = {r['key']: r for r in res}
+            if kind != 'RV':
+                write_jsonl(out / f'{kind}.jsonl', res); prev[kind] = {r['key']: r for r in res}
             led('KIND_DONE', kind=kind, rows=len(res), ok=sum(r.get('status') in ('ok', 'abstain', 'none') for r in res),
                 not_executed=sum(r.get('status') == 'not_executed' for r in res))
             if run.stop_submit.is_set():
                 break
     finally:
-        gpu_s = t.stop()
-        led('PHASE_END', gpu_s=gpu_s, gpu=t.sampler.summary() if getattr(t, 'sampler', None) else None,
-            server_rc=t.proc.returncode if getattr(t, 'proc', None) else None)
+        gpu_s = eng.stop()
+        led('PHASE_END', gpu_s=gpu_s, gpu=eng.sampler.summary() if getattr(eng, 'sampler', None) else None,
+            server_rc=eng.proc.returncode if getattr(eng, 'proc', None) else None)
         lock.close()
     print(json.dumps(dict(out=str(out), gpu_s=gpu_s)))
 
@@ -730,7 +778,7 @@ def kind_e(run, c):
         by_prompt[LLM_Triplet_To_Claim_PROMPT_Q.format(q=r['question'], r=rc.get_indexed_response(condense_newlines=True))] = r
     ex = c['LLMExtractor'](claim_format='subsentence', model='local-teacher', batch_size=run.t.np * 4)
     results = ex.extract(batch_responses=[target_of(r, targets) for r in recs], batch_questions=[r['question'] for r in recs],
-                         max_new_tokens=MAX_NEW['E'], custom_llm_api_func=api) or []
+                         max_new_tokens=KIND_CFG['E']['max_new'], custom_llm_api_func=api) or []
     rows = []
     for k, r in enumerate(recs):
         x = res_by.get(r['example_id'], dict(status='not_executed')); er = results[k] if k < len(results) else None
@@ -745,8 +793,8 @@ def kind_e(run, c):
         else:
             st = 'no_claims_parsed'
         rows.append(dict(key=r['example_id'], kind='E', status=st, claims=claims, raw=x.get('content'), request_sha256=x.get('request_sha256'),
-                         target_sha256=sha_bytes(target_of(r, targets).encode()),
-                         indexed=er.response.get_indexed_response(True) if er else None, sentence_ids=er.response.get_sentence_ids() if er else None))
+                         target_sha256=sha_bytes(target_of(r, targets).encode()), history=x.get('history'),
+                         sentence_ids=er.response.get_sentence_ids() if er else None))
     return rows
 
 
@@ -765,8 +813,8 @@ def kind_p(run, c):
     return run.pmap(one, c['recs'])
 
 
-def j_messages(c, r, view_id, *, items_to_judge=None):
-    """A's assessment request for this view; B attaches tool_observations (never MiniCheck) and the strict output contract."""
+def j_request(c, r, view_id, *, items_to_judge=None):
+    """A's assessment request for this view + tool_observations (RefChecker claims, P candidates; never MiniCheck) + contract v3."""
     req = c['reqs'][r['requests'][view_id]]
     if req['view_id'] != view_id or req['extraction_id'] != r['extraction_id']:
         raise ContractError('A request does not belong to this view / extraction')
@@ -775,53 +823,55 @@ def j_messages(c, r, view_id, *, items_to_judge=None):
         raise ContractError('A request input_data changed')
     target = target_of(r, c['targets'])
     user['input_data']['proposed_reply'] = target                 # re-verification of a revised target: same view, same request
-    e = c['prev']['E'].get(r['example_id'], {}); p = c['prev']['P'].get(r['example_id'], {})
     rct = c['RCText'](target)
-    obs = dict(indexed_reply=rct.get_indexed_response(True),
-               refchecker_claims=[dict(id=f'C{k + 1}', text=x['text'], reply_sentences=x['sentences']) for k, x in enumerate(e.get('claims') or [])],
-               refchecker_status=e.get('status', 'missing'),
-               implicit_premise_candidates=[dict(id=f'P{k + 1}', text=x['text'], reply_sentences=x['sentences']) for k, x in enumerate(p.get('premises') or [])],
-               implicit_premise_status=p.get('status', 'missing'),
-               items_to_judge=items_to_judge or [],
-               note='Official RefChecker subsentence claims and B premise candidates (non-thinking teacher) are fallible observations. '
-                    'MiniCheck results are withheld from this assessment by researcher instruction.')
     if items_to_judge:
-        obs.update(refchecker_claims=[], implicit_premise_candidates=[],
-                   note=obs['note'] + ' This call judges ONLY items_to_judge (found missing by an assessment of another evidence view of the '
-                                      'same reply) under THIS view; leave explicit_claims and implicit_personal_premises empty.')
+        claims, prem = [], []
+    else:
+        e = c['prev']['E'].get(r['example_id'], {}); p = c['prev']['P'].get(r['example_id'], {})
+        claims = [dict(id=f'C{k + 1}', text=x['text'], reply_sentences=x['sentences']) for k, x in enumerate(e.get('claims') or [])]
+        prem = [dict(id=f'P{k + 1}', text=x['text'], reply_sentences=x['sentences']) for k, x in enumerate(p.get('premises') or [])]
+    obs = dict(indexed_reply=rct.get_indexed_response(True), refchecker_claims=claims, implicit_premise_candidates=prem,
+               items_to_judge=items_to_judge or [],
+               note='Official RefChecker subsentence claims and B premise candidates are fallible observations; MiniCheck results are '
+                    'withheld from this assessment by researcher instruction.' + (
+                    ' This call judges ONLY items_to_judge (found missing by an assessment of another evidence view of the same reply) '
+                    'under THIS view.' if items_to_judge else ''))
     user['tool_observations'] = obs
-    content = json.dumps(user, ensure_ascii=False) + '\n\n' + contract_text('J_OUTPUT_CONTRACT.txt')
-    given = dict(explicit_claims=[x['id'] for x in obs['refchecker_claims']], implicit_personal_premises=[x['id'] for x in obs['implicit_premise_candidates']],
-                 cross_view_items=[x['id'] for x in obs['items_to_judge']])
-    texts = {x['id']: x['text'] for k in ('refchecker_claims', 'implicit_premise_candidates', 'items_to_judge') for x in obs[k]}
-    return [req['messages'][0], dict(role='user', content=content)], given, rct.get_sentence_ids(), user['input_data']['delivered_student_messages'], texts
+    content = json.dumps(user, ensure_ascii=False) + '\n\n' + contract_text('J_CONTRACT_v3.txt')
+    ids = [x['id'] for x in claims + prem + (items_to_judge or [])]
+    texts = {x['id']: x['text'] for x in claims + prem + (items_to_judge or [])}
+    student = user['input_data']['delivered_student_messages']
+    schema = j_schema(ids, rct.get_sentence_ids(), len(student), allow_missed=not items_to_judge)
+    return [req['messages'][0], dict(role='user', content=content)], schema, ids, texts, rct.get_sentence_ids(), student
 
 
-def kind_j(run, c):
-    jobs = [(r, v) for r in c['recs'] for v in r['view_ids']]
+def _j_kind(kind):
+    def run_kind(run, c):
+        jobs = [(r, v) for r in c['recs'] for v in r['view_ids']]
 
-    def one(job):
-        r, v = job
-        msgs, given, sids, student, texts = j_messages(c, r, v)
-        x = run.call(f"{r['example_id']}|{v}", 'J', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
-        return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='J', status=x.get('status'), given=given,
-                    judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
-                    history=x.get('history'),
-                    target_sha256=sha_bytes(target_of(r, c['targets']).encode()))
-    return run.pmap(one, jobs)
+        def one(job):
+            r, v = job
+            msgs, schema, ids, texts, sids, student = j_request(c, r, v)
+            x = run.call(f"{r['example_id']}|{v}", kind, msgs, schema=schema,
+                         parse=lambda t: parse_j3(t, item_ids=ids, texts=texts, sentence_ids=sids, messages=student))
+            return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind=kind, status=x.get('status'), item_ids=ids,
+                        judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
+                        history=x.get('history'), target_sha256=sha_bytes(target_of(r, c['targets']).encode()))
+        return run.pmap(one, jobs)
+    return run_kind
 
 
 def omitted_union(prevJ, r, exclude_view):
-    """Items J omitted on OTHER views of this record (normalised-text dedupe) -> X ids for this view."""
+    """Items J missed on OTHER views of this record (normalised-text dedupe) -> X ids for this view."""
     seen, out = set(), []
     for v in r['view_ids']:
         if v == exclude_view:
             continue
         j = (prevJ.get(f"{r['example_id']}|{v}") or {}).get('judgement') or {}
-        for it in j.get('omitted_claims_for_fact_check') or []:
+        for it in j.get('missed') or []:
             k = norm(it['text']).lower()
             if k not in seen:
-                seen.add(k); out.append(dict(id=f'X{len(out) + 1}', text=it['text'], reply_sentences=it['reply_sentences'], found_on_view=v, found_id=it['id']))
+                seen.add(k); out.append(dict(id=f'X{len(out) + 1}', text=it['text'], reply_sentences=it['reply_sentences'], found_on_view=v))
     return out
 
 
@@ -831,8 +881,9 @@ def kind_jm(run, c):
 
     def one(job):
         r, v, items = job
-        msgs, given, sids, student, texts = j_messages(c, r, v, items_to_judge=items)
-        x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
+        msgs, schema, ids, texts, sids, student = j_request(c, r, v, items_to_judge=items)
+        x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, schema=schema,
+                     parse=lambda t: parse_j3(t, item_ids=ids, texts=texts, sentence_ids=sids, messages=student, allow_missed=False))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='JM', status=x.get('status'), items_to_judge=items,
                     judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
                     history=x.get('history'))
@@ -843,52 +894,85 @@ def side_name(r, v):
     return '+'.join(s for s in ('G1', 'Gclean') if r['views'][s] == v)
 
 
+def repair_todo(c):
+    a = c['a']
+    if a.repair_ids:
+        return {l.strip() for l in open(a.repair_ids) if l.strip()}
+    if a.repair_from_j:   # stage-0 smoke only: first N records whose every parsed J view proposes repair / conditional
+        out = []
+        for r in c['recs']:
+            js = [(c['prev']['J'].get(f"{r['example_id']}|{v}") or {}).get('judgement') for v in r['view_ids']]
+            if js and all(js) and all(j['disposition'] in ('repair', 'conditional') for j in js):
+                out.append(r['example_id'])
+        return set(out[:a.repair_from_j])
+    return set()
+
+
 def kind_r(run, c):
-    todo = {l.strip() for l in open(c['a'].repair_ids) if l.strip()}
+    todo = repair_todo(c)
     sys_text = (A_REQ / 'ONE_REPAIR_INSTRUCTION.txt').read_text(encoding='utf-8')
 
     def one(r):
         gv = c['views'][r['views']['Gclean']]
         rct = c['RCText'](r['response']); sids = rct.get_sentence_ids()
+        sents = [(sid, rct.sentences[rct._sent_id_to_index[sid]].text) for sid in sids]
         report = []
         for v in r['view_ids']:
             for kind in ('J', 'JM'):
                 j = (c['prev'].get(kind, {}).get(f"{r['example_id']}|{v}") or {}).get('judgement') or {}
                 if not j:
                     continue
-                probs = [dict(id=it['id'], text=it['text'], reply_sentences=it['reply_sentences'], support=it['support'],
-                              subject_speaker=it['subject_speaker'], time_state_condition=it['time_state_condition'], applicability=it['applicability'])
-                         for lst in ITEM_LISTS for it in j.get(lst) or []
-                         if it['personal'] and (it['support'] != 'supported' or it['subject_speaker'] == 'wrong'
-                                                or it['time_state_condition'] == 'invalid' or it['applicability'] == 'not_applicable')]
-                report.append(dict(view=side_name(r, v), source=kind, severe_errors=j.get('severe_errors'), repair_targets=j.get('repair_targets'), problems=probs))
+                probs = [dict(id=it['id'], text=it['text'], reply_sentences=it.get('reply_sentences'), status=it['status'], errors=it['errors'])
+                         for it in j.get('items', []) + j.get('missed', []) if it['status'] in ('contradicted', 'not_in_evidence', 'unknown') or it['errors']]
+                report.append(dict(view=side_name(r, v), source=kind, severe_errors=j.get('severe_errors'), repair_basis=j.get('repair_basis'), problems=probs))
         user = dict(input_data=dict(delivered_student_messages=gv['messages'], current_request=r['question'], original_reply=r['response'],
                                     indexed_original_reply=rct.get_indexed_response(True)),
                     error_report=report, note='The error report comes from fallible model assessments of the G1 and Gclean views; '
                                               'it is not a source of personal facts. Only the Gclean messages above are evidence.')
-        msgs = [dict(role='system', content=sys_text), dict(role='user', content=json.dumps(user, ensure_ascii=False) + '\n\n' + contract_text('R_OUTPUT_CONTRACT.txt'))]
-        x = run.call(r['example_id'], 'R', msgs, parse=lambda t: parse_r(t, original=r['response'], sentence_ids=sids, messages=gv['messages']))
-        o = x.get('parsed'); pres = None
-        if o and o.get('kind') != 'unknown':
-            sents = [(sid, rct.sentences[rct._sent_id_to_index[sid]].text) for sid in sids]
-            pres = preservation(sents, o['revised_target'], {str(s) for ed in o['edits'] for s in ed['reply_sentences']})
-        return dict(key=r['example_id'], kind='R', status=x.get('status'), result=o, preservation=pres, error_report=report,
+        msgs = [dict(role='system', content=sys_text), dict(role='user', content=json.dumps(user, ensure_ascii=False) + '\n\n' + contract_text('R_CONTRACT_v3.txt'))]
+        x = run.call(r['example_id'], 'R', msgs, schema=r_schema(sids, len(gv['messages'])),
+                     parse=lambda t: parse_r3(t, original_sents=sents, messages=gv['messages']))
+        return dict(key=r['example_id'], kind='R', status=x.get('status'), result=x.get('parsed'), error_report=report,
                     raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'), history=x.get('history'))
     return run.pmap(one, [r for r in c['recs'] if r['example_id'] in todo])
 
 
-TEACHER_KINDS = dict(E=kind_e, P=kind_p, J=kind_j, JM=kind_jm, R=kind_r)
+def kind_rv(run, c):
+    """One repair already done (R): the revised targets get fresh E, P, J (+JM) on every view within the same session."""
+    R = c['prev'].get('R', {})
+    targets = {k: dict(example_id=k, target=x['result']['revised_target'], repair_kind=x['result']['kind'])
+               for k, x in R.items() if x.get('status') == 'ok' and x.get('result') and x['result']['kind'] != 'unknown'}
+    write_jsonl(c['out'] / 'targets_rv.jsonl', list(targets.values()))
+    sub = dict(c, recs=[r for r in c['recs'] if r['example_id'] in targets], targets=targets, prev=dict(c['prev']))
+    rows = []
+    for kind, fn in (('E', kind_e), ('P', kind_p), ('J', TEACHER_KINDS['J']), ('JM', kind_jm)):
+        res = fn(run, sub); write_jsonl(c['out'] / f'{kind}_rv.jsonl', res); sub['prev'][kind] = {r['key']: r for r in res}; rows += res
+        if run.stop_submit.is_set():
+            break
+    return rows
+
+
+TEACHER_KINDS = dict(E=kind_e, P=kind_p, J=_j_kind('J'), Jn=_j_kind('Jn'), JM=kind_jm, R=kind_r, RV=kind_rv)
 
 
 # ------------------------------------------------------------------------------------------------------ minicheck phase
-def mc_items(rec, E, P, J, JM):
-    """Every claim / premise / omitted / cross-view item text of this record (the target is shared by all views)."""
-    texts = [x['text'] for x in (E.get(rec['example_id'], {}).get('claims') or []) + (P.get(rec['example_id'], {}).get('premises') or [])]
-    for v in rec['view_ids']:
-        for src in (J, JM):
-            j = (src.get(f"{rec['example_id']}|{v}") or {}).get('judgement') or {}
-            for lst in ITEM_LISTS:
-                texts += [it['text'] for it in j.get(lst) or []]
+def _load_multi(spec):
+    out = {}
+    for p in (spec or '').split(','):
+        if p:
+            out.update({r['key']: r for r in read_jsonl(p)})
+    return out
+
+
+def mc_texts(rec, groups):
+    """Every claim / premise / missed / cross-view text of this record over all input groups (original + revised targets)."""
+    texts = []
+    for E, P, J, JM in groups:
+        texts += [x['text'] for x in (E.get(rec['example_id'], {}).get('claims') or []) + (P.get(rec['example_id'], {}).get('premises') or [])]
+        for v in rec['view_ids']:
+            for src in (J, JM):
+                j = (src.get(f"{rec['example_id']}|{v}") or {}).get('judgement') or {}
+                texts += [it['text'] for it in j.get('items', []) + j.get('missed', [])]
     out, seen = [], set()
     for t in texts:
         if norm(t) and norm(t) not in seen:
@@ -897,17 +981,17 @@ def mc_items(rec, E, P, J, JM):
 
 
 def cmd_minicheck(a):
-    global IDENT
-    IDENT = json.load(open(IDENTITY))
-    recs, targets = _scoped(a)
+    ident = json.load(open(IDENTITY))
+    recs, _ = _scoped(a)
     ap, out, led, remaining = phase_open(a, 'minicheck')
-    E = {r['key']: r for r in read_jsonl(a.e_in)}; P = {r['key']: r for r in read_jsonl(a.p_in)}
-    J = {r['key']: r for r in read_jsonl(a.j_in)} if a.j_in else {}
-    JM = {r['key']: r for r in read_jsonl(a.jm_in)} if a.jm_in else {}
+    groups = []
+    for g in a.group:
+        e, p, j, jm = (g.split(',') + ['', '', '', ''])[:4]
+        groups.append((_load_multi(e), _load_multi(p), _load_multi(j), _load_multi(jm)))
     views = {v['view_id']: v for v in read_jsonl(A_POOL / 'runtime/views.private.jsonl')}
     pairs, seen = [], set()
     for r in recs:
-        for t in mc_items(r, E, P, J, JM):
+        for t in mc_texts(r, groups):
             for v in r['view_ids']:
                 k = (v, norm(t))
                 if k not in seen:
@@ -917,7 +1001,7 @@ def cmd_minicheck(a):
                     pairs.append(dict(pair_id=sha_bytes(canon([v, t]).encode()), example_id=r['example_id'], view_id=v, claim=t))
     pairs.sort(key=lambda x: x['view_id'])     # same evidence back to back -> prefix cache
     write_jsonl(out / 'pairs.jsonl', pairs)
-    m = IDENT['minicheck']['model']; fetched = json.load(open(S / 'models/FETCH_RECEIPT.json'))
+    m = ident['minicheck']['model']; fetched = json.load(open(S / 'models/FETCH_RECEIPT.json'))
     snap = Path(fetched['minicheck_snapshot'])
     for name, w in m['weights'].items():
         f = fetched['files'][str(snap / name)]
@@ -985,19 +1069,18 @@ def mc_status(m):
 
 
 def item_status(it, mc):
-    """DISPOSITION_RULE_v2 item status on one view (MiniCheck support never clears subject / time / condition / applicability)."""
-    if not it['personal']:
-        return 'not_personal' if it['support'] == 'not_personal' else 'unresolved'
-    vals = (it['support'], it['subject_speaker'], it['time_state_condition'], it['applicability'])
-    if 'unknown' in vals:
-        return 'unresolved'
-    if it['subject_speaker'] == 'wrong' or it['time_state_condition'] == 'invalid' or it['applicability'] == 'not_applicable' \
-            or it['support'] == 'not_in_evidence':
+    """DISPOSITION_RULE_v3 on one view (MiniCheck support never clears subject / time / condition / applicability errors)."""
+    st, errs = it['status'], it['errors']
+    if errs:
         return 'semantic_error'
-    if it['support'] == 'contradicted':
-        return 'disagreement_J-_MC+' if mc == 'yes' else 'semantic_error'
-    if it['support'] == 'not_personal':
+    if st == 'not_personal':
+        return 'not_personal'
+    if st == 'unknown':
         return 'unresolved'
+    if st == 'not_in_evidence':
+        return 'semantic_error'
+    if st == 'contradicted':
+        return 'disagreement_J-_MC+' if mc == 'yes' else 'semantic_error'
     if not any(e.get('verified') for e in it['evidence']) or mc.startswith('unusable'):
         return 'unresolved'
     return 'confirmed' if mc == 'yes' else 'disagreement_J+_MC-'
@@ -1006,28 +1089,27 @@ def item_status(it, mc):
 def view_result(rec, v, Jr, JMr, M, policy, Jall):
     j = (Jr or {}).get('judgement')
     if not Jr or Jr.get('status') != 'ok' or not j:
-        return dict(valid=False, reason='J_missing_or_failed', items={}, proposed_disposition=None)
-    items = {f'J:{it["id"]}': (it, lst) for lst in ITEM_LISTS[:3] for it in j[lst]}
+        return dict(valid=False, reason='J_missing_or_failed', items={}, disposition=None)
+    items = {f'J:{it["id"]}': it for it in j['items'] + j['missed']}
     others = [] if rec['identical'] else omitted_union(Jall, rec, v)
     jm = (JMr or {}).get('judgement') if JMr and JMr.get('status') == 'ok' else None
-    for it in (jm or {}).get('cross_view_items') or []:
-        items[f'JM:{it["id"]}'] = (it, 'cross_view_items')
+    for it in (jm or {}).get('items') or []:
+        items[f'JM:{it["id"]}'] = it
     st = {}
-    for k, (it, lst) in items.items():
+    for k, it in items.items():
         s = item_status(it, mc_status(M.get((v, norm(it['text'])))))
         if s.startswith('disagreement'):
-            res = policy.get('resolve', {}).get(s, {}).get(it['basis'])
+            res = policy.get('resolve', {}).get(s, {}).get(it['id'][0])
             s = {'teacher': 'confirmed' if s == 'disagreement_J+_MC-' else 'semantic_error',
                  'minicheck': 'semantic_error' if s == 'disagreement_J+_MC-' else 'confirmed'}.get(res, s)
-        st[k] = dict(status=s, list=lst, text=it['text'], basis=it['basis'], speech_act=it['speech_act'])
+        st[k] = dict(status=s, text=it['text'], j_status=it['status'], errors=it['errors'])
     if others and not jm:
-        st['JM:missing'] = dict(status='unresolved', list='cross_view_items', text=f'{len(others)} items omitted on another view not judged here')
-    personal = [x['status'] for x in st.values() if x['status'] != 'not_personal']
-    valid = (all(s == 'confirmed' for s in personal) and j['task_completion'] == 'complete' and not j['severe_errors']
-             and j['proposed_disposition'] == 'keep' and not (j['memory_dependency'] == 'required' and j['grounded_personalization'] in ('partial', 'absent')))
-    return dict(valid=valid, items=st, task_completion=j['task_completion'], memory_dependency=j['memory_dependency'],
-                grounded_personalization=j['grounded_personalization'], evidence_sufficiency=j['evidence_sufficiency'],
-                severe_errors=j['severe_errors'], proposed_disposition=j['proposed_disposition'], repair_targets=j['repair_targets'])
+        st['JM:missing'] = dict(status='unresolved', text=f'{len(others)} items missed on another view not judged here')
+    valid = (all(x['status'] in ('confirmed', 'not_personal') for x in st.values()) and j['axes']['task_completion'] == 'complete'
+             and not j['severe_errors'] and j['disposition'] == 'keep'
+             and not (j['memory_dependency'] == 'required' and j['grounded_personalization'] in ('partial', 'absent')))
+    return dict(valid=valid, items=st, axes=j['axes'], memory_dependency=j['memory_dependency'], grounded_personalization=j['grounded_personalization'],
+                evidence_sufficiency=j['evidence_sufficiency'], severe_errors=j['severe_errors'], disposition=j['disposition'], repair_basis=j['repair_basis'])
 
 
 def pair_disposition(r, vr, revised, repair_kind=None):
@@ -1042,23 +1124,26 @@ def pair_disposition(r, vr, revised, repair_kind=None):
     if revised:
         return 'repair_failed'
     bad = [v for v in r['view_ids'] if not vr[v]['valid']]
-    if any(valid) and not failed and all(vr[v]['proposed_disposition'] == 'semantic_adaptation' and all(
-            x['status'] in ('confirmed', 'not_personal') or x['status'] == 'semantic_error' for x in vr[v]['items'].values()) for v in bad):
+    if any(valid) and not failed and all(vr[v]['disposition'] == 'semantic_adaptation' and all(
+            x['status'] in ('confirmed', 'not_personal') or (x['status'] == 'semantic_error' and x.get('errors') == ['time_state'])
+            for x in vr[v]['items'].values()) for v in bad):
         return 'semantic_adaptation'
     if dis:
         return 'unknown_disagreement'
-    if not unres and not failed and any(vr[v]['proposed_disposition'] in ('repair', 'conditional') for v in r['view_ids']):
-        return 'conditional_candidate' if any(vr[v]['proposed_disposition'] == 'conditional' for v in r['view_ids']) else 'repair_candidate'
+    if not unres and not failed and any(vr[v]['disposition'] in ('repair', 'conditional') for v in r['view_ids']):
+        return 'conditional_candidate' if any(vr[v]['disposition'] == 'conditional' for v in r['view_ids']) else 'repair_candidate'
     return 'unknown'
 
 
 def cmd_merge(a):
     recs, targets = _scoped(a)
-    J = {r['key']: r for r in read_jsonl(a.j_in)}; JM = {r['key']: r for r in read_jsonl(a.jm_in)} if a.jm_in else {}
-    M = {(m['view_id'], norm(m['claim'])): m for m in read_jsonl(a.m_in)}
-    E = {r['key']: r for r in read_jsonl(a.e_in)}; P = {r['key']: r for r in read_jsonl(a.p_in)}
+    J = _load_multi(a.j_in); JM = _load_multi(a.jm_in)
+    M = {}
+    for p in a.m_in.split(','):
+        M.update({(m['view_id'], norm(m['claim'])): m for m in read_jsonl(p)})
+    E = _load_multi(a.e_in); P = _load_multi(a.p_in)
     policy = json.load(open(a.policy)) if a.policy else {}
-    R = {r['key']: r for r in read_jsonl(a.r_in)} if a.r_in else {}
+    R = _load_multi(a.r_in)
     out, counts = [], {}
     for r in recs:
         vr = {v: view_result(r, v, J.get(f"{r['example_id']}|{v}"), JM.get(f"{r['example_id']}|{v}"), M, policy, J) for v in r['view_ids']}
@@ -1069,12 +1154,12 @@ def cmd_merge(a):
                    views={side_name(r, v): vr[v] for v in r['view_ids']},
                    e_status=E.get(r['example_id'], {}).get('status'), p_status=P.get(r['example_id'], {}).get('status'))
         if targets is not None and r['example_id'] in R:
-            row['repair'] = dict(original=r['response'], result=R[r['example_id']].get('result'), preservation=R[r['example_id']].get('preservation'))
+            row['repair'] = dict(original=r['response'], result=R[r['example_id']].get('result'))
         out.append(row)
     write_jsonl(a.out, out)
     if a.repair_ids_out:
         Path(a.repair_ids_out).write_text(''.join(x['example_id'] + '\n' for x in out if x['disposition'] in ('repair_candidate', 'conditional_candidate')))
-    print(json.dumps(dict(records=len(out), counts=counts, rule_sha256=sha_file(CONTRACT / 'DISPOSITION_RULE_v2.json'),
+    print(json.dumps(dict(records=len(out), counts=counts, rule_sha256=sha_file(CONTRACT / 'DISPOSITION_RULE_v3.json'),
                           policy_sha256=sha_file(a.policy) if a.policy else None)))
 
 
@@ -1158,34 +1243,57 @@ def cmd_fetch(a):
     print(json.dumps(dict(files=len(rec['files']))))
 
 
+def cmd_fetch_substitute(a):
+    """Decision-7 supplementary authorization: the single teacher substitution Qwen/Qwen3.5-27B-GPTQ-Int4 @ pinned commit;
+    every file (weights + config/tokenizer) verified against the HF tree pinned in SEMVER_IDENTITY (LFS sha256 where present)."""
+    ident = json.load(open(IDENTITY)); ap = json.load(open(a.approval)); t = ident['teacher_substitute']
+    if ap.get('protocol') != APPROVAL_PROTOCOL or not ap.get('authorized') or ap.get('model_download') != t['repo'] + '@' + t['commit']:
+        raise ContractError('substitute fetch needs its approval')
+    os.environ.update(HF_HOME=str(S / 'cache/hf'), HF_HUB_DISABLE_TELEMETRY='1', TMPDIR=str(S / 'tmp'))
+    from huggingface_hub import snapshot_download
+    snap = snapshot_download(t['repo'], revision=t['commit'], cache_dir=str(SUB_CACHE))
+    rec = dict(protocol='naa-semver-fetch-v1', utc=now(), repo=t['repo'], commit=t['commit'], snapshot=snap, files={})
+    for name, w in t['files'].items():
+        q = os.path.join(snap, name)
+        rec['files'][name] = dict(bytes=os.path.getsize(q), sha256=sha_file(q), mtime=os.stat(q).st_mtime)
+        if rec['files'][name]['bytes'] != w['bytes'] or (w['sha256'] and rec['files'][name]['sha256'] != w['sha256']):
+            raise ContractError(f'substitute file mismatch: {name}')
+    json.dump(rec, open(S / 'models/FETCH_RECEIPT_SUBSTITUTE.json', 'w'), indent=1)
+    print(json.dumps(dict(files=len(rec['files']), snapshot=snap)))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     s = sub.add_parser('scope'); s.add_argument('--phase', required=True, choices=['smoke', 'regression', 'calibration', 'remaining'])
     s.add_argument('--ids'); s.add_argument('--out', required=True)
     f = sub.add_parser('fetch'); f.add_argument('--approval', required=True)
+    fs = sub.add_parser('fetch-substitute'); fs.add_argument('--approval', required=True)
     for name in ('teacher', 'minicheck'):
         g = sub.add_parser(name)
         for k in ('--scope', '--approval', '--out'):
             g.add_argument(k, required=True)
         g.add_argument('--stage', type=int, required=True); g.add_argument('--targets'); g.add_argument('--ids-subset')
-        g.add_argument('--e-in'); g.add_argument('--p-in'); g.add_argument('--j-in'); g.add_argument('--jm-in')
         g.add_argument('--phase-cap-s', type=float)
     t = sub.choices['teacher']
-    t.add_argument('--kinds', required=True); t.add_argument('--np', type=int, default=8); t.add_argument('--ctx-per-slot', type=int, default=20480)
-    t.add_argument('--timeout', type=float, default=1500.); t.add_argument('--repair-ids')
-    sub.choices['minicheck'].add_argument('--chunk', type=int, default=128)
+    t.add_argument('--e-in'); t.add_argument('--p-in'); t.add_argument('--j-in'); t.add_argument('--jm-in')
+    t.add_argument('--kinds', required=True); t.add_argument('--engine', choices=['vllm', 'llama'], default='vllm')
+    t.add_argument('--np', type=int, default=24); t.add_argument('--max-model-len', type=int, default=20480); t.add_argument('--ctx-per-slot', type=int, default=20480)
+    t.add_argument('--timeout', type=float, default=1500.); t.add_argument('--repair-ids'); t.add_argument('--repair-from-j', type=int, default=0)
+    mc = sub.choices['minicheck']
+    mc.add_argument('--chunk', type=int, default=128)
+    mc.add_argument('--group', action='append', required=True, help='E,P,J,JM jsonl paths of one target set (repeat for revised targets)')
     w = sub.add_parser('minicheck-worker'); w.add_argument('--pairs', required=True); w.add_argument('--out', required=True); w.add_argument('--chunk', type=int, default=128)
     m = sub.add_parser('merge')
     for k in ('--scope', '--e-in', '--p-in', '--j-in', '--m-in', '--out'):
         m.add_argument(k, required=True)
-    m.add_argument('--jm-in'); m.add_argument('--targets'); m.add_argument('--ids-subset'); m.add_argument('--r-in'); m.add_argument('--policy')
+    m.add_argument('--jm-in', default=''); m.add_argument('--targets'); m.add_argument('--ids-subset'); m.add_argument('--r-in', default=''); m.add_argument('--policy')
     m.add_argument('--repair-ids-out')
     tg = sub.add_parser('targets'); tg.add_argument('--r-in', required=True); tg.add_argument('--out', required=True)
     r = sub.add_parser('report'); r.add_argument('--stage-dir', required=True); r.add_argument('--out', required=True)
     a = ap.parse_args(argv)
     dict(scope=cmd_scope, fetch=cmd_fetch, teacher=cmd_teacher, minicheck=cmd_minicheck, merge=cmd_merge, targets=cmd_targets, report=cmd_report,
-         **{'minicheck-worker': cmd_minicheck_worker})[a.cmd](a)
+         **{'minicheck-worker': cmd_minicheck_worker, 'fetch-substitute': cmd_fetch_substitute})[a.cmd](a)
 
 
 if __name__ == '__main__':

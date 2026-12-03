@@ -1,0 +1,16 @@
+{
+ "protocol": "naa-semver-disposition-v3",
+ "basis": "decision-7 supplementary authorization s2 (compact structured outputs); same semantics as v2",
+ "item_status_per_view": {
+  "confirmed": "status=supported, no errors, >=1 verified quote, AND usable MiniCheck (single chunk covering the whole input) label 1 on that view",
+  "disagreement_J+_MC-": "teacher confirms as above, usable MiniCheck label 0",
+  "disagreement_J-_MC+": "status=contradicted (no errors) but usable MiniCheck label 1",
+  "semantic_error": "status in {not_in_evidence, contradicted with MiniCheck not 1} or any error (wrong_subject, time_state, condition, not_applicable); MiniCheck support never clears these",
+  "not_personal": "status=not_personal (no support requirement)",
+  "unresolved": "status=unknown, unverifiable / missing quote for a supported item, MiniCheck unusable, item missing on a view"
+ },
+ "missed_items": "teacher 'missed' entries on one view are judged on every other distinct view by JM (items_to_judge, same schema) and scored by MiniCheck on every view; never admitted on MiniCheck alone",
+ "view_valid": "every non-not_personal item confirmed; axes.task_completion=complete; no severe_errors; disposition=keep; not (memory_dependency=required and grounded_personalization in {partial, absent})",
+ "pair_disposition": "unchanged from v2: keep / restore / semantic_adaptation / repair_candidate / conditional_candidate / unknown_disagreement / unknown; revised targets: repaired / conditional / repair_failed (no second repair)",
+ "calibrated_policy": "optional; default every disagreement stays unknown; never derived from the 60 calibration labels"
+}
