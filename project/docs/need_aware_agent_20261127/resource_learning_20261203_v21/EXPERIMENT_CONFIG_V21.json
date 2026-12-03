@@ -1,0 +1,216 @@
+{
+  "schema": "naa-resource-representation-learning-v2.1",
+  "status": "proposed_researcher_adoption_cpu_only",
+  "date_jst": "2026-12-03",
+  "refs": {
+    "original_plan": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+    "A": "a74092f28497c3a3246b2300b3bf67a215f0cea4",
+    "B": "89ef921244e621b468bbb1bc5a9400dfc13ef52c",
+    "common_ancestor": "b6223b3edf349d64eb364a305785b35272f7b19f",
+    "old_stage1": "48aad63c5adbd6f7952a2d77b2ce7d90fb8daa4c",
+    "common_execution_sha": null
+  },
+  "authority": {
+    "new_gpu": false,
+    "train": false,
+    "paid": false,
+    "download": false,
+    "upload": false,
+    "formal_test": false,
+    "B_sole_gpu_executor": true,
+    "legacy_authorizations_unchanged": true
+  },
+  "old_semver": {
+    "default": "pause_until_regression_cause_and_usefulness",
+    "max_bounded_correction": 1,
+    "requires_actual_source_review": true,
+    "calibration_if": "one_actionable_mechanism_and_expected_useful_data_and_existing_quality_cost_conditions",
+    "full_stage2": "not_pilot_prerequisite_researcher_decision",
+    "caps_gpu_s": {
+      "stage0_total": 3600,
+      "stage1": 8000,
+      "stage2_max": 93800,
+      "total": 105400
+    },
+    "quality": {
+      "confirmed_severe_admission": 0,
+      "omission_max": 0.1,
+      "retained_min": 20,
+      "retention_denominator": 24,
+      "repair_min": 0.8
+    },
+    "archive_old_not_overwrite": true
+  },
+  "diagnostic": {
+    "regression_tasks": 50,
+    "repair_targets": 36,
+    "first500_C_valid_wrong": 163,
+    "first500_C_format_failure": 1,
+    "C_error_human_sample": 40,
+    "C_correct_reference": 10,
+    "pilot_group_human_sample": 40,
+    "rc_wp2_positions": 48
+  },
+  "representation": {
+    "R0": "existing_raw",
+    "R1": "same_units_and_order_real_available_metadata_only",
+    "Rstar": "R1_plus_source_supported_state_note_diagnostic_only",
+    "no_invented_timestamp": true,
+    "reported_at_not_event_time": true,
+    "metadata_coverage": true,
+    "common_pack": true,
+    "evidence_cap": 8192,
+    "max_train_sequence": 12000,
+    "Rstar_train_or_deploy": false,
+    "Rstar_no_gold_action_future": true
+  },
+  "data": {
+    "axes": [
+      "I",
+      "T",
+      "S",
+      "U"
+    ],
+    "pilot_groups_per_axis_target": 50,
+    "pilot_positive_anchors": 400,
+    "natural_supplement": 100,
+    "optional_max_positive_after_single_expansion": 2000,
+    "min_groups_per_axis": 30,
+    "min_natural": 60,
+    "min_valid_bidirectional_groups_each_TSU": 20,
+    "max_candidates_per_axis": 100,
+    "max_generic_no_memory_fraction": 0.2,
+    "splits": [
+      "fit",
+      "tune",
+      "Ddiag",
+      "Dselect",
+      "Cdev",
+      "Open-dev",
+      "Cconfirm",
+      "formal"
+    ],
+    "disjoint_owner_history_source_family_template_family": true,
+    "render_assignment": "stratified_hash_group_R0_R1_half_both_models_same_file",
+    "actual_fit_sha": null,
+    "actual_counts": null
+  },
+  "reader": {
+    "base": "Qwen35 existing inventory",
+    "methods": [
+      "G0",
+      "G1",
+      "G2"
+    ],
+    "same_fit_G1_G2": true,
+    "loss": "existing SFT plus mean-response-token logp margin ranking",
+    "lambda_G1": 0,
+    "lambda_G2": 0.1,
+    "margin": 0.5,
+    "lora": {
+      "suffixes": [
+        "q_proj",
+        "v_proj",
+        "in_proj_qkv"
+      ],
+      "r": 8,
+      "alpha": 16,
+      "dropout": 0
+    },
+    "precision": "bf16 verified",
+    "lr": 0.0001,
+    "optimizer": "AdamW",
+    "weight_decay": 0,
+    "warmup_ratio": 0.05,
+    "microbatch": 1,
+    "gradient_accumulation": 16,
+    "epochs": 2,
+    "seed": 17,
+    "turn_end": 248046,
+    "technical_smoke_steps": 20,
+    "max_gpu_reserved_GiB": 46,
+    "actual_config": null,
+    "actual_budget": null
+  },
+  "evaluation": {
+    "matrix": {
+      "readers": [
+        "G0",
+        "G1",
+        "G2"
+      ],
+      "renderings": [
+        "R0",
+        "R1"
+      ]
+    },
+    "Cdev": {
+      "target_groups": 400,
+      "groups_per_axis": 100,
+      "preflight_groups": 40,
+      "full_short_behavior_calls": 4800,
+      "state_and_natural_subset_groups": 80,
+      "open_independent_tasks": 60,
+      "Rstar_G0_subset_groups_max": 60,
+      "Rstar_diagnostic_only": true,
+      "state_and_natural_subset_by_axis": {
+        "T": 30,
+        "S": 30,
+        "I": 10,
+        "U": 10
+      },
+      "logical_calls_before_Dselect_optional_controls": 7440,
+      "preflight_is_nested": true,
+      "Rstar_state_QA_role": "sanity_only_not_independent_understanding"
+    },
+    "Dselect_target": 300,
+    "Cconfirm_target_groups": 400,
+    "confirm_size_frozen_after_power": true,
+    "MCQ_max_new_tokens": 64,
+    "natural_max_new_tokens": 384,
+    "primary_mechanism_endpoint": "T/S/U both-correct group rate",
+    "primary_mechanism_contrasts": [
+      "G0R1-G0R0",
+      "G1R1-G0R1",
+      "G2R1-G1R1"
+    ],
+    "primary_application": "selected deployable vs G0R0 on frozen independent test; family fixed before test",
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261202,
+    "alpha": 0.05,
+    "multiplicity": "Holm three mechanism contrasts; prespecify separate application family",
+    "dev_effect_interest_pp": 5,
+    "not_hard_gate": true,
+    "protection_candidate_pp": 5,
+    "ESC_overall_protection_candidate": 0.2,
+    "personamem_default": 5000,
+    "personamem_independent_target_min": 1000,
+    "realpref_open_target": 300,
+    "esc_cards_target": 120,
+    "system_skill_positions_target": 80,
+    "latency_tasks_target": 100,
+    "latency_repetitions_min": 2,
+    "independent_human_reviewers_min": 2,
+    "human_calibration_replies_target": [
+      100,
+      150
+    ],
+    "human_final_pairs_target": 120,
+    "formal_opened": false,
+    "formal_public_arms": "G0R0, selected, same-render G0; if G2 selected add matched G1; de-duplicate equivalent cells",
+    "power_planning": "q=.20 delta=.05 unclustered approx 628 paired at alpha=.05; approx 838 under alpha=.05/3; adjust actual cluster correlation"
+  },
+  "decisions": {
+    "max_scientific_revision_or_expansion": 1,
+    "selector_training_required": false,
+    "complex_writer_required": false,
+    "RL_required": false,
+    "phase2_required": false,
+    "claim_conditional_on_results": true
+  },
+  "deliverables": [
+    "DIAGNOSIS",
+    "PILOT_READY",
+    "PILOT_RESULTS"
+  ]
+}
