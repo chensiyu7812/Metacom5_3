@@ -1,0 +1,115 @@
+{
+  "schema": "naa-a-observed-b-stage0-phase-v1",
+  "scope": "only completed stage0/a_teacher_np8; not full stage0 or semantic calibration",
+  "ledger_sha256": "4a1d81b076b229640e0d1f6e8619fad3e7c86aeb5f376fba48a67b4356b10055",
+  "load": {
+    "build": "b1-441d045",
+    "event": "LOAD_OK",
+    "event_sha256": "4e66dd893ef6a9b3d51a705d02e22f04d269ccd6cd8683566d0da4b98c11dc25",
+    "load_s": 14.5,
+    "model_path": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/models/teacher/Qwen3.5-27B-Q4_K_M.gguf",
+    "mono": 3781046.133189465,
+    "n_ctx": 163840,
+    "prev": "0326aea0a66cb6f163c115dd8a7b5b11b24adb16eb3a662bf4069522593d05a6",
+    "total_slots": 8,
+    "utc": "2026-12-03T03:04:15Z"
+  },
+  "end": {
+    "event": "PHASE_END",
+    "event_sha256": "00cf8953f94ad661e32184d7a7fd832a362b84baae7bb453d200293bc5c38f7b",
+    "gpu": {
+      "mean_util_pct": 72.1,
+      "peak_vram_mib": 27363,
+      "samples": 107
+    },
+    "gpu_s": 951.8,
+    "mono": 3781983.475903469,
+    "prev": "7f3b13e3ec283acc878b8e5cdfaa6a350e2611047868fe8bb812c2a58944b8f2",
+    "server_rc": -9,
+    "utc": "2026-12-03T03:19:52Z"
+  },
+  "by_kind": {
+    "E": {
+      "logical_outputs": 6,
+      "logical_status_counts": {
+        "ok": 5,
+        "abstain": 1
+      },
+      "physical_attempts": 6,
+      "physical_status_counts": {
+        "ok": 6
+      },
+      "prompt_tokens": 11231,
+      "completion_tokens": 1587,
+      "max_actual_prompt_tokens": 1984,
+      "output_sha256": "b538dbaf637bde592e1a3342454c42010bba225e62d78b90c7442d097c5b0d0c"
+    },
+    "P": {
+      "logical_outputs": 6,
+      "logical_status_counts": {
+        "ok": 6
+      },
+      "physical_attempts": 6,
+      "physical_status_counts": {
+        "ok": 6
+      },
+      "prompt_tokens": 2237,
+      "completion_tokens": 218,
+      "max_actual_prompt_tokens": 485,
+      "output_sha256": "ef2e15bde6ac28a4f27b31db1bec89524f9673117f251035e92383d7e0425ef8"
+    },
+    "J": {
+      "logical_outputs": 10,
+      "logical_status_counts": {
+        "item_enum_basis": 3,
+        "axis_shape": 3,
+        "item_enum_speech_act": 1,
+        "transport_error": 1,
+        "not_executed": 2
+      },
+      "physical_attempts": 18,
+      "physical_status_counts": {
+        "axis_shape": 6,
+        "item_enum_basis": 6,
+        "json_blocks_0": 1,
+        "truncated": 1,
+        "item_enum_speech_act": 1,
+        "transport_error": 3
+      },
+      "prompt_tokens": 75435,
+      "completion_tokens": 104797,
+      "max_actual_prompt_tokens": 10391,
+      "output_sha256": "9ec4499ccc2bd2ab59dba145eb56222324f3d8c7df13e7892c59f9528c4518a5"
+    }
+  },
+  "download_receipt_sha256": "da2458da7dd911ba30c532e8dbdc48d539be6d6fb4c9fbde4196079eb6456530",
+  "download_bytes": 32217831690,
+  "downloaded_files": {
+    "Qwen3.5-27B-Q4_K_M.gguf": {
+      "sha256": "84b5f7f112156d63836a01a69dc3f11a6ba63b10a23b8ca7a7efaf52d5a2d806",
+      "bytes": 16740812704
+    },
+    "model-00001-of-00004.safetensors": {
+      "sha256": "fe5925c0fb86f23e08046b8f6a4c267f379d88b483ed9491df66ec7070ad4b35",
+      "bytes": 4885519776
+    },
+    "model-00002-of-00004.safetensors": {
+      "sha256": "a798caa3e7a716099534d7323280109562310f1076a3bcdb33eb3a4e4ea07f58",
+      "bytes": 4915913424
+    },
+    "model-00003-of-00004.safetensors": {
+      "sha256": "3af8e13b6c6478f9b0b07d8bac10c9b894de3ab82e2807d45c910780daca2b6d",
+      "bytes": 4915938304
+    },
+    "model-00004-of-00004.safetensors": {
+      "sha256": "cb458814b11f76602316c665b02bfa5f3f3911b70e2aa215fded245927577a2d",
+      "bytes": 758169728
+    },
+    "tokenizer.model": {
+      "sha256": "f868398fc4e05ee1e8aeba95ddf18ddcc45b8bce55d5093bead5bbf80429b48b",
+      "bytes": 1477754
+    }
+  },
+  "stage1_quality_pass": false,
+  "final_training_rows": 0
+}

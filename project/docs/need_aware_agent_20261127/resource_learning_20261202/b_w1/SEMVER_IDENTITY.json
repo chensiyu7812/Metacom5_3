@@ -1,0 +1,148 @@
+{
+ "protocol": "naa-b-semver-identity-v1",
+ "decision": "researcher decision-7 (verbatim sha256 c5096291...)",
+ "status": "pinned; weights NOT downloaded (await staged approval)",
+ "teacher": {
+  "repo": "unsloth/Qwen3.5-27B-GGUF",
+  "commit": "3221f178a6b842d04f1fb42f1c413534adcc0a6a",
+  "license": "apache-2.0",
+  "weights": {
+   "Qwen3.5-27B-Q4_K_M.gguf": {
+    "bytes": 16740812704,
+    "sha256": "84b5f7f112156d63836a01a69dc3f11a6ba63b10a23b8ca7a7efaf52d5a2d806"
+   }
+  },
+  "base": {
+   "repo": "Qwen/Qwen3.5-27B",
+   "commit": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+   "license": "apache-2.0",
+   "arch": "qwen35 hybrid (48 Gated-DeltaNet + 16 full-attention layers, 4 KV heads x 256)"
+  },
+  "chat_template": {
+   "file": "/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b/chat_template.jinja",
+   "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+   "equals": "Qwen/Qwen3.5-27B@81a287ca chat_template.jinja"
+  },
+  "tokenizer_json_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42 (identical to local Qwen3.5-9B)",
+  "decoding": {
+   "thinking": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repetition_penalty": 1.0,
+    "seed": "fixed per request sha"
+   },
+   "non_thinking_extraction": {
+    "temperature": 0,
+    "enable_thinking": false,
+    "note": "RefChecker official extractor uses temperature 0"
+   }
+  },
+  "runtime": {
+   "engine": "llama.cpp",
+   "tag": "b12900",
+   "commit": "441d0459869d534e94919e61c2193b4b7e8ef4a4",
+   "license": "MIT",
+   "note": "official prebuilt CUDA 12.8 tarball (sha256 bf5c5e75...) needs GLIBC 2.38; host Ubuntu 22.04 glibc 2.35 -> same tag built from source, CUDA 12.8, sm_86",
+   "binary": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/runtime/llama.cpp-b12900/src/build/bin/llama-server",
+   "binary_sha256": "7fff4c99f4b5b5306a963c13eb07684687af273e5a268e4cd3f3ec2d03adf4fc",
+   "build": "source tag b12900 (commit 441d045 verified), CUDA 12.8 (libcudart/libcublas 12.8 from /usr/local/cuda-12.8), sm_86, gcc 11.4, static libs; version string 1.1.0-dev",
+   "server_args": "--jinja --chat-template-file <pinned> -ngl 999 --flash-attn on --parallel N --ctx-size N*16384 --reasoning-format deepseek --reasoning-budget (J 4608 / R 3072) --metrics",
+   "max_new_tokens": {
+    "E": 1024,
+    "P": 768,
+    "J": 6144,
+    "R": 4096
+   }
+  }
+ },
+ "teacher_single_fallback": {
+  "repo": "Qwen/Qwen3.5-27B-GPTQ-Int4",
+  "engine": "vLLM 0.19.1 (existing env paper1-qwen35-vllm-py312, used read-only)",
+  "rule": "only if Q4_K_M is shown incapable or unstable; cost alone is not a reason; researcher informed"
+ },
+ "minicheck": {
+  "code": {
+   "repo": "Liyan06/MiniCheck",
+   "commit": "b58b9fa69acbd1015ec970fa65dd752413a053d2",
+   "license": "Apache-2.0",
+   "frozen_copy": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/runtime/MiniCheck-b58b9fa"
+  },
+  "model": {
+   "repo": "bespokelabs/Bespoke-MiniCheck-7B",
+   "commit": "1ed7786bcda3fa1dc35f7c4ed9e3f36b785d33b8",
+   "license": "CC BY-NC 4.0 (non-commercial research use)",
+   "base": "InternLM2.5-7B-chat (trust_remote_code tokenizer)",
+   "weights": {
+    "model-00001-of-00004.safetensors": {
+     "bytes": 4885519776,
+     "sha256": "fe5925c0fb86f23e08046b8f6a4c267f379d88b483ed9491df66ec7070ad4b35"
+    },
+    "model-00002-of-00004.safetensors": {
+     "bytes": 4915913424,
+     "sha256": "a798caa3e7a716099534d7323280109562310f1076a3bcdb33eb3a4e4ea07f58"
+    },
+    "model-00003-of-00004.safetensors": {
+     "bytes": 4915938304,
+     "sha256": "3af8e13b6c6478f9b0b07d8bac10c9b894de3ab82e2807d45c910780daca2b6d"
+    },
+    "model-00004-of-00004.safetensors": {
+     "bytes": 758169728,
+     "sha256": "cb458814b11f76602316c665b02bfa5f3f3911b70e2aa215fded245927577a2d"
+    },
+    "tokenizer.model": {
+     "bytes": 1477754,
+     "sha256": "f868398fc4e05ee1e8aeba95ddf18ddcc45b8bce55d5093bead5bbf80429b48b"
+    }
+   }
+  },
+  "settings": {
+   "max_model_len": 32768,
+   "chunk_size": "official default (max_model_len-300) -> 8k evidence is checked whole, no chunking",
+   "temperature": 0,
+   "logprobs": 5,
+   "score": "P(yes) raw",
+   "label_threshold": 0.5,
+   "enable_prefix_caching": true,
+   "dtype": "bfloat16"
+  },
+  "nltk_data": {
+   "path": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/runtime/nltk_data_v2",
+   "package": "punkt_tab",
+   "note": "fresh official download, owner-only writable (nltk 3.10 refuses group-writable data dirs); byte-identical to the older local copy"
+  }
+ },
+ "refchecker": {
+  "pypi": "refchecker==0.2.17",
+  "sdist_sha256": "ec4b12938c2d2b91b30d1346a64f072bb023215a98a4cc0f3d4b516d864b7975",
+  "wheel_sha256": "0f6086903aafbc59fbdee94c2baa4160a4b21054f8b4e2b4d849776ab38c64dc",
+  "github_commit": "1df1b25cee792ba2b171302e31ca4f768bd67703 (repository archived 2025-05-16)",
+  "license": "Apache-2.0",
+  "used": [
+   "extractor.LLMExtractor.extract_subsentence_claims (official prompt LLM_Triplet_To_Claim_PROMPT_Q, temperature 0)",
+   "base.RCText sentence ids (spaCy rule sentencizer, no model download)",
+   "parse_claims claim->response-sentence attribution"
+  ],
+  "backend": "official custom_llm_api_func hook -> local teacher with ledger (official litellm path retries forever on API errors and cannot be budgeted)",
+  "official_gap": "prompt states questions/opinions/speculations are not claims -> separate implicit-premise extraction (P)"
+ },
+ "environments": {
+  "minicheck": {
+   "path": "/opt/tokkio-data0/tokkio_envs/naa-semver-minicheck-py312",
+   "lock": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/envs/minicheck.lock.txt",
+   "lock_sha256": "06bfc925c1ab55e0cd04476a48337c1fee8eb39e8b73e911838703ff440241a1",
+   "key": "vllm 0.10.1, torch 2.7.1+cu128, transformers 4.55.4, minicheck 0.1.0 (b58b9fa), nltk 3.10.4"
+  },
+  "refchecker": {
+   "path": "/opt/tokkio-data0/tokkio_envs/naa-semver-refchecker-py311",
+   "lock": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/envs/refchecker.lock.txt",
+   "lock_sha256": "682f20724e8d7f222486995afbe2851896538422399d287e971ed7c16d71432d",
+   "key": "refchecker 0.2.17, litellm 1.112.1, spacy 3.8.18, torch 2.5.1+cpu, transformers 4.57.6"
+  },
+  "existing_envs_touched": false
+ },
+ "downloads_requested_GB": 32.22,
+ "privacy": "all processing local; no data leaves the host; no paid calls"
+}

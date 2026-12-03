@@ -1,0 +1,112 @@
+{
+  "schema": "naa-a-calibration60-evaluation-contract-v1",
+  "reference": "researcher decision-7 execution authorization 2026-12-03",
+  "original_review_seal": "f797bc2da7adac700b671ce10268e8b8df852c4993673e774a5a49628f69cce8",
+  "populations": {
+    "regression": 50,
+    "calibration": 60,
+    "fixed_pool": 1700,
+    "stage1": 110
+  },
+  "label_identity": "AI source/applicability review; not independent human gold",
+  "exposure": {
+    "stage1_conclusions_read_before_original_seal": false,
+    "freeze_original_before_model_results": true,
+    "repair_target_requires_separate_blind_review": true,
+    "original_review_labels_must_not_feed_prompt_tuning": true,
+    "using_60_to_modify_method_removes_independent_validation_status": true,
+    "maximum_calibration_corrections": 1
+  },
+  "metrics": {
+    "final_parse_failure": {
+      "unit": "final logical call, separately E/P/M/J/JM/R and original/recheck",
+      "numerator": "final parse failures including malformed official extraction; empty/Abstain reported separately and never semantic success",
+      "denominator": "all executed logical calls of that kind; additionally report planned, not executed, transport failure and all retry attempts",
+      "max_rate": 0.05
+    },
+    "final_truncation": {
+      "unit": "same per-call-kind scope",
+      "numerator": "logical calls ending truncated",
+      "denominator": "all executed logical calls of that kind; report physical attempt truncation as well",
+      "max_rate": 0.05
+    },
+    "accepted_severe_errors": {
+      "numerator": "accepted targets with confirmed serious unsupported personal fact, wrong subject or unsupported state upgrade in the independent-of-tool review",
+      "denominator": "all accepted targets in the fixed calibration; unknown judgments reported separately, never converted to zero errors",
+      "target_count": 0,
+      "model_disagreement_alone_is_confirmed_error": false
+    },
+    "critical_personal_claim_omission": {
+      "numerator": "eligible critical personal claims missing from the actual extraction/premise output, determined by semantic alignment",
+      "denominator": "all eligible judgable critical personal claims in the presealed reference inventory; every reference entry needs coverage/eligibility/unknown status",
+      "max_rate": 0.1,
+      "report_separately": [
+        "E alone",
+        "E plus P",
+        "E plus P plus J/JM additions"
+      ],
+      "reference_inventory_entries": 59,
+      "inventory_count_is_not_automatic_denominator": true,
+      "lexical_overlap_scoring_forbidden": true
+    },
+    "valid_original_retention": {
+      "numerator": "A-valid original tasks kept or restored with identical original target; changed repairs do not count as original retention",
+      "denominator": "all presealed A-valid original tasks, including missing model outputs and exclusions",
+      "actual_denominator": 24,
+      "unjudgable_original_tasks": 16,
+      "min_rate": 0.8
+    },
+    "repair_success": {
+      "numerator": "attempted repairs independently reviewed as valid on both actual inputs, task complete and grounded personalization preserved when required",
+      "denominator": "ALL distinct tasks with an actual R attempt; parse failures, interruptions, missing outputs, unknowns, unsuccessful rechecks and task-incomplete/generic repairs remain in denominator",
+      "min_rate": 0.8,
+      "report_planned_not_executed_separately": true,
+      "original_labels_reused_for_repair": false
+    },
+    "error_accounting": {
+      "report": [
+        "wrong acceptance",
+        "wrong exclusion",
+        "valid-original held unknown",
+        "source-review unknown",
+        "model disagreement",
+        "missing/unexecuted",
+        "actual effective supervision yield"
+      ],
+      "count_by": [
+        "historical retained/risk/ratio-held",
+        "C/Cn/R/short/X",
+        "source",
+        "error type",
+        "memory dependency and grounded behavior"
+      ],
+      "old50_and_new60_must_be_separate": true
+    }
+  },
+  "nonvacuity": {
+    "zero_denominator": "not assessable, never pass",
+    "zero_acceptances": "not sufficient for Stage 2",
+    "zero_repair_attempts": "repair path not validated",
+    "sparse_type_coverage": "report numerators, denominators and uncertainty; only validated types may proceed; no new arbitrary global sample minimum",
+    "all_rejection_or_generic_personalization_removal": "not quality success"
+  },
+  "stage2": {
+    "requires": [
+      "A sealed actual calibration and repaired-target blind judgments",
+      "technical and quality criteria",
+      "valid-original retention and repair-success criteria",
+      "verified category coverage with unknowns retained",
+      "actual remaining-task cost from Stage 1 throughput, repair fraction and fresh recheck cost",
+      "frozen final code, models, data and continuation reason"
+    ],
+    "caps_gpu_seconds": {
+      "stage0": 2400,
+      "stage1": 8000,
+      "stage2": 95000,
+      "total": 105400
+    },
+    "automatic_ordinary_batch_continuation_authorized": true,
+    "training_authorized": false,
+    "formal_test_authorized": false
+  }
+}

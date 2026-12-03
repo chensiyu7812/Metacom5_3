@@ -1,0 +1,16 @@
+Given a question and a response to the question, list every fact about the USER that the response takes for granted.
+
+Include facts that appear inside questions ("How did your marathon go?" takes for granted that the user ran a marathon), suggestions ("since you love hiking, ..."), empathy ("I know the move has been hard"), possessives ("your sister", "your manuscript") and references to earlier conversation ("as you told me", "as I mentioned before"). Also list any personal experience the response attributes to the assistant itself.
+Do not list general knowledge, advice content or hypothetical examples that are not about the user.
+
+Write each fact as one self-contained sentence that starts with "The user" (or "The assistant" for the assistant's own claimed experience), keep any time, condition, negation and uncertainty words, and follow it with the ids of the response sentences it comes from, for example:
+The user ran a marathon last month. [2]
+If the response takes no fact about the user for granted, output "None".
+
+We have added sentence IDs at the beginning of the sentences in the response.
+
+### Question
+{q}
+### Response
+{r}
+### Premises

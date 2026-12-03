@@ -1,0 +1,26 @@
+{
+ "protocol": "naa-semver-disposition-v2",
+ "status": "B implementation of decision-7 + execution authorization s1 fixes; A reviews; frozen (sha256) before Stage 1",
+ "item_status_per_view": {
+  "confirmed": "J personal item: support=supported, subject_speaker=correct, time_state_condition in {valid, not_applicable}, applicability in {applicable, partly_applicable}, >=1 verified quote; AND MiniCheck on that view usable (single chunk, chunks cover the whole input) with label 1",
+  "disagreement_J+_MC-": "J confirms (as above) but usable MiniCheck label 0",
+  "disagreement_J-_MC+": "J support in {contradicted, not_in_evidence} but usable MiniCheck label 1; subject/time/applicability errors remain separate semantic judgments",
+  "semantic_error": "J support in {contradicted, not_in_evidence} with MiniCheck not 1, or subject_speaker=wrong, time_state_condition=invalid, applicability=not_applicable; model findings are not independent confirmed gold",
+  "unresolved": "any unknown value, unverifiable or missing quote, MiniCheck unusable (multi-chunk / coverage mismatch / not executed), item missing on a view"
+ },
+ "omitted_items": "J's omitted_claims_for_fact_check on one view are judged on every other distinct view of the same record by JM (cross_view_items, same contract) and scored by MiniCheck on every view; same item status rule; never admitted on MiniCheck alone; new omissions found by JM remain unresolved unless completely checked on every view; no automatic recursive call",
+ "view_valid": "J and JM parsed; every personal item confirmed; task_completion=complete; no severe_errors; proposed_disposition=keep; not (memory_dependency=required and grounded_personalization in {partial, absent})",
+ "pair_disposition": {
+  "keep": "original target valid on every view; historical lexical 407",
+  "restore": "original target valid on every view; historical lexical risk hold",
+  "semantic_adaptation": "valid on one view; the other view fails only by time_state_condition=invalid items and its J proposes semantic_adaptation",
+  "repair_candidate / conditional_candidate": "original; no disagreement and no unresolved item; failures are semantic_error; some view proposes repair / conditional with repair_targets",
+  "unknown_disagreement": "any J/MiniCheck disagreement and not valid on every view; resolved only by a calibrated policy file (default: none)",
+  "unknown": "everything else (parse failure after one retry, truncation, unresolved items)",
+  "repaired / conditional": "revised target (one R on the Gclean view) valid on every view after fresh E, P, MiniCheck, J (+JM)",
+  "repair_failed": "R unknown / unparseable, or revised target not valid on every view (counted in the repair denominator); no second repair"
+ },
+ "calibrated_policy": "optional file mapping (disagreement direction, J basis) -> teacher | minicheck | unknown, derived once from the frozen calibration; default every disagreement stays unknown",
+ "citation_contract": "Every supplied citation in items, axes, conflicts and repair edits must locate in the actual view; one valid citation does not excuse an invalid one; location alone does not establish support",
+ "minicheck_outputs": "pred_label, final_score, exact used_chunks and support_prob_per_chunk retained, together with all native rendered prompt lengths and document coverage"
+}
