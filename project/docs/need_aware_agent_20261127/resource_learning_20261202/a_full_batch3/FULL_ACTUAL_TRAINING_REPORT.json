@@ -1,0 +1,141 @@
+{
+  "schema": "naa-full-fixed50-uniform-source-quarantine-v1",
+  "source_initial_manifest_sha256": "85d18913b26605bf1dc60577f72ce5b75472190b51955ac85f7eea92a0b8b751",
+  "fixed50_decisions_sha256": "c50c0e992c3bc876cba3c9567e36ad60e70f7940c82d3f9d17394e7f53304152",
+  "initial_rows": 1700,
+  "initial_main": 1360,
+  "actual_memory_base_tasks": 326,
+  "supplements_included": 81,
+  "actual_total_training_rows": 407,
+  "source_risk_holds": 1053,
+  "source_risk_main_holds": 1034,
+  "risk_flag_counts_overlapping": {
+    "unanchored_personal_premise": 575,
+    "unanchored_possessive": 801,
+    "assistant_only_original_reconstruction": 36,
+    "current_assistant_experience": 11,
+    "unanchored_vocative": 41,
+    "fixed50_explicit_source_hold": 29,
+    "background_withdrawal_anchor_collision": 15
+  },
+  "ratio_tail_trim": 240,
+  "main_condition_counts": {
+    "C": 84,
+    "R": 73,
+    "Cn": 169
+  },
+  "condition_counts": {
+    "C": 91,
+    "R": 77,
+    "Cn": 174,
+    "original_short_context": 29,
+    "X:reused_supplement": 36
+  },
+  "target_source_counts": {
+    "PersonaMem official correct reply verbatim": 342,
+    "ESConv_original_human": 21,
+    "existing source-repaired PersonaMem reply": 36,
+    "PrefEval released reminder-method response exact prefix": 8
+  },
+  "supplement_role_counts": {
+    "forget_boundary": 16,
+    "ordinary_ESC": 21,
+    "ordinary_no_memory": 18,
+    "boundary": 2,
+    "explicit_preference": 8,
+    "legacy_memory": 16
+  },
+  "training_tokens": {
+    "G1": {
+      "prompt": 2423461,
+      "target": 29759,
+      "full_sequence": 2453220,
+      "max_sequence": 8468
+    },
+    "Gclean": {
+      "prompt": 228503,
+      "target": 29759,
+      "full_sequence": 258262,
+      "max_sequence": 1389
+    }
+  },
+  "paired_contract": {
+    "rows": 407,
+    "evidence_changed": 287,
+    "identical": 120
+  },
+  "prior15_source_holds_preserved": true,
+  "targets_rewritten": 0,
+  "newly_added_records": 0,
+  "data_semantically_certified": false,
+  "training_authorized": false,
+  "limits": "Fixed source-risk heuristic plus 50 AI-reviewed cases. Retention is not entailment or clinical validation. No formal test accessed.",
+  "date_jst": "2026-12-03",
+  "main_category_counts": {
+    "stereotypical_pref": 72,
+    "therapy_background": 31,
+    "neutral_preferences": 99,
+    "anti_stereotypical_pref": 99,
+    "health_and_medical_conditions": 25
+  },
+  "main_evidence_ge6000": 242,
+  "g1_rows_longer_than_smoke_max8330": 154,
+  "supplement_fraction": 0.19901719901719903,
+  "fits": {
+    "G1": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/G1.fit.jsonl",
+      "sha256": "17904a581a7a7e288d83ec3946435fcc7f85083784f2cd83f3f9b5944b580494",
+      "check": "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_final_checks_v1/G1.check.json",
+      "check_sha256": "b11e39eb9f2fd908aa924b99afe70172f0f49b12b4425c2a7a28ae9aaa2d2803",
+      "smoke_budget": {
+        "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+        "margin": 1.25,
+        "memory_note": "peak memory measured only up to the smoke max sequence; longer rows need their own check",
+        "memory_within_smoke": false,
+        "planned_s": 3514,
+        "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+        "reserve_s": 300.0,
+        "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+        "smoke_max_seq": 8330,
+        "smoke_peak_reserved_GiB": 24.86,
+        "steady_tokens_per_s": 1587.3,
+        "tokens_per_arm": 4906440,
+        "tokens_per_s": 1483.9,
+        "worst_s": 4692
+      }
+    },
+    "Gclean": {
+      "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_matched_filtered_v1/Gclean.fit.jsonl",
+      "sha256": "f5c85013bb6ae3ba8d86de3f30f95388bd24527099075ebde02eda139ba6676e",
+      "check": "/opt/tokkio-data0/naa/resource_learning_20261202/a/full_final_checks_v1/Gclean.check.json",
+      "check_sha256": "c8d5a0683760f6bf7742b279bb32e61be989f9eb44a6012edfa8f57bf642d689",
+      "smoke_budget": {
+        "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+        "margin": 1.25,
+        "memory_note": null,
+        "memory_within_smoke": true,
+        "planned_s": 555,
+        "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+        "reserve_s": 300.0,
+        "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+        "smoke_max_seq": 8330,
+        "smoke_peak_reserved_GiB": 24.86,
+        "steady_tokens_per_s": 1587.3,
+        "tokens_per_arm": 516524,
+        "tokens_per_s": 1483.9,
+        "worst_s": 994
+      }
+    }
+  },
+  "final_manifest_sha256": "3be6da21a23e1c405b4ddf12615a9e1160d05f2578917fc04803f5aa488c2e9f",
+  "checks": {
+    "paired_ids_targets_order": true,
+    "records_equal_original": true,
+    "official_replies_verbatim": true,
+    "prior15_holds_absent": true,
+    "frozen5000_and_first500_manifests_unchanged": true,
+    "full_native_encoding_zero_overcap": true,
+    "formal_test_opened": false,
+    "new_gpu_seconds": 0
+  }
+}

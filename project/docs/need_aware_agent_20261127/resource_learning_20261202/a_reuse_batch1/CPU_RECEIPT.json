@@ -1,0 +1,241 @@
+{
+  "schema": "naa-a-existing-supervision-cpu-receipt-v1",
+  "release": {
+    "schema": "naa-existing-supervision-release-v1",
+    "fit_rows": 472,
+    "core_rows": 72,
+    "sources": {
+      "legacy": 64,
+      "prefeval": 8,
+      "esconv": 400
+    },
+    "source_types": {
+      "L3": 437,
+      "L1": 35
+    },
+    "target_origins": {
+      "existing source-repaired PersonaMem reply": 64,
+      "PrefEval released reminder-method response exact prefix": 8,
+      "ESConv_original_human": 400
+    },
+    "g0_generated_targets": 0,
+    "near_8k_evidence": 52,
+    "sequence_max": 8355,
+    "sequence_cap": 12000,
+    "evidence_budget": 8192,
+    "quarantine": 150,
+    "g0_requests_pending": 3524,
+    "g2_negative_candidates": 6,
+    "g2_source_violation_checked": 2,
+    "g2_training_authorized": false,
+    "memcalib_natural_reader_rows": 0,
+    "memcalib_auxiliary_records": 3375,
+    "frozen_eval_hashes": {
+      "runtime/runtime_dev.jsonl": "b2634c404ce6a98634239cae29388c896f19447a2686c64d2541519dffb408ce",
+      "evaluation/eval_dev_private.jsonl": "dbbfff4aa0d10396024b5f2d67b4cbbb6c17f990f18e76ad93109d9b3239541a"
+    },
+    "source_manifest_sha256": "b6e95717be911580c29e1d8f8414ac6efa2360c0d873bc2506597e09c484a9d6",
+    "review_sha256": "06bcee827d249c0bd1efb1c2bca0499bf88cde8e2f861534b91718b73a625f89",
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "model_weight_downloads": 0
+  },
+  "source_counts": {
+    "personamem": {
+      "rows": 16601,
+      "owners": 714,
+      "families": 709,
+      "reclaimed_rows": 14383,
+      "reclaimed_owners": 618,
+      "excluded": {
+        "protected_family": 1921,
+        "invalid_source": 27
+      }
+    },
+    "legacy": {
+      "source_rows": 65,
+      "accepted": 65,
+      "statuses": {
+        "accepted_programmatically": 65
+      },
+      "natural_target_origin": "unchanged official source replies from existing repaired supervision",
+      "legacy_negative_candidates": 6,
+      "near_8k_evidence": 53,
+      "evidence_range": [
+        6247,
+        8174
+      ],
+      "max_sequence": 8355,
+      "sample_n": 8
+    }
+  },
+  "memcalib": {
+    "general_records_seen": 3375,
+    "source_records_valid": 3375,
+    "invalid_records": 0,
+    "memory_atoms": 52659,
+    "labels": {
+      "Control": 2695,
+      "Ignore": 45372,
+      "Bound": 4592
+    },
+    "memory_blocks": 16838,
+    "upstream_sources": {
+      "HuggingFaceH4/ultrachat_200k": 2135,
+      "OpenAssistant/oasst1": 427,
+      "OpenAssistant/oasst2": 813
+    },
+    "correction_action_records": 41,
+    "natural_responses_available": 0,
+    "duplicate_query_families": 3,
+    "test_file_opened": false
+  },
+  "prefeval": {
+    "official_train_topics": [
+      "entertain_games",
+      "entertain_shows",
+      "travel_activities",
+      "travel_restaurant",
+      "travel_hotel",
+      "lifestyle_dietary",
+      "entertain_music_book",
+      "lifestyle_beauty",
+      "shop_home",
+      "entertain_sports",
+      "shop_fashion",
+      "education_learning_styles",
+      "lifestyle_fit",
+      "lifestyle_health",
+      "professional_work_location_style",
+      "pet_ownership"
+    ],
+    "official_heldout_topics": [
+      "travel_transportation",
+      "shop_technology",
+      "education_resources",
+      "shop_motors"
+    ],
+    "official_heldout_metadata_rows": 180,
+    "two_turn_training_rows": 820,
+    "accepted_programmatically": 157,
+    "statuses": {
+      "accepted_programmatically": 157,
+      "no_complete_reply_prefix": 318,
+      "protected_preference_family": 225,
+      "source_join_not_unique": 27,
+      "duplicate_preference": 1,
+      "existing_sensitive_scope": 73,
+      "non_first_person_scope": 19
+    },
+    "exact_reply_prefixes": 120,
+    "stratified_sample_n": 30,
+    "semantic_review": "30 sampled; 8 admitted individually; remaining source replies withheld",
+    "background_file_used": false
+  },
+  "bounded_review": {
+    "prefeval": 30,
+    "prefeval_admitted": 8,
+    "legacy": 8,
+    "legacy_holds": 1,
+    "memcalib_atoms": 9,
+    "memcalib_coherent": 8,
+    "memcalib_rubric_ambiguity": 1,
+    "independent_human_reviews": 0
+  },
+  "b_native_check": {
+    "encoded": 472,
+    "render": {
+      "as_given": 408,
+      "b_rendered": 64
+    },
+    "over_cap_refused": 0,
+    "seq_tokens": {
+      "max": 8355,
+      "p50": 446,
+      "p95": 8189
+    },
+    "turn_end": 248046,
+    "max_train_sequence": 12000,
+    "executor_head": "83e7cf481fb8de5a63d8b6cd4c63a3d3a08b0eb3"
+  },
+  "g0_requests": {
+    "by_source_type": {
+      "L1": 3524
+    },
+    "counts": {
+      "exact_duplicates": 0,
+      "logical_ready": 3524,
+      "physical_unique": 3524
+    },
+    "cpu_seconds": 37.0,
+    "input_tokens": {
+      "max": 1356,
+      "p50": 601,
+      "p95": 881
+    },
+    "max_new_tokens": 384,
+    "protocol": "naa-rl-target-requests-v1",
+    "render": {
+      "as_given": 3524
+    },
+    "runner_manifest_sha256": null,
+    "targets_sha256": "74f756eb5da5042fd47fc9876e45adc8cd58f97ff83d08e4263f19f68b0f110d"
+  },
+  "token_budget": {
+    "schema": "naa-reuse-native-budget-input-v2",
+    "tokenizer": "existing local Qwen35 native inference chat template",
+    "input_sha256": "74f756eb5da5042fd47fc9876e45adc8cd58f97ff83d08e4263f19f68b0f110d",
+    "pending_requests": {
+      "n": 3524,
+      "total": 2131158,
+      "min": 63,
+      "p50": 601,
+      "p95": 881,
+      "max": 1356
+    },
+    "proposed_max_new_tokens": 384,
+    "output_cap_source": "B TARGET_MAX_NEW_TOKENS; natural replies only; MCQ remains 64",
+    "proposed_output_token_ceiling": 1353216,
+    "over_12000_with_reserved_output": [],
+    "memcalib_student_prompts": {
+      "n": 3375,
+      "total": 1417625,
+      "min": 155,
+      "p50": 377,
+      "p95": 763,
+      "max": 1609
+    },
+    "actual_calls": 0,
+    "paid_cost_actual": 0,
+    "gpu_seconds_actual": 0,
+    "execution_authorized": false,
+    "limits": "Token accounting only. B must submit measured runtime/VRAM and actual monetary/resource budget for researcher approval; no hard truncation."
+  },
+  "isolation_summary": {
+    "schema": "naa-reuse-isolation-v1",
+    "prefeval_protected_families": 408,
+    "prior_pm_esconv_protected_owners": 126,
+    "total_forbidden_owners": 534,
+    "fit_rows_checked": 472,
+    "fit_forbidden_overlap": 0,
+    "formal_benchmark_opened": false,
+    "external_memcalib_origin_owner": "not released; cannot establish original-person independence across corpora"
+  },
+  "historical_unchanged": {
+    "artifacts": 116,
+    "source_files": 621
+  },
+  "tests": {
+    "passed": 19,
+    "command": "PYTHONPATH=project/src python -m pytest -q project/tests/test_naa_resource_reuse.py project/tests/test_naa_resource_learning_a.py"
+  },
+  "limits": "CPU preparation only; no semantic accuracy estimate, no independent human audit, no GPU memory/throughput/learning result",
+  "source_verification": {
+    "status": "PASS",
+    "esconv_source_targets_and_contexts": 400,
+    "prefeval_exact_source_spans": 8,
+    "esconv_file_sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+    "esconv_split_sha256": "0199fbe1cad5f42aacfd2ba52a92bc6530dfcb33a82bb7bb7e81e5abb6e63e63"
+  }
+}

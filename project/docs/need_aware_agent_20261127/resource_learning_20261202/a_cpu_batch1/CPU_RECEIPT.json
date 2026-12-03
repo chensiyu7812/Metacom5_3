@@ -1,0 +1,226 @@
+{
+  "authority_commit": "a8852ac157f94f619dae5485e7b60eb0d3fbb936",
+  "b_interface_verified_head": "5c1025fad1808773e285f937f19135e0603f73e8",
+  "data_manifest_sha256": "3a6de0477afe858955466fa0bf7e786f436f4a31991172fc50589b197e4ee06a",
+  "audit": {
+    "status": "PASS_CPU_STRUCTURAL_ONLY",
+    "artifact_hashes_checked": 116,
+    "historical_source_hashes_unchanged": 621,
+    "lineage_rows": 20610,
+    "disjoint_keys": [
+      "owner_id",
+      "family_id",
+      "snippet_hash"
+    ],
+    "legal_runtime_tasks": 800,
+    "fit": 431,
+    "tune": 42,
+    "l2_same_evidence_two_anchor_groups": 7,
+    "l2_exact_string_swaps": 6,
+    "diagnostic_reference_pairs": 448,
+    "blind_audit_n_per_reviewer": 80,
+    "independent_human_reviews": 0,
+    "controlled_semantically_accepted": 0,
+    "g0_requests": 417,
+    "g0_prompt_tokens": 165019,
+    "proposed_g0_output_token_cap": 106752,
+    "actual_g0_outputs": 0,
+    "training_steps": 0,
+    "gpu_seconds": 0,
+    "paid_calls": 0,
+    "formal_answers_read": false,
+    "limits": "CPU checks do not certify semantic labels, GPU feasibility, training readiness, or method effectiveness"
+  },
+  "training_source_summary": {
+    "amendment": "researcher 2026-12-02 five clarifications",
+    "fit_n": 431,
+    "tune_n": 42,
+    "source_counts": {
+      "fit": {
+        "A_bounded_source_review": 17,
+        "A_constructed_pair": 14,
+        "ESConv_original_human": 400
+      },
+      "tune": {
+        "A_bounded_source_review": 2,
+        "ESConv_original_human": 40
+      }
+    },
+    "g0_self_distilled_accepted": 0,
+    "g0_queue_counts": {
+      "fit": {
+        "L1": 17,
+        "L3": 400
+      },
+      "tune": {
+        "L1": 2,
+        "L3": 40
+      }
+    },
+    "long_evidence_n": 33,
+    "long_evidence_range": [
+      4811,
+      8189
+    ],
+    "evidence_counter": "max(Qwen35 native, Gemma4 native); identical to B deployment",
+    "at_least_95pct_8192_evidence_n": 31,
+    "long_sequence_range": [
+      4912,
+      8330
+    ],
+    "long_context_semantically_ready": 0,
+    "training_ready": false,
+    "blockers": [
+      "G0 preferred targets not generated/checked",
+      "long context labels need source review",
+      "fit total <1200",
+      "verified L2 groups <500"
+    ],
+    "training_max_sequence": null,
+    "implicit_4096_fallback": false,
+    "training_required_evidence_budget": 8192,
+    "smoke": "B: approved 20-step smoke on real ~8k evidence sequences; may use gradient checkpointing; report measured OOM/VRAM/throughput; researcher decides if not fitting",
+    "dselect_reader_reporting": {
+      "G0": "method:A",
+      "G1": "method:E",
+      "G2": "method:B",
+      "same_selector": "S0",
+      "required": [
+        "strict format failure rate",
+        "finish_reason=length rate",
+        "actual output_tokens",
+        "64-token violations and missing metadata"
+      ]
+    },
+    "first_week_selector_reporting": "B: S0/S1/S2 GPU batch throughput, batch size, candidate length distribution, warmup, cache state, elapsed seconds, GPU seconds, candidate/task denominators; estimate full test runtime from measured stages",
+    "model_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_read": false
+  },
+  "effective_sequence_cap_correction": {
+    "value": 12000,
+    "b_commit": "5c1025fad1808773e285f937f19135e0603f73e8",
+    "legacy_value": 4096,
+    "historical_handoff_v2_null_is_superseded": true
+  },
+  "reader_check": {
+    "cap_role": "effective",
+    "render": {
+      "as_given": 400,
+      "b_rendered": 31
+    },
+    "over_cap_refused": 0,
+    "encoded": 431,
+    "seq_tokens": {
+      "max": 8330,
+      "p50": 427,
+      "p95": 8221
+    },
+    "evidence_tokens_by_source_type": {
+      "L1": {
+        "at_least_deploy_fraction": 0.9412,
+        "max": 8191,
+        "p50": 8180,
+        "p95": 8191,
+        "rows": 17
+      },
+      "L2": {
+        "at_least_deploy_fraction": 1.0,
+        "max": 8190,
+        "p50": 8182,
+        "p95": 8190,
+        "rows": 14
+      }
+    }
+  },
+  "diagnostics": {
+    "diag_tasks": 500,
+    "prepared_inputs": {
+      "N": 500,
+      "O": 500,
+      "Direct": 448,
+      "Direct+seeded_background": 448
+    },
+    "pending_or_na": {
+      "PENDING_B_SUPPLY": 1000,
+      "STRUCTURAL_NA": 104
+    },
+    "reference_pairs": 448,
+    "controlled": {
+      "unrelated": {
+        "matched_candidate_semantics_pending": 448,
+        "not_constructed": 52
+      },
+      "other_holder": {
+        "not_constructed": 324,
+        "matched_candidate_semantics_pending": 176
+      },
+      "temporal_competition": {
+        "matched_candidate_semantics_pending": 447,
+        "not_constructed": 53
+      }
+    },
+    "controlled_semantically_accepted": 0,
+    "model_calls": 0,
+    "paid_calls": 0,
+    "only_tokenizer_loaded": true,
+    "count_tokenizer": "max(Qwen35 native, Gemma4 native), same as B deployment",
+    "limitations": "Cn composites are not claimed neutral. Controlled candidates cannot run before semantic acceptance; no model outputs inspected."
+  },
+  "native_cn_repair": {
+    "changed_pairs": 37,
+    "max_uncorrected": 8215,
+    "max_corrected": 8192
+  },
+  "literature": {
+    "MemCalib_html_sha256": "d742d16d14c1dbf59eff1026825cdfd606a27d66095f9a12f2efbf9523b0c09f",
+    "ConMem_html_sha256": "3affb813c5a6539388716dd020aa57c50cccf4b0bbcd4c0b0bf09cae00ce2a90",
+    "MemCalib_code_commit": "8eb018c18e9da84ba24fc2278a3ed5f906e80e47",
+    "RealPref_code_commit": "3493fe23c1a5cabee699bfb071c5d6b789e00dce",
+    "MemCalib_train": {
+      "repo": "ZiLaotou/MemCalib",
+      "revision": "70050dd3fe824ad66c156a5bf67f87944ef38cd7",
+      "complete_train_path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/literature/MemCalib_train_v2.full.jsonl",
+      "complete_train_sha256": "deb5ea73e6c9aa3cec64bef128d88d8766ada1e6c81c6337de0fbacb3c426292",
+      "rows": 13500,
+      "domains": {
+        "coding": 3375,
+        "health_seed": 6750,
+        "general": 3375
+      },
+      "allowed_general_rows": 3375,
+      "general_sources": {
+        "HuggingFaceH4/ultrachat_200k": 2135,
+        "OpenAssistant/oasst1": 427,
+        "OpenAssistant/oasst2": 813
+      },
+      "row_key_sets": [
+        [
+          "domain",
+          "id",
+          "memories",
+          "memory_blocks",
+          "question",
+          "source_dataset"
+        ]
+      ],
+      "released_response_pair_fields": false,
+      "native_owner_mapping": "UNRESOLVED",
+      "training_admitted": 0,
+      "l2_admitted": 0,
+      "test_opened": false,
+      "license": "dataset CC-BY-SA-4.0; upstream per-row attribution required",
+      "partial_download_excluded": "MemCalib_train.jsonl (first attempt capped at 256 MiB; retained; NEVER consumed)",
+      "decision": "sole allowed supplemental source inspected; atoms/rubrics are not chosen/rejected response pairs; no automatic L2 admission"
+    }
+  },
+  "cpu_tests": {
+    "passed": 36,
+    "failed": 0,
+    "scope": "A resource learning + existing data/WP3 supply/reply regressions"
+  },
+  "human_reviews": 0,
+  "results_status": "NOT_RUN",
+  "fit_long_smoke_candidates": 29
+}

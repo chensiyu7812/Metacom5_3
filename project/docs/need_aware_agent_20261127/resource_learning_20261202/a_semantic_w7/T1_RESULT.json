@@ -1,0 +1,469 @@
+{
+  "protocol": "naa-t1-ddiag-real-v1",
+  "run_id": "naarun:0e953372f88070611dacfdfdd10d86241d526cd19178bf09d435fab322a609ce",
+  "manifest_sha256": "34c7db76ce0d2e2980f45c30eb2f0faf80657ce7a3306263d7c0ea26f0e21794",
+  "models": {
+    "Qwen35": {
+      "protocol": "naa-resource-learning-cluster-v1",
+      "formal": false,
+      "partitions": {
+        "diag": {
+          "arms": {
+            "diag:N": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 121,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.242,
+              "completed_n": 500,
+              "format_failure_n": 0,
+              "format_failure_rate_completed": 0.0,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.242,
+                0.242
+              ],
+              "outcomes": {
+                "semantic_error": 379,
+                "correct": 121
+              }
+            },
+            "diag:O": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 161,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.322,
+              "completed_n": 500,
+              "format_failure_n": 0,
+              "format_failure_rate_completed": 0.0,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.322,
+                0.322
+              ],
+              "outcomes": {
+                "semantic_error": 339,
+                "correct": 161
+              }
+            },
+            "diag:B1": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 196,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.392,
+              "completed_n": 500,
+              "format_failure_n": 4,
+              "format_failure_rate_completed": 0.008,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.392,
+                0.392
+              ],
+              "outcomes": {
+                "semantic_error": 300,
+                "correct": 196,
+                "format_failure": 4
+              }
+            },
+            "diag:E0": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 190,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.38,
+              "completed_n": 500,
+              "format_failure_n": 3,
+              "format_failure_rate_completed": 0.006,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.38,
+                0.38
+              ],
+              "outcomes": {
+                "semantic_error": 307,
+                "correct": 190,
+                "format_failure": 3
+              }
+            },
+            "diag:C": {
+              "fixed_n": 500,
+              "executed_n": 448,
+              "not_run_n": 52,
+              "correct_n": 287,
+              "structural_na_n": 52,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.640625,
+              "completed_n": 448,
+              "format_failure_n": 0,
+              "format_failure_rate_completed": 0.0,
+              "length_metadata_known_n": 448,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.574,
+                0.678
+              ],
+              "outcomes": {
+                "correct": 287,
+                "semantic_error": 161,
+                "structural_na": 52
+              }
+            },
+            "diag:Cn": {
+              "fixed_n": 500,
+              "executed_n": 448,
+              "not_run_n": 52,
+              "correct_n": 202,
+              "structural_na_n": 52,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.45089285714285715,
+              "completed_n": 448,
+              "format_failure_n": 2,
+              "format_failure_rate_completed": 0.004464285714285714,
+              "length_metadata_known_n": 448,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 0,
+              "length_truncation_rate_known": 0.0,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.404,
+                0.508
+              ],
+              "outcomes": {
+                "correct": 202,
+                "semantic_error": 244,
+                "structural_na": 52,
+                "format_failure": 2
+              }
+            }
+          },
+          "comparisons": [],
+          "primary_diagnostic": {
+            "comparison": "diag:Cn-diag:C",
+            "fixed_n": 500,
+            "complete_pairs": 448,
+            "clusters": 40,
+            "fixed_delta_bounds": [
+              -0.274,
+              -0.066
+            ],
+            "discordance": 0.27455357142857145,
+            "delta": -0.18973214285714285,
+            "ci95": [
+              -0.2328159645232816,
+              -0.1479028697571744
+            ],
+            "p_value": 9.999000099990002e-05,
+            "p_assumption": "independent owner/source clusters; symmetry of cluster paired differences under null",
+            "unit": "whole source cluster, task-weighted mean within resampled population",
+            "inference_scope": "complete executed pairs including technical/format failures; missing-run bounds separate",
+            "p_method": "Monte Carlo cluster sign-flip; plus-one correction",
+            "bootstrap_replicates": 10000,
+            "seed": 20261202
+          }
+        }
+      }
+    },
+    "G0e": {
+      "protocol": "naa-resource-learning-cluster-v1",
+      "formal": false,
+      "partitions": {
+        "diag": {
+          "arms": {
+            "diag:N": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 34,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.068,
+              "completed_n": 500,
+              "format_failure_n": 344,
+              "format_failure_rate_completed": 0.688,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 111,
+              "length_truncation_rate_known": 0.222,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.068,
+                0.068
+              ],
+              "outcomes": {
+                "format_failure": 344,
+                "correct": 34,
+                "semantic_error": 122
+              }
+            },
+            "diag:O": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 79,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.158,
+              "completed_n": 500,
+              "format_failure_n": 294,
+              "format_failure_rate_completed": 0.588,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 271,
+              "length_truncation_rate_known": 0.542,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.158,
+                0.158
+              ],
+              "outcomes": {
+                "format_failure": 294,
+                "semantic_error": 127,
+                "correct": 79
+              }
+            },
+            "diag:B1": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 203,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.406,
+              "completed_n": 500,
+              "format_failure_n": 35,
+              "format_failure_rate_completed": 0.07,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 32,
+              "length_truncation_rate_known": 0.064,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.406,
+                0.406
+              ],
+              "outcomes": {
+                "semantic_error": 262,
+                "format_failure": 35,
+                "correct": 203
+              }
+            },
+            "diag:E0": {
+              "fixed_n": 500,
+              "executed_n": 500,
+              "not_run_n": 0,
+              "correct_n": 234,
+              "structural_na_n": 0,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.468,
+              "completed_n": 500,
+              "format_failure_n": 33,
+              "format_failure_rate_completed": 0.066,
+              "length_metadata_known_n": 500,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 31,
+              "length_truncation_rate_known": 0.062,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.468,
+                0.468
+              ],
+              "outcomes": {
+                "correct": 234,
+                "semantic_error": 233,
+                "format_failure": 33
+              }
+            },
+            "diag:C": {
+              "fixed_n": 500,
+              "executed_n": 448,
+              "not_run_n": 52,
+              "correct_n": 300,
+              "structural_na_n": 52,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.6696428571428571,
+              "completed_n": 448,
+              "format_failure_n": 27,
+              "format_failure_rate_completed": 0.060267857142857144,
+              "length_metadata_known_n": 448,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 23,
+              "length_truncation_rate_known": 0.05133928571428571,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.6,
+                0.704
+              ],
+              "outcomes": {
+                "correct": 300,
+                "semantic_error": 121,
+                "structural_na": 52,
+                "format_failure": 27
+              }
+            },
+            "diag:Cn": {
+              "fixed_n": 500,
+              "executed_n": 448,
+              "not_run_n": 52,
+              "correct_n": 229,
+              "structural_na_n": 52,
+              "budget_not_run_n": 0,
+              "accuracy_executed": 0.5111607142857143,
+              "completed_n": 448,
+              "format_failure_n": 32,
+              "format_failure_rate_completed": 0.07142857142857142,
+              "length_metadata_known_n": 448,
+              "length_metadata_missing_n": 0,
+              "length_truncated_n": 32,
+              "length_truncation_rate_known": 0.07142857142857142,
+              "output_token_metadata_missing_n": 0,
+              "over_64_token_n": 0,
+              "fixed_denominator_bounds": [
+                0.458,
+                0.562
+              ],
+              "outcomes": {
+                "correct": 229,
+                "semantic_error": 187,
+                "structural_na": 52,
+                "format_failure": 32
+              }
+            }
+          },
+          "comparisons": [],
+          "primary_diagnostic": {
+            "comparison": "diag:Cn-diag:C",
+            "fixed_n": 500,
+            "complete_pairs": 448,
+            "clusters": 40,
+            "fixed_delta_bounds": [
+              -0.246,
+              -0.038
+            ],
+            "discordance": 0.2611607142857143,
+            "delta": -0.15848214285714285,
+            "ci95": [
+              -0.20823798627002288,
+              -0.10961892065826975
+            ],
+            "p_value": 9.999000099990002e-05,
+            "p_assumption": "independent owner/source clusters; symmetry of cluster paired differences under null",
+            "unit": "whole source cluster, task-weighted mean within resampled population",
+            "inference_scope": "complete executed pairs including technical/format failures; missing-run bounds separate",
+            "p_method": "Monte Carlo cluster sign-flip; plus-one correction",
+            "bootstrap_replicates": 10000,
+            "seed": 20261202
+          }
+        }
+      }
+    }
+  },
+  "physical_calls": 5792,
+  "gpu_seconds": 15221.688998914324,
+  "gpu_seconds_by_model": {
+    "Qwen35": 3713.395513109397,
+    "G0e": 11508.293485804927
+  },
+  "final_status": "FINISHED",
+  "terminal_summaries": [
+    {
+      "completed_unique": 2896,
+      "event": "RUN_SUMMARY",
+      "event_sha256": "9c8660c15fef7087642b59cf7fd39e4f853774d892e7fdf89857c1436f6d8f7a",
+      "global_stop": null,
+      "gpu_seconds": 3713.395513109397,
+      "manifest_sha256": "34c7db76ce0d2e2980f45c30eb2f0faf80657ce7a3306263d7c0ea26f0e21794",
+      "model_stops": {},
+      "pending_logical": [],
+      "physical_calls": 2896,
+      "previous_event_sha256": "1a1a4a5c930c00e5c2e89d5cd1fe0b884021800f2cb801b369dc78621c269a09",
+      "result_kind": "model",
+      "seq": 8903,
+      "status": "FINISHED",
+      "stop_reason": null,
+      "utc": "2026-12-02T16:12:52.606016+00:00",
+      "version": "naa-ledger-v1"
+    },
+    {
+      "completed_unique": 5792,
+      "event": "RUN_SUMMARY",
+      "event_sha256": "9465f303a706b28f57ecb77ce60997eeacb50ad62ba816097461976bf6d346b0",
+      "global_stop": null,
+      "gpu_seconds": 15221.688998914324,
+      "manifest_sha256": "34c7db76ce0d2e2980f45c30eb2f0faf80657ce7a3306263d7c0ea26f0e21794",
+      "model_stops": {},
+      "pending_logical": [],
+      "physical_calls": 5792,
+      "previous_event_sha256": "6c506b278ccd3251e416c19d20849055cc7c2668ea0480e1b33d70e9c8e2ca17",
+      "result_kind": "model",
+      "seq": 17599,
+      "status": "FINISHED",
+      "stop_reason": null,
+      "utc": "2026-12-02T19:26:53.806165+00:00",
+      "version": "naa-ledger-v1"
+    }
+  ],
+  "failed_attempts": {},
+  "final_cell_statuses": {
+    "Qwen35|diag:N|completed": 500,
+    "Qwen35|diag:O|completed": 500,
+    "Qwen35|diag:B1|completed": 500,
+    "Qwen35|diag:E0|completed": 500,
+    "Qwen35|diag:C|completed": 448,
+    "Qwen35|diag:Cn|completed": 448,
+    "Qwen35|diag:C|not_evaluable": 52,
+    "Qwen35|diag:Cn|not_evaluable": 52,
+    "G0e|diag:N|completed": 500,
+    "G0e|diag:O|completed": 500,
+    "G0e|diag:B1|completed": 500,
+    "G0e|diag:E0|completed": 500,
+    "G0e|diag:C|completed": 448,
+    "G0e|diag:Cn|completed": 448,
+    "G0e|diag:C|not_evaluable": 52,
+    "G0e|diag:Cn|not_evaluable": 52
+  },
+  "evidence_rule": "B original native-render identity; no rerun or material replacement",
+  "source_semantics": "C/Cn locations are not semantic sufficiency gold; Cn change is not proof of conflict resolution",
+  "formal_test_opened": false,
+  "new_gpu_seconds": 0,
+  "training_executed": false
+}

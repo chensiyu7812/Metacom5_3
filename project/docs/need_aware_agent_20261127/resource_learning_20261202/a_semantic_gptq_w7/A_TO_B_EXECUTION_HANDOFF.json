@@ -1,0 +1,95 @@
+{
+  "schema": "naa-a-decision7-teacher-unblock-handoff-v1",
+  "role": "A; B is sole GPU executor",
+  "researcher_authorized": true,
+  "source_prs": {
+    "A_PR64": "9dbbfb30a86f7943ac3779b1fe45779893c273c3",
+    "B_PR56": "b6223b3e"
+  },
+  "teacher": {
+    "repo": "Qwen/Qwen3.5-27B-GPTQ-Int4",
+    "approved_revision_prefix": "8f0c09f2",
+    "approx_download_GB": 30.24,
+    "runtime": "isolated vLLM 0.19.1",
+    "actual_download_load_execution_receipt": "B to supply; not asserted completed by A",
+    "maximum_teacher_replacements": 1
+  },
+  "caps_gpu_seconds": {
+    "stage0": 3600,
+    "stage1": 8000,
+    "stage2": 93800,
+    "total": 105400
+  },
+  "stage0_used_gpu_seconds": 2011.6,
+  "stage0_remaining_gpu_seconds": 1588.4,
+  "sealed_stage0_summary": {
+    "path": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/semver/plan/STAGE0_SUMMARY.json",
+    "sha256": "06c04dd8da6598d4e492164f406063da1294a88a8bfa300b40d50d1e069afe8e"
+  },
+  "original_review": {
+    "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_calibration60_pre_model_v1",
+    "manifest_sha256": "f797bc2da7adac700b671ce10268e8b8df852c4993673e774a5a49628f69cce8",
+    "counts": {
+      "valid": 24,
+      "unknown": 16,
+      "invalid": 20
+    },
+    "full_read_sides": 99,
+    "total_sides": 120,
+    "AI_review_not_human_gold": true,
+    "labels_unchanged": true,
+    "labels_for_prompt_tuning": false,
+    "retention_denominator": 24,
+    "minimum_correct_original_retention": 20,
+    "claim_reference_entries": 59,
+    "reference_entries_are_omission_denominator": false
+  },
+  "metrics": {
+    "path": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-semantic-gptq-a/project/docs/need_aware_agent_20261127/resource_learning_20261202/a_semantic_gptq_w7/CALIBRATION_METRICS_V2.json",
+    "sha256": "3977403835f9564ba51bfec50e87a794077051c76953d92ef4c66800a66b9734"
+  },
+  "completed_output_reuse": {
+    "index": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_stage0_reconcile_v1/inventory/REUSE_INDEX.private.jsonl",
+    "E": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_stage0_reconcile_v1/inventory/E.reused.private.jsonl",
+    "P": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_stage0_reconcile_v1/inventory/P.reused.private.jsonl",
+    "M": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_stage0_reconcile_v1/minicheck_recovered/M.recovered.private.jsonl",
+    "inventory_sha256": "e67ea889399da4fa4cff80ca25e07d082e7f401a8d08c8f218dfec55e037e0a3",
+    "recovery_sha256": "1100ee10615900cb695ab74a697bf73c242abe141c358be3e632968499dbe04a",
+    "requires_exact_original_target_view_claim_and_prompt_identities": true,
+    "extractor_model_remains_original_GGUF": true,
+    "empty_and_abstain_not_accepted": true
+  },
+  "old50_debug": {
+    "path": "/opt/tokkio-data0/naa/resource_learning_20261202/a/semantic_stage0_reconcile_v1/OLD50_REGRESSION_OBSERVATIONS.private.json",
+    "sha256": "de5883e8a8f1326426c214e91106232f92f89f7cec14486fdecfe83001429222",
+    "actual_case_count": 3,
+    "no_calibration60_labels": true,
+    "not_accuracy_sample": true
+  },
+  "model_output_handoff": {
+    "reuse_existing_A_receiver": "project/scripts/need_aware/resource_semantic_calibration.py",
+    "original_merge_required_identity": [
+      "example_id",
+      "target_sha256 (raw UTF-8)",
+      "revised=false",
+      "disposition"
+    ],
+    "repairs": "separate changed target file plus all actual R attempts ledger, including failed/missing/unknown; fresh blind review",
+    "J_compact_schema": "B owns implementation; deterministic ID/sentence metadata program-associated; keep source citations and all six semantic dimensions",
+    "reasoning": "native parser with separate final JSON Schema constrained output; no markdown parsing retry loop",
+    "teacher_must_not_read_M_scores": true,
+    "smoke_must_include_actual_repair_and_fresh_rechecks": true
+  },
+  "ordinary_batch_reapproval_needed": false,
+  "third_teacher_authorized": false,
+  "external_upload_authorized": false,
+  "paid_calls_authorized": false,
+  "generator_training_authorized": false,
+  "formal_test_authorized": false,
+  "current_A_delivery": {
+    "new_model_calls": 0,
+    "gpu_seconds": 0,
+    "new_semantically_accepted_training_pairs": 0,
+    "stage1_calibration_results": "not yet provided to A; no success asserted"
+  }
+}
