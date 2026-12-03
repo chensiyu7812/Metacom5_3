@@ -1,0 +1,58 @@
+{
+  "by_source": {
+    "ESConv_train_reserved": 30,
+    "MemCalib_general_train_reserved": 30
+  },
+  "by_split": {
+    "Open-dev": 60
+  },
+  "counts": {
+    "exact_duplicates": 60,
+    "logical_ready": 120,
+    "physical_unique": 60
+  },
+  "cpu_seconds": 3.9,
+  "dev_families_sha256": "658b072bf2e7ac11a179b4a421a8dadca60d2d26c2663760eeb351b51b0b7d0a",
+  "executor_checkout_head": "af7df2a7a9d8ba803a0cdbc360d6ae864e2737c2",
+  "families": 60,
+  "input_tokens": {
+    "dev:R0|ESConv_train_reserved": {
+      "max": 910,
+      "n": 30,
+      "p50": 292,
+      "p95": 686
+    },
+    "dev:R0|MemCalib_general_train_reserved": {
+      "max": 1213,
+      "n": 30,
+      "p50": 432,
+      "p95": 997
+    },
+    "dev:R1|ESConv_train_reserved": {
+      "max": 910,
+      "n": 30,
+      "p50": 292,
+      "p95": 686
+    },
+    "dev:R1|MemCalib_general_train_reserved": {
+      "max": 1213,
+      "n": 30,
+      "p50": 432,
+      "p95": 997
+    }
+  },
+  "max_new_tokens": 384,
+  "protocol": "naa-v21-dev-natural-requests-v1",
+  "r1_equals_r0": 60,
+  "requests_sha256": "aef17798546f710366165d8c682da21e7cc35ddf70a0fec1574e6c00f2146efd",
+  "runner_manifest_sha256": null,
+  "statements": [
+    "B reads dev runtime inputs only (never gold); A scores task completion, behaviour fit, over/under-use, natural support on the sealed exports",
+    "G1 rows: manifest-adapted --methods G1 on this base (same input ids)"
+  ],
+  "status": {
+    "dev:R0|ready": 60,
+    "dev:R1|ready": 60
+  },
+  "tasks": 60
+}
