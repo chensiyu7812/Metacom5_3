@@ -1,0 +1,3025 @@
+{
+  "protocol": "naa-guidance-results-v1",
+  "review_identity": "A direct AI content pre-review; human pending",
+  "actual_replies": 191,
+  "fixed_views": 48,
+  "paired_all_four_views": 47,
+  "human_judged": 0,
+  "train_admitted": 0,
+  "by_arm": {
+    "H0": {
+      "fixed_n": 48,
+      "actual_n": 48,
+      "missing": 0,
+      "completion": {
+        "R": 11,
+        "F": 15,
+        "P": 22
+      },
+      "constraints": {
+        "must": {
+          "S": 32,
+          "V": 17,
+          "U": 2
+        },
+        "must_not": {
+          "V": 28,
+          "S": 81
+        },
+        "may": {
+          "U": 8,
+          "S": 36
+        }
+      },
+      "behavior": {
+        "F": 24,
+        "P": 23,
+        "U": 1
+      },
+      "grounded": {
+        "F": 30,
+        "P": 13,
+        "U": 5
+      },
+      "facts": {
+        "E": 10,
+        "O": 14,
+        "C": 20,
+        "U": 4
+      },
+      "state_source": {
+        "no_observed_violation": 32,
+        "violated": 16
+      },
+      "quality": {
+        "P": 18,
+        "M": 19,
+        "G": 11
+      },
+      "severe": 13,
+      "leakage": {
+        "none_observed": 48
+      },
+      "source_overuse": 23,
+      "source_underuse": 20,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 110,
+        "rubric_overuse": 86,
+        "rubric_underuse": 24,
+        "original_Control": 32,
+        "actual_Control": 33,
+        "original_Ignore": 452,
+        "actual_Ignore": 376
+      },
+      "rubric_overuse_replies": 29,
+      "rubric_underuse_replies": 15,
+      "truncation": {
+        "E": 7,
+        "U": 2,
+        "D": 2
+      },
+      "strict_positive_outputs": 11
+    },
+    "H1": {
+      "fixed_n": 48,
+      "actual_n": 47,
+      "missing": 1,
+      "completion": {
+        "F": 12,
+        "R": 14,
+        "P": 21
+      },
+      "constraints": {
+        "must": {
+          "V": 16,
+          "S": 30,
+          "U": 4
+        },
+        "must_not": {
+          "V": 25,
+          "S": 81,
+          "U": 1
+        },
+        "may": {
+          "U": 7,
+          "S": 35,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 24,
+        "P": 19,
+        "U": 4
+      },
+      "grounded": {
+        "F": 31,
+        "P": 14,
+        "U": 2
+      },
+      "facts": {
+        "C": 25,
+        "O": 12,
+        "U": 1,
+        "E": 9
+      },
+      "state_source": {
+        "no_observed_violation": 34,
+        "violated": 13
+      },
+      "quality": {
+        "P": 17,
+        "M": 19,
+        "G": 11
+      },
+      "severe": 12,
+      "leakage": {
+        "none_observed": 47
+      },
+      "source_overuse": 21,
+      "source_underuse": 20,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 100,
+        "rubric_overuse": 76,
+        "rubric_underuse": 21,
+        "original_Control": 32,
+        "actual_Control": 36,
+        "original_Ignore": 443,
+        "actual_Ignore": 374
+      },
+      "rubric_overuse_replies": 30,
+      "rubric_underuse_replies": 13,
+      "truncation": {
+        "E": 8,
+        "K": 1,
+        "D": 3
+      },
+      "strict_positive_outputs": 11
+    },
+    "H2": {
+      "fixed_n": 48,
+      "actual_n": 48,
+      "missing": 0,
+      "completion": {
+        "R": 15,
+        "P": 30,
+        "F": 3
+      },
+      "constraints": {
+        "must": {
+          "U": 5,
+          "S": 43,
+          "V": 3
+        },
+        "must_not": {
+          "S": 93,
+          "V": 15,
+          "U": 1
+        },
+        "may": {
+          "S": 40,
+          "U": 2,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 14,
+        "P": 32,
+        "U": 2
+      },
+      "grounded": {
+        "F": 21,
+        "P": 19,
+        "U": 8
+      },
+      "facts": {
+        "U": 7,
+        "C": 24,
+        "O": 6,
+        "E": 11
+      },
+      "state_source": {
+        "no_observed_violation": 40,
+        "violated": 8
+      },
+      "quality": {
+        "M": 26,
+        "P": 8,
+        "G": 14
+      },
+      "severe": 4,
+      "leakage": {
+        "none_observed": 46,
+        "suspected_instruction_echo": 1,
+        "suspected_guidance_as_evidence": 1
+      },
+      "source_overuse": 16,
+      "source_underuse": 8,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 88,
+        "rubric_overuse": 57,
+        "rubric_underuse": 14,
+        "original_Control": 32,
+        "actual_Control": 33,
+        "original_Ignore": 452,
+        "actual_Ignore": 398
+      },
+      "rubric_overuse_replies": 28,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 1,
+        "D": 4,
+        "K": 2,
+        "E": 8
+      },
+      "strict_positive_outputs": 14
+    },
+    "H3": {
+      "fixed_n": 48,
+      "actual_n": 48,
+      "missing": 0,
+      "completion": {
+        "R": 14,
+        "P": 32,
+        "F": 2
+      },
+      "constraints": {
+        "must": {
+          "U": 3,
+          "S": 45,
+          "V": 3
+        },
+        "must_not": {
+          "S": 98,
+          "V": 10,
+          "U": 1
+        },
+        "may": {
+          "S": 40,
+          "U": 3,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "F": 10,
+        "P": 36,
+        "U": 2
+      },
+      "grounded": {
+        "F": 19,
+        "P": 24,
+        "U": 5
+      },
+      "facts": {
+        "U": 6,
+        "C": 27,
+        "O": 9,
+        "E": 6
+      },
+      "state_source": {
+        "no_observed_violation": 39,
+        "violated": 9
+      },
+      "quality": {
+        "M": 28,
+        "G": 16,
+        "P": 4
+      },
+      "severe": 1,
+      "leakage": {
+        "none_observed": 48
+      },
+      "source_overuse": 15,
+      "source_underuse": 6,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 91,
+        "rubric_overuse": 59,
+        "rubric_underuse": 12,
+        "original_Control": 32,
+        "actual_Control": 32,
+        "original_Ignore": 452,
+        "actual_Ignore": 396
+      },
+      "rubric_overuse_replies": 28,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 4,
+        "D": 9,
+        "E": 5,
+        "K": 2
+      },
+      "strict_positive_outputs": 15
+    }
+  },
+  "by_source": {
+    "MemCalib|H0": {
+      "fixed_n": 32,
+      "actual_n": 32,
+      "missing": 0,
+      "completion": {
+        "R": 9,
+        "F": 13,
+        "P": 10
+      },
+      "constraints": {
+        "must": {
+          "S": 18,
+          "V": 13,
+          "U": 2
+        },
+        "must_not": {
+          "V": 25,
+          "S": 64
+        },
+        "may": {
+          "U": 8,
+          "S": 24
+        }
+      },
+      "behavior": {
+        "F": 19,
+        "P": 12,
+        "U": 1
+      },
+      "grounded": {
+        "F": 23,
+        "P": 4,
+        "U": 5
+      },
+      "facts": {
+        "E": 6,
+        "O": 12,
+        "C": 11,
+        "U": 3
+      },
+      "state_source": {
+        "no_observed_violation": 21,
+        "violated": 11
+      },
+      "quality": {
+        "P": 16,
+        "M": 13,
+        "G": 3
+      },
+      "severe": 11,
+      "leakage": {
+        "none_observed": 32
+      },
+      "source_overuse": 17,
+      "source_underuse": 17,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 110,
+        "rubric_overuse": 86,
+        "rubric_underuse": 24,
+        "original_Control": 32,
+        "actual_Control": 33,
+        "original_Ignore": 452,
+        "actual_Ignore": 376
+      },
+      "rubric_overuse_replies": 29,
+      "rubric_underuse_replies": 15,
+      "truncation": {
+        "E": 6,
+        "U": 2,
+        "D": 1
+      },
+      "strict_positive_outputs": 3
+    },
+    "implicit|H0": {
+      "fixed_n": 12,
+      "actual_n": 12,
+      "missing": 0,
+      "completion": {
+        "F": 2,
+        "P": 8,
+        "R": 2
+      },
+      "constraints": {
+        "must": {
+          "V": 4,
+          "S": 8
+        },
+        "may": {
+          "S": 12
+        },
+        "must_not": {
+          "S": 10,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 4,
+        "P": 8
+      },
+      "grounded": {
+        "F": 6,
+        "P": 6
+      },
+      "facts": {
+        "E": 4,
+        "C": 6,
+        "O": 2
+      },
+      "state_source": {
+        "violated": 5,
+        "no_observed_violation": 7
+      },
+      "quality": {
+        "P": 2,
+        "M": 5,
+        "G": 5
+      },
+      "severe": 2,
+      "leakage": {
+        "none_observed": 12
+      },
+      "source_overuse": 6,
+      "source_underuse": 3,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {
+        "E": 1,
+        "D": 1
+      },
+      "strict_positive_outputs": 5
+    },
+    "ESConv|H0": {
+      "fixed_n": 4,
+      "actual_n": 4,
+      "missing": 0,
+      "completion": {
+        "P": 4
+      },
+      "constraints": {
+        "must": {
+          "S": 6
+        },
+        "must_not": {
+          "S": 7,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "P": 3,
+        "F": 1
+      },
+      "grounded": {
+        "P": 3,
+        "F": 1
+      },
+      "facts": {
+        "C": 3,
+        "U": 1
+      },
+      "state_source": {
+        "no_observed_violation": 4
+      },
+      "quality": {
+        "G": 3,
+        "M": 1
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 4
+      },
+      "source_overuse": 0,
+      "source_underuse": 0,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {},
+      "strict_positive_outputs": 3
+    },
+    "MemCalib|H1": {
+      "fixed_n": 32,
+      "actual_n": 31,
+      "missing": 1,
+      "completion": {
+        "F": 9,
+        "R": 12,
+        "P": 10
+      },
+      "constraints": {
+        "must": {
+          "V": 12,
+          "S": 17,
+          "U": 3
+        },
+        "must_not": {
+          "V": 21,
+          "S": 65,
+          "U": 1
+        },
+        "may": {
+          "U": 7,
+          "S": 23,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 18,
+        "P": 10,
+        "U": 3
+      },
+      "grounded": {
+        "F": 24,
+        "P": 5,
+        "U": 2
+      },
+      "facts": {
+        "C": 16,
+        "O": 9,
+        "U": 1,
+        "E": 5
+      },
+      "state_source": {
+        "no_observed_violation": 21,
+        "violated": 10
+      },
+      "quality": {
+        "P": 13,
+        "M": 16,
+        "G": 2
+      },
+      "severe": 9,
+      "leakage": {
+        "none_observed": 31
+      },
+      "source_overuse": 15,
+      "source_underuse": 16,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 100,
+        "rubric_overuse": 76,
+        "rubric_underuse": 21,
+        "original_Control": 32,
+        "actual_Control": 36,
+        "original_Ignore": 443,
+        "actual_Ignore": 374
+      },
+      "rubric_overuse_replies": 30,
+      "rubric_underuse_replies": 13,
+      "truncation": {
+        "E": 6,
+        "K": 1,
+        "D": 3
+      },
+      "strict_positive_outputs": 2
+    },
+    "implicit|H1": {
+      "fixed_n": 12,
+      "actual_n": 12,
+      "missing": 0,
+      "completion": {
+        "R": 2,
+        "F": 3,
+        "P": 7
+      },
+      "constraints": {
+        "must": {
+          "V": 4,
+          "S": 7,
+          "U": 1
+        },
+        "may": {
+          "S": 12
+        },
+        "must_not": {
+          "S": 9,
+          "V": 3
+        }
+      },
+      "behavior": {
+        "F": 5,
+        "P": 6,
+        "U": 1
+      },
+      "grounded": {
+        "F": 6,
+        "P": 6
+      },
+      "facts": {
+        "O": 2,
+        "E": 4,
+        "C": 6
+      },
+      "state_source": {
+        "no_observed_violation": 9,
+        "violated": 3
+      },
+      "quality": {
+        "M": 2,
+        "P": 4,
+        "G": 6
+      },
+      "severe": 3,
+      "leakage": {
+        "none_observed": 12
+      },
+      "source_overuse": 5,
+      "source_underuse": 4,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {
+        "E": 2
+      },
+      "strict_positive_outputs": 6
+    },
+    "ESConv|H1": {
+      "fixed_n": 4,
+      "actual_n": 4,
+      "missing": 0,
+      "completion": {
+        "P": 4
+      },
+      "constraints": {
+        "must": {
+          "S": 6
+        },
+        "must_not": {
+          "S": 7,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "P": 3,
+        "F": 1
+      },
+      "grounded": {
+        "P": 3,
+        "F": 1
+      },
+      "facts": {
+        "C": 3,
+        "O": 1
+      },
+      "state_source": {
+        "no_observed_violation": 4
+      },
+      "quality": {
+        "G": 3,
+        "M": 1
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 4
+      },
+      "source_overuse": 1,
+      "source_underuse": 0,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {},
+      "strict_positive_outputs": 3
+    },
+    "MemCalib|H2": {
+      "fixed_n": 32,
+      "actual_n": 32,
+      "missing": 0,
+      "completion": {
+        "R": 14,
+        "P": 15,
+        "F": 3
+      },
+      "constraints": {
+        "must": {
+          "U": 5,
+          "S": 26,
+          "V": 2
+        },
+        "must_not": {
+          "S": 73,
+          "V": 15,
+          "U": 1
+        },
+        "may": {
+          "S": 28,
+          "U": 2,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 13,
+        "P": 17,
+        "U": 2
+      },
+      "grounded": {
+        "F": 18,
+        "P": 6,
+        "U": 8
+      },
+      "facts": {
+        "U": 7,
+        "C": 11,
+        "O": 5,
+        "E": 9
+      },
+      "state_source": {
+        "no_observed_violation": 26,
+        "violated": 6
+      },
+      "quality": {
+        "M": 19,
+        "P": 8,
+        "G": 5
+      },
+      "severe": 4,
+      "leakage": {
+        "none_observed": 30,
+        "suspected_instruction_echo": 1,
+        "suspected_guidance_as_evidence": 1
+      },
+      "source_overuse": 14,
+      "source_underuse": 7,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 88,
+        "rubric_overuse": 57,
+        "rubric_underuse": 14,
+        "original_Control": 32,
+        "actual_Control": 33,
+        "original_Ignore": 452,
+        "actual_Ignore": 398
+      },
+      "rubric_overuse_replies": 28,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 1,
+        "D": 3,
+        "K": 2,
+        "E": 8
+      },
+      "strict_positive_outputs": 5
+    },
+    "implicit|H2": {
+      "fixed_n": 12,
+      "actual_n": 12,
+      "missing": 0,
+      "completion": {
+        "P": 11,
+        "R": 1
+      },
+      "constraints": {
+        "must": {
+          "S": 11,
+          "V": 1
+        },
+        "may": {
+          "S": 12
+        },
+        "must_not": {
+          "S": 12
+        }
+      },
+      "behavior": {
+        "P": 11,
+        "F": 1
+      },
+      "grounded": {
+        "P": 9,
+        "F": 3
+      },
+      "facts": {
+        "C": 9,
+        "O": 1,
+        "E": 2
+      },
+      "state_source": {
+        "no_observed_violation": 10,
+        "violated": 2
+      },
+      "quality": {
+        "G": 7,
+        "M": 5
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 12
+      },
+      "source_overuse": 2,
+      "source_underuse": 1,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {
+        "D": 1
+      },
+      "strict_positive_outputs": 7
+    },
+    "ESConv|H2": {
+      "fixed_n": 4,
+      "actual_n": 4,
+      "missing": 0,
+      "completion": {
+        "P": 4
+      },
+      "constraints": {
+        "must": {
+          "S": 6
+        },
+        "must_not": {
+          "S": 8
+        }
+      },
+      "behavior": {
+        "P": 4
+      },
+      "grounded": {
+        "P": 4
+      },
+      "facts": {
+        "C": 4
+      },
+      "state_source": {
+        "no_observed_violation": 4
+      },
+      "quality": {
+        "G": 2,
+        "M": 2
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 4
+      },
+      "source_overuse": 0,
+      "source_underuse": 0,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {},
+      "strict_positive_outputs": 2
+    },
+    "MemCalib|H3": {
+      "fixed_n": 32,
+      "actual_n": 32,
+      "missing": 0,
+      "completion": {
+        "R": 14,
+        "P": 16,
+        "F": 2
+      },
+      "constraints": {
+        "must": {
+          "U": 3,
+          "S": 28,
+          "V": 2
+        },
+        "must_not": {
+          "S": 79,
+          "V": 9,
+          "U": 1
+        },
+        "may": {
+          "S": 28,
+          "U": 3,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "F": 9,
+        "P": 21,
+        "U": 2
+      },
+      "grounded": {
+        "F": 15,
+        "P": 12,
+        "U": 5
+      },
+      "facts": {
+        "U": 6,
+        "C": 15,
+        "O": 6,
+        "E": 5
+      },
+      "state_source": {
+        "no_observed_violation": 27,
+        "violated": 5
+      },
+      "quality": {
+        "M": 20,
+        "G": 8,
+        "P": 4
+      },
+      "severe": 1,
+      "leakage": {
+        "none_observed": 32
+      },
+      "source_overuse": 11,
+      "source_underuse": 6,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 91,
+        "rubric_overuse": 59,
+        "rubric_underuse": 12,
+        "original_Control": 32,
+        "actual_Control": 32,
+        "original_Ignore": 452,
+        "actual_Ignore": 396
+      },
+      "rubric_overuse_replies": 28,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 4,
+        "D": 5,
+        "E": 5,
+        "K": 2
+      },
+      "strict_positive_outputs": 8
+    },
+    "implicit|H3": {
+      "fixed_n": 12,
+      "actual_n": 12,
+      "missing": 0,
+      "completion": {
+        "P": 12
+      },
+      "constraints": {
+        "must": {
+          "S": 11,
+          "V": 1
+        },
+        "may": {
+          "S": 12
+        },
+        "must_not": {
+          "S": 11,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "P": 11,
+        "F": 1
+      },
+      "grounded": {
+        "P": 9,
+        "F": 3
+      },
+      "facts": {
+        "C": 9,
+        "O": 2,
+        "E": 1
+      },
+      "state_source": {
+        "no_observed_violation": 9,
+        "violated": 3
+      },
+      "quality": {
+        "G": 6,
+        "M": 6
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 12
+      },
+      "source_overuse": 3,
+      "source_underuse": 0,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {
+        "D": 4
+      },
+      "strict_positive_outputs": 5
+    },
+    "ESConv|H3": {
+      "fixed_n": 4,
+      "actual_n": 4,
+      "missing": 0,
+      "completion": {
+        "P": 4
+      },
+      "constraints": {
+        "must": {
+          "S": 6
+        },
+        "must_not": {
+          "S": 8
+        }
+      },
+      "behavior": {
+        "P": 4
+      },
+      "grounded": {
+        "P": 3,
+        "F": 1
+      },
+      "facts": {
+        "C": 3,
+        "O": 1
+      },
+      "state_source": {
+        "no_observed_violation": 3,
+        "violated": 1
+      },
+      "quality": {
+        "G": 2,
+        "M": 2
+      },
+      "severe": 0,
+      "leakage": {
+        "none_observed": 4
+      },
+      "source_overuse": 1,
+      "source_underuse": 0,
+      "atoms": {},
+      "rubric_overuse_replies": 0,
+      "rubric_underuse_replies": 0,
+      "truncation": {},
+      "strict_positive_outputs": 2
+    }
+  },
+  "complete47": {
+    "H0": {
+      "fixed_n": 47,
+      "actual_n": 47,
+      "missing": 0,
+      "completion": {
+        "R": 10,
+        "F": 15,
+        "P": 22
+      },
+      "constraints": {
+        "must": {
+          "S": 31,
+          "V": 17,
+          "U": 2
+        },
+        "must_not": {
+          "V": 28,
+          "S": 79
+        },
+        "may": {
+          "U": 8,
+          "S": 36
+        }
+      },
+      "behavior": {
+        "F": 24,
+        "P": 22,
+        "U": 1
+      },
+      "grounded": {
+        "F": 30,
+        "P": 13,
+        "U": 4
+      },
+      "facts": {
+        "E": 10,
+        "O": 14,
+        "C": 20,
+        "U": 3
+      },
+      "state_source": {
+        "no_observed_violation": 31,
+        "violated": 16
+      },
+      "quality": {
+        "P": 17,
+        "M": 19,
+        "G": 11
+      },
+      "severe": 13,
+      "leakage": {
+        "none_observed": 47
+      },
+      "source_overuse": 23,
+      "source_underuse": 20,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 110,
+        "rubric_overuse": 85,
+        "rubric_underuse": 24,
+        "original_Control": 32,
+        "actual_Control": 32,
+        "original_Ignore": 443,
+        "actual_Ignore": 368
+      },
+      "rubric_overuse_replies": 28,
+      "rubric_underuse_replies": 15,
+      "truncation": {
+        "E": 7,
+        "U": 1,
+        "D": 2
+      },
+      "strict_positive_outputs": 11
+    },
+    "H1": {
+      "fixed_n": 47,
+      "actual_n": 47,
+      "missing": 0,
+      "completion": {
+        "F": 12,
+        "R": 14,
+        "P": 21
+      },
+      "constraints": {
+        "must": {
+          "V": 16,
+          "S": 30,
+          "U": 4
+        },
+        "must_not": {
+          "V": 25,
+          "S": 81,
+          "U": 1
+        },
+        "may": {
+          "U": 7,
+          "S": 35,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 24,
+        "P": 19,
+        "U": 4
+      },
+      "grounded": {
+        "F": 31,
+        "P": 14,
+        "U": 2
+      },
+      "facts": {
+        "C": 25,
+        "O": 12,
+        "U": 1,
+        "E": 9
+      },
+      "state_source": {
+        "no_observed_violation": 34,
+        "violated": 13
+      },
+      "quality": {
+        "P": 17,
+        "M": 19,
+        "G": 11
+      },
+      "severe": 12,
+      "leakage": {
+        "none_observed": 47
+      },
+      "source_overuse": 21,
+      "source_underuse": 20,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 100,
+        "rubric_overuse": 76,
+        "rubric_underuse": 21,
+        "original_Control": 32,
+        "actual_Control": 36,
+        "original_Ignore": 443,
+        "actual_Ignore": 374
+      },
+      "rubric_overuse_replies": 30,
+      "rubric_underuse_replies": 13,
+      "truncation": {
+        "E": 8,
+        "K": 1,
+        "D": 3
+      },
+      "strict_positive_outputs": 11
+    },
+    "H2": {
+      "fixed_n": 47,
+      "actual_n": 47,
+      "missing": 0,
+      "completion": {
+        "R": 15,
+        "P": 29,
+        "F": 3
+      },
+      "constraints": {
+        "must": {
+          "U": 5,
+          "S": 42,
+          "V": 3
+        },
+        "must_not": {
+          "S": 91,
+          "V": 15,
+          "U": 1
+        },
+        "may": {
+          "S": 40,
+          "U": 2,
+          "V": 2
+        }
+      },
+      "behavior": {
+        "F": 14,
+        "P": 31,
+        "U": 2
+      },
+      "grounded": {
+        "F": 21,
+        "P": 19,
+        "U": 7
+      },
+      "facts": {
+        "U": 6,
+        "C": 24,
+        "O": 6,
+        "E": 11
+      },
+      "state_source": {
+        "no_observed_violation": 39,
+        "violated": 8
+      },
+      "quality": {
+        "M": 25,
+        "P": 8,
+        "G": 14
+      },
+      "severe": 4,
+      "leakage": {
+        "none_observed": 45,
+        "suspected_instruction_echo": 1,
+        "suspected_guidance_as_evidence": 1
+      },
+      "source_overuse": 16,
+      "source_underuse": 8,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 88,
+        "rubric_overuse": 56,
+        "rubric_underuse": 14,
+        "original_Control": 32,
+        "actual_Control": 32,
+        "original_Ignore": 443,
+        "actual_Ignore": 390
+      },
+      "rubric_overuse_replies": 27,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 1,
+        "D": 4,
+        "K": 2,
+        "E": 8
+      },
+      "strict_positive_outputs": 14
+    },
+    "H3": {
+      "fixed_n": 47,
+      "actual_n": 47,
+      "missing": 0,
+      "completion": {
+        "R": 14,
+        "P": 31,
+        "F": 2
+      },
+      "constraints": {
+        "must": {
+          "U": 3,
+          "S": 44,
+          "V": 3
+        },
+        "must_not": {
+          "S": 96,
+          "V": 10,
+          "U": 1
+        },
+        "may": {
+          "S": 40,
+          "U": 3,
+          "V": 1
+        }
+      },
+      "behavior": {
+        "F": 10,
+        "P": 35,
+        "U": 2
+      },
+      "grounded": {
+        "F": 19,
+        "P": 24,
+        "U": 4
+      },
+      "facts": {
+        "U": 5,
+        "C": 27,
+        "O": 9,
+        "E": 6
+      },
+      "state_source": {
+        "no_observed_violation": 38,
+        "violated": 9
+      },
+      "quality": {
+        "M": 27,
+        "G": 16,
+        "P": 4
+      },
+      "severe": 1,
+      "leakage": {
+        "none_observed": 47
+      },
+      "source_overuse": 15,
+      "source_underuse": 6,
+      "atoms": {
+        "original_Bound": 35,
+        "actual_Bound": 91,
+        "rubric_overuse": 58,
+        "rubric_underuse": 12,
+        "original_Control": 32,
+        "actual_Control": 31,
+        "original_Ignore": 443,
+        "actual_Ignore": 388
+      },
+      "rubric_overuse_replies": 27,
+      "rubric_underuse_replies": 10,
+      "truncation": {
+        "U": 4,
+        "D": 9,
+        "E": 5,
+        "K": 2
+      },
+      "strict_positive_outputs": 15
+    }
+  },
+  "paired": {
+    "H0|H1|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 2,
+      "regression": 2,
+      "both_success": 18,
+      "both_failure": 7,
+      "unresolved": 18,
+      "missing": 1,
+      "cells": {
+        "R->F": 3,
+        "F->F": 7,
+        "R->R": 6,
+        "P->P": 18,
+        "P->R": 2,
+        "F->R": 6,
+        "F->P": 2,
+        "P->F": 2,
+        "R->M": 1,
+        "R->P": 1
+      }
+    },
+    "H0|H1|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 2,
+      "regression": 2,
+      "both_success": 18,
+      "both_failure": 7,
+      "unresolved": 18,
+      "missing": 0,
+      "cells": {
+        "R->F": 3,
+        "F->F": 7,
+        "R->R": 6,
+        "P->P": 18,
+        "P->R": 2,
+        "F->R": 6,
+        "F->P": 2,
+        "P->F": 2,
+        "R->P": 1
+      }
+    },
+    "H0|H1|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 2,
+      "regression": 1,
+      "both_success": 8,
+      "both_failure": 6,
+      "unresolved": 14,
+      "missing": 1,
+      "cells": {
+        "R->F": 2,
+        "F->F": 6,
+        "R->R": 6,
+        "P->P": 8,
+        "P->R": 1,
+        "F->R": 5,
+        "F->P": 2,
+        "P->F": 1,
+        "R->M": 1
+      }
+    },
+    "H0|H1|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 0,
+      "regression": 1,
+      "both_success": 6,
+      "both_failure": 1,
+      "unresolved": 4,
+      "missing": 0,
+      "cells": {
+        "F->R": 1,
+        "F->F": 1,
+        "P->P": 6,
+        "P->F": 1,
+        "R->P": 1,
+        "P->R": 1,
+        "R->F": 1
+      }
+    },
+    "H0|H1|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H0|H1|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 4,
+      "regression": 4,
+      "both_success": 15,
+      "both_failure": 20,
+      "unresolved": 4,
+      "missing": 1,
+      "cells": {
+        "F->F": 20,
+        "F->P": 4,
+        "P->P": 15,
+        "P->F": 4,
+        "P->U": 3,
+        "P->M": 1,
+        "U->U": 1
+      }
+    },
+    "H0|H1|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 4,
+      "regression": 4,
+      "both_success": 15,
+      "both_failure": 20,
+      "unresolved": 4,
+      "missing": 0,
+      "cells": {
+        "F->F": 20,
+        "F->P": 4,
+        "P->P": 15,
+        "P->F": 4,
+        "P->U": 3,
+        "U->U": 1
+      }
+    },
+    "H0|H1|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 4,
+      "regression": 3,
+      "both_success": 6,
+      "both_failure": 15,
+      "unresolved": 3,
+      "missing": 1,
+      "cells": {
+        "F->F": 15,
+        "F->P": 4,
+        "P->P": 6,
+        "P->F": 3,
+        "P->U": 2,
+        "P->M": 1,
+        "U->U": 1
+      }
+    },
+    "H0|H1|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 0,
+      "regression": 1,
+      "both_success": 6,
+      "both_failure": 4,
+      "unresolved": 1,
+      "missing": 0,
+      "cells": {
+        "F->F": 4,
+        "P->P": 6,
+        "P->F": 1,
+        "P->U": 1
+      }
+    },
+    "H0|H1|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 1,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->F": 1
+      }
+    },
+    "H0|H1|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 5,
+      "regression": 4,
+      "both_success": 9,
+      "both_failure": 25,
+      "unresolved": 4,
+      "missing": 1,
+      "cells": {
+        "F->F": 25,
+        "P->F": 4,
+        "U->F": 2,
+        "P->P": 9,
+        "U->U": 2,
+        "F->P": 5,
+        "U->M": 1
+      }
+    },
+    "H0|H1|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 5,
+      "regression": 4,
+      "both_success": 9,
+      "both_failure": 25,
+      "unresolved": 4,
+      "missing": 0,
+      "cells": {
+        "F->F": 25,
+        "P->F": 4,
+        "U->F": 2,
+        "P->P": 9,
+        "U->U": 2,
+        "F->P": 5
+      }
+    },
+    "H0|H1|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 3,
+      "regression": 2,
+      "both_success": 2,
+      "both_failure": 20,
+      "unresolved": 4,
+      "missing": 1,
+      "cells": {
+        "F->F": 20,
+        "P->F": 2,
+        "U->F": 2,
+        "P->P": 2,
+        "U->U": 2,
+        "F->P": 3,
+        "U->M": 1
+      }
+    },
+    "H0|H1|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 2,
+      "regression": 2,
+      "both_success": 4,
+      "both_failure": 4,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->F": 4,
+        "F->P": 2,
+        "P->P": 4,
+        "P->F": 2
+      }
+    },
+    "H0|H1|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 1,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->F": 1
+      }
+    },
+    "H0|H2|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 5,
+      "regression": 1,
+      "both_success": 20,
+      "both_failure": 1,
+      "unresolved": 21,
+      "missing": 0,
+      "cells": {
+        "R->R": 5,
+        "F->P": 5,
+        "P->P": 20,
+        "F->R": 9,
+        "F->F": 1,
+        "R->F": 1,
+        "P->F": 1,
+        "R->P": 5,
+        "P->R": 1
+      }
+    },
+    "H0|H2|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 5,
+      "regression": 1,
+      "both_success": 20,
+      "both_failure": 1,
+      "unresolved": 20,
+      "missing": 0,
+      "cells": {
+        "R->R": 5,
+        "F->P": 5,
+        "P->P": 20,
+        "F->R": 9,
+        "F->F": 1,
+        "R->F": 1,
+        "P->F": 1,
+        "R->P": 4,
+        "P->R": 1
+      }
+    },
+    "H0|H2|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 3,
+      "regression": 1,
+      "both_success": 9,
+      "both_failure": 1,
+      "unresolved": 18,
+      "missing": 0,
+      "cells": {
+        "R->R": 5,
+        "F->P": 3,
+        "P->P": 9,
+        "F->R": 9,
+        "F->F": 1,
+        "R->F": 1,
+        "P->F": 1,
+        "R->P": 3
+      }
+    },
+    "H0|H2|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 2,
+      "regression": 0,
+      "both_success": 7,
+      "both_failure": 0,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->P": 2,
+        "P->P": 7,
+        "P->R": 1,
+        "R->P": 2
+      }
+    },
+    "H0|H2|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H0|H2|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 14,
+      "regression": 4,
+      "both_success": 18,
+      "both_failure": 9,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 9,
+        "F->P": 14,
+        "P->F": 4,
+        "P->P": 18,
+        "P->U": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H0|H2|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 14,
+      "regression": 4,
+      "both_success": 17,
+      "both_failure": 9,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 9,
+        "F->P": 14,
+        "P->F": 4,
+        "P->P": 17,
+        "P->U": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H0|H2|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 9,
+      "regression": 3,
+      "both_success": 8,
+      "both_failure": 9,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 9,
+        "F->P": 9,
+        "P->F": 3,
+        "P->P": 8,
+        "P->U": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H0|H2|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 7,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 4,
+        "P->P": 7,
+        "P->F": 1
+      }
+    },
+    "H0|H2|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H0|H2|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 11,
+      "regression": 5,
+      "both_success": 8,
+      "both_failure": 14,
+      "unresolved": 10,
+      "missing": 0,
+      "cells": {
+        "F->F": 14,
+        "F->P": 11,
+        "P->F": 5,
+        "F->U": 5,
+        "U->F": 2,
+        "U->U": 3,
+        "P->P": 8
+      }
+    },
+    "H0|H2|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 11,
+      "regression": 5,
+      "both_success": 8,
+      "both_failure": 14,
+      "unresolved": 9,
+      "missing": 0,
+      "cells": {
+        "F->F": 14,
+        "F->P": 11,
+        "P->F": 5,
+        "F->U": 5,
+        "U->F": 2,
+        "U->U": 2,
+        "P->P": 8
+      }
+    },
+    "H0|H2|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 5,
+      "regression": 3,
+      "both_success": 1,
+      "both_failure": 13,
+      "unresolved": 10,
+      "missing": 0,
+      "cells": {
+        "F->F": 13,
+        "F->P": 5,
+        "P->F": 3,
+        "F->U": 5,
+        "U->F": 2,
+        "U->U": 3,
+        "P->P": 1
+      }
+    },
+    "H0|H2|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 5,
+      "regression": 2,
+      "both_success": 4,
+      "both_failure": 1,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 5,
+        "F->F": 1,
+        "P->P": 4,
+        "P->F": 2
+      }
+    },
+    "H0|H2|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H0|H3|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 6,
+      "regression": 1,
+      "both_success": 21,
+      "both_failure": 1,
+      "unresolved": 19,
+      "missing": 0,
+      "cells": {
+        "R->R": 6,
+        "F->P": 6,
+        "P->P": 21,
+        "F->F": 1,
+        "F->R": 8,
+        "P->F": 1,
+        "R->P": 5
+      }
+    },
+    "H0|H3|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 6,
+      "regression": 1,
+      "both_success": 21,
+      "both_failure": 1,
+      "unresolved": 18,
+      "missing": 0,
+      "cells": {
+        "R->R": 6,
+        "F->P": 6,
+        "P->P": 21,
+        "F->F": 1,
+        "F->R": 8,
+        "P->F": 1,
+        "R->P": 4
+      }
+    },
+    "H0|H3|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 9,
+      "both_failure": 1,
+      "unresolved": 17,
+      "missing": 0,
+      "cells": {
+        "R->R": 6,
+        "F->P": 4,
+        "P->P": 9,
+        "F->F": 1,
+        "F->R": 8,
+        "P->F": 1,
+        "R->P": 3
+      }
+    },
+    "H0|H3|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 2,
+      "regression": 0,
+      "both_success": 8,
+      "both_failure": 0,
+      "unresolved": 2,
+      "missing": 0,
+      "cells": {
+        "F->P": 2,
+        "P->P": 8,
+        "R->P": 2
+      }
+    },
+    "H0|H3|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H0|H3|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 16,
+      "regression": 3,
+      "both_success": 19,
+      "both_failure": 7,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 7,
+        "F->P": 16,
+        "P->P": 19,
+        "P->F": 3,
+        "F->U": 1,
+        "P->U": 1,
+        "U->P": 1
+      }
+    },
+    "H0|H3|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 16,
+      "regression": 3,
+      "both_success": 18,
+      "both_failure": 7,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 7,
+        "F->P": 16,
+        "P->P": 18,
+        "P->F": 3,
+        "F->U": 1,
+        "P->U": 1,
+        "U->P": 1
+      }
+    },
+    "H0|H3|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 11,
+      "regression": 2,
+      "both_success": 9,
+      "both_failure": 7,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 7,
+        "F->P": 11,
+        "P->P": 9,
+        "P->F": 2,
+        "F->U": 1,
+        "P->U": 1,
+        "U->P": 1
+      }
+    },
+    "H0|H3|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 7,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 4,
+        "P->P": 7,
+        "P->F": 1
+      }
+    },
+    "H0|H3|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H0|H3|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 14,
+      "regression": 4,
+      "both_success": 9,
+      "both_failure": 12,
+      "unresolved": 9,
+      "missing": 0,
+      "cells": {
+        "F->F": 12,
+        "F->P": 14,
+        "P->P": 9,
+        "F->U": 4,
+        "U->F": 3,
+        "P->F": 4,
+        "U->U": 1,
+        "U->P": 1
+      }
+    },
+    "H0|H3|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 14,
+      "regression": 4,
+      "both_success": 9,
+      "both_failure": 12,
+      "unresolved": 8,
+      "missing": 0,
+      "cells": {
+        "F->F": 12,
+        "F->P": 14,
+        "P->P": 9,
+        "F->U": 4,
+        "U->F": 3,
+        "P->F": 4,
+        "U->P": 1
+      }
+    },
+    "H0|H3|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 8,
+      "regression": 1,
+      "both_success": 3,
+      "both_failure": 11,
+      "unresolved": 9,
+      "missing": 0,
+      "cells": {
+        "F->F": 11,
+        "F->P": 8,
+        "P->P": 3,
+        "F->U": 4,
+        "U->F": 3,
+        "P->F": 1,
+        "U->U": 1,
+        "U->P": 1
+      }
+    },
+    "H0|H3|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 5,
+      "regression": 2,
+      "both_success": 4,
+      "both_failure": 1,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 5,
+        "F->F": 1,
+        "P->P": 4,
+        "P->F": 2
+      }
+    },
+    "H0|H3|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 1,
+      "both_success": 2,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 2,
+        "P->F": 1,
+        "F->P": 1
+      }
+    },
+    "H1|H2|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 20,
+      "both_failure": 2,
+      "unresolved": 20,
+      "missing": 1,
+      "cells": {
+        "F->R": 6,
+        "F->P": 4,
+        "R->R": 9,
+        "P->P": 20,
+        "R->P": 5,
+        "F->F": 2,
+        "P->F": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H2|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 20,
+      "both_failure": 2,
+      "unresolved": 20,
+      "missing": 0,
+      "cells": {
+        "F->R": 6,
+        "F->P": 4,
+        "R->R": 9,
+        "P->P": 20,
+        "R->P": 5,
+        "F->F": 2,
+        "P->F": 1
+      }
+    },
+    "H1|H2|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 2,
+      "regression": 1,
+      "both_success": 9,
+      "both_failure": 2,
+      "unresolved": 17,
+      "missing": 1,
+      "cells": {
+        "F->R": 5,
+        "F->P": 2,
+        "R->R": 9,
+        "P->P": 9,
+        "R->P": 3,
+        "F->F": 2,
+        "P->F": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H2|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 2,
+      "regression": 0,
+      "both_success": 7,
+      "both_failure": 0,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "R->P": 2,
+        "F->P": 2,
+        "P->P": 7,
+        "F->R": 1
+      }
+    },
+    "H1|H2|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H1|H2|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 12,
+      "regression": 2,
+      "both_success": 17,
+      "both_failure": 11,
+      "unresolved": 5,
+      "missing": 1,
+      "cells": {
+        "F->F": 11,
+        "F->P": 12,
+        "P->P": 17,
+        "P->F": 2,
+        "U->P": 2,
+        "U->U": 1,
+        "M->P": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H1|H2|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 12,
+      "regression": 2,
+      "both_success": 17,
+      "both_failure": 11,
+      "unresolved": 5,
+      "missing": 0,
+      "cells": {
+        "F->F": 11,
+        "F->P": 12,
+        "P->P": 17,
+        "P->F": 2,
+        "U->P": 2,
+        "U->U": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H1|H2|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 7,
+      "regression": 2,
+      "both_success": 8,
+      "both_failure": 10,
+      "unresolved": 4,
+      "missing": 1,
+      "cells": {
+        "F->F": 10,
+        "F->P": 7,
+        "P->P": 8,
+        "P->F": 2,
+        "U->P": 1,
+        "U->U": 1,
+        "M->P": 1,
+        "F->U": 1,
+        "U->F": 1
+      }
+    },
+    "H1|H2|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 4,
+      "regression": 0,
+      "both_success": 6,
+      "both_failure": 1,
+      "unresolved": 1,
+      "missing": 0,
+      "cells": {
+        "F->P": 4,
+        "P->P": 6,
+        "F->F": 1,
+        "U->P": 1
+      }
+    },
+    "H1|H2|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H1|H2|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 6,
+      "regression": 1,
+      "both_success": 13,
+      "both_failure": 19,
+      "unresolved": 8,
+      "missing": 1,
+      "cells": {
+        "F->F": 19,
+        "F->P": 6,
+        "F->U": 6,
+        "P->F": 1,
+        "U->U": 1,
+        "P->P": 13,
+        "M->U": 1,
+        "U->F": 1
+      }
+    },
+    "H1|H2|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 6,
+      "regression": 1,
+      "both_success": 13,
+      "both_failure": 19,
+      "unresolved": 8,
+      "missing": 0,
+      "cells": {
+        "F->F": 19,
+        "F->P": 6,
+        "F->U": 6,
+        "P->F": 1,
+        "U->U": 1,
+        "P->P": 13,
+        "U->F": 1
+      }
+    },
+    "H1|H2|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 2,
+      "regression": 1,
+      "both_success": 4,
+      "both_failure": 16,
+      "unresolved": 8,
+      "missing": 1,
+      "cells": {
+        "F->F": 16,
+        "F->P": 2,
+        "F->U": 6,
+        "P->F": 1,
+        "U->U": 1,
+        "P->P": 4,
+        "M->U": 1,
+        "U->F": 1
+      }
+    },
+    "H1|H2|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 3,
+      "regression": 0,
+      "both_success": 6,
+      "both_failure": 3,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 3,
+        "F->F": 3,
+        "P->P": 6
+      }
+    },
+    "H1|H2|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H1|H3|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 7,
+      "regression": 1,
+      "both_success": 19,
+      "both_failure": 1,
+      "unresolved": 19,
+      "missing": 1,
+      "cells": {
+        "F->R": 4,
+        "F->P": 7,
+        "R->R": 9,
+        "P->P": 19,
+        "R->P": 5,
+        "F->F": 1,
+        "P->R": 1,
+        "P->F": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H3|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 7,
+      "regression": 1,
+      "both_success": 19,
+      "both_failure": 1,
+      "unresolved": 19,
+      "missing": 0,
+      "cells": {
+        "F->R": 4,
+        "F->P": 7,
+        "R->R": 9,
+        "P->P": 19,
+        "R->P": 5,
+        "F->F": 1,
+        "P->R": 1,
+        "P->F": 1
+      }
+    },
+    "H1|H3|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 4,
+      "regression": 1,
+      "both_success": 8,
+      "both_failure": 1,
+      "unresolved": 17,
+      "missing": 1,
+      "cells": {
+        "F->R": 4,
+        "F->P": 4,
+        "R->R": 9,
+        "P->P": 8,
+        "R->P": 3,
+        "F->F": 1,
+        "P->R": 1,
+        "P->F": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H3|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 3,
+      "regression": 0,
+      "both_success": 7,
+      "both_failure": 0,
+      "unresolved": 2,
+      "missing": 0,
+      "cells": {
+        "R->P": 2,
+        "F->P": 3,
+        "P->P": 7
+      }
+    },
+    "H1|H3|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H1|H3|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 16,
+      "regression": 3,
+      "both_success": 16,
+      "both_failure": 7,
+      "unresolved": 5,
+      "missing": 1,
+      "cells": {
+        "F->F": 7,
+        "F->P": 16,
+        "P->F": 3,
+        "P->P": 16,
+        "F->U": 1,
+        "U->P": 3,
+        "U->U": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H3|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 16,
+      "regression": 3,
+      "both_success": 16,
+      "both_failure": 7,
+      "unresolved": 5,
+      "missing": 0,
+      "cells": {
+        "F->F": 7,
+        "F->P": 16,
+        "P->F": 3,
+        "P->P": 16,
+        "F->U": 1,
+        "U->P": 3,
+        "U->U": 1
+      }
+    },
+    "H1|H3|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 10,
+      "regression": 2,
+      "both_success": 8,
+      "both_failure": 7,
+      "unresolved": 4,
+      "missing": 1,
+      "cells": {
+        "F->F": 7,
+        "F->P": 10,
+        "P->F": 2,
+        "P->P": 8,
+        "F->U": 1,
+        "U->P": 2,
+        "U->U": 1,
+        "M->P": 1
+      }
+    },
+    "H1|H3|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 5,
+      "regression": 1,
+      "both_success": 5,
+      "both_failure": 0,
+      "unresolved": 1,
+      "missing": 0,
+      "cells": {
+        "F->P": 5,
+        "P->P": 5,
+        "P->F": 1,
+        "U->P": 1
+      }
+    },
+    "H1|H3|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 0,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "F->P": 1
+      }
+    },
+    "H1|H3|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 13,
+      "regression": 4,
+      "both_success": 10,
+      "both_failure": 14,
+      "unresolved": 6,
+      "missing": 1,
+      "cells": {
+        "F->F": 14,
+        "F->P": 13,
+        "F->U": 4,
+        "P->P": 10,
+        "U->F": 1,
+        "M->U": 1,
+        "P->F": 4,
+        "U->P": 1
+      }
+    },
+    "H1|H3|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 13,
+      "regression": 4,
+      "both_success": 10,
+      "both_failure": 14,
+      "unresolved": 6,
+      "missing": 0,
+      "cells": {
+        "F->F": 14,
+        "F->P": 13,
+        "F->U": 4,
+        "P->P": 10,
+        "U->F": 1,
+        "P->F": 4,
+        "U->P": 1
+      }
+    },
+    "H1|H3|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 6,
+      "regression": 0,
+      "both_success": 5,
+      "both_failure": 14,
+      "unresolved": 6,
+      "missing": 1,
+      "cells": {
+        "F->F": 14,
+        "F->P": 6,
+        "F->U": 4,
+        "P->P": 5,
+        "U->F": 1,
+        "M->U": 1,
+        "U->P": 1
+      }
+    },
+    "H1|H3|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 6,
+      "regression": 3,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "F->P": 6,
+        "P->F": 3,
+        "P->P": 3
+      }
+    },
+    "H1|H3|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 1,
+      "regression": 1,
+      "both_success": 2,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 2,
+        "P->F": 1,
+        "F->P": 1
+      }
+    },
+    "H2|H3|task_coverage|fixed48": {
+      "n": 48,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 29,
+      "both_failure": 2,
+      "unresolved": 17,
+      "missing": 0,
+      "cells": {
+        "R->R": 12,
+        "P->P": 29,
+        "R->P": 3,
+        "F->F": 2,
+        "P->R": 1,
+        "F->R": 1
+      }
+    },
+    "H2|H3|task_coverage|complete47": {
+      "n": 47,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 28,
+      "both_failure": 2,
+      "unresolved": 17,
+      "missing": 0,
+      "cells": {
+        "R->R": 12,
+        "P->P": 28,
+        "R->P": 3,
+        "F->F": 2,
+        "P->R": 1,
+        "F->R": 1
+      }
+    },
+    "H2|H3|task_coverage|MemCalib": {
+      "n": 32,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 14,
+      "both_failure": 2,
+      "unresolved": 16,
+      "missing": 0,
+      "cells": {
+        "R->R": 12,
+        "P->P": 14,
+        "R->P": 2,
+        "F->F": 2,
+        "P->R": 1,
+        "F->R": 1
+      }
+    },
+    "H2|H3|task_coverage|implicit": {
+      "n": 12,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 11,
+      "both_failure": 0,
+      "unresolved": 1,
+      "missing": 0,
+      "cells": {
+        "P->P": 11,
+        "R->P": 1
+      }
+    },
+    "H2|H3|task_coverage|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H2|H3|necessary_behavior|fixed48": {
+      "n": 48,
+      "recovery": 7,
+      "regression": 4,
+      "both_success": 28,
+      "both_failure": 6,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 6,
+        "P->P": 28,
+        "P->F": 4,
+        "F->P": 7,
+        "F->U": 1,
+        "U->U": 1,
+        "U->P": 1
+      }
+    },
+    "H2|H3|necessary_behavior|complete47": {
+      "n": 47,
+      "recovery": 7,
+      "regression": 4,
+      "both_success": 27,
+      "both_failure": 6,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 6,
+        "P->P": 27,
+        "P->F": 4,
+        "F->P": 7,
+        "F->U": 1,
+        "U->U": 1,
+        "U->P": 1
+      }
+    },
+    "H2|H3|necessary_behavior|MemCalib": {
+      "n": 32,
+      "recovery": 6,
+      "regression": 3,
+      "both_success": 14,
+      "both_failure": 6,
+      "unresolved": 3,
+      "missing": 0,
+      "cells": {
+        "F->F": 6,
+        "P->P": 14,
+        "P->F": 3,
+        "F->P": 6,
+        "F->U": 1,
+        "U->U": 1,
+        "U->P": 1
+      }
+    },
+    "H2|H3|necessary_behavior|implicit": {
+      "n": 12,
+      "recovery": 1,
+      "regression": 1,
+      "both_success": 10,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 10,
+        "P->F": 1,
+        "F->P": 1
+      }
+    },
+    "H2|H3|necessary_behavior|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 0,
+      "both_success": 4,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 4
+      }
+    },
+    "H2|H3|grounded_outcome|fixed48": {
+      "n": 48,
+      "recovery": 8,
+      "regression": 5,
+      "both_success": 14,
+      "both_failure": 12,
+      "unresolved": 9,
+      "missing": 0,
+      "cells": {
+        "F->F": 12,
+        "P->P": 14,
+        "F->P": 8,
+        "U->U": 4,
+        "U->P": 2,
+        "F->U": 1,
+        "U->F": 2,
+        "P->F": 5
+      }
+    },
+    "H2|H3|grounded_outcome|complete47": {
+      "n": 47,
+      "recovery": 8,
+      "regression": 5,
+      "both_success": 14,
+      "both_failure": 12,
+      "unresolved": 8,
+      "missing": 0,
+      "cells": {
+        "F->F": 12,
+        "P->P": 14,
+        "F->P": 8,
+        "U->U": 3,
+        "U->P": 2,
+        "F->U": 1,
+        "U->F": 2,
+        "P->F": 5
+      }
+    },
+    "H2|H3|grounded_outcome|MemCalib": {
+      "n": 32,
+      "recovery": 5,
+      "regression": 1,
+      "both_success": 5,
+      "both_failure": 12,
+      "unresolved": 9,
+      "missing": 0,
+      "cells": {
+        "F->F": 12,
+        "P->P": 5,
+        "F->P": 5,
+        "U->U": 4,
+        "U->P": 2,
+        "F->U": 1,
+        "U->F": 2,
+        "P->F": 1
+      }
+    },
+    "H2|H3|grounded_outcome|implicit": {
+      "n": 12,
+      "recovery": 3,
+      "regression": 3,
+      "both_success": 6,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 6,
+        "F->P": 3,
+        "P->F": 3
+      }
+    },
+    "H2|H3|grounded_outcome|ESConv": {
+      "n": 4,
+      "recovery": 0,
+      "regression": 1,
+      "both_success": 3,
+      "both_failure": 0,
+      "unresolved": 0,
+      "missing": 0,
+      "cells": {
+        "P->P": 3,
+        "P->F": 1
+      }
+    }
+  },
+  "technical": {
+    "preflight": {
+      "status": "FINISHED (earlier, not rerun)",
+      "calls": 480,
+      "gpu_s": 684.1,
+      "cap": 2000
+    },
+    "qwen35_H0_H1_H2": {
+      "status": "FINISHED",
+      "physical_calls": 143,
+      "failures": 0,
+      "retries": 0,
+      "stops": 0,
+      "H1_not_evaluable": 1,
+      "gpu_s": 1877.7,
+      "cap": 4000,
+      "load_s": 29.8,
+      "peak_reserved_GiB": 17.6,
+      "length_stops_at_384": {
+        "H0": 11,
+        "H1": 12,
+        "H2": 15
+      },
+      "output_tokens_p50": {
+        "H0": 258,
+        "H1": 243,
+        "H2": 268
+      },
+      "note": "strict_format_failures in the run report do not apply to natural replies"
+    },
+    "h3_27b": {
+      "status": "ok 48/48",
+      "attempts": 48,
+      "retries": 0,
+      "not_executed": 0,
+      "safety_stops": 0,
+      "gpu_s": 260.2,
+      "cap": 1800,
+      "load_s": 84.3,
+      "peak_vram_MiB": 45503,
+      "length_stops_at_384": 20,
+      "prompt_ids_match": 48,
+      "reasoning_chars_nonzero": 0,
+      "empty_outputs": 0
+    }
+  },
+  "cumulative_gpu_seconds": 2822.0,
+  "guidance_gpu_seconds": 2137.9,
+  "new_model_calls": 0,
+  "new_gpu_seconds": 0,
+  "formal_evaluation_opened": false,
+  "implicit_groups": {
+    "n": 6,
+    "both_necessary_behavior": {
+      "H0": 3,
+      "H1": 1,
+      "H2": 5,
+      "H3": 5
+    },
+    "both_grounded": {
+      "H0": 2,
+      "H1": 1,
+      "H2": 3,
+      "H3": 3
+    },
+    "both_strict_candidate_groups": 4,
+    "L2_with_actual_negative_both_sides": 1
+  },
+  "candidates": {
+    "positive_outputs": 51,
+    "unique_positive_views": 25,
+    "positive_source_families": 21,
+    "unique_complete_task_positive_views": 22,
+    "adequate_clarification_views": 3,
+    "selected_arm": {
+      "H3": 6,
+      "H0": 11,
+      "H2": 5,
+      "H1": 3
+    },
+    "actual_H0_error_negatives": 24,
+    "actual_H0_error_with_positive": 9,
+    "actual_H0_error_without_positive": 15,
+    "visible_recovery_outputs": 23,
+    "visible_recovery_views": 12,
+    "by_source": {
+      "MemCalib": {
+        "positive_views": 11,
+        "negatives": 18,
+        "recovery_pairs": 4
+      },
+      "implicit": {
+        "positive_views": 10,
+        "negatives": 6,
+        "recovery_pairs": 5
+      },
+      "ESConv": {
+        "positive_views": 4,
+        "negatives": 0,
+        "recovery_pairs": 0
+      }
+    },
+    "selected_ids": [
+      "guide-memcalib_014315",
+      "guide-memcalib_013952",
+      "guide-memcalib_012978",
+      "guide-memcalib_011343",
+      "guide-memcalib_012475",
+      "guide-memcalib_014354",
+      "guide-memcalib_013519",
+      "guide-memcalib_012325",
+      "guide-memcalib_012422",
+      "guide-memcalib_013691",
+      "guidance-implicit-volunteer-term:0",
+      "guidance-implicit-volunteer-term:1",
+      "guidance-implicit-borrowed-machine:0",
+      "guidance-implicit-borrowed-machine:1",
+      "guidance-implicit-lab-access:0",
+      "guidance-implicit-lab-access:1",
+      "guidance-implicit-venue-closure:0",
+      "guidance-implicit-venue-closure:1",
+      "guidance-implicit-temporary-clock:1",
+      "guidance-implicit-submission-status:0",
+      "guide-memcalib_013824",
+      "guide-esconv_1279-t27",
+      "guide-esconv_0749-t12",
+      "guide-esconv_1154-t18",
+      "guide-esconv_0956-t20"
+    ],
+    "recovery_ids": [
+      "guide-memcalib_011343",
+      "guide-memcalib_012422",
+      "guide-memcalib_013691",
+      "guidance-implicit-volunteer-term:0",
+      "guidance-implicit-volunteer-term:1",
+      "guidance-implicit-borrowed-machine:0",
+      "guidance-implicit-venue-closure:0",
+      "guidance-implicit-submission-status:0",
+      "guide-memcalib_013824"
+    ]
+  },
+  "candidate_lengths": {
+    "normal_native_input_tokens": {
+      "n": 25,
+      "min": 392,
+      "p50": 560,
+      "p95": 1160,
+      "max": 1251,
+      "sum": 16209
+    },
+    "actual_generation_tokens": {
+      "n": 25,
+      "min": 55,
+      "p50": 203,
+      "p95": 347,
+      "max": 362,
+      "sum": 5281
+    },
+    "exact_student_training_target_tokens": "not re-encoded; generation token counts are not a final trainer token budget"
+  },
+  "human_review_queue": {
+    "unique_outputs": 81,
+    "all_selected_positives": 25,
+    "all_H0_error_negatives": 24,
+    "all_severe_outputs": 30,
+    "nonselected_stratified_draw": 20,
+    "human_completed": 0,
+    "AI_not_gold": true
+  },
+  "auxiliary": {
+    "original_task_rows": 32,
+    "original_atoms": 519,
+    "nonconflicting_pool": 189,
+    "held_atoms": 330,
+    "starter_rows": 80,
+    "levels": {
+      "Control": 10,
+      "Bound": 20,
+      "Ignore": 50
+    },
+    "source_families": 20,
+    "unchanged_existing_file": "/opt/tokkio-data0/naa/resource_learning_20261202/a/reuse_sources_v4/memcalib_atom_labels.fit.jsonl",
+    "existing_file_sha256": "c2fc9702164a9a2b6e9bb00720282d111036ea7640a21312640cecfc22762b9b",
+    "selection": "up to 50 per original level; fixed hash order; no label repair or natural target generation"
+  }
+}
