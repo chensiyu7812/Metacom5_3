@@ -49,6 +49,8 @@ from metacom_pm.need_aware.runtime import training as T  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 PLAN = ROOT / 'project/docs/need_aware_agent_20261127/resource_learning_20261202'
+PLAN_V21 = ROOT / 'project/docs/need_aware_agent_20261127/resource_learning_20261203_v21'   # NAA v2.1 (PR #67 4e275662)
+PROBE_KIND = 'reader_probe'
 INV = '/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json'
 RERANKER_PATH = '/opt/tokkio-data0/tokkio_models/naa_wp3/Qwen3-Reranker-0.6B-e61197e'
 RUN_PY = '/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python'
@@ -649,6 +651,9 @@ def cmd_check_reader(a):
     rows = read_jsonl(a.fit)
     plumbing = sum(bool(r['provenance'].get('plumbing')) for r in rows)
     how = render_fit_rows(rows, a.store_root, a.tasks)
+    refuse_rstar(rows)
+    if a.plan == 'v21':
+        reader_cfg('G1', 'v21'); reader_cfg('G2', 'v21')        # explicit v2.1 entry: values must equal the trainer's
     forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else set()
     if plumbing:
         contract = T.validate_reply(rows, forbidden_owners=forbidden, allow_plumbing=True)
@@ -676,7 +681,7 @@ def cmd_check_reader(a):
     plan = T.reader_plan(len(enc), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
     pre = measured_prefill()['Qwen35']
     tok = cfg['epochs'] * (sum(lens) + sum(len(x.input_ids) for e in enc for x in e['rejected']))
-    out = dict(protocol='naa-rl-check-reader-v1', fit_sha256=NA.file_sha(a.fit), plumbing=bool(plumbing), render=how,
+    out = dict(protocol='naa-rl-check-reader-v1', config_plan=a.plan, fit_sha256=NA.file_sha(a.fit), plumbing=bool(plumbing), render=how,
                contract=contract, max_train_sequence=a.max_seq,
                cap_role='effective' if a.max_seq == MAX_TRAIN_SEQUENCE else 'legacy_diagnostic_only',
                over_cap_refused=len(over), over_cap_examples=over[:10],
@@ -790,12 +795,38 @@ def train_admission(ap, *, kind, method, head, clean, fit_sha, config_sha, plann
                 evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
 
 
-def reader_cfg(method):
+def reader_cfg(method, plan='v1'):
+    """Default 'v1' unchanged (PR #55 config). 'v21' = explicit NAA v2.1 entry: G1/G2 only, values read from
+    EXPERIMENT_CONFIG_V21.json and required to equal the v1 trainer values (no silent algorithm change), plan file
+    identity recorded in the config (so its sha binds approvals)."""
     c = config()['reader']
-    return dict(method=method, learning_rate=c['learning_rate'], weight_decay=c['weight_decay'],
-                gradient_accumulation=c['gradient_accumulation'], pair_weight=c['pair_weight_G2'], margin=c['margin'],
-                seed=c['seed'], epochs=c['epochs'], warmup_ratio=c['warmup_ratio'], max_train_sequence=MAX_TRAIN_SEQUENCE,
-                lora=dict(suffixes=c['lora']['suffixes'], r=c['lora']['r'], alpha=c['lora']['alpha'], dropout=c['lora']['dropout']))
+    cfg = dict(method=method, learning_rate=c['learning_rate'], weight_decay=c['weight_decay'],
+               gradient_accumulation=c['gradient_accumulation'], pair_weight=c['pair_weight_G2'], margin=c['margin'],
+               seed=c['seed'], epochs=c['epochs'], warmup_ratio=c['warmup_ratio'], max_train_sequence=MAX_TRAIN_SEQUENCE,
+               lora=dict(suffixes=c['lora']['suffixes'], r=c['lora']['r'], alpha=c['lora']['alpha'], dropout=c['lora']['dropout']))
+    if plan == 'v1':
+        return cfg
+    if plan != 'v21':
+        raise SystemExit('unknown plan')
+    if method not in ('G1', 'G2'):
+        raise SystemExit('NAA v2.1 reader methods are G1 and G2 (Gclean stays the v1 contract)')
+    f = PLAN_V21 / 'EXPERIMENT_CONFIG_V21.json'
+    v = json.loads(f.read_text())['reader']
+    want = dict(learning_rate=v['lr'], weight_decay=v['weight_decay'], gradient_accumulation=v['gradient_accumulation'],
+                pair_weight=v['lambda_G2'], margin=v['margin'], seed=v['seed'], epochs=v['epochs'], warmup_ratio=v['warmup_ratio'],
+                lora=dict(suffixes=v['lora']['suffixes'], r=v['lora']['r'], alpha=v['lora']['alpha'], dropout=v['lora']['dropout']))
+    diff = {k: (cfg[k], x) for k, x in want.items() if cfg[k] != x}
+    if diff or v['lambda_G1'] != 0 or v['microbatch'] != 1 or v['turn_end'] != T.TURN_END['Qwen35']:
+        raise SystemExit('v2.1 reader config differs from the existing trainer values: ' + json.dumps(diff))
+    cfg['plan_config'] = 'naa-v2.1:' + NA.file_sha(f)
+    return cfg
+
+
+def refuse_rstar(rows):
+    """R* (state notes) is diagnostic only (NAA v2.1 s4): no training row may carry an R* rendering."""
+    bad = [r['example_id'] for r in rows if any(R.RSTAR_HEADER in (m.get('content') or '') for m in r.get('messages') or [])]
+    if bad:
+        raise T.ContractError('R* renderings never enter training: ' + ','.join(bad[:5]))
 
 
 def cmd_train_reader(a):
@@ -808,8 +839,9 @@ def cmd_train_reader(a):
     ap = json.loads(Path(a.approval).read_text())
     rows = read_jsonl(a.fit)
     render_fit_rows(rows, a.store_root, a.tasks)
+    refuse_rstar(rows)
     T.validate_fit_rows(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
-    cfg = reader_cfg(a.method)
+    cfg = reader_cfg(a.method, a.plan)
     plan = T.reader_plan(len(rows), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
     cfg['warmup_steps'] = plan['warmup_steps']
     if a.smoke_cycle:
@@ -885,6 +917,123 @@ def cmd_train_reader(a):
         NA.jdump(out / 'ADAPTER_IDENTITY.json', adapter_identity(rec, out))
 
 
+def probe_pair_stats(lp_c, lp_r, chosen_ids, rejected_ids, margin):
+    """Pure (CPU-testable): ranking-signal diagnostics of one verified pair under mean-token log-probs."""
+    import difflib
+    sm = difflib.SequenceMatcher(a=list(chosen_ids), b=list(rejected_ids), autojunk=False)
+    same = sum(b.size for b in sm.get_matching_blocks())
+    n_c, n_r = len(chosen_ids), len(rejected_ids)
+    m = lp_c - lp_r
+    return dict(lp_chosen=lp_c, lp_rejected=lp_r, margin=m, pair_term=math.log1p(math.exp(margin - m)),
+                chosen_target_tokens=n_c, rejected_target_tokens=n_r, length_ratio=round(n_r / max(1, n_c), 4),
+                differing_tokens=max(n_c, n_r) - same, differing_fraction=round((max(n_c, n_r) - same) / max(1, max(n_c, n_r)), 4))
+
+
+def probe_admission(ap, *, head, clean, fit_sha, pairs, runtime_sha, base_sha):
+    return dict(protocol=ap.get('protocol') == TRAIN_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
+                kind=ap.get('kind') == PROBE_KIND, head=ap.get('executor_checkout_head') == head, clean=bool(clean),
+                data=ap.get('fit_sha256') == fit_sha, pairs=ap.get('approved_pairs') == pairs,
+                runtime=ap.get('runtime_sha256') == runtime_sha, base=ap.get('base_sha256') == base_sha,
+                seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+
+
+def cmd_reader_probe(a):
+    """NAA v2.1 s6 ranking-signal probe (diagnostic, never a model): on fixed fit/tune pairs (not Cdev/confirm), the
+    teacher-forced mean-token lp(chosen), lp(rejected), margin, pair term, target lengths, differing-token fraction and the
+    gradient norms of the SFT term and of the pair term w.r.t. the LoRA parameters at the seeded init (the same init G1/G2
+    start from) or a given adapter. Admission before any lock / device access; no optimizer step is taken."""
+    import fcntl
+    from metacom_pm.need_aware.runtime import lora as LORA
+    from metacom_pm.need_aware.runtime.authorization import executor_clean, runtime_identity
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no reader-probe approval: refused (CPU preparation only)')
+    ap = json.loads(Path(a.approval).read_text())
+    rows = read_jsonl(a.fit)
+    render_fit_rows(rows, a.store_root, a.tasks)
+    refuse_rstar(rows)
+    T.validate_fit_rows(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
+    cfg = reader_cfg('G2', a.plan)
+    pool = [r for r in T.group_order(rows, f"{cfg['seed']}|probe") if r['pair_mask']]
+    if a.ids:
+        keep = [l.strip() for l in open(a.ids) if l.strip()]
+        pool = [r for r in rows if r['example_id'] in set(keep) and r['pair_mask']]
+    pool = pool[:a.pairs]
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    rt = runtime_identity()
+    checks = probe_admission(ap, head=git('rev-parse', 'HEAD'), clean=executor_clean(ROOT)['clean'], fit_sha=NA.file_sha(a.fit),
+                             pairs=[r['example_id'] for r in pool], runtime_sha=digest(rt), base_sha=digest(b.files_sha256))
+    if not all(checks.values()):
+        raise SystemExit('probe approval does not bind this run: refused ' + json.dumps(checks))
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('probe output exists; no silent restart')
+    out.mkdir(parents=True)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
+    enc = T.encode_reply(pool, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])[0]
+    NA.jdump(out / 'BASE_BYTES_VERIFIED.json', NA.verify_model_bytes(
+        dict(label=b.label, path=b.path, files_sha256=b.files_sha256), time.monotonic() + 1800))
+    from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
+    safe_storage_guard(out)
+    lock = open(TRAIN_LOCK, 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    t_lock = time.monotonic()
+    safe_device_guard(initial=True)
+    guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=30., close_reserve=10.,
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(own_pid=os.getpid()),
+                         on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
+    import torch
+    from transformers import AutoModelForMultimodalLM
+    model = AutoModelForMultimodalLM.from_pretrained(b.path, local_files_only=True, dtype=torch.bfloat16,
+                                                     attn_implementation='sdpa').to('cuda:0')
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+    model.enable_input_require_grads()
+    lc = cfg['lora']
+    LORA.apply(model, suffixes=tuple(lc['suffixes']), r=lc['r'], alpha=lc['alpha'], dropout=lc['dropout'], seed=cfg['seed'])
+    init_sha = LORA.adapter_digest(model)
+    if a.adapter:   # e.g. the SMOKE_ONLY technical adapter, to see how the margin moved (diagnostic only)
+        from safetensors.torch import load_file
+        ad = Path(a.adapter); meta = json.loads((ad / 'adapter.json').read_text())
+        if NA.file_sha(ad / 'adapter.safetensors') != meta['adapter_sha256']:
+            raise SystemExit('adapter bytes differ from adapter.json')
+        state, cur = load_file(str(ad / 'adapter.safetensors')), LORA.adapter_state(model)
+        if set(state) != set(cur):
+            raise SystemExit('adapter tensors do not match the applied LoRA modules')
+        with torch.no_grad():
+            named = dict(LORA.trainable(model))
+            for k, v in state.items():
+                named[k].copy_(v.to(named[k].device, named[k].dtype))
+    params = [p for _, p in LORA.trainable(model)]
+    model.train()
+    rows_out = []
+    with open(out / 'PROBE.jsonl', 'w') as f:
+        for e in enc:
+            guard.check()
+            nll, lp_c = T._reply_logp(model, e['chosen'], 'cuda:0')
+            lp_r = T._reply_logp(model, e['rejected'][0], 'cuda:0')[1]
+            sft = nll / e['chosen'].target_tokens
+            pair = torch.nn.functional.softplus(cfg['margin'] - (lp_c - lp_r))
+            g_s = torch.autograd.grad(sft, params, retain_graph=True, allow_unused=True)
+            g_p = torch.autograd.grad(pair, params, allow_unused=True)
+            norm = lambda gs: math.sqrt(sum(float(g.float().pow(2).sum()) for g in gs if g is not None))
+            ch, rj = e['chosen'], e['rejected'][0]
+            st = probe_pair_stats(float(lp_c), float(lp_r), ch.input_ids[-ch.target_tokens:], rj.input_ids[-rj.target_tokens:], cfg['margin'])
+            st.update(example_id=e['example_id'], sft_loss=float(sft), grad_norm_sft=norm(g_s), grad_norm_pair=norm(g_p),
+                      weighted_pair_grad_over_sft=round(cfg['pair_weight'] * norm(g_p) / max(1e-12, norm(g_s)), 6))
+            rows_out.append(st); f.write(json.dumps(st) + '\n'); f.flush()
+    ms = [x['margin'] for x in rows_out]
+    summ = dict(protocol='naa-v21-reader-probe-v1', diagnostic_only=True, pairs=len(rows_out), init_adapter_sha256=init_sha,
+                adapter=a.adapter, margin=dict(mean=round(sum(ms) / len(ms), 4), min=min(ms), max=max(ms),
+                                               below_target=sum(m < cfg['margin'] for m in ms), negative=sum(m < 0 for m in ms)),
+                differing_fraction_p50=pct([x['differing_fraction'] for x in rows_out], .5),
+                length_ratio_p50=pct([x['length_ratio'] for x in rows_out], .5),
+                weighted_pair_grad_over_sft_p50=pct([x['weighted_pair_grad_over_sft'] for x in rows_out], .5),
+                gpu_wall_seconds=round(time.monotonic() - t_lock, 1), peak_reserved_bytes=torch.cuda.max_memory_reserved(),
+                approval_sha256=NA.file_sha(a.approval), fit_sha256=NA.file_sha(a.fit), executor_checkout_head=git('rev-parse', 'HEAD'))
+    NA.jdump(out / 'PROBE_SUMMARY.json', summ)
+    print(json.dumps(summ, indent=1))
+
+
 def adapter_identity(rec, out):
     """Inference identity of a COMPLETE full-scope adapter only (a SMOKE_ONLY adapter never gets one, so it can never be
     bound into an evaluation manifest)."""
@@ -911,6 +1060,9 @@ def adapted_requests(rows, spec, decode, idents, receipts, methods=('G1', 'Gclea
         if r['scope'] != 'full' or not r['trainer']['complete'] or r['adapter']['adapter_sha256'] != i['adapter_sha256']:
             raise T.ContractError(i['method'] + ': not a complete full-scope adapter of this receipt')
     comparison = T.validate_matched_comparison(receipts, methods)
+    if tuple(sorted(methods)) == ('G1', 'G2'):
+        # NAA v2.1: G2 - G1 is fair only with the same fit file, order, init, config, realised steps / LR and negative forwards
+        comparison['reader_comparison'] = T.validate_reader_comparison(receipts)
     bindings, out_rows = {}, []
     for i in sorted(idents, key=lambda x: x['method']):
         bnd = M.adapted_binding(spec, i, decode)
@@ -954,7 +1106,7 @@ def cmd_manifest_adapted(a):
         if LORA.config_digest(cfg) != i['adapter_config_sha256']:
             raise SystemExit('actual adapter.json config differs from identity ' + i['method'])
         receipts.append(json.loads(rec.read_text()))
-    bindings, out_rows, comparison = adapted_requests(rows, spec, decode, idents, receipts)
+    bindings, out_rows, comparison = adapted_requests(rows, spec, decode, idents, receipts, methods=tuple(a.methods.split(',')))
     checkpoints = {f"Qwen35+{i['method']}": dict(base['checkpoints']['Qwen35'], adapter=dict(
         path=i['adapter_path'], sha256=i['adapter_sha256'], config_sha256=i['adapter_config_sha256'])) for i in idents}
     if set(checkpoints) != set(bindings):
@@ -1478,12 +1630,14 @@ def main(argv=None):
     pr.add_argument('--budget', type=int, default=EV.NATIVE_BUDGET); pr.add_argument('--limit', type=int, default=80)
     cr = s.add_parser('check-reader'); cr.add_argument('--fit', required=True); cr.add_argument('--out', required=True)
     cr.add_argument('--store-root'); cr.add_argument('--tasks'); cr.add_argument('--forbidden-owners')
+    cr.add_argument('--plan', choices=['v1', 'v21'], default='v1', help='v21 = explicit NAA v2.1 G1/G2 entry')
     cr.add_argument('--max-seq', type=int, default=MAX_TRAIN_SEQUENCE,
                     help='effective 12,000 (researcher 12-02); 4096 only as the legacy diagnostic comparison')
     ma = s.add_parser('manifest-adapted'); ma.add_argument('--base-manifest-dir', required=True)
     ma.add_argument('--adapter-identity', nargs='+', required=True); ma.add_argument('--out', required=True)
     ma.add_argument('--gpu-seconds', type=float, default=6000); ma.add_argument('--per-model-gpu-seconds', type=float)
     ma.add_argument('--max-physical-calls', type=int); ma.add_argument('--inventory', default=INV)
+    ma.add_argument('--methods', default='G1,Gclean', help='G1,G2 for NAA v2.1 (adds the strict reader comparison)')
     cm = s.add_parser('check-matched'); cm.add_argument('--fit-g1', required=True); cm.add_argument('--fit-clean', required=True)
     cm.add_argument('--check-g1', required=True); cm.add_argument('--check-clean', required=True); cm.add_argument('--out', required=True)
     cr.add_argument('--smoke-receipt', help='TRAIN_RECEIPT.json of the 8k smoke (steps.jsonl beside it): adds smoke_budget')
@@ -1497,10 +1651,17 @@ def main(argv=None):
     for x in ('--fit', '--out'):
         tr.add_argument(x, required=True)
     tr.add_argument('--method', required=True, choices=T.READER_METHODS)
+    tr.add_argument('--plan', choices=['v1', 'v21'], default='v1')
     tr.add_argument('--approval'); tr.add_argument('--store-root'); tr.add_argument('--tasks'); tr.add_argument('--forbidden-owners')
     tr.add_argument('--save-reserve', type=float, default=180.); tr.add_argument('--inventory', default=INV)
     tr.add_argument('--smoke-cycle', action='store_true', help='scope=smoke only: cycle the rows to 20 x accumulation')
     tr.add_argument('--smoke-plan-rows', type=int, default=3000, help='rows of the intended full run (sets warmup)')
+    pb = s.add_parser('reader-probe', help='NAA v2.1 ranking-signal diagnostic (GPU, approval-gated, no optimizer step)')
+    for x in ('--fit', '--out'):
+        pb.add_argument(x, required=True)
+    pb.add_argument('--approval'); pb.add_argument('--store-root'); pb.add_argument('--tasks'); pb.add_argument('--forbidden-owners')
+    pb.add_argument('--pairs', type=int, default=32); pb.add_argument('--ids'); pb.add_argument('--adapter')
+    pb.add_argument('--plan', choices=['v1', 'v21'], default='v21'); pb.add_argument('--inventory', default=INV)
     rb = s.add_parser('rerank-bench')
     for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--configs', '--out'):
         rb.add_argument(x, required=True)
@@ -1540,7 +1701,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
      'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader, 'check-matched': cmd_check_matched, 'manifest-adapted': cmd_manifest_adapted,
-     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'train-selector': cmd_train_selector,
+     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
      'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,

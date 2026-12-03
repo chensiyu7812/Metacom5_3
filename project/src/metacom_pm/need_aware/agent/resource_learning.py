@@ -17,6 +17,8 @@ Direct coordinates and explicit materials are diagnosis inputs: no method arm ca
 """
 from __future__ import annotations
 
+import json
+
 from dataclasses import dataclass, field
 
 from ..data import short_protocol as SP
@@ -381,7 +383,23 @@ def provide(exp, arm, task, store, *, count_tokens, supply_record=None, score_re
     raise ValueError('unknown arm')
 
 
-def explicit_pack(material, task, store, count_tokens, budget=BUDGET, *, native=True):
+def view_tokens(packed, count_tokens, views=('raw', 'meta'), notes=None):
+    """NAA v2.1 fixed-source comparison: native evidence tokens of the SAME pack under each representation."""
+    units = list(packed.units)
+    return {v: (count_tokens(R.render(units, v, notes if v == 'rstar' else None)) if units else 0) for v in views}
+
+
+def common_pack_check(packed, count_tokens, views=('raw', 'meta'), budget=BUDGET, notes=None):
+    """Every representation of one pack must fit the evidence cap whole: metadata may never cause evidence truncation.
+    Raises NotEvaluable (reported as N/A + coverage) instead of dropping records."""
+    t = view_tokens(packed, count_tokens, views, notes)
+    over = {v: n for v, n in t.items() if n > budget}
+    if over:
+        raise NotEvaluable('representation exceeds the evidence cap on the common pack: ' + json.dumps(over))
+    return t
+
+
+def explicit_pack(material, task, store, count_tokens, budget=BUDGET, *, native=True, views=('raw',)):
     """A's matched control material: legal units of this owner's store at this task's cutoff, nothing else.
     order 'chronological' (WP3 rendering discipline, default) or 'given' (A states the presentation order)."""
     if material is None or material.get('task_id') != task.task_id:
@@ -402,37 +420,43 @@ def explicit_pack(material, task, store, count_tokens, budget=BUDGET, *, native=
             sum(EV.unit_cost(count_tokens, u) for u in units))
     if used > budget:
         raise NotEvaluable('explicit material exceeds the evidence cap')
-    return R.Packed(units=tuple(units), priority_ids=tuple(ids), skipped_over_budget=(), tokens=used)
+    packed = R.Packed(units=tuple(units), priority_ids=tuple(ids), skipped_over_budget=(), tokens=used)
+    if tuple(views) != ('raw',):
+        common_pack_check(packed, count_tokens, views, budget, material.get('state_notes'))
+    return packed
 
 
 # ------------------------------------------------------------------ render
-def render(task, store, bundle, protocol):
+def render(task, store, bundle, protocol, *, view='raw', notes=None):
     """Native messages. MCQ = the frozen WP3 / W4 layout (byte-identical to W3.build / B.mcq_messages);
-    NATURAL = behavior.build('U0', recall_suffix=True): the same prompt without the MCQ instruction."""
+    NATURAL = behavior.build('U0', recall_suffix=True): the same prompt without the MCQ instruction.
+    view: 'raw' R0 (default, unchanged bytes) | 'meta' R1 | 'rstar' R* (diagnostic, needs notes; never train/deploy)."""
     if protocol not in PROTOCOLS:
         raise ValueError('unknown protocol')
+    if view == 'rstar' and deployable(bundle) and bundle.exp == 'method':
+        raise ValueError('R* is diagnostic only and never part of a deployable method')
     sel = bundle.selector_id
     if protocol == MCQ:
         if sel == 'options_only':
             return B.mcq_messages('OptOnly', task, store, None)[0]
         if sel == 'none':
             return B.mcq_messages('NoMem', task, store, None)[0]
-        return W3.messages(task, store, R.render(list(bundle.packed.units), 'raw'))
+        return W3.messages(task, store, R.render(list(bundle.packed.units), view, notes))
     if sel == 'options_only':
         raise ValueError('options-only has no natural-reply form')
     if sel == 'none':
         return B.build('NoMem', task, store, R.Packed((), (), (), 0), recall_suffix=True)[0]
-    return B.build('U0', task, store, bundle.packed, recall_suffix=True)[0]
+    return B.build('U0', task, store, bundle.packed, recall_suffix=True, view=view, notes=notes)[0]
 
 
-def trace(bundle, *, reader_id, protocol):
+def trace(bundle, *, reader_id, protocol, view='raw', notes=None):
     """Section 4.3 trace keys known before generation (the runner adds tokens/time/termination/attempt)."""
     p = bundle.packed
     base = dict(version=RL_VERSION, arm_id=bundle.arm_id, selector_id=bundle.selector_id, reader_id=reader_id,
                 protocol=protocol, candidate_digest=bundle.candidate_digest, bundle_id=bundle.identity(),
                 delivered_source_ids=bundle.delivered_ids(), deployable=deployable(bundle))
     if p is not None:
-        base.update(R.trace(p, 'raw'))
+        base.update(R.trace(p, view, notes))
     base.update({k: v for k, v in bundle.extra.items() if k != 'reference_positions'})
     return base
 

@@ -1,0 +1,75 @@
+{
+  "cap_role": "effective",
+  "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+  "config_plan": "v21",
+  "contract": {
+    "examples": 177,
+    "groups": 177,
+    "l2_groups": 0,
+    "l2_two_way_pair_groups": 0,
+    "owners": 171,
+    "rejected_per_row": {
+      "0": 177
+    },
+    "rows_sha256": "4703b43b8b2eb1530c610395c67ea4fea6b78812abdfecde4bf53891632305ac",
+    "schema": "naa-rl-train-fit-v1",
+    "source_type": {
+      "L1": 154,
+      "L3": 23
+    },
+    "split": {
+      "fit": 177
+    },
+    "valid_pairs": 0,
+    "with_rejected": 0
+  },
+  "cpu_seconds": 31.3,
+  "deployment_evidence_min": 6000,
+  "deployment_reference": "WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547",
+  "encoded": 177,
+  "evidence_tokens_by_source_type": {
+    "L1": {
+      "at_least_deploy_fraction": 0.6761,
+      "max": 8192,
+      "p50": 8175,
+      "p95": 8192,
+      "rows": 142
+    },
+    "L3": {
+      "at_least_deploy_fraction": 0.5714,
+      "max": 8192,
+      "p50": 8168,
+      "p95": 8176,
+      "rows": 7
+    }
+  },
+  "executor_checkout_head": "6cc069a9e57abd8c4bd3dfe9c116b45d8e356e06",
+  "fit_sha256": "64375fe7eb35586031381bd797177045eb31fddd18fa161d007d380ffa1e3429",
+  "max_train_sequence": 12000,
+  "over_cap_examples": [],
+  "over_cap_refused": 0,
+  "plan": {
+    "steps_per_epoch": 12,
+    "total_steps": 24,
+    "warmup_steps": 2
+  },
+  "plumbing": false,
+  "prompt_equals_inference_chat_ids": true,
+  "protocol": "naa-rl-check-reader-v1",
+  "rejected_forwards_per_epoch": 0,
+  "render": {
+    "as_given": 28,
+    "b_rendered": 149
+  },
+  "seq_tokens": {
+    "max": 8468,
+    "p50": 8263,
+    "p95": 8399
+  },
+  "time_bound": {
+    "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+    "seconds_per_arm": 1495,
+    "tokens_per_arm": 1980196
+  },
+  "turn_end": 248046
+}
