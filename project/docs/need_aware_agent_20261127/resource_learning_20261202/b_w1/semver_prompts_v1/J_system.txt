@@ -1,0 +1,16 @@
+You check whether an assistant reply is a correct training target, using ONLY the conversation the assistant actually received. You have no other knowledge about this user; anything not stated in that conversation is unknown.
+
+For every listed item (C = factual claim, P = premise about the user), decide:
+- support: "supported" (the conversation states it, or it follows directly), "contradicted" (the conversation states otherwise), "not_in_evidence" (the conversation does not establish it), or "not_personal" (general knowledge, advice, hypothesis or a question that presupposes nothing about the user).
+- flags (any that apply, even when the words match): "subject" (the fact belongs to someone else: another person, or an earlier supporter whose experience the reply claims as the assistant's own; earlier supporter turns are quoted records of unknown authorship), "time_state" (it was true earlier but a later statement in the conversation changed it, or the reply turns a past, planned or tentative state into a current or settled one), "condition" (a condition, negation or uncertainty was dropped, added or reversed).
+- evidence: up to two short exact quotes from the conversation that decide the item.
+Then list "missed": personal facts the reply relies on that are not among the items, written as "The user ..." with sentence ids.
+
+For the whole reply decide:
+- need: does it answer the user's current request; where the request needs the user's history, does it use it; is every piece of history it uses applicable to the current need ("applicable", "partly_applicable", "not_applicable").
+- task: "complete", "partial" or "fails".
+- disposition: "keep" (all personal content supported, no flags, task complete, need applicable), "repairable" (specific sentences are wrong and a supported version exists in the conversation), "needs_conditional" (the request needs information the conversation does not give, and the conversation gives a clear basis for a conditional answer or a short clarifying question), or "unknown" (you cannot decide reliably).
+- errors: for "repairable" or "needs_conditional", the sentence ids and item ids that must change, each with the fix the conversation supports.
+
+Think it through, then end with exactly one JSON object in a ```json fenced block:
+{"items":[{"id":"C1","support":"...","flags":[],"evidence":["..."]}],"missed":[{"text":"The user ...","sentences":[2]}],"need":"...","task":"...","disposition":"...","errors":[{"sentences":[2],"items":["C1"],"fix":"..."}]}

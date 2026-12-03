@@ -1,0 +1,140 @@
+{
+ "protocol": "naa-b-semver-smoke-rows-v1",
+ "seed": "b-semver-smoke-20261203",
+ "rule": "ascending sha256(seed+example_id) within stratum; Cn/C/R split across lexical kept/held",
+ "pool_files": {
+  "G1": "443c5f775fb3548013c146d9744444982c576bb6f2f94b121bda364401803dad",
+  "Gclean": "44d0e6eed02843cf0918f795c6e5431422ca9586ec10d71bc8c225b0b4a7c933"
+ },
+ "rows": [
+  {
+   "example_id": "g1fit-train-08895",
+   "stratum": "C",
+   "lexical": "lexical_kept",
+   "sides_identical": true,
+   "g1_prompt_tokens": 1272,
+   "gclean_prompt_tokens": 1272
+  },
+  {
+   "example_id": "g1fit-train-17033",
+   "stratum": "Cn",
+   "lexical": "lexical_held",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8139,
+   "gclean_prompt_tokens": 407
+  },
+  {
+   "example_id": "pm2-train-15832-generation-reuse",
+   "stratum": "X:reused_supplement",
+   "lexical": "lexical_held",
+   "sides_identical": false,
+   "g1_prompt_tokens": 7949,
+   "gclean_prompt_tokens": 134
+  },
+  {
+   "example_id": "g1fit-train-07678",
+   "stratum": "C",
+   "lexical": "lexical_held",
+   "sides_identical": true,
+   "g1_prompt_tokens": 705,
+   "gclean_prompt_tokens": 705
+  },
+  {
+   "example_id": "g1fit-train-02750",
+   "stratum": "Cn",
+   "lexical": "lexical_kept",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8308,
+   "gclean_prompt_tokens": 596
+  },
+  {
+   "example_id": "pm2-train-11952-generation-reuse",
+   "stratum": "X:reused_supplement",
+   "lexical": "lexical_held",
+   "sides_identical": false,
+   "g1_prompt_tokens": 7890,
+   "gclean_prompt_tokens": 131
+  },
+  {
+   "example_id": "g1fit-train-05437",
+   "stratum": "R",
+   "lexical": "lexical_kept",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8270,
+   "gclean_prompt_tokens": 380
+  },
+  {
+   "example_id": "g1fit-train-15907",
+   "stratum": "Cn",
+   "lexical": "lexical_held",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8255,
+   "gclean_prompt_tokens": 453
+  },
+  {
+   "example_id": "g1fit-train-09175",
+   "stratum": "C",
+   "lexical": "lexical_held",
+   "sides_identical": true,
+   "g1_prompt_tokens": 485,
+   "gclean_prompt_tokens": 485
+  },
+  {
+   "example_id": "g1fit-train-01732",
+   "stratum": "C",
+   "lexical": "lexical_kept",
+   "sides_identical": true,
+   "g1_prompt_tokens": 446,
+   "gclean_prompt_tokens": 446
+  },
+  {
+   "example_id": "g1fit-train-15322",
+   "stratum": "Cn",
+   "lexical": "lexical_kept",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8297,
+   "gclean_prompt_tokens": 727
+  },
+  {
+   "example_id": "esconv_0066-t25",
+   "stratum": "supp:ESConv_original_human",
+   "lexical": "lexical_held",
+   "sides_identical": true,
+   "g1_prompt_tokens": 574,
+   "gclean_prompt_tokens": 574
+  },
+  {
+   "example_id": "esconv_0948-t11",
+   "stratum": "supp:ESConv_original_human",
+   "lexical": "lexical_held",
+   "sides_identical": true,
+   "g1_prompt_tokens": 612,
+   "gclean_prompt_tokens": 612
+  },
+  {
+   "example_id": "g1fit-train-16599",
+   "stratum": "R",
+   "lexical": "lexical_held",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8332,
+   "gclean_prompt_tokens": 1257
+  },
+  {
+   "example_id": "g1fit-train-14815",
+   "stratum": "R",
+   "lexical": "lexical_kept",
+   "sides_identical": false,
+   "g1_prompt_tokens": 8269,
+   "gclean_prompt_tokens": 462
+  },
+  {
+   "example_id": "esconv_1175-t13",
+   "stratum": "supp:ESConv_original_human",
+   "lexical": "lexical_held",
+   "sides_identical": true,
+   "g1_prompt_tokens": 433,
+   "gclean_prompt_tokens": 433
+  }
+ ],
+ "purpose": "Stage-0 throughput / VRAM / parse smoke only; A should exclude these IDs from the fixed 60-row calibration set"
+}

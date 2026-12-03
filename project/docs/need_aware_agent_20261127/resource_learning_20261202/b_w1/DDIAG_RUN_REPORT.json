@@ -1,0 +1,162 @@
+{
+ "run": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/ddiag_v1/runs/ddiag-1",
+ "sessions": [
+  {
+   "status": "FINISHED",
+   "models": null,
+   "gpu_seconds_ledger_total": 3713.4,
+   "physical_calls": 2896,
+   "completed_unique": 2896,
+   "stop": null,
+   "pending": 0
+  },
+  {
+   "status": "FINISHED",
+   "models": null,
+   "gpu_seconds_ledger_total": 15221.7,
+   "physical_calls": 5792,
+   "completed_unique": 5792,
+   "stop": null,
+   "pending": 0
+  }
+ ],
+ "gpu_seconds_by_model": {
+  "Qwen35": 3713.4,
+  "G0e": 11508.3
+ },
+ "events": {
+  "MODEL_BYTES_VERIFIED": 2,
+  "RUN_START": 2,
+  "NOT_EVALUABLE": 208,
+  "LOAD_START": 2,
+  "LOAD_OK": 2,
+  "ATTEMPT_START": 5792,
+  "ATTEMPT_RETURNED": 5792,
+  "ATTEMPT_RESULT": 5792,
+  "SMOKE_PASSED": 2,
+  "TEARDOWN_START": 2,
+  "MODEL_SESSION_END": 2,
+  "RUN_SUMMARY": 2
+ },
+ "not_evaluable": {
+  "Qwen35|diag:C": 52,
+  "Qwen35|diag:Cn": 52,
+  "G0e|diag:C": 52,
+  "G0e|diag:Cn": 52
+ },
+ "failures": {},
+ "model_stops": [],
+ "global_stops": [],
+ "exhausted": [],
+ "by_model_arm": {
+  "G0e|diag:B1": {
+   "calls": 500,
+   "input_tokens": 4323257,
+   "gen_s_p50": 5.255,
+   "gen_s_p95": 9.516,
+   "output_tokens_p50": 5,
+   "length_stops": 32,
+   "strict_format_failures": 35
+  },
+  "G0e|diag:C": {
+   "calls": 448,
+   "input_tokens": 410433,
+   "gen_s_p50": 0.645,
+   "gen_s_p95": 2.861,
+   "output_tokens_p50": 5,
+   "length_stops": 23,
+   "strict_format_failures": 27
+  },
+  "G0e|diag:Cn": {
+   "calls": 448,
+   "input_tokens": 3865192,
+   "gen_s_p50": 5.252,
+   "gen_s_p95": 9.483,
+   "output_tokens_p50": 5,
+   "length_stops": 32,
+   "strict_format_failures": 32
+  },
+  "G0e|diag:E0": {
+   "calls": 500,
+   "input_tokens": 3396650,
+   "gen_s_p50": 3.744,
+   "gen_s_p95": 7.577,
+   "output_tokens_p50": 5,
+   "length_stops": 31,
+   "strict_format_failures": 33
+  },
+  "G0e|diag:N": {
+   "calls": 500,
+   "input_tokens": 240490,
+   "gen_s_p50": 3.729,
+   "gen_s_p95": 4.89,
+   "output_tokens_p50": 49,
+   "length_stops": 111,
+   "strict_format_failures": 344
+  },
+  "G0e|diag:O": {
+   "calls": 500,
+   "input_tokens": 175855,
+   "gen_s_p50": 4.793,
+   "gen_s_p95": 4.903,
+   "output_tokens_p50": 64,
+   "length_stops": 271,
+   "strict_format_failures": 294
+  },
+  "Qwen35|diag:B1": {
+   "calls": 500,
+   "input_tokens": 4292750,
+   "gen_s_p50": 1.805,
+   "gen_s_p95": 1.857,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 4
+  },
+  "Qwen35|diag:C": {
+   "calls": 448,
+   "input_tokens": 408149,
+   "gen_s_p50": 0.376,
+   "gen_s_p95": 0.477,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 0
+  },
+  "Qwen35|diag:Cn": {
+   "calls": 448,
+   "input_tokens": 3851409,
+   "gen_s_p50": 1.806,
+   "gen_s_p95": 1.857,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 2
+  },
+  "Qwen35|diag:E0": {
+   "calls": 500,
+   "input_tokens": 3383781,
+   "gen_s_p50": 1.474,
+   "gen_s_p95": 1.686,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 3
+  },
+  "Qwen35|diag:N": {
+   "calls": 500,
+   "input_tokens": 238943,
+   "gen_s_p50": 0.303,
+   "gen_s_p95": 0.34,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 0
+  },
+  "Qwen35|diag:O": {
+   "calls": 500,
+   "input_tokens": 175596,
+   "gen_s_p50": 0.284,
+   "gen_s_p95": 0.318,
+   "output_tokens_p50": 5,
+   "length_stops": 0,
+   "strict_format_failures": 0
+  }
+ },
+ "note": "technical only; Ddiag accuracy/diagnostics are A scoring on the export"
+}
