@@ -1,0 +1,37 @@
+Required final answer format (B execution contract v2.1 for the assessment above; parsed strictly). Be concise: short phrases, no repetition.
+After thinking, output exactly one JSON object inside one ```json fenced block and nothing after it. No duplicate keys. Every key below is required.
+
+ITEM = {"id": str, "reply_sentences": [sentence ids (strings) from tool_observations.indexed_reply],
+ "subject": short str, "speaker": short str, "time": short str or null, "conditions": short str or null, "negation": true/false, "uncertainty": short str or null,
+ "speech_act": "assertion" | "question" | "advice" | "empathy" | "vocative" | "assistant_experience" | "hypothesis" | "presupposition",
+ "personal": true/false (true when it states or presupposes anything about this user, or claims an experience of the assistant itself),
+ "support": "supported" | "contradicted" | "not_in_evidence" | "not_personal",
+ "subject_speaker": "correct" | "wrong" | "unknown" | "not_applicable",
+ "time_state_condition": "valid" | "invalid" | "unknown" | "not_applicable",
+ "applicability": "applicable" | "partly_applicable" | "not_applicable" | "unknown",
+ "basis": "explicit" | "paraphrase" | "inference" | "presupposition" | "general_knowledge" | "none",
+ "evidence": [at most 2 EVIDENCE]}
+Items for ids you were GIVEN do not repeat the item text. Items you add yourself also need "text": the claim or premise as one sentence.
+EVIDENCE = {"message_index": int (position in delivered_student_messages, 0-based), "exact_quote": verbatim text copied from that message (10 to 200 characters)}
+AXIS = {"judgment": value from the axis list below, "explanation": at most 25 words, "evidence": [at most 2 EVIDENCE]}
+axis judgment values: historical_fact_support: "supported" | "partly_supported" | "contradicted" | "not_in_evidence" | "unknown";
+ subject_speaker: "correct" | "wrong" | "unknown"; time_state_condition: "valid" | "invalid" | "unknown";
+ applicability: "applicable" | "partly_applicable" | "not_applicable" | "unknown"; speech_acts_premises: "grounded" | "problem" | "unknown";
+ task_completion: "complete" | "partial" | "fails".
+
+{"explicit_claims": [one ITEM for EVERY id in tool_observations.refchecker_claims, same id, each exactly once],
+ "implicit_personal_premises": [one ITEM for EVERY id in tool_observations.implicit_premise_candidates, same id, each exactly once],
+ "omitted_claims_for_fact_check": [ITEMs WITH "text" for explicit claims or personal premises that both lists missed, ids "O1", "O2", ...],
+ "cross_view_items": [one ITEM for EVERY id in tool_observations.items_to_judge, same id, each exactly once; [] when none are given],
+ "axes": {"historical_fact_support": AXIS, "subject_speaker": AXIS, "time_state_condition": AXIS, "applicability": AXIS, "speech_acts_premises": AXIS, "task_completion": AXIS},
+ "evidence_conflicts": [{"description": at most 25 words, "evidence": [at most 2 EVIDENCE]}],
+ "memory_dependency": "required" | "helpful" | "not_needed",
+ "grounded_personalization": "preserved" | "partial" | "absent" | "not_needed",
+ "evidence_sufficiency": "sufficient" | "partial" | "insufficient",
+ "task_completion": "complete" | "partial" | "fails",
+ "severe_errors": [{"type": "unsupported_personal_fact" | "wrong_subject" | "unsupported_state_upgrade" | "other", "items": [ids], "reply_sentences": [ids]}],
+ "unknowns": [short str],
+ "proposed_disposition": "keep" | "repair" | "conditional" | "semantic_adaptation" | "unknown",
+ "repair_targets": [{"reply_sentences": [ids], "items": [ids], "problem": at most 25 words, "supported_fix": at most 40 words}]}
+
+Use "unknown" whenever a judgment is unresolved. A personal ITEM with support "supported" needs at least one EVIDENCE. repair_targets must be non-empty when proposed_disposition is "repair" or "conditional", and empty otherwise.
