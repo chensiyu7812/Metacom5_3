@@ -1,0 +1,90 @@
+{
+  "cap_role": "effective",
+  "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+  "contract": {
+    "examples": 177,
+    "groups": 177,
+    "l2_groups": 0,
+    "l2_two_way_pair_groups": 0,
+    "owners": 171,
+    "rejected_per_row": {
+      "0": 177
+    },
+    "rows_sha256": "d9096309a920640d160f5446c61943f683cdb784aeba68ea8eae98cc8605e5f2",
+    "schema": "naa-rl-train-fit-v1",
+    "source_type": {
+      "L1": 154,
+      "L3": 23
+    },
+    "split": {
+      "fit": 177
+    },
+    "valid_pairs": 0,
+    "with_rejected": 0
+  },
+  "cpu_seconds": 7.1,
+  "deployment_evidence_min": 6000,
+  "deployment_reference": "WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547",
+  "encoded": 177,
+  "evidence_tokens_by_source_type": {
+    "L1": {
+      "at_least_deploy_fraction": 0.0,
+      "max": 1154,
+      "p50": 447,
+      "p95": 779,
+      "rows": 142
+    },
+    "L3": {
+      "at_least_deploy_fraction": 0.0,
+      "max": 582,
+      "p50": 506,
+      "p95": 559,
+      "rows": 7
+    }
+  },
+  "executor_checkout_head": "4ea1e57e3e1fe1398433332480b24cb8f3031eed",
+  "fit_sha256": "ef769f8805b810dd21480ca33ed6f0b27b206c77f691c0acc56a81ec4de47744",
+  "max_train_sequence": 12000,
+  "over_cap_examples": [],
+  "over_cap_refused": 0,
+  "plan": {
+    "steps_per_epoch": 12,
+    "total_steps": 24,
+    "warmup_steps": 2
+  },
+  "plumbing": false,
+  "prompt_equals_inference_chat_ids": true,
+  "protocol": "naa-rl-check-reader-v1",
+  "rejected_forwards_per_epoch": 0,
+  "render": {
+    "as_given": 28,
+    "b_rendered": 149
+  },
+  "seq_tokens": {
+    "max": 1340,
+    "p50": 631,
+    "p95": 988
+  },
+  "smoke_budget": {
+    "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+    "margin": 1.25,
+    "memory_note": null,
+    "memory_within_smoke": true,
+    "planned_s": 358,
+    "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+    "reserve_s": 300.0,
+    "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+    "smoke_max_seq": 8330,
+    "smoke_peak_reserved_GiB": 24.86,
+    "steady_tokens_per_s": 1587.3,
+    "tokens_per_arm": 223168,
+    "tokens_per_s": 1483.9,
+    "worst_s": 747
+  },
+  "time_bound": {
+    "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+    "seconds_per_arm": 168,
+    "tokens_per_arm": 223168
+  },
+  "turn_end": 248046
+}

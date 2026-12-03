@@ -1,0 +1,24 @@
+{
+ "protocol": "naa-rl-b-wiring-equivalence-v1",
+ "historical_manifest": "/opt/tokkio-data0/naa/20261128/agent_b/manifests/wp3-v11 (be1a4b97)",
+ "rule": "request_sha256 = digest(g_id, messages, native input_ids, decode); equal => byte-identical generator request",
+ "tasks": "140 WP3 confirm tasks (exposed development material; wiring check only, never Ddiag)",
+ "result": {
+  "diag:B1|G0e|no_hist": 140,
+  "diag:B1|Qwen35|equal": 140,
+  "diag:C|G0e|both_not_ready": 5,
+  "diag:C|G0e|equal": 55,
+  "diag:C|G0e|no_hist": 80,
+  "diag:C|Qwen35|both_not_ready": 9,
+  "diag:C|Qwen35|equal": 131,
+  "diag:Cn|G0e|no_hist": 140,
+  "diag:Cn|Qwen35|both_not_ready": 9,
+  "diag:Cn|Qwen35|equal": 131,
+  "diag:E0|G0e|no_hist": 140,
+  "diag:E0|Qwen35|equal": 140,
+  "method:A|G0e|no_hist": 140,
+  "method:A|Qwen35|equal": 140,
+  "method:R|G0e|no_hist": 140,
+  "method:R|Qwen35|equal": 140
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "protocol": "naa-b-semver-budget-v1",
+ "basis": "real pool token sums (A full_compile_cpu_v1 1,700 pairs; 602 identical-input, 1,098 different); throughput/length values are PRIOR ASSUMPTIONS that Stage 0 replaces",
+ "assumptions": {
+  "teacher_prefill_tok_s": 1000,
+  "teacher_decode_agg_tok_s": 150,
+  "minicheck_prefill_tok_s": 8000,
+  "internlm_vs_qwen_tokens": 1.1,
+  "claims_per_sentence": 1.5,
+  "premises_per_row": 0.6,
+  "E_out": 250,
+  "P_out": 200,
+  "J_out": 2000,
+  "R_out": 1500,
+  "J_overhead": 400,
+  "P_prompt_uncached": 250,
+  "R_prompt_uncached": 1200,
+  "repair_fraction": 0.3,
+  "teacher_load_s": 60,
+  "minicheck_load_s": 150
+ },
+ "stage0": {
+  "scope": "16 smoke rows (SMOKE_ROWS.json) + throughput sweep",
+  "planned_s": 1500,
+  "cap_s": 2400
+ },
+ "stage1": {
+  "scope": "110 pairs = A 50 audited (debug/regression) + A 60 fixed calibration",
+  "E_extract": 196,
+  "P_premise": 174,
+  "M_minicheck": 109,
+  "J_judge": 3135,
+  "R_repair": 370,
+  "reverify": 1084,
+  "loads": 660,
+  "planned_s": 5728,
+  "worst_s": 7760,
+  "cap_s": 8000
+ },
+ "stage2": {
+  "scope": "remaining 1,590 pairs of the fixed 1,700 pool",
+  "E_extract": 2830,
+  "P_premise": 2518,
+  "M_minicheck": 1577,
+  "J_judge": 45318,
+  "R_repair": 5342,
+  "reverify": 15673,
+  "loads": 660,
+  "planned_s": 73917,
+  "worst_s": 92996,
+  "rule": "cap = ceil500(1.25 x projection from Stage-1 measured per-call cost + 1,800); start only if cap <= ceiling and predeclared conditions hold",
+  "ceiling_s": 95000
+ },
+ "total_ceiling_s": 105400
+}

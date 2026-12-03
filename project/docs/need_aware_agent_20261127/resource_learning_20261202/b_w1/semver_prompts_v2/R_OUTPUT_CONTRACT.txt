@@ -1,0 +1,10 @@
+Required final answer format (B execution contract for the single repair above; parsed strictly).
+After thinking, output exactly one JSON object inside one ```json fenced block and nothing after it. No duplicate keys. Every key is required.
+{"revised_target": str, or null only when kind is "unknown",
+ "kind": "repair" | "conditional" | "clarification" | "uncertainty" | "unknown",
+ "edits": [{"reply_sentences": [sentence ids (strings) of the indexed original reply], "before": verbatim text copied from the original reply,
+            "after": str, "reason": str,
+            "evidence": [{"message_index": int (position in delivered_student_messages, 0-based), "exact_quote": verbatim text copied from that message (at least 10 characters)}]}],
+ "semantic_adaptation_candidate": true/false,
+ "unknowns": [str]}
+Sentences of the original reply that no edit names must appear unchanged in revised_target. edits must be non-empty unless kind is "unknown".

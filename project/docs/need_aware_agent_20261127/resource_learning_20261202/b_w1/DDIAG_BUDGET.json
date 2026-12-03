@@ -1,0 +1,46 @@
+{
+ "protocol": "naa-rl-b-ddiag-budget-v1",
+ "manifest_requests_sha256": "3ed1ab7dc148e8176e6b0325a3c207adf98deda40ccc863fa180e32fe27dddf6",
+ "calls_by_model_arm": {
+  "G0e|diag:B1": 500,
+  "G0e|diag:C": 448,
+  "G0e|diag:Cn": 448,
+  "G0e|diag:E0": 500,
+  "G0e|diag:N": 500,
+  "G0e|diag:O": 500,
+  "Qwen35|diag:B1": 500,
+  "Qwen35|diag:C": 448,
+  "Qwen35|diag:Cn": 448,
+  "Qwen35|diag:E0": 500,
+  "Qwen35|diag:N": 500,
+  "Qwen35|diag:O": 500
+ },
+ "by_model": {
+  "Qwen35": {
+   "calls": 2896,
+   "planned_s": 3713,
+   "p95_s": 4271,
+   "worst_s": 4833
+  },
+  "G0e": {
+   "calls": 2896,
+   "planned_s": 8715,
+   "p95_s": 19800,
+   "worst_s": 21915
+  }
+ },
+ "total": {
+  "planned_s": 12428,
+  "worst_s": 26748
+ },
+ "basis": "W3 (1,377 calls) + W4-0 (1,360 calls) ledger generation_ns per closest arm; G0e N/O use its C rate (short inputs); +150 s load/teardown per model (plan), x1.1 + 300 s (worst)",
+ "proposed_caps": {
+  "max_gpu_seconds": 27000,
+  "per_model_gpu_seconds": {
+   "Qwen35": 5500,
+   "G0e": 21500
+  },
+  "max_physical_calls": 5856,
+  "order": "Qwen35 first, then G0e"
+ }
+}

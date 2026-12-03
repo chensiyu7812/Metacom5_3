@@ -1,0 +1,74 @@
+{
+  "cap_role": "effective",
+  "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+  "contract": {
+    "examples": 472,
+    "groups": 472,
+    "l2_groups": 0,
+    "l2_two_way_pair_groups": 0,
+    "owners": 456,
+    "rejected_per_row": {
+      "0": 472
+    },
+    "rows_sha256": "eb21267dd54d5e4e6ef7b2f5ad8b19c6a1be3e27bcc8823bb8bc64b2c8387c6b",
+    "schema": "naa-rl-train-fit-v1",
+    "source_type": {
+      "L1": 35,
+      "L3": 437
+    },
+    "split": {
+      "fit": 472
+    },
+    "valid_pairs": 0,
+    "with_rejected": 0
+  },
+  "cpu_seconds": 8.0,
+  "deployment_evidence_min": 6000,
+  "deployment_reference": "WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547",
+  "encoded": 472,
+  "evidence_tokens_by_source_type": {},
+  "executor_checkout_head": "29a83b5f388f30abb1e1bd075d02686e80d444c3",
+  "fit_sha256": "eb5caba7fdde9d45b3983ab130d9333765e900cba54977e818c4fbed2724150c",
+  "max_train_sequence": 12000,
+  "over_cap_examples": [],
+  "over_cap_refused": 0,
+  "plan": {
+    "steps_per_epoch": 30,
+    "total_steps": 60,
+    "warmup_steps": 3
+  },
+  "plumbing": false,
+  "prompt_equals_inference_chat_ids": true,
+  "protocol": "naa-rl-check-reader-v1",
+  "rejected_forwards_per_epoch": 0,
+  "render": {
+    "as_given": 472
+  },
+  "seq_tokens": {
+    "max": 8355,
+    "p50": 446,
+    "p95": 8189
+  },
+  "smoke_budget": {
+    "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+    "margin": 1.25,
+    "memory_note": "peak memory measured only up to the smoke max sequence; longer rows need their own check",
+    "memory_within_smoke": false,
+    "planned_s": 1130,
+    "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+    "reserve_s": 300.0,
+    "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+    "smoke_max_seq": 8330,
+    "smoke_peak_reserved_GiB": 24.86,
+    "steady_tokens_per_s": 1587.3,
+    "tokens_per_arm": 1368490,
+    "tokens_per_s": 1483.9,
+    "worst_s": 1712
+  },
+  "time_bound": {
+    "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+    "seconds_per_arm": 1033,
+    "tokens_per_arm": 1368490
+  },
+  "turn_end": 248046
+}

@@ -1,0 +1,20 @@
+{
+ "protocol": "naa-semver-disposition-v1-draft",
+ "status": "B draft for A review; frozen (sha256) before Stage 1",
+ "per_side_item_confirmed": "J.support == supported AND no J flags AND MiniCheck P(yes) >= 0.5 (official threshold) on that side's full input",
+ "signal_disagreement": {
+  "J_supported_but_MiniCheck_below_0.5": "not confirmed -> side cannot be keep; row goes to unknown_disagreement (reported separately for calibration)",
+  "MiniCheck_supported_but_J_contradicted_or_flagged": "J decides (MiniCheck support is binary and is not a conflict judgement) -> located error"
+ },
+ "side_valid": "every personal item (E claims + P premises + J missed) confirmed AND J.task == complete AND J.need == applicable",
+ "empty_or_abstain_or_parse_failure": "never counts as valid by itself; valid only if J (Thinking) finds no personal content and no missed facts on that side",
+ "pair_dispositions": {
+  "keep": "original target valid on both sides and in A's 407 lexical set",
+  "restore": "original target valid on both sides and in A's lexical risk holds",
+  "repaired": "J repairable on a side -> one R (clean-side input) -> re-run E/P/M/J on both sides -> valid on both",
+  "conditional": "J needs_conditional with a clear basis -> one R -> re-verified valid on both sides",
+  "state_divergent": "valid on one side; the other side fails with time_state flags from a real state change -> listed as semantic-adaptation candidate, not in same-target paired training",
+  "unknown": "everything else: disagreement, parse failure after one retry, truncation, unrepairable, failed re-verification"
+ },
+ "limits": "at most one repair per row; no new filter rules; no automatic negatives; targets identical on both sides"
+}
