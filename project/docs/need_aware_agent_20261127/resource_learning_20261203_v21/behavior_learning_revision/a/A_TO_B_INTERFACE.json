@@ -1,0 +1,94 @@
+{
+  "protocol": "naa-guidance-A-to-B-ready-v1",
+  "date_jst": "2026-12-03",
+  "authority_sha": "fc76a0ee3815f09504f3f1e9e8499e833fb09aa6",
+  "common_execution_sha": "5e4d0b38ae4eba346eb0b291203687c277ca2799",
+  "common_execution_tree": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-naa-v21-exec-guidance1",
+  "status": "CPU materialization completed; researcher source review and B run approval pending",
+  "paths": {
+    "views": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/GUIDANCE_VIEWS.private.jsonl",
+    "basis": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/BEHAVIOR_BASIS.private.jsonl",
+    "source_delta": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/RESERVATION_DELTA.private.jsonl",
+    "forbidden_owners": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/FORBIDDEN_OWNERS.txt",
+    "forbidden_families": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/FORBIDDEN_FAMILIES.txt",
+    "normal_inputs": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v2/NORMAL_INPUTS.private.jsonl",
+    "requests": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v2/requests.private.jsonl",
+    "h3_requests": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v2/h3/H3_REQUESTS.private.jsonl",
+    "request_summary": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/b_materialized_v2/GUIDANCE_REQUESTS_SUMMARY.json",
+    "review_page": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v2/REVIEW_ZH.private.html",
+    "verification": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/verification_v2/VERIFY.json"
+  },
+  "sha256": {
+    "views": "d740eb834bd13ef834ee6bc10e45b206eb76e5ba55f60f838534f5388470c58f",
+    "basis": "4bb9bd63a85098e98719c53cc51e20b25ea47070cd6cb1ce726726ce14ea227c",
+    "source_delta": "3f80b2504dedf20398a0fd25acdd4895ccdb38e835d683374083d140ea6ca663",
+    "forbidden_owners": "9481776dec6b4a55ba3800b0d1d7338bdb29b97da011c145ef35c17e73842d49",
+    "forbidden_families": "9481776dec6b4a55ba3800b0d1d7338bdb29b97da011c145ef35c17e73842d49",
+    "normal_inputs": "a613c2baba377f03f4975e3da9fceb3281f9fcaae064e26d5ddf788fe0b39f53",
+    "requests": "d5a8c3be37097bcb8ee816d6831ac68c3853877697b9e6dc2e451133c6122fa8",
+    "h3_requests": "63e9fa793650f1073237003a82bb5fa58327e38ceddbac51227bb66a4eec7020",
+    "request_summary": "b0a5307aab645dc143a79c400a84ea68e7eb5a6d8759eebd779d1ddfc8be8e42",
+    "review_page": "e5a3b5cd63cdb47261027cb217b9f061242ffcae9c77dc857f2f96c925f7740b",
+    "verification": "2852c4e4a56d218bf7ae82623cc3734dc9c960406e0e1655f74e4be96d679017"
+  },
+  "actual_views": 48,
+  "independent_groups": 42,
+  "source_buckets": {
+    "MemCalib_general": 28,
+    "implicit_state": 12,
+    "researcher_verified_pending": 8
+  },
+  "actual_sources": {
+    "MemCalib": 32,
+    "ESConv": 4,
+    "independent_synthetic_worlds": 6
+  },
+  "researcher_verified_is_bucket_not_completed_review": true,
+  "actual_input_tokens": {
+    "guide:H0": 30233,
+    "guide:H1": 33129,
+    "guide:H2": 40507
+  },
+  "H0_H1_H2_logical": 144,
+  "H0_H1_H2_ready": 143,
+  "H1_not_evaluable": 1,
+  "H3_optional_ready": 48,
+  "output_cap_each": 384,
+  "truncate_evidence": false,
+  "normal_input_only_for_future_fit": true,
+  "original_labels_unchanged": true,
+  "natural_training_rows": 0,
+  "human_reviewed": 0,
+  "source_rubric_discrepancies_pending": 10,
+  "source_reserve_delta": {
+    "MemCalib": 32,
+    "ESConv": 4
+  },
+  "frozen_eval_moved": 0,
+  "old_controls": {
+    "preflight40_unchanged": true,
+    "shared_events_checked": 35,
+    "identity_errors_in_used_controls": 0,
+    "used_MemCalib_I_groups": 0,
+    "old_fit500_not_used": true,
+    "full_Cdev400_not_run": true
+  },
+  "preparation_only": {
+    "gpu_seconds": 0,
+    "model_outputs": 0,
+    "new_weights": 0,
+    "paid_calls": 0,
+    "data_uploaded": false,
+    "formal_opened": false
+  },
+  "B_actions": [
+    "Use the fixed 48-view source files and common execution SHA; no candidate reselection or fresh teacher grading.",
+    "Bind actual view/request hashes and native tokens to the existing staged guidance budget. No approval receipt is created by this handoff.",
+    "H1 N/A remains one of 48 fixed tasks; report both coverage and conditional rates. H3 remains separately optional.",
+    "Keep original labels and proposed source-based exceptions separately, with researcher review pending. Do not score using keyword matching.",
+    "After separately approved runs, seal all outputs, failures, length stops and cost; A will assess behavior, over/underuse, prompt leakage and actual positive/negative yield."
+  ],
+  "researcher_review_export_expected": "source_views_sha256 plus per-view decision/notes; all unfilled decisions remain pending",
+  "B_human_acknowledgement": "pending; actual B materializer has already read all files locally",
+  "C50_parallel": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/review_C50_v2/REVIEW_ZH.private.html"
+}
