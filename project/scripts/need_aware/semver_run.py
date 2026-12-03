@@ -118,6 +118,11 @@ def canon(o):
     return json.dumps(o, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
 
+def a_digest(value):
+    """A's contracts.digest(): sha256 of the canonical JSON encoding (used for A's document_sha256)."""
+    return sha_bytes(canon(value).encode())
+
+
 def read_jsonl(p):
     with open(p, encoding='utf-8') as f:
         return [json.loads(l) for l in f if l.strip()]
@@ -595,7 +600,7 @@ class Runner:
         rq = dict(kind=kind, messages=messages, thinking=thinking, max_new=MAX_NEW[kind], decode=THINK if thinking else GREEDY,
                   gguf_sha256=IDENT['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']['sha256'])
         rsha = sha_bytes(canon(rq).encode()); seed = int(rsha[:8], 16)
-        last = None
+        last, hist = None, []
         for attempt in (1, 2):
             left = self.deadline - time.monotonic()
             if self.stop_submit.is_set() or left < 30:
@@ -606,7 +611,7 @@ class Runner:
             try:
                 r = self.t.chat(messages, thinking=thinking, max_new=MAX_NEW[kind], seed=seed + attempt - 1, timeout=min(self.timeout, left))
             except Exception as ex:  # noqa: BLE001 - every failure is a ledger record, never a silent pass
-                last = dict(status='transport_error', error=repr(ex)[:300])
+                last = dict(status='transport_error', error=repr(ex)[:300]); hist.append(dict(last, attempt=attempt))
                 self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, wall_s=round(time.monotonic() - t0, 2), **last)
                 continue
             ch = r['choices'][0]; msg = ch.get('message') or {}; tm = r.get('timings') or {}; us = r.get('usage') or {}
@@ -618,9 +623,10 @@ class Runner:
                        wall_s=round(time.monotonic() - t0, 2), reasoning_chars=len(reasoning), content_chars=len(content))
             self.led('ATTEMPT_RESULT', key=key, kind=kind, attempt=attempt, request_sha256=rsha, **rec)
             last = dict(rec, content=content, reasoning=reasoning, parsed=parsed, parse_status=pstat, attempts=attempt)
+            hist.append(dict(rec, attempt=attempt, content=content, reasoning=reasoning))
             if rec['status'] == 'ok':
                 break
-        return dict(key=key, kind=kind, request_sha256=rsha, **(last or {}))
+        return dict(key=key, kind=kind, request_sha256=rsha, history=hist, **(last or {}))
 
     def pmap(self, fn, jobs):
         with cf.ThreadPoolExecutor(self.t.np) as ex:
@@ -789,6 +795,7 @@ def kind_j(run, c):
         x = run.call(f"{r['example_id']}|{v}", 'J', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='J', status=x.get('status'), given=given,
                     judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
+                    history=x.get('history'),
                     target_sha256=sha_bytes(target_of(r, c['targets']).encode()))
     return run.pmap(one, jobs)
 
@@ -816,7 +823,8 @@ def kind_jm(run, c):
         msgs, given, sids, student, texts = j_messages(c, r, v, items_to_judge=items)
         x = run.call(f"{r['example_id']}|{v}", 'JM', msgs, parse=lambda t: parse_j(t, given=given, sentence_ids=sids, messages=student, texts=texts))
         return dict(key=f"{r['example_id']}|{v}", example_id=r['example_id'], view_id=v, kind='JM', status=x.get('status'), items_to_judge=items,
-                    judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'))
+                    judgement=x.get('parsed'), raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'),
+                    history=x.get('history'))
     return run.pmap(one, jobs)
 
 
@@ -854,7 +862,7 @@ def kind_r(run, c):
             sents = [(sid, rct.sentences[rct._sent_id_to_index[sid]].text) for sid in sids]
             pres = preservation(sents, o['revised_target'], {str(s) for ed in o['edits'] for s in ed['reply_sentences']})
         return dict(key=r['example_id'], kind='R', status=x.get('status'), result=o, preservation=pres, error_report=report,
-                    raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'))
+                    raw=x.get('content'), reasoning=x.get('reasoning'), request_sha256=x.get('request_sha256'), history=x.get('history'))
     return run.pmap(one, [r for r in c['recs'] if r['example_id'] in todo])
 
 
@@ -893,7 +901,7 @@ def cmd_minicheck(a):
                 k = (v, norm(t))
                 if k not in seen:
                     seen.add(k)
-                    if sha_bytes(views[v]['document'].encode()) != views[v]['document_sha256']:
+                    if a_digest(views[v]['document']) != views[v]['document_sha256']:
                         raise ContractError('A view document hash mismatch')
                     pairs.append(dict(pair_id=sha_bytes(canon([v, t]).encode()), example_id=r['example_id'], view_id=v, claim=t))
     pairs.sort(key=lambda x: x['view_id'])     # same evidence back to back -> prefix cache
