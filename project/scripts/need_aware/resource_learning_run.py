@@ -566,6 +566,12 @@ def cmd_materialize_guidance(a):
         raise SystemExit(f'{len(views)} views, expected {a.expect_views}')
     if len({v['view_id'] for v in views}) != len(views):
         raise SystemExit('duplicate view_id')
+    conds = tuple(a.conditions.split(','))
+    if 'H0' not in conds or not set(conds) <= {'H0', 'H1', 'H2'} or len(set(conds)) != len(conds):
+        raise SystemExit('--conditions: H0 plus any of H1,H2 (fixed per run, e.g. expansion H0,H2)')
+    h3_views = set(Path(a.h3_views).read_text().split()) if a.h3_views else None
+    if h3_views is not None and (not a.h3 or 'H2' not in conds or not h3_views <= {v['view_id'] for v in views}):
+        raise SystemExit('--h3-views needs --h3, condition H2 and view ids of this file (fixed before any generation)')
     forbidden = set(Path(a.forbidden_owners).read_text().split())
     forbidden_fam = set(Path(a.forbidden_families).read_text().split()) if a.forbidden_families else set()
     bad = [v['view_id'] for v in views if v.get('split') != 'fit' or v['owner_id'] in forbidden or v['source_family'] in forbidden_fam]
@@ -583,6 +589,10 @@ def cmd_materialize_guidance(a):
                     purpose='offline guidance candidate generation, fit only (PR #69 s4.2); never a student input',
                     request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, max_new_tokens=a.max_new_tokens,
                     revision_config_sha256=file_sha(REVISION_CONFIG), views_sha256=NA.file_sha(a.views))
+    if conds != ('H0', 'H1', 'H2'):          # the GUIDANCE48 identity (all three) stays byte-identical; subsets are recorded
+        versions['conditions'] = list(conds)
+    if h3_views is not None:
+        versions['h3_views_sha256'] = NA.file_sha(a.h3_views)
     rows, normals, h3, audit = [], [], [], []
     for v in views:
         slot = _Slot(v['view_id'], v['owner_id'])
@@ -591,7 +601,7 @@ def cmd_materialize_guidance(a):
         g_tok = native.count('\n\n' + seg['guidance'])
         n_tok = native.count(seg['notes']) if seg['notes'] else 0
         msgs, reason = {}, {}
-        for cond in ('H0', 'H1', 'H2'):
+        for cond in conds:
             if max(ev.values()) > RL.BUDGET:
                 reason[cond] = f'evidence {max(ev.values())} > {RL.BUDGET} on the common pack (never truncated)'
             elif cond == 'H2' and g_tok > GUIDANCE_SEGMENT_CAP:
@@ -605,7 +615,7 @@ def cmd_materialize_guidance(a):
             GD.assert_nested(v, msgs)
         r0 = GD.normal_messages(v, 'raw')
         h0_sha = digest(msgs['H0']) if 'H0' in msgs else None
-        for cond in ('H0', 'H1', 'H2'):
+        for cond in conds:
             if cond not in msgs:
                 rows.append(Q.not_evaluable(slot, f'guide:{cond}', spec, reason[cond], versions)); continue
             ids = native.chat_ids(msgs[cond])
@@ -616,7 +626,7 @@ def cmd_materialize_guidance(a):
                       r1_equals_r0=seg['r1_equals_r0'], delivered_ids=[r['source_id'] for r in v['records']])
             rows.append(Q.make(slot, f'guide:{cond}', spec, msgs[cond], ids, decode, tr, M.capacity(ids, decode), versions))
         h2 = next((r for r in rows if r['logical_id'] == Q.logical_id(v['view_id'], 'guide:H2', spec.label)), None)
-        if a.h3 and h2 and h2['status'] == 'ready':
+        if a.h3 and h2 and h2['status'] == 'ready' and (h3_views is None or v['view_id'] in h3_views):
             d3 = dict(max_new_tokens=a.max_new_tokens, greedy=True, enable_thinking=False)
             h3.append(dict(protocol=H3_REQUESTS_PROTOCOL, logical_id=f"{v['view_id']}|guide:H3|Teacher27B", view_id=v['view_id'],
                            group_id=v['group_id'], source_kind=v['source_kind'], messages=h2['messages'],
@@ -729,6 +739,296 @@ def cmd_materialize_preflight(a):
              max_new_tokens=PREFLIGHT_MAX_NEW, runner_manifest_sha256=msha, requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
              versions=versions, cpu_seconds=round(time.monotonic() - t0, 1))
     NA.jdump(out / 'PREFLIGHT_REQUESTS_SUMMARY.json', s); print(json.dumps({k: s[k] for k in ('status', 'counts', 'input_tokens')}, indent=1))
+
+
+# ------------------------------------------------------------------ NAA v2.1 G1 mixed supervision + G0/G1 dev (PR #69 s5-s7)
+FIT_V21_PROTOCOL = 'naa-v21-fit-compile-v1'
+DEV_NATURAL_PROTOCOL = 'naa-v21-dev-natural-requests-v1'
+ATOM_LABEL = dict(A='Ignore', B='Bound', C='Control')     # MemCalib u_star -> the unchanged source use level
+SUPPORT_MAX_FRACTION = .2                                  # revision main_fit.max_generic_fraction, counted per row
+
+
+def admitted(row, plan_only=False):
+    """Only an explicit A admission enters a trainable fit: train_admitted true plus a recorded human judgement or an explicit
+    admission basis (e.g. a researcher decision on unchanged source labels). AI pre-review alone never admits."""
+    return plan_only or (row.get('train_admitted') is True and bool(row.get('human_judgement') or row.get('admission_basis')))
+
+
+def load_sealed_outputs(roots):
+    """request_sha256 -> {output, finish_reason} from B's sealed GUIDANCE parts (Qwen35 exports, 27B H3 outputs)."""
+    got = {}
+    for root in map(Path, roots):
+        for p in sorted(root.glob('*/export/predictions.*.jsonl')):
+            for r in read_jsonl(p):
+                if r.get('status') == 'completed':
+                    got[r['request_sha256']] = dict(output=r['output'], finish_reason=r['finish_reason'])
+        for p in sorted(root.glob('*/run/H3_OUTPUTS.private.jsonl')):
+            for r in read_jsonl(p):
+                if r.get('status') == 'ok':
+                    got[r['request_sha256']] = dict(output=r['output'], finish_reason='length' if r['finish'] == 'length' else 'stop')
+    return got
+
+
+def sealed_text(out, sealed):
+    """A candidate reply must be the exact sealed output of its request (never edited, cut or continued) and not length-stopped."""
+    text = out['output']
+    if hashlib.sha256(text.encode()).hexdigest() != out['output_sha256']:
+        raise T.ContractError(out['example_id'] + ': output text differs from its sha')
+    got = sealed.get(out['request_sha256'])
+    if got is None or got['output'] != text:
+        raise T.ContractError(out['example_id'] + ': not the sealed output of its request')
+    if got['finish_reason'] == 'length' or out.get('finish_reason') == 'length':
+        raise T.ContractError(out['example_id'] + ': length-stopped outputs never enter a fit')
+    return text
+
+
+def compile_fit_v21(*, positives, negatives, auxiliary, support, views, normals, sealed, plan_only=False):
+    """Pure: A's candidates -> reader fit rows (existing naa-rl-train-fit-v1 shape + mode). Student input = B NORMAL_INPUTS R1
+    (never H1/H2/H3, R*, rubric or answer); natural targets = exact sealed outputs; negatives = actual normal H0 outputs, used
+    only when A admitted that negative too (G1 forwards them at weight 0, so a later G2 can share fit/order); atom labels =
+    unchanged source labels; support = existing human replies as given. plan_only counts every candidate and is never trainable."""
+    rows, held = [], Counter()
+    neg = {n['view_id']: n for n in negatives}
+    for c in positives:
+        if c.get('split') != 'fit' or c.get('mode') != 'natural':
+            raise T.ContractError(c['view_id'] + ': natural candidates are fit-side natural rows')
+        if not admitted(c, plan_only):
+            held['natural_not_admitted'] += 1; continue
+        v, n = views[c['view_id']], normals.get(c['view_id'])
+        if n is None or c['student_R1_messages'] != n['R1_messages'] or digest(n['R1_messages']) != c['student_R1_messages_sha256']:
+            raise T.ContractError(c['view_id'] + ': student input is not B NORMAL_INPUTS R1')
+        rejected, pair = [], False
+        r = c.get('rejected')
+        if c.get('proposed_pair_mask') and r:
+            ng = neg.get(c['view_id'])
+            if r['arm'] != 'H0':
+                raise T.ContractError(c['view_id'] + ': a negative is the actual normal (H0) output only')
+            if not (plan_only or (ng and admitted(ng) and ng['rejected']['output_sha256'] == r['output_sha256'])):
+                held['pair_negative_not_admitted'] += 1
+            else:
+                try:
+                    rejected, pair = [sealed_text(r, sealed)], True
+                except T.ContractError:
+                    if (sealed.get(r['request_sha256']) or {}).get('finish_reason') != 'length':
+                        raise
+                    held['pair_negative_length_stopped'] += 1
+        rows.append(dict(example_id=f"v21:{c['view_id']}", group_id=c['group_id'], owner_id=v['owner_id'],
+                         source_family=c['source_family'], split='fit', mode='natural', messages=c['student_R1_messages'],
+                         chosen=sealed_text(c['chosen'], sealed), rejected=rejected, pair_mask=pair, source_type='L1',
+                         source_ids=[x['source_id'] for x in v['records']],
+                         provenance=dict(view_id=c['view_id'], source_category=c['source_category'], chosen_arm=c['chosen']['arm'],
+                                         chosen_request_sha256=c['chosen']['request_sha256'], chosen_output_sha256=c['chosen']['output_sha256'],
+                                         rejected_request_sha256=r['request_sha256'] if pair else None,
+                                         adequate_clarification=c.get('adequate_clarification'), selection_rule=c.get('selection_rule'),
+                                         student_input='B NORMAL_INPUTS R1', planning_only=plan_only),
+                         verification=dict(human_status=c.get('human_status'), human_judgement=c.get('human_judgement'),
+                                           admission_basis=c.get('admission_basis'), ai_prereview='A GUIDANCE_RESULTS')))
+    by_group = defaultdict(list)
+    for r in rows:
+        by_group[r['group_id']].append(r)
+    for g, rs in by_group.items():     # L2 only for a real two-anchor group whose two sides both carry an admitted actual negative
+        if len(rs) == 2 and len({x['provenance']['view_id'] for x in rs}) == 2 and all(x['pair_mask'] for x in rs):
+            for x in rs:
+                x['source_type'] = 'L2'
+    for x in auxiliary:
+        if x.get('mode') != 'atom_label' or x.get('natural_target') or x.get('rejected') or x.get('pair_mask'):
+            raise T.ContractError(x['view_id'] + ': auxiliary rows are unpaired atom labels')
+        if not admitted(x, plan_only):
+            held['atom_label_not_admitted'] += 1; continue
+        atom = x['original_atom']
+        if x['chosen'] != ATOM_LABEL.get(atom['u_star']):
+            raise T.ContractError(x['view_id'] + ': label differs from the unchanged source label')
+        v = views[x['view_id']]
+        rows.append(dict(example_id=f"v21aux:{x['view_id']}:{atom['atom_id']}", group_id=f"aux:{x['view_id']}:{atom['atom_id']}",
+                         owner_id=v['owner_id'], source_family=x['source_family'], split='fit', mode='atom_label',
+                         messages=x['messages'], chosen=x['chosen'], rejected=[], pair_mask=False, source_type='L1', source_ids=[],
+                         provenance=dict(view_id=x['view_id'], atom_id=atom['atom_id'], original_row_sha256=x['original_row_sha256'],
+                                         objective=x.get('objective'), planning_only=plan_only),
+                         verification=dict(human_status=x.get('human_status'), human_judgement=x.get('human_judgement'),
+                                           admission_basis=x.get('admission_basis'), labels_unchanged=x.get('labels_unchanged'))))
+    for x in support:
+        if x.get('source_type') != 'L3' or x.get('split') != 'fit' or x.get('pair_mask') or x.get('rejected'):
+            raise T.ContractError(x['example_id'] + ': support rows are existing unpaired fit L3 human replies (messages as given)')
+        rows.append(dict(example_id=f"v21sup:{x['example_id']}", group_id=f"sup:{x['example_id']}", owner_id=x['owner_id'],
+                         source_family=x['source_family'], split='fit', mode='support', messages=x['messages'], chosen=x['chosen'],
+                         rejected=[], pair_mask=False, source_type='L3', source_ids=x.get('source_ids') or [],
+                         provenance=dict(prior_example_id=x['example_id'], prior_row_sha256=digest(x), planning_only=plan_only),
+                         verification=dict(x.get('verification') or {}, admission_basis=x.get('admission_basis'))))
+    sup = sum(r['mode'] == 'support' for r in rows)
+    if rows and sup / len(rows) > SUPPORT_MAX_FRACTION:
+        raise T.ContractError(f'support/protection rows {sup}/{len(rows)} exceed {SUPPORT_MAX_FRACTION:.0%}')
+    return rows, dict(held)
+
+
+def fit_composition(rows, enc, cfg):
+    """Pure: the trainer's actual step plan (reader_epochs order, accumulation) with each step's supervision by mode. SFT is
+    normalised by the step's target tokens, so a mode's share of the SFT signal is its share of those tokens."""
+    acc, steps = cfg['gradient_accumulation'], []
+    for ep, order in enumerate(T.reader_epochs(rows, cfg['seed'], cfg['epochs'])):
+        for g in range(0, len(order), acc):
+            grp = order[g:g + acc]
+            n, tgt = Counter(r['mode'] for r in grp), Counter()
+            for r in grp:
+                tgt[r['mode']] += enc[r['example_id']]['chosen'].target_tokens
+            den = sum(tgt.values())
+            steps.append(dict(step=len(steps) + 1, epoch=ep, rows=len(grp), rows_by_mode=dict(n), target_tokens_by_mode=dict(tgt),
+                              sft_share_by_mode={m: round(t / den, 4) for m, t in tgt.items()}, valid_pairs=sum(r['pair_mask'] for r in grp),
+                              forwards=len(grp) + sum(r['pair_mask'] for r in grp),
+                              step_tokens=sum(len(enc[r['example_id']]['chosen'].input_ids)
+                                              + sum(len(x.input_ids) for x in enc[r['example_id']]['rejected']) for r in grp),
+                              max_seq=max(len(enc[r['example_id']]['chosen'].input_ids) for r in grp)))
+    plan = T.reader_plan(len(rows), acc, cfg['epochs'], cfg['warmup_ratio'])
+    if len(steps) != plan['total_steps']:
+        raise T.ContractError('composition steps differ from the trainer plan')
+    return plan, steps
+
+
+def cmd_compile_fit_v21(a):
+    """A's admitted GUIDANCE candidates (+ optional expansion seals, support rows) -> one G1 fit file in the existing reader shape,
+    then the token / step / mode / budget report. --plan-only counts every AI candidate as an upper bound and writes no fit."""
+    t0 = time.monotonic()
+    cd = Path(a.candidates)
+    views = {v['view_id']: v for p in a.views for v in read_jsonl(p)}
+    normals = {n['view_id']: n for p in a.normal_inputs for n in read_jsonl(p)}
+    sealed = load_sealed_outputs(a.sealed)
+    support = []
+    if a.support_fit:
+        prior = {r['example_id']: r for r in read_jsonl(a.support_fit)}
+        if a.support_ids:
+            ids = Path(a.support_ids).read_text().split()
+        elif a.plan_only:     # upper-bound planning sample only: fixed hash order, never a selection for training
+            ids = sorted((k for k, r in prior.items() if r['source_type'] == 'L3'), key=lambda k: digest(k))[:a.support_plan_n]
+        else:
+            raise SystemExit('--support-ids (A admitted support rows) required outside --plan-only')
+        support = [dict(prior[i], admission_basis=None if a.plan_only else 'A admitted support id list') for i in ids]
+    rows, held = compile_fit_v21(positives=read_jsonl(cd / 'NATURAL_POSITIVE_CANDIDATES.private.jsonl'),
+                                 negatives=read_jsonl(cd / 'ACTUAL_H0_ERROR_NEGATIVES.private.jsonl'),
+                                 auxiliary=read_jsonl(cd / 'DIRECT_AUXILIARY_REUSE.private.jsonl'), support=support,
+                                 views=views, normals=normals, sealed=sealed, plan_only=a.plan_only)
+    if not rows:
+        raise SystemExit(f'no admitted rows (held {held}); nothing to compile')
+    refuse_rstar(rows)
+    forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ()
+    forbidden_fam = set(Path(a.forbidden_families).read_text().split()) if a.forbidden_families else ()
+    contract = T.validate_fit_rows(rows, forbidden_owners=forbidden, forbidden_families=forbidden_fam)
+    cfg = reader_cfg('G1', 'v21')
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
+    encoded, align = T.encode_reply(rows, enc_one, eos_ids=b.decode()['eos_token_id'], turn_end_id=T.TURN_END['Qwen35'])
+    enc = {e['example_id']: e for e in encoded}
+    plan, steps = fit_composition(rows, enc, cfg)
+    by = defaultdict(lambda: dict(rows=0, target_tokens=[], seq_tokens=[], pairs=0))
+    for r in rows:
+        e, d = enc[r['example_id']], by[r['mode']]
+        d['rows'] += 1; d['pairs'] += r['pair_mask']
+        d['target_tokens'].append(e['chosen'].target_tokens); d['seq_tokens'].append(len(e['chosen'].input_ids))
+    dist = lambda xs: dict(sum=sum(xs), p50=pct(xs, .5), p95=pct(xs, .95), max=max(xs))
+    total_t = sum(sum(d['target_tokens']) for d in by.values())
+    by_mode = {m: dict(rows=d['rows'], pairs=d['pairs'], target_tokens=dist(d['target_tokens']), seq_tokens=dist(d['seq_tokens']),
+                       share_of_all_target_tokens=round(sum(d['target_tokens']) / total_t, 4)) for m, d in sorted(by.items())}
+    per_epoch = sum(len(e['chosen'].input_ids) + sum(len(x.input_ids) for x in e['rejected']) for e in encoded)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    fit_sha = None
+    if not a.plan_only:
+        NA.jsonl(out / 'fit.private.jsonl', rows); fit_sha = NA.file_sha(out / 'fit.private.jsonl')
+    NA.jsonl(out / 'STEP_COMPOSITION.jsonl', steps)
+    s = dict(protocol=FIT_V21_PROTOCOL, plan_only=a.plan_only, trainable=not a.plan_only, fit_sha256=fit_sha,
+             executor_checkout_head=git('rev-parse', 'HEAD'), train_config_sha256=digest({k: v for k, v in dict(cfg, warmup_steps=plan['warmup_steps']).items() if k != 'method'}),
+             plan_config=cfg['plan_config'], candidates_dir=str(cd),
+             inputs={str(p): NA.file_sha(p) for p in [cd / 'NATURAL_POSITIVE_CANDIDATES.private.jsonl', cd / 'ACTUAL_H0_ERROR_NEGATIVES.private.jsonl',
+                                                     cd / 'DIRECT_AUXILIARY_REUSE.private.jsonl', *a.views, *a.normal_inputs]
+                     + ([Path(a.support_fit)] if a.support_fit else []) + ([Path(a.support_ids)] if a.support_ids else [])},
+             sealed_roots=list(a.sealed), held=held, contract=contract, rows=len(rows), by_mode=by_mode,
+             by_source_type=dict(Counter(r['source_type'] for r in rows)),
+             by_source=dict(Counter(f"{r['mode']}|{r['provenance'].get('source_category', r['mode'])}" for r in rows)),
+             chosen_arm=dict(Counter(r['provenance']['chosen_arm'] for r in rows if r['mode'] == 'natural')),
+             support_fraction=round(sum(r['mode'] == 'support' for r in rows) / len(rows), 4), encode=align,
+             plan=plan, tokens_per_epoch=per_epoch, tokens_per_arm=cfg['epochs'] * per_epoch,
+             forwards_per_arm=cfg['epochs'] * (len(rows) + contract['valid_pairs']),
+             step_summary=dict(rows_per_step=[x['rows'] for x in steps],
+                               min_natural_sft_share=min(x['sft_share_by_mode'].get('natural', 0) for x in steps),
+                               max_atom_label_sft_share=max(x['sft_share_by_mode'].get('atom_label', 0) for x in steps)),
+             smoke=dict(technical_smoke_steps=T.SMOKE_STEPS, planned_steps=plan['total_steps'],
+                        separate_smoke='NOT_RUN' if plan['total_steps'] <= T.SMOKE_STEPS else 'first 20 steps of the real run',
+                        rule='no row cycling or duplication to reach 20 steps; the real run keeps its per-step finite / '
+                             'adapter-only / deadline / device / storage guards; the 20-step smoke verdict is never claimed'),
+             statements=['student inputs: B NORMAL_INPUTS R1 / A messages as given; H1/H2/H3, R*, rubric answers, gold never enter',
+                         'trainer core and --plan v21 numeric config unchanged', 'no model call, no GPU'],
+             cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'FIT_COMPILE_SUMMARY.json', s)
+    print(json.dumps({k: s[k] for k in ('plan_only', 'rows', 'held', 'by_mode', 'plan', 'tokens_per_arm', 'step_summary', 'smoke')},
+                     indent=1, ensure_ascii=False))
+
+
+def dev_messages(t):
+    """Pure: one frozen development task -> {arm: messages} for the natural G0/G1 comparison (R0 raw, R1 meta). Never fit,
+    never offline guidance; the reply cap and decode are the deployment ones."""
+    if t.get('split') in (None, 'fit') or t.get('formal'):
+        raise T.ContractError(t['task_id'] + ': development tasks only (not fit, not formal)')
+    mbr = t['messages_by_representation']
+    out = {}
+    for rep, arm in (('raw', 'dev:R0'), ('meta', 'dev:R1')):
+        m = mbr[rep]
+        if not m or m[-1]['role'] != 'user' or any(h in (x.get('content') or '') for x in m for h in R.OFFLINE_HEADERS):
+            raise T.ContractError(t['task_id'] + f': {rep} must be a natural input ending with the user turn')
+        out[arm] = m
+    return out
+
+
+def cmd_materialize_dev_natural(a):
+    """Frozen independent development tasks (A runtime rows, never gold) -> G0 base Qwen35 natural requests R0/R1 (W3 runner
+    manifest). G1 = manifest-adapted --methods G1 on this base: byte-identical inputs, only the adapter differs. The dev
+    families file it writes is the forbidden-families input of compile-fit-v21 (dev frozen before training)."""
+    t0 = time.monotonic()
+    tasks = [t for p in a.dev for t in read_jsonl(p)]
+    if len({t['task_id'] for t in tasks}) != len(tasks):
+        raise SystemExit('duplicate dev task_id')
+    if a.expect is not None and len(tasks) != a.expect:
+        raise SystemExit(f'{len(tasks)} dev tasks, expected {a.expect}')
+    fit_fam = set(Path(a.fit_families).read_text().split()) if a.fit_families else set()
+    clash = sorted({t['source_family'] for t in tasks} & fit_fam)
+    if clash:
+        raise SystemExit(f'{len(clash)} dev families also in fit, e.g. {clash[:3]}')
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory)
+    native = M.NativeTokenizer(spec)
+    decode = spec.decode(a.max_new_tokens)
+    versions = dict(protocol=DEV_NATURAL_PROTOCOL, purpose='NAA v2.1 G0/G1 natural development comparison (never fit, never formal)',
+                    request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION, reader=R.READER_VERSION, max_new_tokens=a.max_new_tokens,
+                    revision_config_sha256=file_sha(REVISION_CONFIG), dev_sha256={p: NA.file_sha(p) for p in a.dev})
+    rows = []
+    for t in tasks:
+        slot = _Slot(t['task_id'], t['owner_id'])
+        for arm, msgs in dev_messages(t).items():
+            ids = native.chat_ids(msgs)
+            tr = dict(version=DEV_NATURAL_PROTOCOL, split=t['split'], source=t.get('source'), source_family=t['source_family'],
+                      group_id=t.get('group_id', t['task_id']), messages_sha256=digest(msgs), as_given=True)
+            if len(ids) > M.COMMON_INPUT_CAP:
+                rows.append(Q.not_evaluable(slot, arm, spec, f'input {len(ids)} > {M.COMMON_INPUT_CAP} (never truncated)', versions))
+            else:
+                rows.append(Q.make(slot, arm, spec, msgs, ids, decode, tr, M.capacity(ids, decode), versions))
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    if a.gpu_seconds:
+        msha, dedupe = runner_manifest(out, rows, ['Qwen35'], {'Qwen35': spec}, versions, a.max_new_tokens, a,
+                                       'NAA v2.1 G0/G1 development: G0 Qwen35 natural replies (R0/R1) on frozen independent dev tasks',
+                                       caps_extra=dict(smoke_max_length_stops=16))
+    else:
+        NA.jsonl(out / 'requests.private.jsonl', rows); msha, dedupe = None, Q.deduplicate(rows)
+    (out / 'DEV_FAMILIES.txt').write_text('\n'.join(sorted({t['source_family'] for t in tasks})) + '\n')
+    toks = defaultdict(list)
+    for r in rows:
+        if r['status'] == 'ready':
+            toks[f"{r['arm']}|{r['trace']['source']}"].append(len(r['input_ids']))
+    s = dict(protocol=DEV_NATURAL_PROTOCOL, executor_checkout_head=git('rev-parse', 'HEAD'), tasks=len(tasks),
+             by_split=dict(Counter(t['split'] for t in tasks)), by_source=dict(Counter(t.get('source') for t in tasks)),
+             families=len({t['source_family'] for t in tasks}), dev_families_sha256=NA.file_sha(out / 'DEV_FAMILIES.txt'),
+             status=dict(Counter(f"{r['arm']}|{r['status']}" for r in rows)), counts=dedupe,
+             r1_equals_r0=sum(t['messages_by_representation']['raw'] == t['messages_by_representation']['meta'] for t in tasks),
+             input_tokens={k: dict(n=len(v), p50=pct(v, .5), p95=pct(v, .95), max=max(v)) for k, v in sorted(toks.items())},
+             max_new_tokens=a.max_new_tokens, runner_manifest_sha256=msha, requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+             statements=['B reads dev runtime inputs only (never gold); A scores task completion, behaviour fit, over/under-use, '
+                         'natural support on the sealed exports', 'G1 rows: manifest-adapted --methods G1 on this base (same input ids)'],
+             cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'DEV_REQUESTS_SUMMARY.json', s); print(json.dumps({k: s[k] for k in ('tasks', 'status', 'counts', 'r1_equals_r0', 'input_tokens')}, indent=1))
 
 
 # ------------------------------------------------------------------ gold-free 64-token protocol report (researcher item 4)
@@ -1247,6 +1547,18 @@ def adapter_identity(rec, out):
                 adapter_path=str(Path(out) / 'adapter'))
 
 
+def adapted_comparison(receipts, methods):
+    """Two trained arms: the existing matched comparison. One arm (NAA v2.1 G0/G1 while G2 is NOT_RUN, researcher 12-03):
+    G0 is the base manifest itself (byte-identical inputs, no adapter), so only completeness of the one G1 is checked."""
+    if tuple(methods) != ('G1',):
+        return T.validate_matched_comparison(receipts, methods)
+    (r,) = receipts
+    if r['method'] != 'G1' or r['scope'] != 'full' or not r['trainer']['complete']:
+        raise T.ContractError('G0/G1 needs one complete full-scope G1 adapter')
+    return dict(methods=['G0', 'G1'], G0='base Qwen35 on the byte-identical base requests of this manifest (no adapter)',
+                G1_steps=r['trainer']['steps'], G1_tokens=r['trainer']['tokens'], G2='NOT_RUN')
+
+
 def adapted_requests(rows, spec, decode, idents, receipts, methods=('G1', 'Gclean')):
     """Pure: G1/Gclean adapted Qwen35 on the byte-identical base requests (W4-E rule; researcher decision #6 B.6 same
     evidence). Every base row is kept (not_evaluable included) so all generators share one denominator."""
@@ -1260,7 +1572,7 @@ def adapted_requests(rows, spec, decode, idents, receipts, methods=('G1', 'Gclea
         r = by_m[i['method']]
         if r['scope'] != 'full' or not r['trainer']['complete'] or r['adapter']['adapter_sha256'] != i['adapter_sha256']:
             raise T.ContractError(i['method'] + ': not a complete full-scope adapter of this receipt')
-    comparison = T.validate_matched_comparison(receipts, methods)
+    comparison = adapted_comparison(receipts, methods)
     if tuple(sorted(methods)) == ('G1', 'G2'):
         # NAA v2.1: G2 - G1 is fair only with the same fit file, order, init, config, realised steps / LR and negative forwards
         comparison['reader_comparison'] = T.validate_reader_comparison(receipts)
@@ -1322,7 +1634,7 @@ def cmd_manifest_adapted(a):
                         per_model_gpu_seconds=a.per_model_gpu_seconds)
     caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP, max_model_loads_per_model=2, teardown_seconds=10)
     m = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
-             scope='NAA resource learning Dselect: G1/Gclean adapted Qwen35 on the byte-identical G0 inputs',
+             scope=a.scope,
              base_manifest_sha256=manifest_sha256(base), model_order=labels, bindings=bindings, checkpoints=checkpoints,
              runtime=base['runtime'], versions=dict(base['versions'], adapted_binding=M.ADAPTED_BINDING_VERSION), caps=caps,
              counts=dedupe, order_rule='model order, then base file order', adapter_identities={i['method']: i for i in idents},
@@ -1829,6 +2141,8 @@ def main(argv=None):
         mg.add_argument(x, required=True)
     mg.add_argument('--forbidden-families'); mg.add_argument('--expect-views', type=int); mg.add_argument('--h3', action='store_true')
     mg.add_argument('--inventory', default=INV); mg.add_argument('--max-new-tokens', type=int, default=TARGET_MAX_NEW_TOKENS)
+    mg.add_argument('--conditions', default='H0,H1,H2', help='fixed per run; the PR #69 expansion uses H0,H2')
+    mg.add_argument('--h3-views', help='file of view ids: the fixed 27B subset (decided before any generation)')
     mp = s.add_parser('materialize-preflight', help='NAA v2.1 PR #69 s4.2: Cdev preflight40 G0 + no-memory control requests')
     for x in ('--materials', '--call-index', '--subsets', '--out'):
         mp.add_argument(x, required=True)
@@ -1836,6 +2150,20 @@ def main(argv=None):
     for sp in (mg, mp):
         for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
             sp.add_argument(x, type=int)
+    cf = s.add_parser('compile-fit-v21', help='NAA v2.1 G1 mixed fit from A admitted candidates (CPU; --plan-only = upper bound, no fit)')
+    for x in ('--candidates', '--out'):
+        cf.add_argument(x, required=True)
+    for x in ('--views', '--normal-inputs', '--sealed'):
+        cf.add_argument(x, nargs='+', required=True)
+    cf.add_argument('--support-fit'); cf.add_argument('--support-ids'); cf.add_argument('--support-plan-n', type=int, default=20)
+    cf.add_argument('--forbidden-owners'); cf.add_argument('--forbidden-families'); cf.add_argument('--plan-only', action='store_true')
+    cf.add_argument('--inventory', default=INV)
+    md = s.add_parser('materialize-dev-natural', help='NAA v2.1 G0 natural dev requests (R0/R1) for the G0/G1 comparison')
+    md.add_argument('--dev', nargs='+', required=True); md.add_argument('--out', required=True); md.add_argument('--fit-families')
+    md.add_argument('--expect', type=int); md.add_argument('--inventory', default=INV)
+    md.add_argument('--max-new-tokens', type=int, default=TARGET_MAX_NEW_TOKENS)
+    for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+        md.add_argument(x, type=int)
     fr = s.add_parser('format-report'); fr.add_argument('--predictions', required=True); fr.add_argument('--out', required=True)
     pr = s.add_parser('plumbing-reader')
     for x in ('--tasks', '--store-root', '--out'):
@@ -1850,7 +2178,8 @@ def main(argv=None):
     ma.add_argument('--adapter-identity', nargs='+', required=True); ma.add_argument('--out', required=True)
     ma.add_argument('--gpu-seconds', type=float, default=6000); ma.add_argument('--per-model-gpu-seconds', type=float)
     ma.add_argument('--max-physical-calls', type=int); ma.add_argument('--inventory', default=INV)
-    ma.add_argument('--methods', default='G1,Gclean', help='G1,G2 for NAA v2.1 (adds the strict reader comparison)')
+    ma.add_argument('--methods', default='G1,Gclean', help='G1,G2 for NAA v2.1 (adds the strict reader comparison); G1 = G0/G1')
+    ma.add_argument('--scope', default='NAA resource learning Dselect: G1/Gclean adapted Qwen35 on the byte-identical G0 inputs')
     cm = s.add_parser('check-matched'); cm.add_argument('--fit-g1', required=True); cm.add_argument('--fit-clean', required=True)
     cm.add_argument('--check-g1', required=True); cm.add_argument('--check-clean', required=True); cm.add_argument('--out', required=True)
     cr.add_argument('--smoke-receipt', help='TRAIN_RECEIPT.json of the 8k smoke (steps.jsonl beside it): adds smoke_budget')
@@ -1917,6 +2246,7 @@ def main(argv=None):
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'materialize-guidance': cmd_materialize_guidance, 'materialize-preflight': cmd_materialize_preflight,
+     'compile-fit-v21': cmd_compile_fit_v21, 'materialize-dev-natural': cmd_materialize_dev_natural,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
      'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,
      'supply-gpu-check': cmd_supply_gpu_check, 'supply-gpu-rerank': cmd_supply_gpu_rerank,
