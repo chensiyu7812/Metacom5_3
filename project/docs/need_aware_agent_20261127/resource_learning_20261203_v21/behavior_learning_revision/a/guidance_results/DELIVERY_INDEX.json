@@ -1,0 +1,50 @@
+{
+  "protocol": "naa-guidance-results-delivery-v1",
+  "B_total_seal_sha256": "bb1263b85ae08e2b0a25ce6b2d0a0dcf647cc76ce947dfef0b30c504824f72f2",
+  "positive_candidates": {
+    "path": "NATURAL_POSITIVE_CANDIDATES.private.jsonl",
+    "rows": 25,
+    "complete_requested_task": 22,
+    "adequate_clarification": 3
+  },
+  "actual_H0_negative_candidates": {
+    "path": "ACTUAL_H0_ERROR_NEGATIVES.private.jsonl",
+    "rows": 24
+  },
+  "guided_recovery_pairs": {
+    "path": "GUIDED_RECOVERY_PAIRS.private.jsonl",
+    "rows": 9
+  },
+  "both_sides": {
+    "path": "IMPLICIT_BOTH_SIDES.private.json",
+    "groups_audited": 6,
+    "positive_complete_groups": 4,
+    "real_negative_complete_groups": 1
+  },
+  "direct_auxiliary": {
+    "path": "DIRECT_AUXILIARY_REUSE.private.jsonl",
+    "rows": 80,
+    "levels": {
+      "Control": 10,
+      "Bound": 20,
+      "Ignore": 50
+    }
+  },
+  "review_page": "REVIEW_ZH.private.html",
+  "audit": "AUDIT191.private.jsonl",
+  "report": "GUIDANCE_RESULTS_ZH.md",
+  "human_review_queue": "HUMAN_REVIEW_QUEUE.private.jsonl",
+  "human_judgements": 0,
+  "natural_train_admitted": 0,
+  "trainer_ready": false,
+  "new_generation_calls": 0,
+  "new_gpu_seconds": 0,
+  "freeze_policy": "Never alter B seals, frozen requests, views, old500 or trainer. A candidates require separate actual human decisions. No inference/training is authorized by this delivery.",
+  "recommendation": {
+    "first_option": "bounded G0/G1 mixed SFT exploration after actual admission",
+    "G2": "NOT_RUN recommended",
+    "future_optional_expansion_views_max": 48,
+    "future_optional_calls_max": 96,
+    "future_expansion_started": false
+  }
+}

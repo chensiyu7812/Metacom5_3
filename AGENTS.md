@@ -1,5 +1,54 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 finite mixed-supervision CPU preparation after accepted PR #72
+
+The researcher accepted PR #72 and authorized bounded CPU preparation under the
+unchanged PR #69 architecture. Read the [mixed-supervision handoff](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/a/mixed_supervision/MIXED_SUPERVISION_READY_ZH.md).
+Preserve all 191 original replies, scores, candidates and seals. The new version
+contains 135 source-reviewed auxiliary rows (80 with complete original context,
+23 restored correct labels, 32 short state/applicability/action targets), a human
+review queue for the original 25 positives and 9 complete actual recovery pairs,
+and 8 separately identified minimal revision candidates. Human natural admissions
+remain zero; pending never means accepted. Do not drop correct source labels just
+because a model violated them. Three new candidate concerns are separate from the
+original PR72 scores, not retrospective rescoring.
+
+One new 48-view candidate design is fixed at 16 MemCalib + 24 implicit views /
+12 new worlds + 8 ESConv, H0/H2 only, maximum 96 calls including failures, no
+hidden retries. A separate 44-view complex natural development set is frozen with
+source/scenario-family isolation and separate runtime/reference files. These are
+NOT_RUN designs, not permission for generation, GPU or training. B must supply a
+specific combined run application against the actually admitted fit and receive
+approval. Keep all trainer numbers, PR69 architecture and historical requests
+unchanged; G2 remains NOT_RUN with actual pairs preserved. No new Planner, Writer,
+RL framework, v2.2, formal-test opening or automatic main merge.
+
+## 2026-12-03 GUIDANCE_RESULTS delivered from B's sealed runs
+
+The researcher accepted PR #71's actual preflight results and directed A to proceed
+under PR #69 without new prerequisite experiments. B's complete seal index is
+`bb1263b85ae08e2b0a25ce6b2d0a0dcf647cc76ce947dfef0b30c504824f72f2`.
+Read [GUIDANCE_RESULTS](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results/GUIDANCE_RESULTS_ZH.md)
+and its versioned A/B interface. The delivery audits all 191 actual replies, keeps
+48 fixed slots plus the complete 47-view sensitivity, and supplies 25 natural
+positive candidates, 24 real H0 error candidates, 9 complete recovery pairs,
+4 both-positive implicit groups (only 1 with real negatives on both sides), and
+80 reused direct-label auxiliary rows. These are AI pre-reviews: human judgements
+and natural training admissions remain zero. Do not auto-promote candidates or
+the 58 length-stopped outputs to SFT. Preserve the A results seal as well as all
+B seals, frozen requests and source allocations. Any actual human admission is
+a new version, not an overwrite. The report's bounded expansion and G0/G1 mixed
+supervision suggestions grant no model calls, GPU or training permission; G2 is
+recommended NOT_RUN with present coverage. Old 500 controlled examples are not
+the main capability-learning material. No trainer changes, formal evaluation
+opening, new data production or automatic main merge are part of this delivery.
+
+## 2026-12-03 PR #69 adopted: GUIDANCE_READY only (A CPU work)
+
+The researcher adopted PR #69 at `fc76a0ee3815f09504f3f1e9e8499e833fb09aa6` and explicitly authorized finite pre-outcome reallocation of uninstantiated, unexposed source reserves. Read its three files below. A prepares the fixed 28 + 12 + 8 guidance views, source-bound behavior requirements and Chinese researcher review, using B's integrated renderer at `5e4d0b38ae4eba346eb0b291203687c277ca2799`. A's versioned source-allocation delta does not move frozen/exposed evaluation tasks. C50 remains parallel. The old 1,700-target semantic repair line is stopped; old 500/Cdev400 stay historical explicit controls, not default main training. Current authority is CPU only: no new GPU, downloads, paid calls, data upload or formal-test opening. GUIDANCE_RESULTS waits for B's separately approved, sealed runs. No automatic main merge; preserve prior files, results and scoped identities.
+
+The researcher accepted PR #70 and reconfirmed the existing 32 MemCalib + 4 ESConv source allocation. The final finite source review keeps all 48 views and H0/H1 inputs; current handoff is `behavior_learning_revision/a/READY_FOR_B.v3.json` (v2 preserved). AI source review is not researcher judgement. Interpret H1 minus H0 as evidence focusing plus state assistance, never as an isolated causal effect of state understanding. After B seals the corresponding approved outputs, A proceeds directly to GUIDANCE_RESULTS without new prerequisite experiments or large-scale construction.
+
 ## 2026-12-03 NAA v2.1 behavior-learning revision (proposed new-work authority)
 
 Upon researcher adoption, read [complete revised plan](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/MASTER_PLAN_ZH.md), [revision config](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/EXPERIMENT_CONFIG_BEHAVIOR.json) and [work orders](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/WORK_ORDERS_ZH.md). Keep PR #67's numeric trainer configuration, PR #68 and B's actual execution tree unchanged until integrated by B. The old full semantic repair line stops; the immediate scientific experiment is the bounded fit-side guidance diagnostic, not full training of the existing 500 short examples. No new GPU, training, teacher generation, download, paid call, upload or formal-test access is granted by this document. B remains sole GPU executor. Preserve all prior scoped approvals, results and frozen trees. No automatic main merge.
