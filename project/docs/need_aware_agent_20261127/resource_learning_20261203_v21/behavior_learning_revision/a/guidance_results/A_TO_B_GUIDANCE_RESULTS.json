@@ -1,0 +1,112 @@
+{
+  "protocol": "naa-A-to-B-guidance-results-v1",
+  "status": "GUIDANCE_RESULTS_COMPLETE_CANDIDATES_PENDING_HUMAN",
+  "private_root": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1",
+  "A_results_seal": {
+    "path": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1/RESULTS_SEAL.json",
+    "sha256": "5267bed32b0e3a42a0b116886c7b514283e42b11f9ba80c355e171366e452bba"
+  },
+  "B_basis_seal": {
+    "path": "/opt/tokkio-data0/naa/20261129/handoff/B_V21_GUIDANCE_SEALED/GUIDANCE_SEAL.json",
+    "sha256": "bb1263b85ae08e2b0a25ce6b2d0a0dcf647cc76ce947dfef0b30c504824f72f2"
+  },
+  "summary": {
+    "positive_outputs": 51,
+    "unique_positive_views": 25,
+    "positive_source_families": 21,
+    "unique_complete_task_positive_views": 22,
+    "adequate_clarification_views": 3,
+    "selected_arm": {
+      "H3": 6,
+      "H0": 11,
+      "H2": 5,
+      "H1": 3
+    },
+    "actual_H0_error_negatives": 24,
+    "actual_H0_error_with_positive": 9,
+    "actual_H0_error_without_positive": 15,
+    "visible_recovery_outputs": 23,
+    "visible_recovery_views": 12,
+    "by_source": {
+      "MemCalib": {
+        "positive_views": 11,
+        "negatives": 18,
+        "recovery_pairs": 4
+      },
+      "implicit": {
+        "positive_views": 10,
+        "negatives": 6,
+        "recovery_pairs": 5
+      },
+      "ESConv": {
+        "positive_views": 4,
+        "negatives": 0,
+        "recovery_pairs": 0
+      }
+    },
+    "selected_ids": [
+      "guide-memcalib_014315",
+      "guide-memcalib_013952",
+      "guide-memcalib_012978",
+      "guide-memcalib_011343",
+      "guide-memcalib_012475",
+      "guide-memcalib_014354",
+      "guide-memcalib_013519",
+      "guide-memcalib_012325",
+      "guide-memcalib_012422",
+      "guide-memcalib_013691",
+      "guidance-implicit-volunteer-term:0",
+      "guidance-implicit-volunteer-term:1",
+      "guidance-implicit-borrowed-machine:0",
+      "guidance-implicit-borrowed-machine:1",
+      "guidance-implicit-lab-access:0",
+      "guidance-implicit-lab-access:1",
+      "guidance-implicit-venue-closure:0",
+      "guidance-implicit-venue-closure:1",
+      "guidance-implicit-temporary-clock:1",
+      "guidance-implicit-submission-status:0",
+      "guide-memcalib_013824",
+      "guide-esconv_1279-t27",
+      "guide-esconv_0749-t12",
+      "guide-esconv_1154-t18",
+      "guide-esconv_0956-t20"
+    ],
+    "recovery_ids": [
+      "guide-memcalib_011343",
+      "guide-memcalib_012422",
+      "guide-memcalib_013691",
+      "guidance-implicit-volunteer-term:0",
+      "guidance-implicit-volunteer-term:1",
+      "guidance-implicit-borrowed-machine:0",
+      "guidance-implicit-venue-closure:0",
+      "guidance-implicit-submission-status:0",
+      "guide-memcalib_013824"
+    ]
+  },
+  "implicit_groups": {
+    "n": 6,
+    "both_necessary_behavior": {
+      "H0": 3,
+      "H1": 1,
+      "H2": 5,
+      "H3": 5
+    },
+    "both_grounded": {
+      "H0": 2,
+      "H1": 1,
+      "H2": 3,
+      "H3": 3
+    },
+    "both_strict_candidate_groups": 4,
+    "L2_with_actual_negative_both_sides": 1
+  },
+  "auxiliary_rows": 80,
+  "human_judgements": 0,
+  "train_admitted": 0,
+  "new_GPU_authorization": false,
+  "new_generation_authorization": false,
+  "trainer_changes": false,
+  "frozen_requests_changed": false,
+  "G2_recommendation": "NOT_RUN: 9 paired candidates and 1 L2 group; no fabricated swap negatives",
+  "next_action": "review actual candidates; any later fit compilation must bind actual human decisions in a new version; do not launch from this handoff"
+}
