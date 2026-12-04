@@ -84,16 +84,15 @@ def make_technical(n, target_tokens, tokenizer_path):
                       ('Tells the user they can water on Thursday', 'user'), ('Says to skip watering when rain exceeds a threshold', 'user'),
                       ('Recommends moving the tool inventory', 'none'), ('Mentions compost turning', 'none'),
                       ('Suggests buying new tools', 'none'), ('Asks the user to sign up on the board again', 'user')])]
+    count = lambda m: len(tok.apply_chat_template(m, tokenize=True, add_generation_prompt=True, enable_thinking=False,
+                                                  return_dict=False))     # transformers 5 returns a dict by default
+    build = lambda k: J.judge_messages(sources='\n'.join(f's{j}: {filler}' for j in range(k)), question='Can I water on Thursday?',
+                                       reply=reply, preds=preds)
+    base, per = count(build(1)), count(build(2)) - count(build(1))
+    k = max(1, 1 + -(-(target_tokens - base) // per))
+    msgs = build(k); ntok = count(msgs)
     rows = []
     for i in range(n):
-        k = 1
-        while True:
-            msgs = J.judge_messages(sources='\n'.join(f's{j}: {filler}' for j in range(k)), question='Can I water on Thursday?',
-                                    reply=reply, preds=preds)
-            ntok = len(tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True, enable_thinking=False))
-            if ntok >= target_tokens:
-                break
-            k += 1
         rows.append(dict(request_row(request_id=f'technical-{i:02d}', mode='technical', messages=msgs, preds=preds, reply=reply,
                                      source='synthetic (no research data)'), native_input_tokens=ntok))
     return rows
