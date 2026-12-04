@@ -1,4 +1,8 @@
-# PR77 本轮交付：G1 接收就绪，J0/M0 材料已准备
+# 当前交付：唯一 G1 fit 已冻结并交 B
+
+认可 PR78 后已完成真实70恢复审读与最终选择：212行、70自然目标、28步；B代码CPU验证通过，T1配额2100秒。训练及G0/G1对比仍待B实际回执。最新入口：[最终 G1 交接](final_g1/FINAL_G1_READY_ZH.md)、[J0 有限调试](j0_debug/J0_DEBUG_READY_ZH.md)、[需求理解24视图](need_diagnostic/NEED_DIAGNOSTIC_READY_ZH.md)。旧J0真人页面和M0材料不变，历史原文及评价保留。
+
+## 以下为已接受 PR78 的历史交付记录
 
 采用身份为 PR77 `356b12087fc2968c912f7ffdce2b162d1780622d`；原四文件不改，范围见 `ADOPTION.json`。PR75 交付 `e7af902a` 及全部历史记录保留。
 
