@@ -2020,6 +2020,156 @@ def cmd_reader_probe(a):
     print(json.dumps(summ, indent=1))
 
 
+RELATION_PROBE_KIND = 'pr77_m0_relation_probe'
+
+
+def relation_probe_admission(ap, *, head, clean, groups_sha, group_ids, adapters, runtime_sha, base_sha):
+    return dict(protocol=ap.get('protocol') == TRAIN_APPROVAL_PROTOCOL, authorized=ap.get('authorized') is True,
+                kind=ap.get('kind') == RELATION_PROBE_KIND, head=ap.get('executor_checkout_head') == head, clean=bool(clean),
+                data=ap.get('groups_sha256') == groups_sha, groups=ap.get('approved_groups') == group_ids,
+                adapters=ap.get('adapters') == adapters, runtime=ap.get('runtime_sha256') == runtime_sha,
+                base=ap.get('base_sha256') == base_sha,
+                seconds=isinstance(ap.get('max_gpu_seconds'), (int, float)) and ap['max_gpu_seconds'] > 0,
+                evidence=bool(ap.get('researcher')) and bool(ap.get('decision_evidence')))
+
+
+def cmd_relation_probe(a):
+    """PR77 M0 (diagnostic, never a model, no optimizer step): frozen 2-cell / 4-cell groups, the SAME two candidate texts
+    teacher-forced under every cell (4 / 8 forwards), reader score s = mean target-token logp (_reply_logp, native encoder).
+    Per adapter (G0 = seeded LoRA init == base outputs; G1 = a COMPLETE adapter) and group: scores, d per cell, delta /
+    reversal or e_on / e_off / I, L_loc / L_dir / L_inv / L_edge, gradient norms of the local and edge terms w.r.t. the LoRA
+    parameters and their cosine; on the first --equivalence-groups groups the joint-graph vs exact two-pass gradient difference.
+    --plan-only: CPU validation + native lengths + budget (no lock / device / model). GPU path refuses without its approval."""
+    from metacom_pm.need_aware.runtime import relation_probe as RP
+    groups = read_jsonl(a.groups)
+    fams = set(Path(a.forbidden_families).read_text().split()) if a.forbidden_families else ()
+    owners = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ()
+    shape = RP.validate_groups(groups, fams, owners)
+    cfg = reader_cfg('G2', a.plan)
+    b = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(b)
+    enc_one = T.native_encoder(native, T.TURN_END['Qwen35'], cfg['max_train_sequence'])
+    enc = {}
+    for g in groups:
+        for c in g['cells']:
+            for side in ('pos', 'neg'):
+                enc[(g['group_id'], c['cell'], side)] = enc_one(c['messages'], g['candidates'][side]['text'])
+    lengths = [[len(enc[(g['group_id'], c['cell'], s)].input_ids) for c in g['cells'] for s in ('pos', 'neg')] for g in groups]
+    adapters = ['G0'] + [str(Path(x).resolve()) for x in (a.adapter or [])]
+    budget = RP.m0_budget(lengths, adapters=len(adapters), equivalence_groups=a.equivalence_groups)
+    plan = dict(protocol='naa-pr77-m0-relation-probe-plan-v1', diagnostic_only=True, groups_sha256=NA.file_sha(a.groups), **shape,
+                group_ids=[g['group_id'] for g in groups], adapters=adapters, seq_len_max=max(map(max, lengths)),
+                seq_len_p50=pct([x for l in lengths for x in l], .5),
+                target_tokens_p50=pct([e.target_tokens for e in enc.values()], .5), budget=budget,
+                executor_checkout_head=git('rev-parse', 'HEAD'),
+                defaults=dict(RP.DEFAULTS, lam=.1, alpha=.25, c='frozen from M0 grad-norm median ratio, clip [.25, 4]'))
+    if a.plan_only:
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        NA.jdump(Path(a.out) / 'RELATION_PROBE_PLAN.json', plan); print(json.dumps(plan, indent=1)); return
+    import fcntl
+    from metacom_pm.need_aware.runtime import lora as LORA
+    from metacom_pm.need_aware.runtime.authorization import executor_clean, runtime_identity
+    if not a.approval or not Path(a.approval).is_file():
+        raise SystemExit('no relation-probe approval: refused (CPU preparation only)')
+    ap = json.loads(Path(a.approval).read_text())
+    checks = relation_probe_admission(ap, head=git('rev-parse', 'HEAD'), clean=executor_clean(ROOT)['clean'],
+                                      groups_sha=plan['groups_sha256'], group_ids=plan['group_ids'], adapters=adapters,
+                                      runtime_sha=digest(runtime_identity()), base_sha=digest(b.files_sha256))
+    if not all(checks.values()):
+        raise SystemExit('relation-probe approval does not bind this run: refused ' + json.dumps(checks))
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('probe output exists; no silent restart')
+    out.mkdir(parents=True)
+    NA.jdump(out / 'RELATION_PROBE_PLAN.json', plan)
+    NA.jdump(out / 'BASE_BYTES_VERIFIED.json', NA.verify_model_bytes(
+        dict(label=b.label, path=b.path, files_sha256=b.files_sha256), time.monotonic() + 1800))
+    from metacom_pm.need_aware.runtime.backend import safe_device_guard, safe_storage_guard
+    safe_storage_guard(out)
+    lock = open(TRAIN_LOCK, 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    t_lock = time.monotonic()
+    safe_device_guard(initial=True)
+    guard = T.TrainGuard(started=t_lock, max_seconds=ap['max_gpu_seconds'], save_reserve=30., close_reserve=10.,
+                         storage=lambda: safe_storage_guard(out), device=lambda: safe_device_guard(own_pid=os.getpid()),
+                         on_kill=lambda: NA.jdump(out / 'HARD_KILL.json', dict(utc=time.time())))
+    import torch
+    from transformers import AutoModelForMultimodalLM
+    model = AutoModelForMultimodalLM.from_pretrained(b.path, local_files_only=True, dtype=torch.bfloat16,
+                                                     attn_implementation='sdpa').to('cuda:0')
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+    model.enable_input_require_grads()
+    lc = cfg['lora']
+    LORA.apply(model, suffixes=tuple(lc['suffixes']), r=lc['r'], alpha=lc['alpha'], dropout=lc['dropout'], seed=cfg['seed'])
+    init = {k: v.detach().clone() for k, v in LORA.trainable(model)}
+    params = [p for _, p in LORA.trainable(model)]
+    model.train()
+    norm = lambda gs: math.sqrt(sum(float(g.float().pow(2).sum()) for g in gs if g is not None))
+
+    def flat(gs):
+        return torch.cat([(g if g is not None else torch.zeros_like(p)).float().reshape(-1) for g, p in zip(gs, params)])
+
+    def load_adapter(name):
+        with torch.no_grad():
+            named = dict(LORA.trainable(model))
+            if name == 'G0':
+                for k, v in init.items():
+                    named[k].copy_(v)
+                return LORA.adapter_digest(model)
+            from safetensors.torch import load_file
+            ad = Path(name); meta = json.loads((ad / 'adapter.json').read_text())
+            if NA.file_sha(ad / 'adapter.safetensors') != meta['adapter_sha256'] or meta.get('scope') == 'SMOKE_ONLY':
+                raise SystemExit('adapter bytes differ from adapter.json or adapter is SMOKE_ONLY')
+            state = load_file(str(ad / 'adapter.safetensors'))
+            if set(state) != set(named):
+                raise SystemExit('adapter tensors do not match the applied LoRA modules')
+            for k, v in state.items():
+                named[k].copy_(v.to(named[k].device, named[k].dtype))
+            return meta['adapter_sha256']
+
+    rows = []
+    with open(out / 'RELATION_PROBE.jsonl', 'w') as f:
+        for name in adapters:
+            ad_sha = load_adapter(name)
+            for gi, g in enumerate(groups):
+                guard.check()
+                sc = {c['cell']: tuple(T._reply_logp(model, enc[(g['group_id'], c['cell'], s)], 'cuda:0')[1] for s in ('pos', 'neg'))
+                      for c in g['cells']}
+                d = RP.cell_margins(sc)
+                L = RP.group_losses(g, d, RP.DEFAULTS['margin'])
+                g_loc = torch.autograd.grad(L['loc'], params, retain_graph=True, allow_unused=True) if L['loc'] is not None else None
+                g_edge = torch.autograd.grad(L['edge'], params, retain_graph=True, allow_unused=True) if L['edge'] is not None else None
+                row = dict(adapter=name, adapter_sha256=ad_sha, group_id=g['group_id'], kind=g['kind'],
+                           scores={k: [float(x) for x in v] for k, v in sc.items()}, **RP.relation_stats(g['kind'], d),
+                           loss={k: (None if L[k] is None else float(L[k])) for k in ('loc', 'dir', 'inv', 'edge')},
+                           coverage=L['coverage'], grad_norm_loc=norm(g_loc) if g_loc else None,
+                           grad_norm_edge=norm(g_edge) if g_edge else None)
+                if g_loc and g_edge:
+                    fl, fe = flat(g_loc), flat(g_edge)
+                    row['grad_cos_loc_edge'] = float(torch.nn.functional.cosine_similarity(fl, fe, dim=0))
+                if gi < a.equivalence_groups and name == 'G0':
+                    obj = RP.rel_objective(L)
+                    if obj is not None:
+                        gj = flat(torch.autograd.grad(obj, params, allow_unused=True))
+                        plain = {k: tuple(float(x) for x in v) for k, v in sc.items()}
+                        coef = RP.two_pass_coefficients(g, plain)
+                        tot = sum(coef[(c['cell'], s)] * T._reply_logp(model, enc[(g['group_id'], c['cell'], s)], 'cuda:0')[1]
+                                  for c in g['cells'] for s in ('pos', 'neg'))
+                        g2 = flat(torch.autograd.grad(tot, params, allow_unused=True))
+                        row['two_pass'] = dict(max_abs_diff=float((gj - g2).abs().max()),
+                                               rel_diff=float((gj - g2).norm() / max(1e-30, float(gj.norm()))))
+                del sc, d, L, g_loc, g_edge
+                rows.append(row); f.write(json.dumps(row) + '\n'); f.flush()
+    ratios = sorted(r['grad_norm_loc'] / r['grad_norm_edge'] for r in rows
+                    if r['adapter'] == 'G0' and r.get('grad_norm_loc') and r.get('grad_norm_edge'))
+    c = min(4., max(.25, ratios[len(ratios) // 2])) if ratios else None
+    summ = dict(protocol='naa-pr77-m0-relation-probe-v1', diagnostic_only=True, rows=len(rows), plan=plan,
+                c_scale_G0=c, c_rule='median(|g_loc| / |g_edge|) over G0 groups, clip [.25, 4]; None -> REL not enabled',
+                gpu_wall_seconds=round(time.monotonic() - t_lock, 1), peak_reserved_bytes=torch.cuda.max_memory_reserved(),
+                approval_sha256=NA.file_sha(a.approval), executor_checkout_head=git('rev-parse', 'HEAD'))
+    NA.jdump(out / 'RELATION_PROBE_SUMMARY.json', summ)
+    print(json.dumps({k: v for k, v in summ.items() if k != 'plan'}, indent=1))
+
+
 def adapter_identity(rec, out):
     """Inference identity of a COMPLETE full-scope adapter only (a SMOKE_ONLY adapter never gets one, so it can never be
     bound into an evaluation manifest)."""
@@ -2706,6 +2856,13 @@ def main(argv=None):
     pb.add_argument('--approval'); pb.add_argument('--store-root'); pb.add_argument('--tasks'); pb.add_argument('--forbidden-owners')
     pb.add_argument('--pairs', type=int, default=32); pb.add_argument('--ids'); pb.add_argument('--adapter')
     pb.add_argument('--plan', choices=['v1', 'v21'], default='v21'); pb.add_argument('--inventory', default=INV)
+    rp = s.add_parser('relation-probe', help='PR77 M0 2/4-cell relation likelihood diagnostic (GPU approval-gated; --plan-only CPU)')
+    for x in ('--groups', '--out'):
+        rp.add_argument(x, required=True)
+    rp.add_argument('--approval'); rp.add_argument('--adapter', action='append', help='COMPLETE adapter dir (G0 always first)')
+    rp.add_argument('--forbidden-families'); rp.add_argument('--forbidden-owners'); rp.add_argument('--plan-only', action='store_true')
+    rp.add_argument('--equivalence-groups', type=int, default=4); rp.add_argument('--plan', choices=['v1', 'v21'], default='v21')
+    rp.add_argument('--inventory', default=INV)
     rb = s.add_parser('rerank-bench')
     for x in ('--tasks', '--store-root', '--supply-out', '--task-ids', '--configs', '--out'):
         rb.add_argument(x, required=True)
@@ -2745,7 +2902,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     {'inventory': cmd_inventory, 'estimate': cmd_estimate, 'prepare-stores': cmd_prepare_stores,
      'materialize': cmd_materialize, 'plumbing-reader': cmd_plumbing_reader, 'check-reader': cmd_check_reader, 'check-matched': cmd_check_matched, 'manifest-adapted': cmd_manifest_adapted,
-     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
+     'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'relation-probe': cmd_relation_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'materialize-guidance': cmd_materialize_guidance, 'materialize-preflight': cmd_materialize_preflight,
      'compile-fit-v21': cmd_compile_fit_v21, 'verify-fit-v21': cmd_verify_fit_v21,
