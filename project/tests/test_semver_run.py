@@ -223,3 +223,16 @@ def test_approval_binds_stage_identity_contract_code_scope_and_new_caps(tmp_path
     p.write_text(json.dumps(dict(ap, stage=2, stage_cap_gpu_s=93801)))
     with pytest.raises(SV.ContractError):
         SV.approval_check(p, stage=2, scope_sha='s')
+
+
+def test_h3_length_recovery_mode_is_1024_with_one_attempt_and_never_mixed():
+    d384 = dict(max_new_tokens=384, greedy=True, enable_thinking=False)
+    d1024 = dict(d384, max_new_tokens=1024)
+    assert SV.h3_mode([dict(protocol=SV.H3_REQUESTS_PROTOCOL, decode=d384)]) == (SV.H3_CFG, (1, 2))
+    cfg, att = SV.h3_mode([dict(protocol=SV.H3_LENGTH_RECOVERY_PROTOCOL, decode=d1024)])
+    assert cfg == dict(SV.H3_CFG, max_new=1024) and att == (1,)
+    for rows in ([dict(protocol=SV.H3_LENGTH_RECOVERY_PROTOCOL, decode=d384)],
+                 [dict(protocol=SV.H3_REQUESTS_PROTOCOL, decode=d1024)],
+                 [dict(protocol=SV.H3_REQUESTS_PROTOCOL, decode=d384), dict(protocol=SV.H3_LENGTH_RECOVERY_PROTOCOL, decode=d1024)]):
+        with pytest.raises(SV.ContractError):
+            SV.h3_mode(rows)

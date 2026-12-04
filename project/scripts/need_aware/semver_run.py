@@ -1190,6 +1190,24 @@ H3_APPROVAL_PROTOCOL = 'naa-v21-guidance-h3-approval-v1'
 H3_REQUESTS_PROTOCOL = 'naa-v21-guidance-h3-requests-v1'
 H3_CFG = dict(thinking=False, max_new=384)
 H3_MAX_GPU_S = 3600.
+# researcher 12-04 (length 1024): the sealed H3 outputs that hit 384 are re-run once at 1024 (same messages / teacher / greedy /
+# non-thinking / seed / np / max_model_len); exactly one attempt per request, a transport error stays a failure (no retry).
+H3_LENGTH_RECOVERY_PROTOCOL = 'naa-v21-length-recovery-h3-requests-v1'
+H3_LENGTH_RECOVERY_CFG = dict(H3_CFG, max_new=1024)
+
+
+def h3_mode(rows):
+    """(cfg, attempts) for one H3 request file: the frozen 384 H3 run, or the 1024 length recovery; never mixed."""
+    protos = {r.get('protocol') for r in rows}
+    if protos == {H3_REQUESTS_PROTOCOL}:
+        cfg, attempts = H3_CFG, (1, 2)
+    elif protos == {H3_LENGTH_RECOVERY_PROTOCOL}:
+        cfg, attempts = H3_LENGTH_RECOVERY_CFG, (1,)
+    else:
+        raise ContractError('H3 request protocol differs from the frozen H3 / length-recovery protocols')
+    if any(r['decode'] != dict(max_new_tokens=cfg['max_new'], greedy=True, enable_thinking=False) for r in rows):
+        raise ContractError('H3 request protocol / decode differs from the frozen H3 decode')
+    return cfg, attempts
 
 
 def h3_approval_check(path, requests_path):
@@ -1215,9 +1233,9 @@ def h3_approval_check(path, requests_path):
 def cmd_natural(a):
     ap = h3_approval_check(a.approval, a.requests)                       # before any lock / device / byte read
     rows = read_jsonl(a.requests)
-    if any(r.get('protocol') != H3_REQUESTS_PROTOCOL or r['decode'] != dict(max_new_tokens=H3_CFG['max_new'], greedy=True,
-                                                                          enable_thinking=False) for r in rows):
-        raise ContractError('H3 request protocol / decode differs from the frozen H3 decode')
+    cfg, attempts = h3_mode(rows)
+    if a.max_model_len < max(r['native_input_tokens'] for r in rows) + cfg['max_new']:
+        raise ContractError('max_model_len cannot hold the longest input + the output cap')
     if len({r['logical_id'] for r in rows}) != len(rows):
         raise ContractError('duplicate H3 logical ids')
     ident = json.load(open(IDENTITY))
@@ -1228,7 +1246,7 @@ def cmd_natural(a):
     budget = float(ap['max_gpu_seconds']) - TEARDOWN_RESERVE_S
     led('PHASE_START', phase='h3_natural', approval_sha256=sha_file(a.approval), requests_sha256=sha_file(a.requests),
         code_sha256=sha_file(__file__), requests=len(rows), phase_budget_s=round(budget, 1), np=a.np, max_model_len=a.max_model_len,
-        decode=dict(GREEDY, **H3_CFG))
+        decode=dict(GREEDY, **cfg), attempts_per_request=len(attempts))
     a.engine = 'vllm'
     snapshot, idt = _verify_teacher_bytes(a, ident, led)
     L = historical_guards()
@@ -1241,7 +1259,7 @@ def cmd_natural(a):
 
         def one(r):
             base = dict(logical_id=r['logical_id'], view_id=r['view_id'], request_sha256=r['request_sha256'], teacher=idt)
-            for attempt in (1, 2):
+            for attempt in attempts:
                 left = deadline - time.monotonic()
                 if left < 30:
                     led('NOT_EXECUTED', key=r['logical_id'], kind='H3', request_sha256=r['request_sha256'], reason='hard_deadline_near')
@@ -1249,7 +1267,7 @@ def cmd_natural(a):
                 t0 = time.monotonic()
                 led('ATTEMPT_START', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'])
                 try:
-                    res = eng.chat(r['messages'], cfg=H3_CFG, seed=0, timeout=min(a.timeout, left))
+                    res = eng.chat(r['messages'], cfg=cfg, seed=0, timeout=min(a.timeout, left))
                 except Exception as ex:  # noqa: BLE001 - every failure is a ledger record
                     led('ATTEMPT_RESULT', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'],
                         status='transport_error', error=repr(ex)[:300], wall_s=round(time.monotonic() - t0, 2))
@@ -1259,7 +1277,7 @@ def cmd_natural(a):
                            prompt_ids_match=res.get('prompt_tokens') == r['native_input_tokens'], reasoning_chars=len(res['reasoning']))
                 led('ATTEMPT_RESULT', key=r['logical_id'], kind='H3', attempt=attempt, request_sha256=r['request_sha256'], **rec)
                 return dict(base, **rec, attempts=attempt, output=res['content'], reasoning=res['reasoning'])
-            return dict(base, status='transport_error', attempts=2)
+            return dict(base, status='transport_error', attempts=len(attempts))
         with cf.ThreadPoolExecutor(a.np) as ex:
             results = list(ex.map(one, rows))
     finally:

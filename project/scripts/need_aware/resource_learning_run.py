@@ -973,21 +973,25 @@ textsha = lambda t: hashlib.sha256(t.encode()).hexdigest()
 
 def load_sealed_by_view(roots):
     """view_id -> every completed model output B sealed for it (Qwen35 exports incl. length stops, 27B H3 outputs), with arm,
-    finish and bytes. Original targets, admitted negatives and the originals of minimal revisions are checked against these."""
+    finish and bytes. A part carrying manifest/LENGTH_RECOVERY_MAP.jsonl tags its outputs with the 384 request they recover
+    (own request / seal identity; never the 384 output). Targets, negatives and revision originals are checked against these."""
     got = defaultdict(list)
     for root in map(Path, roots):
-        for p in sorted(root.glob('*/export/predictions.*.jsonl')):
-            for r in read_jsonl(p):
-                if r.get('status') == 'completed':
-                    got[r['task_id']].append(dict(arm=r['arm'], output=r['output'], output_sha256=textsha(r['output']),
-                                                  finish='length' if r['finish_reason'] == 'length' else 'stop',
-                                                  request_sha256=r['request_sha256']))
-        for p in sorted(root.glob('*/run/H3_OUTPUTS.private.jsonl')):
-            for r in read_jsonl(p):
-                if r.get('status') == 'ok':
-                    got[r['view_id']].append(dict(arm='guide:H3', output=r['output'], output_sha256=textsha(r['output']),
-                                                  finish='length' if r['finish'] == 'length' else 'stop',
-                                                  request_sha256=r['request_sha256']))
+        for part in sorted(x for x in root.iterdir() if x.is_dir()):
+            mf = part / 'manifest/LENGTH_RECOVERY_MAP.jsonl'
+            rec = {m['new_request_sha256']: m['original_request_sha256'] for m in read_jsonl(mf)} if mf.is_file() else {}
+            for p in sorted(part.glob('export/predictions.*.jsonl')):
+                for r in read_jsonl(p):
+                    if r.get('status') == 'completed':
+                        got[r['task_id']].append(dict(arm=r['arm'], output=r['output'], output_sha256=textsha(r['output']),
+                                                      finish='length' if r['finish_reason'] == 'length' else 'stop',
+                                                      request_sha256=r['request_sha256'], recovered_from=rec.get(r['request_sha256'])))
+            for p in sorted(part.glob('run/H3_OUTPUTS.private.jsonl')):
+                for r in read_jsonl(p):
+                    if r.get('status') == 'ok':
+                        got[r['view_id']].append(dict(arm='guide:H3', output=r['output'], output_sha256=textsha(r['output']),
+                                                      finish='length' if r['finish'] == 'length' else 'stop',
+                                                      request_sha256=r['request_sha256'], recovered_from=rec.get(r['request_sha256'])))
     return dict(got)
 
 
@@ -1007,6 +1011,7 @@ def mixed_packet_digest(packet):
     return textsha(json.dumps(packet, ensure_ascii=False, sort_keys=True))
 
 
+HUMAN_REVIEW_SCHEMA, AI_REVIEW_SCHEMA = 'naa-mixed-human-review-v1', 'naa-mixed-ai-review-v1'
 SUPPORT_REUSE_FIELDS = ('mode', 'natural_target', 'source_category', 'provenance')   # the only fields A's final compiler sets on reuse
 
 
@@ -1036,7 +1041,10 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets,
     bound to the export / packet / output bytes; an original target is a B-sealed, not length-stopped output of that view; a
     minimal revision keeps its own identity (never counted as an original success), its original is a B-sealed output of the
     view and the stated edits reproduce it exactly; a negative is that view's admitted actual sealed H0 output; one target
-    per view."""
+    per view. Admission (researcher 12-04 length 1024): 'human' = an actual human export (human_judgement true), or 'ai' = a
+    declared AI review export (schema naa-mixed-ai-review-v1, reviewer_kind AI, human_judgement false, explicit source basis);
+    neither may pose as the other. A length-recovered target (target_origin length_recovery_1024) is its own sealed 1024 output
+    bound to the 384 request it recovers; a 384 original never matches a recovered output and vice versa."""
     facts, nat = Counter(), Counter()
     for r in rows:
         p, eid = r['provenance'], r['example_id']
@@ -1079,18 +1087,33 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets,
         if not r.get('natural_target') or r['messages'] != R1:
             raise T.ContractError(f'{eid}: natural input is not B NORMAL_INPUTS R1')
         ver, out_sha = r['verification'], textsha(r['chosen'])
-        if ver.get('human_judgement') is not True or not str(ver.get('reviewer') or '').strip() or not ver.get('reviewed_at'):
-            raise T.ContractError(f'{eid}: natural target without an actual human admission')
-        ex = reviews.get(p.get('human_export_sha256'))
+        adm = ver.get('admission') or ('human' if ver.get('human_judgement') is True else None)
+        if not str(ver.get('reviewer') or '').strip() or not ver.get('reviewed_at'):
+            raise T.ContractError(f'{eid}: natural target without a recorded reviewer / time')
+        if adm == 'human':
+            ex = reviews.get(p.get('human_export_sha256'))
+            if ver.get('human_judgement') is not True or ex is None or ex.get('schema') != HUMAN_REVIEW_SCHEMA \
+                    or str(ex.get('reviewer_kind', 'human')).lower() == 'ai':
+                raise T.ContractError(f'{eid}: human admission without an actual human review export')
+        elif adm == 'ai':
+            ex = reviews.get(p.get('ai_review_export_sha256'))
+            if ver.get('human_judgement') is not False or ex is None or ex.get('schema') != AI_REVIEW_SCHEMA \
+                    or ex.get('reviewer_kind') != 'AI':
+                raise T.ContractError(f'{eid}: AI admission must be a declared AI review export and never a human judgement')
+        else:
+            raise T.ContractError(f'{eid}: natural target without a recorded admission (human or AI)')
         packet = packets.get((ex or {}).get('packet_sha256'))
-        if ex is None or packet is None:
-            raise T.ContractError(f'{eid}: human review export / packet not supplied or not bound')
+        if packet is None:
+            raise T.ContractError(f'{eid}: review packet not supplied or not bound')
         item = next((x for x in packet if x['review_id'] == p.get('review_id')), None)
         dec = next((x for x in ex['decisions'] if x['review_id'] == p.get('review_id')), None)
         if item is None or dec is None or dec.get('positive') != 'accept' or item['view_id'] != vid or dec.get('view_id') != vid \
                 or item['chosen']['output_sha256'] != out_sha or dec.get('output_sha256') != out_sha or p.get('output_sha256') != out_sha \
                 or item['normal_messages_sha256'] != n['R1_messages_sha256'] or dec.get('messages_sha256') != n['R1_messages_sha256']:
-            raise T.ContractError(f'{eid}: the human acceptance does not bind this input / output')
+            raise T.ContractError(f'{eid}: the acceptance does not bind this input / output')
+        if adm == 'ai' and not (dec.get('source_basis') and (dec.get('notes') or '').strip()):
+            raise T.ContractError(f'{eid}: an AI admission needs its explicit source basis and notes')
+        facts[f'natural|admission_{adm}'] += 1
         outs = sealed.get(vid, [])
         if r.get('target_origin') == 'minimal_revision':
             rev = revisions.get(p['review_id'])
@@ -1106,11 +1129,18 @@ def verify_fit_v21(rows, *, views, normals, sealed, revisions, reviews, packets,
                 raise T.ContractError(f'{eid}: accepting a revision needs review notes')
             facts['natural|minimal_revision'] += 1
             facts[f"natural|revised_original_{orig[0]['arm']}_{orig[0]['finish']}"] += 1
+        elif r.get('target_origin') == LENGTH_RECOVERY_ORIGIN:
+            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length' and o.get('recovered_from')
+                   and o['request_sha256'] == p.get('chosen_request_sha256') and o['recovered_from'] == p.get('recovered_from_request_sha256')]
+            if not hit:
+                raise T.ContractError(f'{eid}: length-recovered target is not its own sealed, not length-stopped 1024 output of {vid}')
+            facts['natural|length_recovery_1024'] += 1
+            facts[f"natural|length_recovery_{hit[0]['arm']}"] += 1
         else:
-            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length'
+            hit = [o for o in outs if o['output'] == r['chosen'] and o['finish'] != 'length' and not o.get('recovered_from')
                    and p.get('chosen_request_sha256') in (None, o['request_sha256'])]
             if not hit or p.get('counts_as_original_model_success') is False:
-                raise T.ContractError(f'{eid}: original target is not a B-sealed, not length-stopped output of {vid}')
+                raise T.ContractError(f'{eid}: original target is not a B-sealed, not length-stopped 384 output of {vid}')
             facts['natural|original'] += 1
             facts[f"natural|original_{hit[0]['arm']}"] += 1
         if r['pair_mask']:
@@ -1158,13 +1188,13 @@ def cmd_verify_fit_v21(a):
     views = {v['view_id']: v for p in a.views for v in read_jsonl(p)}
     normals = {n['view_id']: n for p in a.normal_inputs for n in read_jsonl(p)}
     revisions = {r['review_id']: r for p in a.revisions for r in read_jsonl(p)}
-    reviews = {NA.file_sha(p): json.loads(Path(p).read_text()) for p in a.human_review}
+    reviews = {NA.file_sha(p): json.loads(Path(p).read_text()) for p in a.human_review + a.ai_review}
     packets = {mixed_packet_digest(read_jsonl(p)): read_jsonl(p) for p in a.review_packets}
     supports = {r['example_id']: r for p in a.support for r in read_jsonl(p)}
     support_reviews = {r['example_id']: r for p in a.support_review for r in read_jsonl(p)}
     facts = verify_fit_v21(rows, views=views, normals=normals, sealed=load_sealed_by_view(a.sealed), revisions=revisions,
                            reviews=reviews, packets=packets, supports=supports, support_reviews=support_reviews)
-    if a.require_natural and not facts.get('natural|original', 0) + facts.get('natural|minimal_revision', 0):
+    if a.require_natural and not sum(v for k, v in facts.items() if k.startswith('natural|admission_')):
         raise SystemExit('no human-admitted natural target: an auxiliary-only fit is not the final mixed G1 (researcher 12-04)')
     refuse_rstar(rows)
     forbidden = set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ()
@@ -1222,6 +1252,178 @@ def cmd_verify_fit_v21(a):
     NA.jdump(out / 'FIT_VERIFY_SUMMARY.json', s)
     print(json.dumps({k: s[k] for k in ('fit_sha256', 'identity', 'rows', 'by_mode', 'plan', 'tokens_per_arm', 'max_seq_tokens',
                                         't1_budget', 'smoke')}, indent=1, ensure_ascii=False))
+
+
+# ---- researcher 12-04 (length 1024): one bounded length fix. Only the natural outputs that hit the 384-token cap are re-run,
+# once, with max_new_tokens 1024 and nothing else changed; each recovered output has its own request / seal identity.
+LENGTH_RECOVERY_PROTOCOL = 'naa-v21-length-recovery-v1'
+H3_LENGTH_RECOVERY_PROTOCOL = 'naa-v21-length-recovery-h3-requests-v1'
+LENGTH_RECOVERY_FROM, LENGTH_RECOVERY_TO = 384, 1024
+LENGTH_RECOVERY_ORIGIN = 'length_recovery_1024'
+
+
+def sealed_part(seal_path):
+    """A B part seal -> {published name: verified local path} (copied files beside the seal, hashed-only files at their source)."""
+    seal_path = Path(seal_path)
+    seal = json.loads(seal_path.read_text())
+    out = {}
+    for name, ident in seal['files'].items():
+        p = seal_path.parent / name
+        p = p if p.is_file() else Path(ident['source'])
+        if NA.file_sha(p) != ident['sha256']:
+            raise T.ContractError(f'seal mismatch: {name}')
+        out[name] = p
+    return seal, out
+
+
+def recovery_decode(orig, new_max=LENGTH_RECOVERY_TO):
+    """Pure: the original decode with ONLY max_new_tokens raised from 384 to 1024 (anything else differing is refused)."""
+    if orig.get('max_new_tokens') != LENGTH_RECOVERY_FROM:
+        raise T.ContractError('length recovery applies to 384-token requests only')
+    return dict(orig, max_new_tokens=new_max)
+
+
+def length_stopped_qwen(requests, predictions):
+    """Pure: (original manifest row, export row) for every completed export row that stopped at the length cap."""
+    by = {r['logical_id']: r for r in requests}
+    out, seen = [], set()
+    for p in predictions:
+        if p.get('status') == 'completed' and p['finish_reason'] == 'length':
+            r = by.get(p['logical_id'])
+            if r is None or r.get('request_sha256') != p['request_sha256']:
+                raise T.ContractError(f"{p['logical_id']}: export row without its sealed request")
+            if p['request_sha256'] not in seen:      # one physical call per identical request (exact duplicates share it)
+                seen.add(p['request_sha256']); out.append((r, p))
+    return out
+
+
+def cmd_materialize_length_recovery(a):
+    """Sealed GUIDANCE / E1 Qwen35 parts (+ the sealed H3 part) -> one 9B runner manifest of every length-stopped natural output
+    at max_new_tokens 1024 (messages, native input ids, binding, greedy / non-thinking / seed unchanged; one attempt, no retry) and
+    the 27B H3 recovery request file; LENGTH_RECOVERY_MAP binds each new request to its original request / output."""
+    t0 = time.monotonic()
+    spec = M.bind_inventory(M.MODELS['Qwen35'], a.inventory); native = M.NativeTokenizer(spec)
+    decode = spec.decode(LENGTH_RECOVERY_TO)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
+    rows, mp, h3 = [], [], []
+    for sp in a.qwen_seals:
+        seal, files = sealed_part(sp)
+        reqs = read_jsonl(files['manifest/requests.private.jsonl'])
+        preds = [x for k, f in sorted(files.items()) if k.startswith('export/predictions.') for x in read_jsonl(f)]
+        for r, p in length_stopped_qwen(reqs, preds):
+            if r['g_id'] != spec.g_id or native.chat_ids(r['messages']) != r['input_ids']:
+                raise T.ContractError(r['logical_id'] + ': binding / native ids differ from the sealed request')
+            d = recovery_decode(r['decode'])
+            if d != decode:
+                raise T.ContractError(r['logical_id'] + ': decode differs from the binding beyond max_new_tokens')
+            lr = dict(protocol=LENGTH_RECOVERY_PROTOCOL, original_request_sha256=r['request_sha256'], original_logical_id=p['logical_id'],
+                      original_output_sha256=textsha(p['output']), original_finish_reason='length',
+                      original_max_new_tokens=LENGTH_RECOVERY_FROM, max_new_tokens=LENGTH_RECOVERY_TO, source_seal=str(sp),
+                      source_seal_sha256=NA.file_sha(sp), source_part=seal['part'])
+            row = Q.make(_Slot(r['task_id'], r['persona_group']), r['arm'] + ':L1024', spec, r['messages'], r['input_ids'], d,
+                         dict(r['trace'], length_recovery=lr), M.capacity(r['input_ids'], d),
+                         dict(r['versions'], max_new_tokens=LENGTH_RECOVERY_TO, length_recovery=LENGTH_RECOVERY_PROTOCOL))
+            rows.append(row)
+            mp.append(dict(lr, model='Qwen35', view_id=r['task_id'], arm=r['arm'], new_logical_id=row['logical_id'],
+                           new_request_sha256=row['request_sha256']))
+    if a.h3_seal:
+        seal, files = sealed_part(a.h3_seal)
+        reqs = {r['request_sha256']: r for r in read_jsonl(files['manifest/H3_REQUESTS.private.jsonl'])}
+        for o in read_jsonl(files['run/H3_OUTPUTS.private.jsonl']):
+            if o.get('status') != 'ok' or o['finish'] != 'length':
+                continue
+            r = reqs[o['request_sha256']]
+            d3 = recovery_decode(r['decode'])
+            if set(d3) != {'max_new_tokens', 'greedy', 'enable_thinking'} or d3['greedy'] is not True or d3['enable_thinking'] is not False:
+                raise T.ContractError(r['logical_id'] + ': H3 decode differs beyond max_new_tokens')
+            lr = dict(protocol=LENGTH_RECOVERY_PROTOCOL, original_request_sha256=r['request_sha256'], original_logical_id=r['logical_id'],
+                      original_output_sha256=textsha(o['output']), original_finish_reason='length',
+                      original_max_new_tokens=LENGTH_RECOVERY_FROM, max_new_tokens=LENGTH_RECOVERY_TO, source_seal=str(a.h3_seal),
+                      source_seal_sha256=NA.file_sha(a.h3_seal), source_part=seal['part'])
+            new = dict(r, protocol=H3_LENGTH_RECOVERY_PROTOCOL, logical_id=f"{r['view_id']}|guide:H3:L1024|Teacher27B", decode=d3,
+                       length_recovery=lr,
+                       request_sha256='naa-h3:' + digest(dict(protocol=H3_LENGTH_RECOVERY_PROTOCOL, messages=r['messages'], decode=d3,
+                                                              teacher=r['teacher']['teacher_commit'])))
+            h3.append(new)
+            mp.append(dict(lr, model='Teacher27B', view_id=r['view_id'], arm='guide:H3', new_logical_id=new['logical_id'],
+                           new_request_sha256=new['request_sha256']))
+    if a.expect_qwen is not None and len(rows) != a.expect_qwen or a.expect_h3 is not None and len(h3) != a.expect_h3:
+        raise SystemExit(f'{len(rows)} Qwen35 / {len(h3)} H3 length stops, expected {a.expect_qwen} / {a.expect_h3}')
+    versions = dict(protocol=LENGTH_RECOVERY_PROTOCOL, purpose='bounded 384 -> 1024 length recovery of sealed natural outputs (fit side)',
+                    max_new_tokens=LENGTH_RECOVERY_TO, request=Q.REQUEST_VERSION, binding=M.BINDING_VERSION,
+                    sources={str(p): NA.file_sha(p) for p in a.qwen_seals})
+    msha, dedupe = runner_manifest(out, rows, ['Qwen35'], {'Qwen35': spec}, versions, LENGTH_RECOVERY_TO, a,
+                                   'NAA v2.1 length recovery: Qwen35 re-run of 384-capped natural outputs at 1024 (one attempt each)',
+                                   caps_extra=dict(smoke_max_length_stops=16))
+    if h3:
+        NA.jsonl(out / 'h3/H3_LENGTH_RECOVERY_REQUESTS.private.jsonl', h3)
+    NA.jsonl(out / 'LENGTH_RECOVERY_MAP.jsonl', mp)
+    dist = lambda xs: dict(n=len(xs), p50=pct(xs, .5), max=max(xs)) if xs else dict(n=0)
+    s = dict(protocol=LENGTH_RECOVERY_PROTOCOL, executor_checkout_head=git('rev-parse', 'HEAD'), qwen35=len(rows), teacher27b=len(h3),
+             by_source=dict(Counter(f"{m['model']}|{m['source_part']}|{m['arm']}" for m in mp)), counts=dedupe, runner_manifest_sha256=msha,
+             requests_sha256=NA.file_sha(out / 'requests.private.jsonl'),
+             h3_requests_sha256=NA.file_sha(out / 'h3/H3_LENGTH_RECOVERY_REQUESTS.private.jsonl') if h3 else None,
+             map_sha256=NA.file_sha(out / 'LENGTH_RECOVERY_MAP.jsonl'),
+             qwen35_input_tokens=dist([len(r['input_ids']) for r in rows]), h3_input_tokens=dist([r['native_input_tokens'] for r in h3]),
+             statements=['only max_new_tokens 384 -> 1024 changes; messages / ids / binding / greedy / non-thinking / seed unchanged',
+                         'one new attempt per output (no retry); the 384 outputs stay sealed and are never overwritten',
+                         'normally ended replies are not regenerated; no second length cap'],
+             cpu_seconds=round(time.monotonic() - t0, 1))
+    NA.jdump(out / 'LENGTH_RECOVERY_SUMMARY.json', s); print(json.dumps({k: s[k] for k in ('qwen35', 'teacher27b', 'by_source', 'counts')}, indent=1))
+
+
+def prefix_relation(old, new):
+    """Pure: how a 1024 re-run relates to its 384 output (never assumed to be a continuation)."""
+    n = 0
+    for x, y in zip(old, new):
+        if x != y:
+            break
+        n += 1
+    return dict(new_extends_old=new.startswith(old), identical=new == old, common_prefix_chars=n, old_chars=len(old), new_chars=len(new))
+
+
+def cmd_length_recovery_report(a):
+    """After L1 / L2: per original 384 output, the 1024 re-run's finish, tokens and prefix relation, from the sealed parts."""
+    mp = read_jsonl(a.map)
+    old = {}
+    for sp in a.original_seals:
+        _, files = sealed_part(sp)
+        for k, f in files.items():
+            if k.startswith('export/predictions.'):
+                old.update({r['request_sha256']: r['output'] for r in read_jsonl(f) if r.get('status') == 'completed'})
+            if k == 'run/H3_OUTPUTS.private.jsonl':
+                old.update({r['request_sha256']: r['output'] for r in read_jsonl(f) if r.get('status') == 'ok'})
+    new = {}
+    for sp in a.recovery_seals:
+        _, files = sealed_part(sp)
+        for k, f in files.items():
+            if k.startswith('export/predictions.'):
+                new.update({r['request_sha256']: dict(output=r['output'], finish=r['finish_reason'], status=r['status']) for r in read_jsonl(f)})
+            if k.startswith('model/LEDGER.'):
+                for e in read_jsonl(f):
+                    if e['event'] == 'ATTEMPT_RESULT' and e['request_sha256'] in new:
+                        new[e['request_sha256']]['output_tokens'] = e['output_tokens']
+            if k == 'run/H3_OUTPUTS.private.jsonl':
+                new.update({r['request_sha256']: dict(output=r.get('output'), finish=r.get('finish'), status=r['status'],
+                                                      output_tokens=r.get('completion_tokens')) for r in read_jsonl(f)})
+    rows = []
+    for m in mp:
+        o, n = old[m['original_request_sha256']], new.get(m['new_request_sha256'])
+        if textsha(o) != m['original_output_sha256']:
+            raise T.ContractError(m['original_logical_id'] + ': original output changed')
+        rel = prefix_relation(o, n['output']) if n and n.get('output') is not None else None
+        rows.append(dict(model=m['model'], view_id=m['view_id'], arm=m['arm'], original_request_sha256=m['original_request_sha256'],
+                         new_request_sha256=m['new_request_sha256'], original_output_sha256=m['original_output_sha256'],
+                         new_status=n['status'] if n else 'not_executed', new_finish=n.get('finish') if n else None,
+                         new_output_tokens=n.get('output_tokens') if n else None,
+                         new_output_sha256=textsha(n['output']) if n and n.get('output') is not None else None, prefix=rel))
+    NA.jsonl(Path(a.out) / 'LENGTH_RECOVERY_REPORT.jsonl', rows)
+    s = dict(protocol=LENGTH_RECOVERY_PROTOCOL, rows=len(rows), by_model_status=dict(Counter(f"{r['model']}|{r['new_status']}|{r['new_finish']}" for r in rows)),
+             new_extends_old=sum(bool(r['prefix'] and r['prefix']['new_extends_old']) for r in rows),
+             prefix_differs=sum(bool(r['prefix'] and not r['prefix']['new_extends_old']) for r in rows),
+             still_length_at_1024=sum(r['new_finish'] == 'length' for r in rows),
+             note='prefix relation recorded as observed; a recovered output is its own sealed output, never a continuation by assumption')
+    NA.jdump(Path(a.out) / 'LENGTH_RECOVERY_REPORT_SUMMARY.json', s); print(json.dumps(s, indent=1))
 
 
 DEV_REFERENCE_KEYS = ('reference', 'references', 'gold', 'answer', 'answers', 'rubric', 'expected', 'label', 'labels')
@@ -2446,10 +2648,18 @@ def main(argv=None):
         vf.add_argument(x, required=True)
     for x in ('--views', '--normal-inputs', '--sealed'):
         vf.add_argument(x, nargs='+', required=True)
-    for x in ('--revisions', '--human-review', '--review-packets', '--support', '--support-review'):
+    for x in ('--revisions', '--human-review', '--ai-review', '--review-packets', '--support', '--support-review'):
         vf.add_argument(x, nargs='*', default=[])
     vf.add_argument('--forbidden-owners'); vf.add_argument('--forbidden-families'); vf.add_argument('--inventory', default=INV)
     vf.add_argument('--t1-cap', type=float, default=1200.); vf.add_argument('--require-natural', action='store_true')
+    lr = s.add_parser('materialize-length-recovery', help='NAA v2.1 bounded 384->1024 re-run of sealed length-stopped natural outputs')
+    lr.add_argument('--qwen-seals', nargs='+', required=True); lr.add_argument('--h3-seal'); lr.add_argument('--out', required=True)
+    lr.add_argument('--expect-qwen', type=int); lr.add_argument('--expect-h3', type=int); lr.add_argument('--inventory', default=INV)
+    for x in ('--gpu-seconds', '--per-model-gpu-seconds', '--max-physical-calls'):
+        lr.add_argument(x, type=int)
+    lp = s.add_parser('length-recovery-report', help='NAA v2.1 prefix relation of each 1024 re-run to its sealed 384 output (CPU)')
+    lp.add_argument('--map', required=True); lp.add_argument('--out', required=True)
+    lp.add_argument('--original-seals', nargs='+', required=True); lp.add_argument('--recovery-seals', nargs='+', required=True)
     md = s.add_parser('materialize-dev-natural', help='NAA v2.1 G0 natural dev requests (R0/R1) for the G0/G1 comparison')
     md.add_argument('--dev', nargs='+', required=True); md.add_argument('--out', required=True); md.add_argument('--fit-families')
     md.add_argument('--expect', type=int); md.add_argument('--inventory', default=INV)
@@ -2538,7 +2748,8 @@ def main(argv=None):
      'check-selector': cmd_check_selector, 'train-reader': cmd_train_reader, 'reader-probe': cmd_reader_probe, 'train-selector': cmd_train_selector,
      'materialize-targets': cmd_materialize_targets, 'format-report': cmd_format_report,
      'materialize-guidance': cmd_materialize_guidance, 'materialize-preflight': cmd_materialize_preflight,
-     'compile-fit-v21': cmd_compile_fit_v21, 'verify-fit-v21': cmd_verify_fit_v21, 'materialize-dev-natural': cmd_materialize_dev_natural,
+     'compile-fit-v21': cmd_compile_fit_v21, 'verify-fit-v21': cmd_verify_fit_v21,
+     'materialize-length-recovery': cmd_materialize_length_recovery, 'length-recovery-report': cmd_length_recovery_report, 'materialize-dev-natural': cmd_materialize_dev_natural,
      'rerank-bench': cmd_rerank_bench, 'memadapter-materialize': cmd_memadapter_materialize,
      'memadapter-next': cmd_memadapter_next, 'supply-gpu-prepare': cmd_supply_gpu_prepare,
      'supply-gpu-check': cmd_supply_gpu_check, 'supply-gpu-rerank': cmd_supply_gpu_rerank,

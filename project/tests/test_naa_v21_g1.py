@@ -187,7 +187,7 @@ def _nat_world(chosen='A good plan.', finish='stop', arm='guide:H2', revision=No
     packet = [dict(review_id=rid, view_id='v0', normal_messages_sha256=digest(R1), chosen=dict(output_sha256=TX(chosen)))]
     dec = dict(review_id=rid, view_id='v0', messages_sha256=digest(R1), output_sha256=TX(chosen), positive=decision,
                negative='accept' if neg else 'not_applicable', negative_output_sha256=TX(neg) if neg else None, notes='checked')
-    export = dict(packet_sha256=RLR.mixed_packet_digest(packet), decisions=[dec])
+    export = dict(schema=RLR.HUMAN_REVIEW_SCHEMA, packet_sha256=RLR.mixed_packet_digest(packet), decisions=[dec])
     row = dict(example_id='mixed-natural-' + rid, group_id='mixed-natural-v0', owner_id='o0', source_family='f0', split='fit',
                mode='natural', natural_target=True, source_ids=['v0:e:0'], source_type='L1', messages=R1, chosen=chosen,
                rejected=[neg] if neg else [], pair_mask=bool(neg),
@@ -218,12 +218,12 @@ def test_auxiliary_rows_are_r1_plus_task_with_unchanged_labels():
 
 def test_natural_original_needs_human_acceptance_and_exact_unstopped_sealed_output():
     row, kw = _nat_world()
-    assert RLR.verify_fit_v21([row], **kw) == {'natural|original': 1, 'natural|original_guide:H2': 1}
+    assert RLR.verify_fit_v21([row], **kw) == {'natural|admission_human': 1, 'natural|original': 1, 'natural|original_guide:H2': 1}
     row, kw = _nat_world(finish='length')
     with pytest.raises(T.ContractError, match='not length-stopped'):
         RLR.verify_fit_v21([row], **kw)
     row, kw = _nat_world(decision='pending')
-    with pytest.raises(T.ContractError, match='human acceptance'):
+    with pytest.raises(T.ContractError, match='acceptance does not bind'):
         RLR.verify_fit_v21([row], **kw)
     row, kw = _nat_world()
     row['owner_id'] = 'f0'          # A's admit owner=source_family differs from the view owner (implicit views)
@@ -231,7 +231,7 @@ def test_natural_original_needs_human_acceptance_and_exact_unstopped_sealed_outp
         RLR.verify_fit_v21([row], **kw)
     row, kw = _nat_world()
     row['verification']['human_judgement'] = False
-    with pytest.raises(T.ContractError, match='human admission'):
+    with pytest.raises(T.ContractError, match='recorded admission'):
         RLR.verify_fit_v21([row], **kw)
 
 
@@ -299,3 +299,66 @@ def test_support_rows_are_unchanged_reused_l3_rows_bound_by_the_reuse_review():
         RLR.verify_fit_v21([row2, dict(row, chosen='Edited.')] + rows[2:], **kw)
     with pytest.raises(T.ContractError, match='exceed'):
         RLR.verify_fit_v21([row2, row], **kw)
+
+
+# ---- researcher 12-04 (length 1024): recovery identity, prefix relation, AI admission
+def test_recovery_changes_only_max_new_tokens_and_selects_each_length_stop_once():
+    d = dict(do_sample=False, max_new_tokens=384, seed=0)
+    assert RLR.recovery_decode(d) == dict(d, max_new_tokens=1024)
+    with pytest.raises(T.ContractError):
+        RLR.recovery_decode(dict(d, max_new_tokens=1024))
+    reqs = [dict(logical_id='v|guide:H0|Qwen35', request_sha256='a'), dict(logical_id='v|guide:H2|Qwen35', request_sha256='b')]
+    preds = [dict(logical_id='v|guide:H0|Qwen35', request_sha256='a', status='completed', finish_reason='length', output='x'),
+             dict(logical_id='v|guide:H2|Qwen35', request_sha256='b', status='completed', finish_reason='eos', output='y')]
+    assert [r['request_sha256'] for r, _ in RLR.length_stopped_qwen(reqs, preds)] == ['a']
+    with pytest.raises(T.ContractError):
+        RLR.length_stopped_qwen(reqs, [dict(preds[0], request_sha256='z')])
+
+
+def test_prefix_relation_is_observed_not_assumed():
+    assert RLR.prefix_relation('abc', 'abcdef')['new_extends_old']
+    r = RLR.prefix_relation('abc', 'abX def')
+    assert not r['new_extends_old'] and r['common_prefix_chars'] == 2
+
+
+def _ai(kw, row, **dec):
+    ex = kw['reviews'].pop('EXP')
+    ex = dict(ex, schema=RLR.AI_REVIEW_SCHEMA, reviewer_kind='AI', decisions=[{**ex['decisions'][0], 'source_basis': ['v0:e:0'], **dec}])
+    kw['reviews']['AIX'] = ex
+    row['verification'] = dict(accepted=True, admission='ai', human_judgement=False, reviewer='A (Codex) AI review', reviewed_at='t')
+    row['provenance'].pop('human_export_sha256'); row['provenance']['ai_review_export_sha256'] = 'AIX'
+    return row, kw
+
+
+def test_ai_admission_is_declared_and_never_poses_as_human():
+    row, kw = _nat_world()
+    kw['reviews']['EXP']['schema'] = RLR.HUMAN_REVIEW_SCHEMA
+    assert RLR.verify_fit_v21([row], **kw)['natural|admission_human'] == 1
+    row, kw = _nat_world(); row, kw = _ai(kw, row)
+    assert RLR.verify_fit_v21([row], **kw)['natural|admission_ai'] == 1
+    bad = dict(row, verification=dict(row['verification'], human_judgement=True))
+    with pytest.raises(T.ContractError, match='never a human'):
+        RLR.verify_fit_v21([bad], **kw)
+    row, kw = _nat_world(); row, kw = _ai(kw, row, source_basis=[])
+    with pytest.raises(T.ContractError, match='source basis'):
+        RLR.verify_fit_v21([row], **kw)
+    row, kw = _nat_world()          # a human-claimed row whose export is declared AI
+    kw['reviews']['EXP'].update(schema=RLR.HUMAN_REVIEW_SCHEMA, reviewer_kind='AI')
+    with pytest.raises(T.ContractError, match='actual human review'):
+        RLR.verify_fit_v21([row], **kw)
+
+
+def test_length_recovered_target_keeps_its_own_identity():
+    row, kw = _nat_world(chosen='A full plan.')
+    kw['reviews']['EXP']['schema'] = RLR.HUMAN_REVIEW_SCHEMA
+    kw['sealed']['v0'] = [dict(arm='guide:H2', output='A full', output_sha256=TX('A full'), finish='length', request_sha256='q384'),
+                          dict(arm='guide:H2:L1024', output='A full plan.', output_sha256=TX('A full plan.'), finish='stop',
+                               request_sha256='q1024', recovered_from='q384')]
+    with pytest.raises(T.ContractError, match='384 output'):           # a recovered output never passes as the 384 original
+        RLR.verify_fit_v21([row], **kw)
+    row.update(target_origin=RLR.LENGTH_RECOVERY_ORIGIN)
+    row['provenance'].update(chosen_request_sha256='q1024', recovered_from_request_sha256='q384')
+    assert RLR.verify_fit_v21([row], **kw)['natural|length_recovery_1024'] == 1
+    row['provenance']['recovered_from_request_sha256'] = 'other'
+    with pytest.raises(T.ContractError, match='own sealed'):
+        RLR.verify_fit_v21([row], **kw)
