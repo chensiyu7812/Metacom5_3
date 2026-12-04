@@ -1,0 +1,98 @@
+{
+  "by_source": {
+    "Open-dev|ESConv_train_reserved": 30,
+    "Open-dev|MemCalib_general_train_reserved": 30,
+    "complex-natural-dev|ESConv": 8,
+    "complex-natural-dev|MemCalib": 12,
+    "complex-natural-dev|implicit": 24
+  },
+  "by_split": {
+    "Open-dev": 60,
+    "complex-natural-dev": 44
+  },
+  "counts": {
+    "exact_duplicates": 104,
+    "logical_ready": 208,
+    "physical_unique": 104
+  },
+  "cpu_seconds": 4.1,
+  "dev_families_sha256": "9f0f324aa3a4917040c6d2f857ecdc62fe5d5d0c9f43bc14f07a6927111a44ad",
+  "executor_checkout_head": "675ca0e302888004e3c47a677d106171345b8b88",
+  "families": 92,
+  "input_tokens": {
+    "dev:R0|Open-dev|ESConv_train_reserved": {
+      "max": 910,
+      "n": 30,
+      "p50": 292,
+      "p95": 686
+    },
+    "dev:R0|Open-dev|MemCalib_general_train_reserved": {
+      "max": 1213,
+      "n": 30,
+      "p50": 432,
+      "p95": 997
+    },
+    "dev:R0|complex-natural-dev|ESConv": {
+      "max": 1331,
+      "n": 8,
+      "p50": 465,
+      "p95": 903
+    },
+    "dev:R0|complex-natural-dev|MemCalib": {
+      "max": 981,
+      "n": 12,
+      "p50": 524,
+      "p95": 838
+    },
+    "dev:R0|complex-natural-dev|implicit": {
+      "max": 517,
+      "n": 24,
+      "p50": 482,
+      "p95": 517
+    },
+    "dev:R1|Open-dev|ESConv_train_reserved": {
+      "max": 910,
+      "n": 30,
+      "p50": 292,
+      "p95": 686
+    },
+    "dev:R1|Open-dev|MemCalib_general_train_reserved": {
+      "max": 1213,
+      "n": 30,
+      "p50": 432,
+      "p95": 997
+    },
+    "dev:R1|complex-natural-dev|ESConv": {
+      "max": 1331,
+      "n": 8,
+      "p50": 465,
+      "p95": 903
+    },
+    "dev:R1|complex-natural-dev|MemCalib": {
+      "max": 981,
+      "n": 12,
+      "p50": 524,
+      "p95": 838
+    },
+    "dev:R1|complex-natural-dev|implicit": {
+      "max": 517,
+      "n": 24,
+      "p50": 482,
+      "p95": 517
+    }
+  },
+  "max_new_tokens": 1024,
+  "protocol": "naa-v21-dev-natural-requests-v1",
+  "r1_equals_r0": 104,
+  "requests_sha256": "f95a6cf58ba8e2cc08897c17767c42622c145677274846f30c7b7f8149c3032f",
+  "runner_manifest_sha256": "ea78278bde6480f0914bb1c51a106f070b127924c5f49f7dc6eb195d1f21a218",
+  "statements": [
+    "B reads dev runtime inputs only (never gold); A scores task completion, behaviour fit, over/under-use, natural support on the sealed exports",
+    "G1 rows: manifest-adapted --methods G1 on this base (same input ids)"
+  ],
+  "status": {
+    "dev:R0|ready": 104,
+    "dev:R1|ready": 104
+  },
+  "tasks": 104
+}
