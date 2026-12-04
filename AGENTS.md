@@ -1,5 +1,31 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 PR79 accepted: immutable 212-row G1 and separate understanding probes
+
+The researcher accepted PR79's unique G1 fit, SHA256
+`cce156cee5aab37ad868e514a0b17645c482780e983d6108060708fa87ac6a43`.
+Do not change, reselect, or add any training target. B's actual T1 handoff and
+matched G0/G1 comparison remain first priority; new CPU research is no gate.
+
+Keep the existing six exposed fit-side normal inputs and 24 S x N cells. Prepare
+independent ten-dimension understanding probes (G0 six, G1 six), G1 normal six,
+and G0 normal thinking six: 48 total including the old 24, not 48 additional.
+Probe answers never enter normal generation inputs. First prepare CPU materials
+and separate source/norm, observable evidence, and CPU scoring contracts; B must
+calculate an explicit run budget. This is not new GPU authorization or direct
+observation of internal causal reasoning, and not independent generalization.
+
+Trace only the historical 16 SupportNeed adjudicated fit items to complete legal
+dialogues and actual visible prefixes; never open the eight confirmation items.
+Source matching does not turn old strategy labels into true needs. Prepare four
+to six joint need-direction / feasible-state scenarios from the 12 old overlap
+groups, with explicit/implicit language and unknowns, without forcing one correct
+action or changing current M0/G1. Study pretrained COMET/COMET-M/DIALeCT reuse for
+a possible separate GCU, with source and actor/time/condition checks. Batch
+APRICOT and U-Define into the existing PR76 literature update. No downloads,
+model calls, new training framework, M1/RL, second paper execution line, formal
+tests, automatic merge, or new G1 targets. Bounded parallel CPU work remains allowed.
+
 ## 2026-12-04 actual L1024 receipt after accepted PR78
 
 The researcher accepted PR78 and delivery seal `2b61a32d`, and reports B's

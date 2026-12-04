@@ -1,4 +1,8 @@
-# 当前交付：唯一 G1 fit 已冻结并交 B
+# 当前交付：PR79 的212行 G1不变，独立理解诊断CPU材料已交B核预算
+
+研究者已认可PR79。B自有CPU回执已核对，212行/28步的唯一fit原字节保持；实际T1及G0/G1结果仍待B。最新入口：[本轮交接与48次诊断材料](understanding_probe/READY_ZH.md)、[分层评价合同](understanding_probe/EVALUATION_CONTRACT_ZH.md)。独立探针不回填正常生成；16条SupportNeed来源追溯、4个联合场景及GCU文献准备均不成为G1前门，无新模型调用。
+
+## 以下为已接受PR79的交付记录
 
 认可 PR78 后已完成真实70恢复审读与最终选择：212行、70自然目标、28步；B代码CPU验证通过，T1配额2100秒。训练及G0/G1对比仍待B实际回执。最新入口：[最终 G1 交接](final_g1/FINAL_G1_READY_ZH.md)、[J0 有限调试](j0_debug/J0_DEBUG_READY_ZH.md)、[需求理解24视图](need_diagnostic/NEED_DIAGNOSTIC_READY_ZH.md)。旧J0真人页面和M0材料不变，历史原文及评价保留。
 
