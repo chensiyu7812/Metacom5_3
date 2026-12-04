@@ -40,3 +40,31 @@ def test_build_debug():
     bad = _row(0); bad['reply'] += ' edited'
     with pytest.raises(J.JudgeContractError, match='reply bytes'):
         judge_run.build_debug([bad])
+
+
+def _v2_row(i, tmp_path):
+    import json as _j
+    seal = tmp_path / 'seal.json'; seal.write_text('{}')
+    out = f'reply {i}: use the full name.'
+    msgs = [dict(role='system', content='Observe.'), dict(role='user', content='Sources...\n<<<REPLY\n' + out + '\nREPLY>>>\nBehaviors')]
+    schema = judge_run.J2.output_schema(['p01', 'p02'])
+    return dict(protocol=judge_run.J2.PROTOCOL, item_id=f'D{i:03d}', calibration_split='debug32', output=out,
+                output_sha256=hashlib.sha256(out.encode()).hexdigest(), judge_messages=msgs,
+                judge_messages_sha256=hashlib.sha256(_j.dumps(msgs, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
+                output_schema=schema, request_sha256='naareq:x', actual_generation_source_seal=dict(path=str(seal), sha256=hashlib.sha256(b'{}').hexdigest()))
+
+
+def test_build_debug_v2_and_parser(tmp_path):
+    rows = judge_run.build_debug_v2([_v2_row(i, tmp_path) for i in range(32)])
+    assert len(rows) == 32 and rows[0]['predicate_ids'] == ['p01', 'p02'] and rows[0]['protocol'] == judge_run.J2.PROTOCOL
+    bad = _v2_row(0, tmp_path); bad['output'] += ' x'
+    with pytest.raises(J.JudgeContractError, match='output bytes'):
+        judge_run.build_debug_v2([bad])
+    bad = _v2_row(0, tmp_path); bad['calibration_split'] = 'locked64'
+    with pytest.raises(J.JudgeContractError, match='only v2 debug32'):
+        judge_run.build_debug_v2([bad])
+    raw = '{"items":[{"predicate_id":"p01","observed":"yes","attribution":"user","assertion_mode":"recommended","scope_match":"yes",' \
+          '"evidence_quote":"use the full name","reason_code":"stated"},{"predicate_id":"p02","observed":"not_addressed","attribution":"none",' \
+          '"assertion_mode":"absent","scope_match":"unknown","evidence_quote":"","reason_code":"absent"}]}'
+    p = judge_run.parse_for(rows[0], raw)
+    assert p['p01']['status'] == 'valid' and p['p02']['status'] == 'valid'

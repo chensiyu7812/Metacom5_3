@@ -33,6 +33,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / 'src')); sys.path.insert(0, str(HERE))
 import semver_run as SV  # noqa: E402
 from metacom_pm.need_aware.agent import judge_contract as J  # noqa: E402
+import j0_debug_contract as J2  # noqa: E402  A's v2 observation contract, vendored byte-identically (c511004b)
+J2_SHA = 'c511004b7610cd121165342e70a660ba85db585d20e2a45780855d689579f466'
 
 A4500_UUID = 'GPU-bb27e322-0c2a-fe7f-35a8-3ec5944fd243'
 A4500_NAME = 'NVIDIA RTX A4500'
@@ -98,6 +100,51 @@ def make_technical(n, target_tokens, tokenizer_path):
     return rows
 
 
+def build_debug_v2(a_rows, tokenizer_path=None):
+    """A's frozen J0 v2 debug32 rows (naa-pr77-j-debug-observation-v2, A-built judge_messages + per-item output_schema) ->
+    runner requests, after fail-closed checks: protocol, split debug32, exactly 32 items, output bytes == output_sha256, the reply
+    embedded verbatim in the Judge input, judge_messages == judge_messages_sha256 (compact canonical JSON), predicate ids from the
+    schema enum, and the cited actual-generation seal present with its sha."""
+    if sha_file(J2.__file__) != J2_SHA:
+        raise J.JudgeContractError('vendored v2 contract differs from A c511004b')
+    out = []
+    for r in a_rows:
+        if r.get('protocol') != J2.PROTOCOL or r.get('calibration_split') != 'debug32':
+            raise J.JudgeContractError(f'{r.get("item_id")}: only v2 debug32 rows')
+        if sha_text(r['output']) != r['output_sha256']:
+            raise J.JudgeContractError(f'{r["item_id"]}: output bytes differ from output_sha256')
+        if ('<<<REPLY\n' + r['output'] + '\nREPLY>>>') not in r['judge_messages'][-1]['content']:
+            raise J.JudgeContractError(f'{r["item_id"]}: reply not embedded verbatim in the Judge input')
+        canon = json.dumps(r['judge_messages'], ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+        if sha_text(canon) != r['judge_messages_sha256']:
+            raise J.JudgeContractError(f'{r["item_id"]}: judge_messages sha')
+        seal = r['actual_generation_source_seal']
+        if not Path(seal['path']).is_file() or sha_file(seal['path']) != seal['sha256']:
+            raise J.JudgeContractError(f'{r["item_id"]}: actual generation seal missing / changed')
+        ids = r['output_schema']['properties']['items']['items']['properties']['predicate_id']['enum']
+        out.append(dict(protocol=J2.PROTOCOL, request_id=r['item_id'], mode='debug32', messages=r['judge_messages'],
+                        predicate_ids=list(ids), reply=r['output'], reply_sha256=r['output_sha256'], schema=r['output_schema'],
+                        messages_sha256=r['judge_messages_sha256'],
+                        source=dict(request_sha256=r['request_sha256'], output_sha256=r['output_sha256'], seal=seal,
+                                    model_response_origin=r.get('model_response_origin'))))
+    if len(out) != 32 or len({x['request_id'] for x in out}) != 32:
+        raise J.JudgeContractError(f'debug32 must be exactly 32 distinct fixed items, got {len(out)}')
+    if tokenizer_path:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(tokenizer_path, local_files_only=True)
+        for x in out:
+            x['native_input_tokens'] = len(tok.apply_chat_template(x['messages'], tokenize=True, add_generation_prompt=True,
+                                                                   enable_thinking=False, return_dict=False))
+    return out
+
+
+def parse_for(r, raw):
+    """v2 rows use A's vendored parser (exact quote substring, mode consistency); v1 rows the B v1 contract."""
+    if r.get('protocol') == J2.PROTOCOL:
+        return J2.parse_items(raw, r['predicate_ids'], r['reply'])
+    return J.parse_items(raw, r['predicate_ids'], r['reply'])
+
+
 def build_debug(a_rows):
     """A's frozen J0 debug rows -> Judge requests. Each A row: reply_id, split=='debug', request_sha256, output_sha256, sources,
     question, reply, predicates (judge_contract predicate fields). Rows with an empty predicate list are not sent (no_predicates)."""
@@ -148,7 +195,7 @@ def approval_check(path, *, mode, requests_path, head, clean):
             raise SV.ContractError(f'approval {k}={ap.get(k)!r} != {v!r}')
     ident = json.load(open(SV.IDENTITY))
     actual = dict(executor_checkout_head=head, requests_sha256=sha_file(requests_path), judge_run_sha256=sha_file(__file__),
-                  judge_contract_sha256=sha_file(J.__file__), semver_run_sha256=sha_file(SV.__file__),
+                  judge_contract_sha256=sha_file(J.__file__), j0_debug_contract_sha256=sha_file(J2.__file__), semver_run_sha256=sha_file(SV.__file__),
                   gguf_sha256=ident['teacher']['weights']['Qwen3.5-27B-Q4_K_M.gguf']['sha256'],
                   llama_server_sha256=ident['teacher']['runtime']['binary_sha256'], identity_sha256=sha_file(SV.IDENTITY))
     for k, v in actual.items():
@@ -250,7 +297,7 @@ def cmd_run(a):
             except Exception as ex:  # noqa: BLE001 - every failure is a ledger record, never retried
                 led('ATTEMPT_RESULT', key=r['request_id'], status='transport_error', error=repr(ex)[:300], wall_s=round(time.monotonic() - t0, 2))
                 return dict(request_id=r['request_id'], status='transport_error')
-            items = J.parse_items(res['content'], r['predicate_ids'], r['reply'])
+            items = parse_for(r, res['content'])
             st = {s: sum(v['status'] == s for v in items.values()) for s in ('valid', 'unknown', 'parse_error')}
             mem = eng.sampler.peak if getattr(eng, 'sampler', None) else None
             led('ATTEMPT_RESULT', key=r['request_id'], status='ok', finish=res['finish'], prompt_tokens=res['prompt_tokens'],
@@ -286,6 +333,8 @@ def main():
     m.add_argument('--target-tokens', type=int, default=3300)
     m.add_argument('--tokenizer', default='/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b')
     b = s.add_parser('build-debug'); b.add_argument('--a-debug', required=True); b.add_argument('--out', required=True)
+    b2 = s.add_parser('build-debug-v2'); b2.add_argument('--a-requests', required=True); b2.add_argument('--out', required=True)
+    b2.add_argument('--tokenizer', default='/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b')
     r = s.add_parser('run'); r.add_argument('--mode', choices=MODES, required=True); r.add_argument('--requests', required=True)
     r.add_argument('--approval', required=True); r.add_argument('--run-name', required=True); r.add_argument('--np', type=int, default=4)
     r.add_argument('--ctx-per-slot', type=int, default=4608); r.add_argument('--timeout', type=float, default=300.)
@@ -293,6 +342,11 @@ def main():
     if a.cmd == 'make-technical':
         rows = make_technical(a.n, a.target_tokens, a.tokenizer); write_jsonl(a.out, rows)
         print(json.dumps(dict(out=a.out, rows=len(rows), sha256=sha_file(a.out), native_input_tokens=[x['native_input_tokens'] for x in rows])))
+    elif a.cmd == 'build-debug-v2':
+        rows = build_debug_v2(read_jsonl(a.a_requests), a.tokenizer); write_jsonl(a.out, rows)
+        print(json.dumps(dict(out=a.out, rows=len(rows), sha256=sha_file(a.out), predicates=sum(len(r['predicate_ids']) for r in rows),
+                              native_input_tokens=dict(max=max(r['native_input_tokens'] for r in rows),
+                                                       p50=sorted(r['native_input_tokens'] for r in rows)[16]))))
     elif a.cmd == 'build-debug':
         rows, skipped = build_debug(read_jsonl(a.a_debug)); write_jsonl(a.out, rows)
         print(json.dumps(dict(out=a.out, rows=len(rows), skipped=skipped, sha256=sha_file(a.out))))
