@@ -110,6 +110,56 @@ def verify_natural_fit(fit, reviews, export_sha=None):
     return len(seen)
 
 
+def normal_complete_original(review):
+    actual = review['actual_generation']
+    return (review['kind'] != 'minimal_revision' and actual['finish_reason'] != 'length'
+            and actual['generation_request']['messages'] == review['normal_messages'])
+
+
+def validate_selection(choice, reviews):
+    """Validate authored quality comparisons; never rank by model/arm/length.
+
+    Every eligible view survives. Equal-quality ties prefer a complete original
+    generated with the normal input; a materially better revision remains legal.
+    """
+    if choice.get('human_judgement') is not False or not choice.get('reviewer') or not choice.get('reviewed_at'):
+        raise ValueError('Explicit final AI selection identity required')
+    eligible = collections.defaultdict(dict)
+    for rid, r in reviews.items():
+        if r['decision'] == 'accept':
+            eligible[r['view_id']][rid] = r
+    chosen = {}
+    dimensions = {'source_support', 'necessary_behavior', 'facts', 'completeness', 'actual_help'}
+    for d in choice['selected']:
+        r = reviews[d['review_id']]
+        vid = r['view_id']
+        if r['decision'] != 'accept' or vid in chosen:
+            raise ValueError('Exactly one eligible natural target per view')
+        if not d.get('reason_zh', '').strip():
+            raise ValueError('Per-view substantive final selection reason required')
+        compared = {}
+        for c in d.get('comparisons', []):
+            rid = c['other_review_id']
+            if rid in compared or rid == d['review_id'] or rid not in eligible[vid]:
+                raise ValueError('Comparison must identify a distinct eligible same-view alternative')
+            if c.get('selected_quality') not in ('better', 'equal'):
+                raise ValueError('Selected target must be at least as good on substantive quality')
+            if set(c.get('basis', {})) != dimensions or any(not isinstance(v, str) or not v.strip() for v in c['basis'].values()):
+                raise ValueError('Compare source, necessary behavior, facts, completeness and actual help')
+            other = eligible[vid][rid]
+            if c['selected_quality'] == 'equal' and normal_complete_original(other) and not normal_complete_original(r):
+                raise ValueError('Equal quality prefers a complete normal-input original')
+            compared[rid] = c
+        if set(compared) != set(eligible[vid]) - {d['review_id']}:
+            raise ValueError('Account for all eligible alternatives of the selected view')
+        chosen[vid] = r
+    if set(chosen) != set(eligible):
+        raise ValueError('Do not trim eligible views to an old budget proxy')
+    if len(chosen) > 92:
+        raise ValueError('Frozen candidate union exceeds 92 views')
+    return chosen
+
+
 def compile_ai(preparation, sync, expansion_seal, b_runtime, out, ready, b_binding, ai_releases,
                recovery_seals, recovery_comparison, selection):
     from mixed_final_fit import check_expansion
@@ -139,16 +189,11 @@ def compile_ai(preparation, sync, expansion_seal, b_runtime, out, ready, b_bindi
         if c['reliable_natural_target'] != bool(matching and matching[0]['decision']=='accept'):
             raise ValueError('Comparison and candidate admission disagree')
     choice=json.loads(Path(selection).read_text())
-    if choice.get('human_judgement') is not False or not choice.get('reviewer') or not choice.get('reviewed_at'):
-        raise ValueError('Explicit final AI selection identity required')
+    validate_selection(choice, reviews)
     export=b_ai_export(list(reviews.values()));export_sha=json_file_sha(export)
     natural=[]
     for d in choice['selected']:
         r=reviews[d['review_id']]
-        if not d.get('reason_zh','').strip():raise ValueError('Per-view final selection reason required')
-        if r['kind']=='minimal_revision' and any(x['view_id']==r['view_id'] and x['kind']!='minimal_revision'
-                         and x['decision']=='accept' for x in reviews.values()):
-            raise ValueError('Prefer an accepted complete original over a revision of the same view')
         natural.append(natural_row(r,export_sha))
     verify_natural_fit(natural,reviews,export_sha)
     aux=rows(prep/'G1_AUXILIARY_FIT135.private.jsonl')
@@ -181,6 +226,8 @@ def compile_ai(preparation, sync, expansion_seal, b_runtime, out, ready, b_bindi
     enc,align=B.T.encode_reply(fit,B.T.native_encoder(native,B.T.TURN_END['Qwen35'],cfg['max_train_sequence']),
                               eos_ids=binding.decode()['eos_token_id'],turn_end_id=B.T.TURN_END['Qwen35'])
     enc_by={e['example_id']:e for e in enc};plan,steps=B.fit_composition(fit,enc_by,cfg)
+    if len(fit) > 234 or len(steps) > 30:
+        raise ValueError('Actual fit exceeds the frozen 234-row / 30-step ceiling')
     accounts=[dict(example_id=r['example_id'],mode=r['mode'],source=r['source_category'],
                    prompt_tokens=enc_by[r['example_id']]['chosen'].prompt_tokens,
                    target_tokens=enc_by[r['example_id']]['chosen'].target_tokens) for r in fit]

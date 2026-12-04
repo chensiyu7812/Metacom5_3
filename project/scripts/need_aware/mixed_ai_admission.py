@@ -16,6 +16,22 @@ from mixed_supervision_prepare import digest, rows, sha, textsha, write, writejl
 CHECKS = ('source', 'behavior', 'facts', 'completeness')
 
 
+def separate_checks(checks):
+    """Validate new authored evidence; never derive semantic checks from a verdict.
+
+    Historical v1 packets remain immutable and readable. New recovery reviews
+    use v2, with a separately authored basis for each dimension.
+    """
+    if not isinstance(checks, dict) or set(checks) != set(CHECKS):
+        raise ValueError('New reviews require four separate authored checks')
+    for check in checks.values():
+        if check.get('status') not in ('pass', 'fail', 'unknown', 'unresolved') or not check.get('basis', '').strip():
+            raise ValueError('Each check needs an explicit status and substantive basis')
+    if len({checks[k]['basis'].strip() for k in ('behavior', 'facts', 'completeness')}) != 3:
+        raise ValueError('Behavior, facts and completeness must not reuse one rationale')
+    return copy.deepcopy(checks)
+
+
 def verify_inventory(seal_path):
     from mixed_final_fit import sealed_files
     return sealed_files(seal_path)
@@ -119,15 +135,22 @@ def reviewed_record(review_id, view, normal, actual, note, revision=None):
     accepted = note['decision'] == 'accept'
     if note['decision'] not in ('accept', 'hold') or not note['reason'].strip():
         raise ValueError('Explicit AI decision with grounds required')
-    # No lexical inference of eligibility: statuses reflect the authored decision.
-    checks = dict(source=dict(status='pass', basis='Frozen source records, speakers, normal input and actual generation provenance checked.'),
+    # v1 is retained solely for exact historical packet reconstruction. New
+    # recovery reviews must supply independently authored dimension evidence.
+    legacy_checks = dict(source=dict(status='pass', basis='Frozen source records, speakers, normal input and actual generation provenance checked.'),
         behavior=dict(status='pass' if accepted else note.get('behavior', 'unresolved'), basis=note['reason']),
         facts=dict(status='pass' if accepted else note.get('facts', 'unresolved'), basis=note['reason']),
         completeness=dict(status='pass' if accepted else ('fail' if note.get('complete') is False else 'unresolved'),
                           basis=note['reason']))
+    detailed = 'checks' in note
+    if actual.get('max_new_tokens') == 1024 and not detailed:
+        raise ValueError('New recovery reviews require separate authored checks')
+    checks = separate_checks(note['checks']) if detailed else legacy_checks
+    if accepted and any(c['status'] != 'pass' for c in checks.values()):
+        raise ValueError('Accepted target has unresolved checks')
     if accepted and not revision and actual['finish_reason'] == 'length':
         raise ValueError('A truncated original is not an admitted complete target')
-    return dict(schema='naa-v21-ai-natural-review-v1', review_id=review_id, view_id=view['view_id'],
+    return dict(schema='naa-v21-ai-natural-review-v2' if detailed else 'naa-v21-ai-natural-review-v1', review_id=review_id, view_id=view['view_id'],
         owner_id=view['owner_id'], source_family=view['source_family'],
         source_category=('implicit' if view['source_kind']=='implicit_state' else
                          ('ESConv' if 'esconv' in view['view_id'].lower() else 'MemCalib')),
@@ -177,6 +200,9 @@ def validate_review(r, views, normals, actual, revisions):
         raise ValueError('Actual full-input/full-output AI review required, never human gold')
     if set(r['checks']) != set(CHECKS) or any(not x.get('basis','').strip() for x in r['checks'].values()):
         raise ValueError('All four substantive checks need grounds')
+    if got.get('max_new_tokens') == 1024 or r.get('schema') == 'naa-v21-ai-natural-review-v2':
+        if r.get('schema') != 'naa-v21-ai-natural-review-v2' or r['checks'] != separate_checks(r['note'].get('checks')):
+            raise ValueError('New review checks must bind to separately authored evidence')
     if r['decision'] == 'accept':
         if not ver['accepted'] or any(x['status'] != 'pass' for x in r['checks'].values()):
             raise ValueError('Accepted target has unresolved checks')

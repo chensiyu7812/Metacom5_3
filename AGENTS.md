@@ -1,5 +1,43 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 PR77 adopted; current G1 first, J0/M0 preparation in parallel
+
+The researcher adopted PR77 at `356b12087fc2968c912f7ffdce2b162d1780622d`
+and accepted PR75 delivery seal `e7af902afdce1168660401ad69ad3ed8c2e87c2d8a52271dcc07dddbebc8d779`.
+Read the four files in
+`project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/`
+and the scoped adoption/status record under `a/`. Preserve the pinned proposal
+bytes; the user's adoption supersedes their historical proposed-only status
+only for the work explicitly authorized here.
+
+G1 has first priority: after B supplies actual sealed accounting for all 70
+fixed recoveries (including failed, unexecuted and length-stopped records),
+compare each old/new output, perform explicit AI admission, freeze one mixed
+fit and hand it to B. Success on all 70 is NOT required. Preserve original
+191+96 outputs and historical scores, 135 auxiliary rows, seven support rows,
+and at most one qualified natural target per view. Compare source support,
+necessary behavior, facts, completeness and actual help; only equal-quality
+ties prefer a complete original generated with normal input. Do not mechanically
+prefer H2, 27B, shorter answers or every original over a better existing revision.
+Do not trim eligible views for the old budget proxy: maxima are 92 views,
+234 fit rows, 30 steps. AI admission remains `human_judgement=false` and needs
+no per-target researcher signature. New reviews separate the evidence for
+behavior, facts and completeness; old AI records remain immutable.
+
+Prepare J0 from the existing fit-side actual replies (32 debug / 64 locked,
+source-family disjoint), with two independent real-human review forms, original
+English evidence and replies, normative requirements separate from observations,
+and human status pending until actually returned. Prepare M0 at most 24 groups,
+prioritizing the existing qualified two-sided materials, with source-grounded
+incompatibility or appropriate masks/invariance and explicit candidate origins.
+Constructed M0 candidates never enter G1. Maintain literature only in PR76.
+These are CPU/material tasks, not a new overall design or a G1 gate.
+
+Do not read D1-384 or D1-1024 actual replies until the final G1 fit is frozen.
+No new broad repairs, generation, M1/RL training implementation, formal-test
+access or automatic merge. B alone runs GPU work under its specific approval;
+this A work does not authorize or initiate it.
+
 ## 2026-12-04 finite 1024 length / exploratory AI admission correction after PR74
 
 The researcher accepted PR74 and authorized the bounded correction documented in
