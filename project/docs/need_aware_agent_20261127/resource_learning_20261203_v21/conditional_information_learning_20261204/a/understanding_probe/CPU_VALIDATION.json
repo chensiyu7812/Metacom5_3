@@ -1,0 +1,77 @@
+{
+  "schema": "naa-pr79-understanding-root-cpu-validation-v1",
+  "status": "PASS",
+  "tests": {
+    "pytest": 33,
+    "passed": 33,
+    "support_trace_selftest": "PASS"
+  },
+  "probe_reproduction_files_byte_identical": [
+    "AUTHORED_REFERENCE.A_ONLY.private.json",
+    "NATIVE_BUDGET48.jsonl",
+    "NORMAL6.private.jsonl",
+    "PLAN48.private.jsonl",
+    "PROBE_TEMPLATE.json",
+    "RATING_TEMPLATE48.A_ONLY.private.jsonl",
+    "REFERENCES6.A_ONLY.private.jsonl",
+    "RESULTS_PENDING.json",
+    "REVIEW_ZH.private.html",
+    "SUMMARY.json"
+  ],
+  "component_content_checks": {
+    "understanding_probe_v2/DELIVERY_SEAL.json": {
+      "seal_sha256": "fce5257f40aaaa0dd6868a617b929745d9dff818fb51669cde01624ed894d262",
+      "sealed_files_verified": 10
+    },
+    "understanding_for_b_v1/DELIVERY_SEAL.json": {
+      "seal_sha256": "9fba545c63a4e1f35fafd837935e26c2d1b5e1185fde4c6d6c5a6c34216e9805",
+      "sealed_files_verified": 6
+    },
+    "joint_need_constraints_v1/SEAL.json": {
+      "seal_sha256": "d562194f5697e95f34f235f3e3359fe1407698116a04d68d1cf323f847aa304a",
+      "sealed_files_verified": 6
+    },
+    "support_need_trace_v1/TRACE_INVENTORY.json": {
+      "seal_sha256": "ee0f4ac0d229f73a8e86e237703e07bc37d06f8671295779dddb3e26440f25de",
+      "sealed_files_verified": 6
+    },
+    "gcu_literature_v1/DELIVERY_SEAL.json": {
+      "seal_sha256": "d19ba68f2e131eea76ff63eda3b153bb96e35eb15ffa956029ad66ed9c81f280",
+      "sealed_files_verified": 10
+    },
+    "need_diagnostic_v1/SEAL.json": {
+      "seal_sha256": "3248331e3fadf95df64a5418d16a2149a9d00f14f045cbfab73edf79e25d3e01",
+      "sealed_files_verified": 7
+    },
+    "j0_v3/J0_FINAL_DELIVERY_SEAL.v2.json": {
+      "seal_sha256": "b0bea2080ed1b1ced63999e767738cf83398ea8ca4d201090baf00fddeef7352",
+      "sealed_files_verified": 23
+    },
+    "m0_v1/M0_MATERIALS_SEAL.json": {
+      "seal_sha256": "136eaecf4c10a2d82cb0f09551f9cf07edf190c4ea10a22491ad691fd38c2df4",
+      "sealed_files_verified": 6
+    },
+    "release_v3/DELIVERY_SEAL.json": {
+      "seal_sha256": "ad67638a7d400b229c65a30368e09ff32d174eb7852f0fdffad555e17f78af16",
+      "sealed_files_verified": 8
+    }
+  },
+  "original_PR77_four_files_unchanged": true,
+  "fit_sha256": "cce156cee5aab37ad868e514a0b17645c482780e983d6108060708fa87ac6a43",
+  "fit_rows": 212,
+  "fit_modified": false,
+  "source_semantic_review": "AI reviewed all six normal inputs and 60 reference dimensions; three source-wording issues corrected in v2; not independent human gold",
+  "isolation": "PLAN48 and B whitelist contain no A normative references, historical replies, old AI/human labels or feedback",
+  "native_tokenizer": "Existing local files only; offline, no model weights",
+  "private_review_page": "Full English normal input and original sources visible, pending output slots, HTML escaped",
+  "calls": 0,
+  "gpu_tasks": 0,
+  "model_downloads": 0,
+  "confirmation8_read": false,
+  "D1_D2_replies_read": false,
+  "PR76_single_batch_commit": "4bda574b70b58a92f2f63c75a32b89ff55e16cd2",
+  "PR76_exact_remote_content_verified": true,
+  "B_T1_receipt": "NOT_YET_OBSERVED",
+  "new_diagnostic_budget": "PENDING_B",
+  "new_diagnostic_execution_authorized": false
+}
