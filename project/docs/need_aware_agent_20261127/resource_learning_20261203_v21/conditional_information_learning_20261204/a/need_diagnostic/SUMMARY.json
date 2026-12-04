@@ -1,0 +1,48 @@
+{
+  "schema": "naa-need-diagnostic-ready-v1",
+  "tasks": 6,
+  "views": 24,
+  "distinct_source_families": 6,
+  "source_counts": {
+    "ESConv": 1,
+    "existing_authored_fit_world": 5
+  },
+  "model": {
+    "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+    "model_id": "Qwen/Qwen3.5-9B",
+    "model_label": "Qwen35",
+    "decode": {
+      "do_sample": false,
+      "enable_thinking": false,
+      "eos_token_id": [
+        248044,
+        248046
+      ],
+      "max_new_tokens": 1024,
+      "num_beams": 1,
+      "pad_token_id": 248044,
+      "repetition_penalty": 1.0,
+      "seed": 0,
+      "suppress_tokens": []
+    },
+    "binding_review_id": "E25-H0",
+    "binding_request_sha256": "naareq:e7f51b2fd5b8c6593e6b59245f9384c6ce5444bf91ef2b1713c7708dc71a856a"
+  },
+  "assistance_status": "AI_AUTHORED_SOURCE_CHECKED",
+  "new_generations": 0,
+  "G1_rows_added": 0,
+  "model_downloads": 0,
+  "gpu_calls": 0,
+  "diagnostic_results": "NOT_RUN",
+  "human_review": "pending_nonblocking",
+  "historical_human_rows": 40,
+  "historical_nonabstaining_states": 39,
+  "historic_raw_rater_files_reverified": false,
+  "historic_bakeoff_rerun": false,
+  "D1_actual_replies_read": false,
+  "formal_test_read": false,
+  "literature_commit": "4f14d460994d7379870234c6ad3d5d474b02e2a4",
+  "source_review_inventory_sha256": "3f46af1e7545873304dff94f6903565c8fdb9b2aa20f3a24cfef17e96b86bdf0",
+  "authored_input_sha256": "b95373ed526536fe6d152406ac6788caf7d8abd4e2a1bf096e339b1b0e4b811c",
+  "validation": "PASS: exact source/output hashes, sealed actuals, fixed model and complete factorial; not semantic gold"
+}

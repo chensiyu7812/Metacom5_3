@@ -1,5 +1,35 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 actual L1024 receipt after accepted PR78
+
+The researcher accepted PR78 and delivery seal `2b61a32d`, and reports B's
+70 recoveries and D1-1024 complete. Receive and verify the actual fit-side
+seals; complete all old/new comparisons and explicit AI admission, freeze
+the unique mixed G1 fit, and hand the exact bytes directly to B for CPU
+validation and the already authorized training. No new human admission gate
+or fit redesign. Keep D1 replies unread until final fit freeze; G0/G1-1024
+comparison waits for actual B results and must not be claimed from CPU checks.
+
+Preserve J0 96 / debug32 / locked64 and both human pages. Old AI labels may
+support bounded debug32 Judge diagnostics as exploratory references only;
+locked64 cannot tune prompts. Separate normative correctness, observable
+behavior extraction (subject, conditions, negation, quotation, past/current),
+and CPU comparison. Human pending does not block debug or G1; subjective
+reward certification and formal evaluation still need independent evidence.
+Preserve M0's 18 groups / 80 scoring cells per model and the finding that
+only two old groups require strict behavior change.
+
+Also prepare at most 24 CPU-only need-understanding diagnostic views:
+state assistance on/off x need assistance on/off, with normal input,
+resources and model fixed and no final-action answer in either aid. Recheck
+the named PR76 literature, SupportNeed, 39-group historical experiments and
+40 historical ratings with honest provenance. Separate current goal, latent
+need, willingness, actual state, semantic relation, resource applicability
+and behavior; label source-determined / inferred / unknown. Commonsense
+candidates and reply quality cannot establish personal need truth. No new
+G1 data, generation, model download, online module, M1/RL or formal-test
+access. Continue bounded parallel CPU work; none is a G1 gate.
+
 ## 2026-12-04 PR77 adopted; current G1 first, J0/M0 preparation in parallel
 
 The researcher adopted PR77 at `356b12087fc2968c912f7ffdce2b162d1780622d`
