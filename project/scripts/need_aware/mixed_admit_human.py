@@ -71,6 +71,7 @@ def admit(preparation, review_file, output):
         raise ValueError('Review export belongs to another release or a superseded pre-review page; recheck the current packet')
     accepted = checked_decisions(packet, export)
     base = rows(prep / 'G1_AUXILIARY_FIT135.private.jsonl')
+    views = {r['view_id']: r for r in rows(prep.parent / 'guidance48_v3/GUIDANCE_VIEWS.private.jsonl')}
     natural = []
     for r, d in accepted:
         assert digest(r['normal_messages']) == r['normal_messages_sha256']
@@ -78,7 +79,7 @@ def admit(preparation, review_file, output):
         neg = r.get('actual_H0_negative')
         rejected = [neg['output']] if neg and d['negative'] == 'accept' else []
         row = dict(schema='naa-rl-train-fit-v1', example_id='mixed-natural-' + r['review_id'],
-                   group_id='mixed-natural-' + r['view_id'], anchor=None, owner_id=r['source_family'], split='fit',
+                   group_id='mixed-natural-' + r['view_id'], anchor=None, owner_id=views[r['view_id']]['owner_id'], split='fit',
                    source_type='L1', source_family=r['source_family'], source_category=r['source_category'],
                    source_ids=[x['source_id'] for x in r['full_source_records']], messages=r['normal_messages'],
                    chosen=r['chosen']['output'], rejected=rejected, pair_mask=bool(rejected), natural_target=True,

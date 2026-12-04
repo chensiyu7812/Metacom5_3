@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile one final G1 fit after B's sealed expansion and real human admission.
+"""Compile one final G1 fit from actual, explicitly reviewed natural targets.
 
 Uses the existing review export and B reader, not a new trainer. G1 positives
 never depend on negative review. Negative evidence remains in its original
@@ -123,6 +123,10 @@ def compile_final(preparation, sync, expansion_seal, reviews, b_runtime, out):
     outputs, expansion = check_expansion(expansion_seal, sync)
     original = {r['review_id']: r for r in rows(prep / 'REVIEW_QUEUE33.private.jsonl')}
     views = {r['view_id']: r for r in rows(sync / 'NEW_CANDIDATE_VIEWS48.private.jsonl')}
+    # Released owner and source-family are different keys in the implicit views.
+    # Preserve both identities from the exact frozen view, never substitute one.
+    fit_views = {r['view_id']: r for r in rows(prep.parent / 'guidance48_v3/GUIDANCE_VIEWS.private.jsonl')}
+    fit_views.update(views)
     normals = {r['view_id']: r for r in rows(sync / 'candidate96_cpu/NORMAL_INPUTS.private.jsonl')}
     accepted, exports = [], []
     for packet_path, export_path in reviews:
@@ -143,7 +147,7 @@ def compile_final(preparation, sync, expansion_seal, reviews, b_runtime, out):
     for r, d, export_path in accepted:
         export = json.loads(Path(export_path).read_text())
         natural.append(dict(schema='naa-rl-train-fit-v1', example_id='final-natural-'+r['review_id'],
-            group_id='final-natural-'+r['view_id'], owner_id=r['source_family'], split='fit', source_type='L1',
+            group_id='final-natural-'+r['view_id'], owner_id=fit_views[r['view_id']]['owner_id'], split='fit', source_type='L1',
             source_family=r['source_family'], source_category=r['source_category'],
             source_ids=[x['source_id'] for x in r['full_source_records']], messages=r['normal_messages'],
             chosen=r['chosen']['output'], rejected=[], pair_mask=False, mode='natural', natural_target=True,
@@ -204,5 +208,26 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser()
     for key in ('preparation','sync','expansion-seal','b-runtime','out'):
         p.add_argument('--'+key,required=True)
-    p.add_argument('--review',nargs=2,action='append',required=True,metavar=('PACKET','HUMAN_EXPORT'))
-    a=vars(p.parse_args());a['reviews']=a.pop('review');compile_final(**a)
+    p.add_argument('--admission',choices=('human','ai'),default='human')
+    p.add_argument('--review',nargs=2,action='append',metavar=('PACKET','HUMAN_EXPORT'))
+    p.add_argument('--ready')
+    p.add_argument('--b-binding')
+    p.add_argument('--ai-release',action='append')
+    p.add_argument('--recovery-seal',action='append')
+    p.add_argument('--recovery-comparison')
+    p.add_argument('--selection')
+    a=vars(p.parse_args()); mode=a.pop('admission')
+    if mode=='ai':
+        from mixed_ai_final import compile_ai
+        if a.pop('review'):
+            p.error('Keep actual human exports separate; do not relabel them as AI review')
+        for name in ('ready','b_binding','ai_release','recovery_seal','recovery_comparison','selection'):
+            if not a[name]:p.error('--admission ai requires --'+name.replace('_','-'))
+        a['ai_releases']=a.pop('ai_release');a['recovery_seals']=a.pop('recovery_seal')
+        compile_ai(**a)
+    else:
+        a['reviews']=a.pop('review')
+        if not a['reviews']:p.error('Human mode requires actual --review PACKET HUMAN_EXPORT')
+        for name in ('ready','b_binding','ai_release','recovery_seal','recovery_comparison','selection'):
+            if a.pop(name):p.error('AI-only options require --admission ai')
+        compile_final(**a)

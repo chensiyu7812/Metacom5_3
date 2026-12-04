@@ -1,5 +1,32 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-04 finite 1024 length / exploratory AI admission correction after PR74
+
+The researcher accepted PR74 and authorized the bounded correction documented in
+[the interface update](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/behavior_learning_revision/a/length_ai_revision/INTERFACE_UPDATE_ZH.md).
+Keep PR69 and all original GUIDANCE191 / E1-96 / D1-384 outputs, scores and seals.
+Use max_new_tokens 1024 for this stage's complex natural generation and main
+evaluation, preserving all other model-visible settings. B alone executes the
+fixed 38 old 9B + 20 old 27B + 12 E1 length recoveries, at most once each; do not
+regenerate the 217 normal stops. Recovery has independent identities and is not
+an overwrite or an estimate of whole-task performance improvement.
+
+Actual source/behavior/fact/completeness-verified AI natural targets may enter
+exploratory G1 with explicit AI identity, grounds, full input/output hashes and
+human_judgement=false. This overrides the earlier human-only admission rule;
+actual human records remain separate. Preserve all eight revision identities;
+prefer qualified complete originals, at most one natural target per view. Keep
+all 103 full-context atoms, 32 state_behavior_qa and seven existing ESConv support
+targets. Owner comes from the frozen view, never source_family. After actual
+recovery analysis, freeze one final mixed G1 and hand it directly to B. No
+auxiliary-only substitute, new architecture, trainer changes or G2.
+
+Do not read any D1 actual reply before the final fit is frozen or select material
+using development outcomes. The primary comparison is matched G0/G1-1024 on the
+same frozen 104 development views; D1-384 stays historical. Formal tests remain
+closed. CPU interface readiness is not a claim that recovery, final fit or
+training has happened. Do not automatically merge branches.
+
 ## 2026-12-04 final A/B interface after accepted PR73
 
 The researcher accepted PR73 `661f2bf3` and seal `0f4fe7c3`. Continue the
