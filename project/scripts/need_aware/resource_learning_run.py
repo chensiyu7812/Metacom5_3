@@ -571,7 +571,9 @@ def render_fit_rows(rows, store_root, tasks):
     how = Counter()
     for r in rows:
         tid = r.get('task_id')
-        if tid is None:
+        # Reused L3 replies retain a historical task_id for provenance. Their
+        # complete messages are bound by verify_fit_v21, not a memory store.
+        if tid is None or (r.get('mode') == 'support' and r.get('source_type') == 'L3'):
             if 'messages' not in r:
                 raise T.ContractError(r['example_id'] + ': neither task_id+source_ids nor messages')
             how['as_given'] += 1; continue
