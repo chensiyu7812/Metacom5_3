@@ -213,6 +213,13 @@ def cmd_run(a):
     if not ok:
         raise SV.ContractError(why)
     out.mkdir(parents=True)
+    for name in ('TMPDIR', 'TMP', 'TEMP'):                   # historical storage guard: every cache / tmp inside the run root
+        os.environ[name] = str(out / 'tmp')
+    for name in ('HF_HOME', 'HF_HUB_CACHE', 'TRANSFORMERS_CACHE', 'XDG_CACHE_HOME', 'TORCH_HOME', 'TORCHINDUCTOR_CACHE_DIR',
+                 'TRITON_CACHE_DIR', 'CUDA_CACHE_PATH', 'PYTHONPYCACHEPREFIX'):
+        os.environ[name] = str(out / 'cache' / name.lower())
+    os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
+    (out / 'tmp').mkdir(); (out / 'cache').mkdir()
     led = SV.Ledger(out / 'LEDGER.jsonl')
     L = SV.historical_guards()
     budget = float(ap['max_gpu_seconds']) - SV.TEARDOWN_RESERVE_S
