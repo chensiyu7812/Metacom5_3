@@ -77,3 +77,14 @@ def test_predicate_validation():
         J.validate_predicates(PREDS + [PREDS[0]])
     with pytest.raises(J.JudgeContractError):
         J.validate_predicates([dict(PREDS[0], normative_status='should')])
+
+
+def test_zero_valid_predicates_and_whitespace_quote():
+    only_allowed = [PREDS[3]]
+    r = {'p4': dict(status='valid', observed='yes', attribution='none')}
+    s = J.reply_summary(only_allowed, r)
+    assert s['status'] == 'no_valid_predicates' and s['strict_pass'] is None and s['scored'] == 0
+    assert J.reply_summary([], {})['status'] == 'no_predicates'
+    raw = json.dumps(dict(items=[item('p1', 'yes', 'user', 'you  can\nbook the flight')] +
+                           [item(i, 'not_addressed', 'none', '', 'absent') for i in IDS[1:]]))
+    assert J.parse_items(raw, IDS, REPLY)['p1']['status'] == 'valid'

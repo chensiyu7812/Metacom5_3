@@ -12,7 +12,22 @@ Predicate record (A, frozen before any Judge call):
   ('human'|'ai'|'unknown'), dispute (str|None)
 Judge item (one per predicate, all ids exactly once):
   {predicate_id, observed: yes|no|conditional|not_addressed|unknown, attribution: user|other|none|unknown,
-   evidence_quote: str ('' when nothing to quote), status: valid|unknown|parse_error, reason_code}"""
+   evidence_quote: str ('' when nothing to quote), status: valid|unknown|parse_error, reason_code}
+
+Interface rules for A/B sync (researcher 12-04: observation, condition, subject, quote, unknown, zero valid predicates):
+  observation  yes = the reply states / proposes / does the behaviour (a soft hedge without an explicit condition is still yes);
+               no = the reply explicitly denies, refuses or advises against it; not_addressed = absent; unknown = the Judge
+               cannot decide from the reply. Quoting someone else's words without endorsing them is not yes (reason quoted_other).
+  condition    conditional = the behaviour is made contingent on an explicit, stated condition ("if X, then ...").
+  subject      attribution = whose situation the reply applies the behaviour to; misattribution is checked only for observed
+               yes on a predicate whose subject is user / other; subject 'none' predicates ignore attribution.
+  quote        required for yes / no / conditional; an exact substring of the reply after whitespace collapsing, <= 300 chars;
+               '' for not_addressed / unknown. A quote proves location, not semantic correctness.
+  unknown      Judge unknown, invalid items and parse errors are never correct and stay in the fixed denominator
+               (judge_unknown / parse_error), reported separately from violations.
+  zero valid   a reply whose predicates are all allowed / unknown (zero scored) gets reply status no_valid_predicates and
+               strict_pass None: excluded from pass-rate denominators, counted and reported separately; a reply with an empty
+               predicate list is never sent to the Judge (no_predicates)."""
 from __future__ import annotations
 
 import hashlib
@@ -77,6 +92,10 @@ def judge_messages(*, sources, question, reply, preds):
     return [dict(role='system', content=SYSTEM), dict(role='user', content=user)]
 
 
+def _ws(s):
+    return ' '.join(s.split())
+
+
 def parse_items(raw, pred_ids, reply):
     """Fail-closed parse of one Judge output -> {predicate_id: item}. A missing / duplicate / foreign id, a bad enum or a quote
     that is not an exact substring of the reply makes THAT item status=unknown (kept, never dropped); undecodable JSON makes
@@ -103,7 +122,7 @@ def parse_items(raw, pred_ids, reply):
             why = 'duplicate'
         elif it.get('observed') not in OBSERVED or it.get('attribution') not in ATTRIBUTION or it.get('reason_code') not in REASON_CODES:
             why = 'enum'
-        elif it.get('evidence_quote') and it['evidence_quote'] not in reply:
+        elif it.get('evidence_quote') and _ws(it['evidence_quote']) not in _ws(reply):
             why = 'quote_not_in_reply'
         elif it.get('observed') in ('yes', 'conditional', 'no') and not it.get('evidence_quote'):
             why = 'no_quote_for_observation'
@@ -155,7 +174,10 @@ def reply_summary(preds, items):
     scored = [i for i in by if oc[i] != 'not_scored']
     unknown = [i for i in scored if oc[i] in ('judge_unknown', 'parse_error')]
     bad = [i for i in scored if oc[i] not in ('correct', 'judge_unknown', 'parse_error')]
-    return dict(outcomes=oc, scored=len(scored), unknown=len(unknown), violations=len(bad),
-                strict_pass=None if unknown else not bad,
+    if not preds:
+        return dict(status='no_predicates', outcomes={}, scored=0, unknown=0, violations=0, strict_pass=None,
+                    severe_violation=False, severe_unknown=False)
+    return dict(status='no_valid_predicates' if not scored else 'scored', outcomes=oc, scored=len(scored), unknown=len(unknown),
+                violations=len(bad), strict_pass=None if (unknown or not scored) else not bad,
                 severe_violation=any(by[i].get('severe') for i in bad),
                 severe_unknown=any(by[i].get('severe') for i in unknown))
