@@ -35,6 +35,7 @@ KIND = 'pr77_sampling_bench'
 PROTOCOL = 'naa-rl-train-approval-v1'
 TRAIN_LOCK = '/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock'
 INV = '/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json'
+B8_MAX_BYTES = 40 * 2**30                       # A6000 historical guard is 46 GiB; keep >= 6 GiB headroom
 LORA_CFG = dict(suffixes=('q_proj', 'v_proj', 'in_proj_qkv'), r=8, alpha=16, dropout=0., seed=17)
 
 
@@ -90,6 +91,8 @@ def main():
                   evidence=bool(apv.get('decision_evidence')))
     if not all(checks.values()):
         raise SystemExit('approval does not bind this run: refused ' + json.dumps(checks))
+    if batches != sorted(batches) or (8 in batches and 4 not in batches):
+        raise SystemExit('batches must be ascending and include 4 before 8 (b8 safety projection)')
     if out.exists():
         raise SystemExit('output exists; no silent restart')
     out.mkdir(parents=True); (out / 'SAMPLING_BENCH_PLAN.json').write_text(json.dumps(pl, indent=1))
@@ -121,6 +124,7 @@ def main():
             for k, v in st.items():
                 named[k].copy_(v.to(named[k].device, named[k].dtype))
     eos = b.decode()['eos_token_id']; pad = b.decode()['pad_token_id']
+    peaks, weights_peak = {}, torch.cuda.max_memory_reserved()
     model.eval()
 
     def batch_inputs(keys):
@@ -148,6 +152,7 @@ def main():
                 lp = float(sum(torch.log_softmax(r.scores[j][i].float(), -1)[o[j]] for j in range(len(o))))
             res.append(dict(id=k, tokens=o, finish='eos' if o and o[-1] in eos else 'length', behaviour_logp=lp))
         steps = r.sequences.shape[1] - inp.shape[1]
+        peaks[len(keys)] = max(peaks.get(len(keys), 0), torch.cuda.max_memory_reserved())
         log(event='GEN', batch=len(keys), sample=sample, wall_s=round(wall, 2), steps=steps,
             new_tokens=sum(len(x['tokens']) for x in res), agg_tok_s=round(sum(len(x['tokens']) for x in res) / wall, 1),
             peak=torch.cuda.max_memory_reserved(), finishes=[x['finish'] for x in res])
@@ -166,6 +171,13 @@ def main():
         ref.update({x['id']: x['tokens'] for x in gen([k], False, 0)})
     rows, last = [], []
     for bs in batches:
+        if bs == 8:      # researcher: 1/2/4 first, 8 only if safe -> project b8 from the measured b4 peak (activations / KV / scores ~ linear)
+            base, p4 = weights_peak, peaks.get(4)
+            proj = None if p4 is None else base + 2 * (p4 - base)
+            if proj is None or proj > B8_MAX_BYTES:
+                rows.append(dict(check='batch8', status='SKIPPED_UNSAFE', projected_peak_GiB=None if proj is None else round(proj / 2**30, 2),
+                                 limit_GiB=round(B8_MAX_BYTES / 2**30, 1))); log(event='B8_SKIPPED', projected=proj); continue
+            rows.append(dict(check='batch8', status='RUN', projected_peak_GiB=round(proj / 2**30, 2)))
         if bs > 1:
             for ch in chunks(bs):
                 for x in gen(ch, False, 0):
