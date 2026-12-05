@@ -1,3 +1,7 @@
+## 2026-12-05 本分支最新科研交付
+
+[104对冻结AI盲评、J1语义、GCU公开摘要与48调用修订](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/blind_gcu_20261205/README.md)。包含描述性计数、可移植CPU测试、公开配置和私有artifact manifest。未解盲，不报告G0/G1优劣；完整私有材料及GCU推导不公开。下一轮Judge、48诊断及GCU实验仍待执行。以下旧时点入口保持历史身份。
+
 # Policy Manager / Need-Aware Agent — 当前研究入口（2026-11-28，v1.1）
 
 **11月29日最新执行决定：** [完整系统推进及科研完整性修复](project/docs/need_aware_agent_20261127/SYSTEM_EXECUTION_DECISION_20261129_ZH.md)。先完成84个开发合同的真实陪伴Agent比较，A并行一次监督修复，审计收口，不再更名或扩展检索实验。本文件不授权新GPU/训练。

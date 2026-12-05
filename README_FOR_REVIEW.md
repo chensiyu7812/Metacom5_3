@@ -1,3 +1,7 @@
+## 2026-12-05 本分支最新科研交付
+
+[104对冻结AI盲评、J1语义、GCU公开摘要与48调用修订](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/blind_gcu_20261205/README.md)。包含描述性计数、可移植CPU测试、公开配置和私有artifact manifest。未解盲，不报告G0/G1优劣；完整私有材料及GCU推导不公开。下一轮Judge、48诊断及GCU实验仍待执行。以下旧时点入口保持历史身份。
+
 # PM-RL1 网页审阅入口 2026-11-16
 
 本次上传用于审阅本地项目的完整研究脉络与可同步证据。先读[仓库同步说明](project/docs/REPOSITORY_SYNC_20261116_ZH.md)，用[逐文件清单](project/docs/repository_sync_20261116/FILES.jsonl)核对实际上传范围；不要仅凭文件路径或方案中的步骤判定实验已经完成。

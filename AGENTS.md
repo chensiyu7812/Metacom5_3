@@ -1,5 +1,64 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-05 standing research-delivery and GitHub handoff rule
+
+Every substantive research delivery should be synchronized to an independent
+GitHub research branch with a draft PR, normally in one batch rather than one
+commit/push per document. Verify the actual local branch, remote, full commit
+SHA and worktree, then verify the remote commit and files are readable. Report
+the real PR URL, full published SHA, file links and synchronization inventory;
+a local commit alone is not a GitHub delivery. Keep repository entry points
+usable by ChatGPT, Claude and future Codex sessions, without private-path access.
+
+This repository is public. Publish only authorized non-sensitive summaries,
+portable code/tests and public configurations. Do not upload private dialogue,
+complete private replies, unblinding maps, personal information, weights,
+credentials or unapproved experiment data. Separate public summaries from
+unreleased original-method details or other sensitive full drafts. Inspect all
+new reachable commits, not only the branch tip: a later deletion cannot undo
+publication through Git history. Keep excluded artifacts in a manifest with
+name, purpose, SHA256, owning seal and local location; private entries have no
+fabricated GitHub URL. Do not read a forbidden mapping merely to hash it.
+
+Do not modify main or auto-merge. Do not disable tests or use pre-existing
+private-path CI failures to excuse new code defects. Run portable tests and
+report actual remote CI results and limitations separately.
+
+For this accepted delivery, preserve the frozen104 labels and post-freeze
+contact record. Descriptive statistics may aggregate frozen labels only;
+distinguish annotations, replies and task views, never aggregate X/Y as model
+identities, and never turn post-hoc development diagnoses into preregistered
+endpoints or new training data. J1 revision round two, the 48 diagnostics and
+GCU experiments remain pending; all previous no-GPU/no-generation/no-G1-change
+and formal-test restrictions continue. B independently releases the map later.
+
+## 2026-12-05 A-only research while B is quota-limited
+
+The researcher accepted PR80 / `11481f03`. A completes the delivered 104-pair
+blind AI review before any unblinding; do not read D1-384/D1-1024/D2-1024 raw
+outputs, adapter identities or the mapping. Freeze evidence and error types,
+identify the reviewer as AI, and wait for B's contractual mapping release.
+Analyze shared anonymous failures without inferring model superiority.
+
+The delivered J1 debug32 actual outputs may be read for all 90 observations.
+Keep normative validity, semantic observation, evidence location and CPU
+comparison separate. Retain strict parser statistics; only uniquely recoverable
+contiguous source spans permit reversible Markdown/whitespace normalization.
+No Judge rerun, locked64, RL reward or fuzzy evidence matching. Avoid the older
+AI reference attachment: it contains model metadata unrelated to the review.
+
+Research GCU algorithms using PR76/PR80, the traced 16 fit-only SupportNeed items,
+four joint scenarios and the anonymous errors. CPU mechanism prototypes are
+allowed; no small new need classifier, model generation, weight download, GPU,
+formal test access, G1 fit/adapter change or full training framework. M0 negative
+evidence stands; M1/G2/online RL stay deferred.
+
+Preserve PR80's six tasks and 48 call identities. The versioned amendment sets
+12 understanding probes to 2048 new tokens, six greedy thinking diagnostics to
+8192 total new tokens (additional-compute diagnostics), and 30 other natural
+calls to 1024. B must recalculate context and execution budget; no new GPU
+authorization. Keep the original contract and amendment separate.
+
 ## 2026-12-04 PR79 accepted: immutable 212-row G1 and separate understanding probes
 
 The researcher accepted PR79's unique G1 fit, SHA256

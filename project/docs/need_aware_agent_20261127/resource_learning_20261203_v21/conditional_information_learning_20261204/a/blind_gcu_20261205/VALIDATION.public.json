@@ -1,0 +1,26 @@
+{
+  "protocol": "public-delivery-validation-20261205",
+  "stage": "pre-push",
+  "review_repeated": false,
+  "frozen_blind_and_j1_hashes_unchanged": true,
+  "descriptive_aggregation_matches_public_json": true,
+  "contract_reproduction_byte_identical": true,
+  "original_plan_unchanged": true,
+  "gcu_synthetic_result_reproduced": true,
+  "evidence_self_test_passed": true,
+  "portable_tests": {
+    "passed": 22,
+    "failed": 0,
+    "command": "PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -m pytest -q -o addopts= project/tests/test_need_aware_blind_gcu_public.py",
+    "input": "synthetic only",
+    "scope": "CPU mechanism/validation behavior, not model ability"
+  },
+  "remote_ci": "not yet run at commit creation; report actual runs in PR",
+  "full_repository_tests": "not rerun locally; original CI tests retained",
+  "source_commit_kept_private": "952a8a982d03cee0fb3a42a508898483165acfd4",
+  "private_full_gcu_sha256": "92e2e2eeec9937f9141eb599756d514a757544570b40edf204e5efbcf17e1abb",
+  "model_calls": 0,
+  "gpu_runs": 0,
+  "mapping_read": false,
+  "labels_modified": false
+}
