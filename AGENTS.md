@@ -1,5 +1,31 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-06 bounded natural-language GCU CPU experiment
+
+This one-off run is now CLOSED: 12 generation attempts, zero retries, 141 native
+NLI pairs, 6092.987 s cumulative model wall time. The actual [results](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/gcu_natural_cpu_20261206/README.md)
+show zero GCU claim-state changes and two grounded cross-subject relations left
+unresolved. Do not extend the backend, rerun inputs or start training from this
+sample. The authority below is the historical scope of the completed run, not a
+fresh 12-call allowance. New model execution needs a new researcher instruction.
+The private final artifact seal is `1817b534f590d31491157cac4b7fadd268e286ee1b37e0679f76fdeb19a5ecd1`.
+
+The researcher accepted PR81 / d558936c236bd26e8b956d0fe3014924cdd87ee6.
+For this round only, existing legal local weights may run on CPU: at most
+12 fixed inputs, one generation each, at most 1024 new tokens, first two counted
+as the feasibility pilot. Cumulative CPU model wall time is capped at 7200 s.
+Use the pinned native NLI head (6c749ce3425cd33b46d187e45b92bbf96ee12ec7),
+not SupportNeed labels or psychological probabilities. RAW/FLAT/GCU share actual
+automatically generated candidates and visible evidence. No oracle relationships
+in the actual pipeline. No false temporal ordering of counterfactual worlds.
+No downloads, external model APIs, GPU, G1 changes, frozen104 reuse for training,
+confirmation/formal tests, M1/G2/RL, or changes to the existing 48-call contract.
+Prioritize actual outputs and source-based exploratory AI diagnosis; do not
+expand artificial logic worlds or build a new training framework. Publish only
+non-sensitive results/code/config; keep complete inputs/outputs and unreleased
+method detail private with artifact hashes. This authorization supersedes older
+no-model-call instructions only for the stated CPU experiment.
+
 ## 2026-12-05 standing research-delivery and GitHub handoff rule
 
 Every substantive research delivery should be synchronized to an independent

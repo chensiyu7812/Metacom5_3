@@ -1,0 +1,12 @@
+{
+  "observed": "First actual output prefix used a Markdown-fenced JSON claim array rather than the requested claims/relations object",
+  "timing": "After reading the first 512-token partial output; before any NLI prediction",
+  "change": "One literal format adapter accepts actual complete objects from a root array or its incomplete prefix; no missing text, fields, claims or relations are filled; objects explicitly bearing from/to/type are retained as generated edges, without inventing any edge",
+  "strict_format_failure_preserved": true,
+  "generation_prompt_unchanged": true,
+  "new_generation_calls": 0,
+  "threshold_changes": 0,
+  "before_sha256": "c577c2ce0276bba82d4005d48aa4740e097f21622727ea59e59c7a2b646b712d",
+  "after_sha256": "38f017e2a0674da3e0c265a847fbde3e9d2ffecf04c8c81b66f9e64a187277a2",
+  "complete_edge_recovery_note": "Output 03 stopped after one complete relation and one incomplete relation. Extend literal prefix recovery to retain the complete relation, discarding only the unfinished object; before NLI or GCU execution. No semantic edits or generation retries."
+}

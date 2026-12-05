@@ -1,0 +1,40 @@
+{
+  "model": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+  "revision": "d10aef7999a2b5ba950ab3974312feeedbfe0b77",
+  "device": "cpu",
+  "dtype": "float32",
+  "threads": 6,
+  "generation_calls_max": 12,
+  "new_tokens_max": 1024,
+  "temperature": "greedy",
+  "context_ceiling": 4096,
+  "cpu_model_wall_hard_cap_seconds": 7200,
+  "generator_wall_cap_seconds": 6600,
+  "nli_model": "cross-encoder/nli-deberta-v3-base",
+  "nli_revision": "6c749ce3425cd33b46d187e45b92bbf96ee12ec7",
+  "nli_snapshot_tree_sha256": "731feaa9d5ac050259901848250bbea33ac9adb3016427f37101bab0dc3ce37d",
+  "nli_max_length": 512,
+  "nli_label_order": [
+    "contradiction",
+    "entailment",
+    "neutral"
+  ],
+  "nli_decision": "native argmax; retain every probability; mixed support/contradiction remains unresolved; no threshold tuning",
+  "evidence_policy": "uniquely recoverable quote in cited original record; full records kept; overlength blocks explicitly split at record boundaries, no token truncation",
+  "comparison": "same actual candidates, sources and NLI observations; no extra evidence in GCU",
+  "gcu_policy": [
+    "Explicit speaker provenance mismatch only under conservative direct-first-person conditions; otherwise unknown",
+    "Only generated relation edges with located evidence and native entailment may enter local mechanism",
+    "Require scope compatibility or leave the edge unresolved; relation type supports is not logical implication",
+    "Preserve historical statements; revises may mark current-use supersession only with visible ordered temporal evidence",
+    "Unverified/neutral/unknown are never forced to Boolean false; no hand-filled graph",
+    "Reuse proof closure only for certified local support/impact bookkeeping, not for arbitrary natural-language truth"
+  ],
+  "oracle": "not used in actual pipeline; no oracle model calls",
+  "counterfactual_pairs": "cross-condition consistency only, never F0-to-F1 actual chronology",
+  "reference_identity": "source-checked exploratory AI reading, not human psychological gold",
+  "retries": 0,
+  "format_policy": "Retain strict parse result; diagnostically extract only complete claim objects from a truncated claims-list prefix, never complete missing text or relations.",
+  "initial_configuration_only": true,
+  "amendment": "EXECUTION_AMENDMENT.json; actual measurements are separate"
+}
