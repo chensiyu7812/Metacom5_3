@@ -1,0 +1,117 @@
+{
+  "kind": "synthetic_finite_world_mechanism_checks_not_empirical_accuracy",
+  "selective_actor_update": {
+    "status": "resolved",
+    "cost": 0,
+    "affected": [
+      "other.member.now"
+    ],
+    "solutions": [
+      {
+        "user.member.now": true,
+        "other.member.now": false,
+        "user.member.past": true,
+        "user.access.now": true,
+        "user.wants_quiet": true
+      }
+    ]
+  },
+  "selective_current_update": {
+    "status": "resolved",
+    "cost": 1,
+    "affected": [
+      "user.access.now",
+      "user.member.now"
+    ],
+    "solutions": [
+      {
+        "user.member.now": false,
+        "other.member.now": true,
+        "user.member.past": true,
+        "user.access.now": false,
+        "user.wants_quiet": true
+      }
+    ]
+  },
+  "historical_only": {
+    "status": "resolved",
+    "cost": 0,
+    "affected": [
+      "user.member.past"
+    ],
+    "solutions": [
+      {
+        "user.member.now": true,
+        "other.member.now": true,
+        "user.member.past": false,
+        "user.access.now": true,
+        "user.wants_quiet": true
+      }
+    ]
+  },
+  "alternative_proof_preserved": [
+    "access",
+    "identity_matched",
+    "visitor_approved"
+  ],
+  "missing_dependency_counterexample": {
+    "status": "resolved",
+    "cost": 0,
+    "affected": [
+      "user.member.now"
+    ],
+    "solutions": [
+      {
+        "user.member.now": false,
+        "other.member.now": true,
+        "user.member.past": true,
+        "user.access.now": true,
+        "user.wants_quiet": true
+      }
+    ]
+  },
+  "ambiguous_goal_and_permission": {
+    "status": "action_available",
+    "worst_regret": 4,
+    "actions": [
+      "small"
+    ],
+    "regrets": {
+      "small": 4
+    }
+  },
+  "granted_permission_unknown_goal": {
+    "status": "action_available",
+    "worst_regret": 4,
+    "actions": [
+      "small"
+    ],
+    "regrets": {
+      "small": 4,
+      "large": 5
+    }
+  },
+  "granted_permission_known_goal": {
+    "status": "action_available",
+    "worst_regret": 0,
+    "actions": [
+      "large"
+    ],
+    "regrets": {
+      "small": 4,
+      "large": 0
+    }
+  },
+  "unknown_goal_same_feasible_action": {
+    "status": "action_available",
+    "worst_regret": 0,
+    "actions": [
+      "small"
+    ],
+    "regrets": {
+      "small": 0
+    }
+  },
+  "nlp_binding_or_calibration_tested": false,
+  "new_model_calls": 0
+}
