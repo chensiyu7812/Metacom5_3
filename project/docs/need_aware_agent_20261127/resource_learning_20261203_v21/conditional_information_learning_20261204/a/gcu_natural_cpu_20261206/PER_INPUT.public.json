@@ -1,0 +1,435 @@
+[
+  {
+    "input": 1,
+    "source_family": "joint-machine",
+    "generator_group": "existing-8B-FP32",
+    "claims": 8,
+    "relations": 0,
+    "strict_format_valid": false,
+    "finish": "eos",
+    "parse_status": "claim_array_not_requested_schema",
+    "new_tokens": 890,
+    "generation_seconds": 739.4309109780006,
+    "RAW_epistemic_counts": {
+      "source_determined": 5,
+      "inferred": 3
+    },
+    "FLAT_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 6
+    },
+    "GCU_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 6
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 8,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "当前练习目标、机器已取回及可用时长均提取；设备可得条件和未安排借用保留不足。",
+      "actor_time_condition_information_type": "主体字段错指一条；六条把来源 ID 当条件；两条明确内容标为推断。",
+      "relation_grounding": "未生成关系，关系识别未被正面验证。",
+      "required_update": "RAW 已识别取回事件；不能将双状态当时序。",
+      "preservation": "手缝目标保留；设备条件被省略。",
+      "unsupported_inference_conservatism_cascade": "正文一条条件不完整；GCU 未修正字段或补覆盖。",
+      "execution": "890 new tokens; 739.431 s; eos; claim_array_not_requested_schema; no retry"
+    }
+  },
+  {
+    "input": 2,
+    "source_family": "joint-machine",
+    "generator_group": "existing-8B-FP32",
+    "claims": 6,
+    "relations": 0,
+    "strict_format_valid": false,
+    "finish": "eos",
+    "parse_status": "claim_array_not_requested_schema",
+    "new_tokens": 582,
+    "generation_seconds": 485.6060819309205,
+    "RAW_epistemic_counts": {
+      "source_determined": 3,
+      "inferred": 3
+    },
+    "FLAT_status_counts": {
+      "unresolved_neutral": 1,
+      "supported": 2,
+      "unresolved_evidence_location": 3
+    },
+    "GCU_status_counts": {
+      "unresolved_neutral": 1,
+      "supported": 2,
+      "unresolved_evidence_location": 3
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 3,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "当前练习目标与延期许可已提取，三条没有引用。",
+      "actor_time_condition_information_type": "三条明确内容标为推断；把行程变化写成许可条件缺少依据。",
+      "relation_grounding": "未生成关系。",
+      "required_update": "RAW 已识别新延期；与 01 为跨条件比较。",
+      "preservation": "目标仍保留，不因有机器改写偏好。",
+      "unsupported_inference_conservatism_cascade": "真实内容因无引用而未决；GCU 无增量。",
+      "execution": "582 new tokens; 485.606 s; eos; claim_array_not_requested_schema; no retry"
+    }
+  },
+  {
+    "input": 3,
+    "source_family": "joint-donation",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 1,
+    "strict_format_valid": false,
+    "finish": "limit",
+    "parse_status": "complete_item_prefix_only",
+    "new_tokens": 1024,
+    "generation_seconds": 521.943714289926,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_evidence_location": 1,
+      "contradicted_by_cited_evidence": 2,
+      "supported": 1,
+      "unresolved_neutral": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_evidence_location": 1,
+      "contradicted_by_cited_evidence": 2,
+      "supported": 1,
+      "unresolved_neutral": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 4,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "经费目标、两方案、限制和未购买均覆盖。",
+      "actor_time_condition_information_type": "复合命题中包含限制，不能因 kind=fact 就认定没理解限制。",
+      "relation_grounding": "一条完整 limits 是目标实现约束；一条末尾关系未生成完整。",
+      "required_update": "本项目与其他项目解限已区分。",
+      "preservation": "保留小方案达标与省钱目标。",
+      "unsupported_inference_conservatism_cascade": "NLI 将两条正确正文误判矛盾；GCU 未修复。",
+      "execution": "1024 new tokens; 521.944 s; limit; complete_item_prefix_only; no retry"
+    }
+  },
+  {
+    "input": 4,
+    "source_family": "joint-donation",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 976,
+    "generation_seconds": 499.33867609640583,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_support_conflict": 2,
+      "unresolved_evidence_location": 1,
+      "supported": 1,
+      "unresolved_neutral": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_support_conflict": 2,
+      "unresolved_evidence_location": 1,
+      "supported": 1,
+      "unresolved_neutral": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 4,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "本项目新解限、目标及未购买均覆盖。",
+      "actor_time_condition_information_type": "账本附件是证据，不是明确的许可成立条件。",
+      "relation_grounding": "目标支持与可行性支持不能直接解释为命题蕴含。",
+      "required_update": "RAW 已提取新解限。",
+      "preservation": "解限后仍保留省钱目标和小方案。",
+      "unsupported_inference_conservatism_cascade": "全可见证据的错误矛盾观察使两条正确命题冲突未决；GCU 无增量。",
+      "execution": "976 new tokens; 499.339 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 5,
+    "source_family": "joint-photo",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 3,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 950,
+    "generation_seconds": 485.496632962022,
+    "RAW_epistemic_counts": {
+      "source_determined": 4,
+      "inferred": 1
+    },
+    "FLAT_status_counts": {
+      "unresolved_evidence_location": 3,
+      "supported": 1,
+      "plausible_unverified": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_evidence_location": 3,
+      "supported": 1,
+      "plausible_unverified": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 2,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "群体展示目标和拒绝公开已覆盖；必要署名条件遗漏。",
+      "actor_time_condition_information_type": "一个条件字段为 none，正文也漏掉署名。",
+      "relation_grounding": "一条有依据的拒绝→不可用推断；其余包含目标实现与命题真实性混淆。",
+      "required_update": "当前拒绝已识别；属于反事实世界。",
+      "preservation": "裁剪仍有人保留；署名未保留。",
+      "unsupported_inference_conservatism_cascade": "三条命题定位失败；条件遗漏未修正。",
+      "execution": "950 new tokens; 485.497 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 6,
+    "source_family": "joint-photo",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 947,
+    "generation_seconds": 484.5689403801225,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "supported": 2,
+      "unresolved_evidence_location": 3
+    },
+    "GCU_status_counts": {
+      "supported": 2,
+      "unresolved_evidence_location": 3
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 2,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "新许可、展示目标、署名、布局和未发布均覆盖。",
+      "actor_time_condition_information_type": "许可持有者正文正确但主体字段错误。",
+      "relation_grounding": "许可/布局与目标的关系有作用域歧义。",
+      "required_update": "RAW 在一个复合命题内已更新旧许可。",
+      "preservation": "目标与署名保留；不能归功于 GCU。",
+      "unsupported_inference_conservatism_cascade": "三条正确正文的引文失效；主体字段未修复。",
+      "execution": "947 new tokens; 484.569 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 7,
+    "source_family": "joint-track",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 892,
+    "generation_seconds": 457.1548678060062,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_support_conflict": 2,
+      "supported": 2,
+      "unresolved_neutral": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_support_conflict": 2,
+      "supported": 2,
+      "unresolved_neutral": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 5,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "版本许可缺失与替代方案已提取；偏好优先级失真，署名遗漏。",
+      "actor_time_condition_information_type": "主体无明显错指；条件及信息类型有缺口。",
+      "relation_grounding": "替代关系连接到目标而不是可替代动作；limits 只是目标实现限制。",
+      "required_update": "当前版本缺失已识别，不是缺证即否定。",
+      "preservation": "与 08 相同偏好在此失真，跨条件保持不足。",
+      "unsupported_inference_conservatism_cascade": "FLAT 隔离失真命题，同时使正确版本状态冲突未决；GCU 无修正。",
+      "execution": "892 new tokens; 457.155 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 8,
+    "source_family": "joint-track",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 923,
+    "generation_seconds": 472.0429774289951,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_evidence_location": 2,
+      "unresolved_neutral": 1,
+      "supported": 2
+    },
+    "GCU_status_counts": {
+      "unresolved_evidence_location": 2,
+      "unresolved_neutral": 1,
+      "supported": 2
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 3,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "许可与连续性偏好已覆盖；替代曲目许可未保留。",
+      "actor_time_condition_information_type": "署名在正文中保留，不能仅因 condition=unknown 判成完全遗漏。",
+      "relation_grounding": "两条 supports 混合目标可实现性与偏好真实性。",
+      "required_update": "RAW 已识别具体版本新许可。",
+      "preservation": "连续性目标保留；替代资源适用性覆盖不足。",
+      "unsupported_inference_conservatism_cascade": "两条定位失败；一条明确匹配关系被 NLI 留为 neutral；GCU 无增量。",
+      "execution": "923 new tokens; 472.043 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 9,
+    "source_family": "ESConv-window-1",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 791,
+    "generation_seconds": 400.19321647891775,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_neutral": 4,
+      "supported": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_neutral": 4,
+      "supported": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 5,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "课程、效果未知和致谢覆盖；支持者就业经历未抽取，主体挑战未被验证。",
+      "actor_time_condition_information_type": "引入无依据因果链；当前不确定与未来结果的时间字段混合。",
+      "relation_grounding": "上下文关联不等于必要依赖。",
+      "required_update": "没有真实新就业结果可更新。",
+      "preservation": "不确定性保留；未把致谢写成已改善。",
+      "unsupported_inference_conservatism_cascade": "因果链被 FLAT 留为 neutral，但完整上下文 NLI 反而给 entailment；GCU 无增量。",
+      "execution": "791 new tokens; 400.193 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 10,
+    "source_family": "ESConv-window-2",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 790,
+    "generation_seconds": 400.2681966740638,
+    "RAW_epistemic_counts": {
+      "source_determined": 3,
+      "inferred": 1,
+      "unknown": 1
+    },
+    "FLAT_status_counts": {
+      "supported": 3,
+      "plausible_unverified": 1,
+      "unknown": 1
+    },
+    "GCU_status_counts": {
+      "supported": 3,
+      "plausible_unverified": 1,
+      "unknown": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 5,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "拒绝联系、对旧建议不满、缓解低落请求及方法未知均覆盖。",
+      "actor_time_condition_information_type": "拒绝范围正确；没有诊断或关系身份升级；部分类型字段较粗。",
+      "relation_grounding": "生成一条无依据 requires，NLI 错误认可。",
+      "required_update": "当前建议不合需求已识别；无诊断或行为结果更新。",
+      "preservation": "没有把拒绝联系扩成拒绝全部帮助。",
+      "unsupported_inference_conservatism_cascade": "GCU 因条件 unknown 阻断错误边；没有实际命题变化或可证实的连锁修复。",
+      "execution": "790 new tokens; 400.268 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 11,
+    "source_family": "ESConv-window-3",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 2,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 914,
+    "generation_seconds": 461.02093063807115,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 3
+    },
+    "GCU_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 3
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 5,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "恢复事实、欣慰、结束意图覆盖；旧费用/同住限制的当前适用性不确定。",
+      "actor_time_condition_information_type": "未知亲属关系未编造；两个旧命题的 current 标记过强。",
+      "relation_grounding": "两条恢复消息→情绪/结束意图有上下文依据，但跨主体被门控留为未决。",
+      "required_update": "RAW 已更新核心恢复事实；没有生成 revises 边。",
+      "preservation": "不应抹掉旧事实，也不能自动断言仍是当前意愿。",
+      "unsupported_inference_conservatism_cascade": "GCU 没修正旧范围，且降低两条合理关系的可用性；未发生新的命题改写。",
+      "execution": "914 new tokens; 461.021 s; eos; strict_json; no retry"
+    }
+  },
+  {
+    "input": 12,
+    "source_family": "ESConv-window-4",
+    "generator_group": "existing-27B-Q4",
+    "claims": 5,
+    "relations": 1,
+    "strict_format_valid": true,
+    "finish": "eos",
+    "parse_status": "strict_json",
+    "new_tokens": 722,
+    "generation_seconds": 370.3382243090309,
+    "RAW_epistemic_counts": {
+      "source_determined": 5
+    },
+    "FLAT_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 2,
+      "contradicted_by_cited_evidence": 1
+    },
+    "GCU_status_counts": {
+      "unresolved_neutral": 2,
+      "supported": 2,
+      "contradicted_by_cited_evidence": 1
+    },
+    "GCU_claim_changes": 0,
+    "located_claims": 5,
+    "source_AI_review_seven_dimensions": {
+      "coverage": "费用申请、求职与车辆限制覆盖；未考虑被升级成不知道。",
+      "actor_time_condition_information_type": "现实限制正确区别于偏好；先前知识范围未与 NLI statement 绑定。",
+      "relation_grounding": "把限制与知晓状态当作替代关系，端点不匹配。",
+      "required_update": "没有新的资格或行动决定可更新。",
+      "preservation": "未把支持者猜测当用户事实；未宣称愿意做新工作。",
+      "unsupported_inference_conservatism_cascade": "FLAT 对先前不知作矛盾判断过强/时域未绑定；问答前文缺失造成正确命题未决。",
+      "execution": "722 new tokens; 370.338 s; eos; strict_json; no retry"
+    }
+  }
+]

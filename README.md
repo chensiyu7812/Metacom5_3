@@ -1,3 +1,7 @@
+## 2026-12-06 本分支最新实际科研结果
+
+[12 次自然语言 GCU CPU 运行、NLI 语义诊断与逐项比较](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/gcu_natural_cpu_20261206/README.md)：实际 64 个命题、19 条关系，累计模型墙钟 101.55 分钟。GCU 无命题级增益，暂不扩大修正后端；完整私有案例与输出只登记 artifact manifest。以下 12 月 5 日入口为原交付时点记录。
+
 ## 2026-12-05 本分支最新科研交付
 
 [104对冻结AI盲评、J1语义、GCU公开摘要与48调用修订](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/blind_gcu_20261205/README.md)。包含描述性计数、可移植CPU测试、公开配置和私有artifact manifest。未解盲，不报告G0/G1优劣；完整私有材料及GCU推导不公开。下一轮Judge、48诊断及GCU实验仍待执行。以下旧时点入口保持历史身份。
