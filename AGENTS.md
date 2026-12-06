@@ -1,5 +1,26 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-06 released G0/G1 paired analysis; no new models
+
+B has explicitly released the map and raw seals after the original 104-pair AI
+review freeze. Verify the release/commitment and original hashes, then aggregate
+the frozen 104 reviews and 163 annotations without edits or re-scoring. Preserve
+the post-freeze J1 metadata-contact limitation. Use source-family paired analysis,
+not independent-view inference; report improvements, regressions, equal correct,
+equal material error, equal partial and unknown separately for all six dimensions.
+Separate material/severe errors, natural help and data sources; retain AI and
+exploratory-development status. [Actual paired results](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/g0g1_paired_20261206/README.md).
+
+The NLI diagnostic and GCU backend remain closed. Fallback paths (M0+R0, cosine
+retrieval, enhanced understanding, necessary clarification) are discussion only,
+not a mandatory pipeline or authorization for a router, labels, new data or model
+runs. Keep the historical all-M0+R0 PM failure visible. Preserve G1, J1 and BOTH
+distinct 48-call plans: PR80/81 formal understanding diagnostics and PR83 NOT_RUN
+Generator matching manifest. Public synchronization includes aggregate results
+and portable code only; unblinding maps and complete private evidence stay private.
+This explicit release supersedes the earlier blind-access restriction only for
+the released material and this frozen paired analysis; other locks remain closed.
+
 ## 2026-12-06 one-off evidence diagnostic after accepted PR82
 
 This diagnostic is now CLOSED: 218 new native NLI pairs, 32.444 s CPU model

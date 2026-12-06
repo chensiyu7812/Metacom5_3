@@ -1,3 +1,7 @@
+# 2026-12-06：G0/G1真实配对效果已完成
+
+[104视图／92来源家族的冻结AI评价配对结果](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/g0g1_paired_20261206/README.md)：B合法释放后归属原标签，行为落实12改善／5退化，但任一实质错误回复25→27、严重错误3→3。分来源的局部增益与退化均保留，不宣称整体可靠性提升。原104评价及163注释未改，无新模型调用；降级机制仅有限讨论。以下入口保留各自交付时点。
+
 ## 2026-12-06 最新交付：有限证据诊断已收口
 
 [218 个实际 CPU NLI 对、32 个旧失败逐项追踪与收口决定](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/nli_evidence_diagnostic_20261206/README.md)。自动补证有局部恢复，但 Oracle 充分证据下仍存在明确错误；停止该核验路线扩展，不安排新修复。Generator 四条件仅有 NOT_RUN 清单，等待 B 及既定实际实验。以下入口保留此前交付时点。
