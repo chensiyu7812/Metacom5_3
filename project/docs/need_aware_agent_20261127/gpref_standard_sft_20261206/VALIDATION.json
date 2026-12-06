@@ -1,0 +1,41 @@
+{
+  "status": "PASS_CPU_PREPARATION",
+  "tests": 31,
+  "pytest_seconds": 4.03,
+  "test_environment": "/opt/tokkio-data0/tokkio_envs/naa-semver-refchecker-py311/bin/python",
+  "command": "PYTHONNOUSERSITE=1 PYTHONPATH=project/src CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -m pytest -q -o addopts= project/tests/test_need_aware_gpref.py project/tests/test_naa_resource_learning_b.py",
+  "independent_reader": {
+    "status": "PASS",
+    "fit": 445,
+    "dev": 113,
+    "requests": 798,
+    "full_target_identity": true,
+    "prompt_and_gold_separation": true,
+    "old_seals_verified": true,
+    "source_joins": 562,
+    "gpu_started": false
+  },
+  "native_reader_encoded": 445,
+  "over_cap": 0,
+  "native_scorer_fixture": {
+    "status": "PASS_SYNTHETIC_PARSER_FIXTURES_ONLY",
+    "native_permutations_checked": 113,
+    "native_output_fixture_count": 339,
+    "all_missing_denominators_preserved": true,
+    "duplicate_rejected": true,
+    "model_calls": 0,
+    "capability_result": false
+  },
+  "compileall": "PASS",
+  "shell_syntax": "PASS",
+  "git_diff_check": "PASS",
+  "launch_without_approval": "Refused before any lock/device/model access; output directory was not created",
+  "initial_environment_attempts": [
+    "paper1-judges-py312: pytest absent; no test executed",
+    "distress_build: user-site huggingface_hub shadow caused collection error; final clean CPU environment passed"
+  ],
+  "model_calls": 0,
+  "gpu_runs": 0,
+  "formal_test_runs": 0,
+  "remote_CI": "Reported separately after publication; no tests disabled"
+}

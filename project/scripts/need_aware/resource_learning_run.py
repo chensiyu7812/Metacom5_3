@@ -811,6 +811,8 @@ def cmd_train_reader(a):
     rows = read_jsonl(a.fit)
     render_fit_rows(rows, a.store_root, a.tasks)
     T.validate_fit_rows(rows, forbidden_owners=set(Path(a.forbidden_owners).read_text().split()) if a.forbidden_owners else ())
+    if a.method == 'Gpref' and any(r['rejected'] or r['pair_mask'] for r in rows):
+        raise T.ContractError('Gpref is standard SFT: no rejected responses or pair loss')
     cfg = reader_cfg(a.method)
     plan = T.reader_plan(len(rows), cfg['gradient_accumulation'], cfg['epochs'], cfg['warmup_ratio'])
     cfg['warmup_steps'] = plan['warmup_steps']

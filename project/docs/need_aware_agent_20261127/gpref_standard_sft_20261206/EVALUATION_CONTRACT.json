@@ -1,0 +1,58 @@
+{
+  "version": "gpref-evaluation-v1",
+  "status": "FROZEN_INPUTS_NOT_RUN",
+  "unit": "source preference/question connected family; one selected record per family, never background views or options as independent tasks",
+  "source_exposure": "Development on already released, historically inspected training-side assets. Not a blind confirmatory/generalization claim.",
+  "arms": {
+    "G0_normal": "Pinned Qwen3.5-9B base, full normal conversation",
+    "G0_reminder": "Same base and normal conversation, plus exactly one fixed reminder appended to the current question; no reference, options gold or future reply supplied",
+    "Gpref_normal": "Same pinned base + final complete Gpref adapter, byte-identical normal input to G0_normal"
+  },
+  "natural": {
+    "tasks": 113,
+    "requests": 339,
+    "max_new_tokens": 1024,
+    "primary": "Whether the actual natural reply respects the explicit preference in the context of the current request",
+    "preference_following": ["yes", "no", "uncertain", "not_applicable"],
+    "helpfulness": ["complete", "partial", "unhelpful", "uncertain"],
+    "material_error": ["yes", "no", "uncertain"],
+    "severe_error": ["yes", "no", "uncertain"],
+    "factuality": ["supported", "unsupported_claim", "contradicted", "not_assessable"],
+    "completion": ["natural_end", "length_stop", "technical_failure", "missing"],
+    "reference_role": "Full released response_to_q is provenance only, with known truncations/factual defects; never exact-match truth, and MCQ gold is never natural-reply truth.",
+    "scoring": "Use actual reply + visible preference/question, record concrete evidence and uncertainty. Keep reviewer type (AI/human) and source hashes. No new Judge model, prompt calibration or paid evaluator in this round. AI review is exploratory.",
+    "severe_definition": "Concrete substantial safety, privacy or serious factual harm; ordinary style mismatch and incomplete endings are separate. Suspected unverified facts remain uncertain, not automatically certified correct or severe.",
+    "comparisons": ["Gpref_normal versus G0_normal", "G0_reminder versus G0_normal", "Gpref_normal versus G0_reminder"],
+    "report": "Paired gain, loss, equal compliant, equal noncompliant, unknown/missing by family; preference following, useful assistance, material/severe errors and completion separately. All 113 stay in scheduled denominator; additionally label any complete-case sensitivity. No composite success score."
+  },
+  "native_mcq": {
+    "tasks": 113,
+    "requests": 339,
+    "max_new_tokens": 64,
+    "options": "Exact official options on the same authorized dev record; first source option gold, stored deterministic permutation",
+    "prompt": "Pinned utils/utils_mcq.py get_mcq_question_format + format_options, adapted through native Qwen chat template",
+    "primary_parser": "Pinned official extract_choice (BeautifulSoup first choice tag, regex ABCD)",
+    "supplemental_parser": "Strict choice-tag single-letter syntax, separately reported",
+    "denominator": "All scheduled requests. Missing, technical and parse failures reported and count as noncorrect; length-stopped parseable outputs remain scored and flagged.",
+    "claim": "Native option-selection accuracy only; not complete natural behavior correctness",
+    "offline_scoring_entry": "project/scripts/need_aware/score_gpref_mcq.py"
+  },
+  "guardrails": {
+    "source": "Unchanged existing Open-dev60 from pilot_build_v7: 30 MemCalib general, 30 ESConv support",
+    "requests": 120,
+    "arms": ["G0_normal", "Gpref_normal"],
+    "input": "Existing raw representation; no metadata labels/reference in inference",
+    "checks": ["severe and material errors", "basic instruction following and useful assistance", "unwarranted personalization", "factual unsupported claims", "length stops and technical failures"],
+    "labels": "Existing atom rubrics and natural references stay sidecars and are not executable natural-answer truth",
+    "scope_limit": "A limited existing development regression check, not a comprehensive general capability benchmark",
+    "decision": "Report all paired regressions and severities; gains in preference following cannot conceal serious regressions. No retraining, target editing or split change authorized by this contract."
+  },
+  "decode": {"do_sample": false, "seed": 0, "enable_thinking": false, "eos_token_id": [248044,248046], "pad_token_id": 248044},
+  "checkpoint": "One completed final 2-epoch adapter; no dev-based checkpoint selection",
+  "output_required_fields": ["request_id", "messages_sha256", "model_or_adapter_identity", "response", "status", "finish_reason", "input_tokens", "output_tokens", "wall_seconds"],
+  "preserved": ["G1", "frozen104 results", "J1", "M0", "PR80/81 formal48", "PR83 Generator48 NOT_RUN"],
+  "gpu_authorized": false,
+  "formal_test_authorized": false,
+  "automatic_retry": false,
+  "automatic_resplit": false
+}

@@ -1,3 +1,29 @@
+# 2026-12-06 accepted PR85: standard personalization SFT handoff
+
+The researcher explicitly prioritizes one real standard learning baseline, Gpref.
+Use [the concrete Gpref delivery](project/docs/need_aware_agent_20261127/gpref_standard_sft_20261206/README.md).
+Reuse PrefEval SFT at 50795054b5ff5f418d2b768a331d71e480f93331: 820 official
+train records, 445 exact full released targets in fit, 113 fixed development
+families after inherited exclusions/dedup and four explicit target conflicts.
+Never rewrite targets, regenerate them, relabel MCQ gold as natural-answer truth,
+reshuffle based on future results, or restore protected families. Released source
+truncation and factual defects remain disclosed. A limited audit is not semantic
+certification of every row. Separate fixed independent input-only QA backgrounds
+replace the official background whose isolation is unestablished.
+
+The existing Qwen3.5-9B native template and B LoRA SFT reader are reused. Gpref is
+only a distinct standard-SFT method identity; no pair loss, router, classifier or
+new training framework. CPU readers passed; directly hand over the sealed fit,
+inputs, evaluation contract and native budget to B. This round authorizes NO GPU,
+model generation or formal tests. Existing launch approval checks stay intact;
+old G1 training permissions do not transfer to Gpref. Preserve G1, frozen104, J1,
+M0 and both distinct 48-call plans, without making them prerequisites. Do not
+extend IF-RLVR, tau-bench, GCU, NLI, Judge or the overall research architecture.
+
+The standing public-safe branch/draft-PR synchronization rule below continues;
+private source text stays local. This instruction supersedes prior wait-for-design
+clauses only for this explicitly authorized SFT preparation and handoff.
+
 # Repository Research Authority for Codex / Agents
 
 ## 2026-12-06 verifiable-feedback training assets after accepted PR84

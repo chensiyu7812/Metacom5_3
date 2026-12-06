@@ -1,0 +1,32 @@
+{
+  "epochs": 2,
+  "fit_file": "PRIVATE_BUNDLE/Gpref.fit.private.jsonl",
+  "fit_sha256": "0dab37f6ca86b0bfbe80cf9f4ffc755ab3223da1160e5227e11e23dff1a22c8a",
+  "gpu_authorized": false,
+  "gradient_accumulation": 16,
+  "learning_rate": 0.0001,
+  "lora": {
+    "alpha": 16,
+    "dropout": 0,
+    "r": 8,
+    "suffixes": [
+      "q_proj",
+      "v_proj",
+      "in_proj_qkv"
+    ]
+  },
+  "margin": 0.5,
+  "max_train_sequence": 12000,
+  "method": "Gpref",
+  "pair_weight": 0.1,
+  "plan": {
+    "steps_per_epoch": 28,
+    "total_steps": 56,
+    "warmup_steps": 3
+  },
+  "seed": 17,
+  "train_config_sha256": "18c57194b1f8488c6c6bd41e5dccb511248c16bfc9a050b2e549e42e580092cf",
+  "warmup_ratio": 0.05,
+  "warmup_steps": 3,
+  "weight_decay": 0
+}

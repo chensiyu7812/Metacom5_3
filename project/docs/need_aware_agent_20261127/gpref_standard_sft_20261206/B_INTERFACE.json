@@ -1,0 +1,64 @@
+{
+  "status": "CPU_READY_FOR_DIRECT_HANDOFF_NOT_GPU_AUTHORIZED",
+  "private_bundle": "/opt/tokkio-data0/naa/20261206/gpref_v1/build_final",
+  "fit": {
+    "name": "Gpref.fit.private.jsonl",
+    "sha256": "0dab37f6ca86b0bfbe80cf9f4ffc755ab3223da1160e5227e11e23dff1a22c8a",
+    "rows": 445,
+    "families": 445
+  },
+  "development": {
+    "natural_tasks": 113,
+    "mcq_tasks": 113,
+    "existing_open_dev_tasks": 60,
+    "requests": 798,
+    "all_status": "NOT_RUN"
+  },
+  "source_family_allocation_sha256": "96cce77c76d0631812ed0ddf25db094cbfdef4227c337623c6d77aa113eb843f",
+  "owning_private_seal": "2812c9692ec1171e2c76b3c12a3a12a83a0915f01e881a7a8b4121602186f32d",
+  "native_budget": "NATIVE_BUDGET.json",
+  "reader_receipt": "CHECK_READER.json",
+  "conservative_training_budget": "B_CONSERVATIVE_BUDGET.json",
+  "evaluation_contract": "EVALUATION_CONTRACT.json",
+  "training_entry": "bash project/scripts/need_aware/gpref_handoff.sh train BUNDLE NEW_RUN_DIR BOUNDED_APPROVAL_JSON",
+  "cpu_entry": "bash project/scripts/need_aware/gpref_handoff.sh check BUNDLE B_CPU_RECEIPT_DIR",
+  "reproduction_argv": [
+    "/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python",
+    "project/scripts/need_aware/prepare_gpref.py",
+    "--prefeval",
+    "/opt/tokkio-data0/naa/20261127/upstream/PrefEval",
+    "--old",
+    "/opt/tokkio-data0/naa/20261128/a_v11/wp4-final",
+    "--legacy",
+    "/opt/tokkio-data0/naa/resource_learning_20261202/a",
+    "--dolly",
+    "/opt/tokkio-data0/naa/20261206/gpref_v1/sources/databricks-dolly-15k.jsonl",
+    "--inventory",
+    "/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json",
+    "--policy",
+    "project/docs/need_aware_agent_20261127/gpref_standard_sft_20261206/POLICY.json",
+    "--exceptions",
+    "project/docs/need_aware_agent_20261127/gpref_standard_sft_20261206/TARGET_EXCEPTIONS.json",
+    "--open-dev",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_build_v7/eval",
+    "--out",
+    "NEW_PRIVATE_OUTPUT_DIRECTORY"
+  ],
+  "cpu_environment": {
+    "PYTHONPATH": "project/src",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1"
+  },
+  "native_mcq_scoring_environment": "/opt/tokkio-data0/tokkio_envs/naa-semver-refchecker-py311/bin/python",
+  "no_new_gate": "No old G1/104/J1/M0/48-call dependency, per-target semantic certification, new human approval or extra environment framework. Future GPU still requires its own explicit authorization as requested.",
+  "inference_binding": "B must bind final complete Gpref adapter identity and fixed base revision to Gpref_normal; no adapter exists yet.",
+  "source_limitations": [
+    "released incomplete target endings retained",
+    "ordinary source factual/preference errors not exhaustively screened",
+    "fixed dev is historically exposed exploratory development",
+    "guard60 is a limited general-assistance check"
+  ],
+  "gpu_authorized": false,
+  "formal_test_authorized": false
+}
