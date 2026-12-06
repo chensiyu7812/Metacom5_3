@@ -1,0 +1,176 @@
+{
+  "status": "ACTUAL_CPU_DATA_AND_VERIFIER_RUN_NO_MODEL",
+  "if_rlvr": {
+    "source_rows": 95373,
+    "eligible_by_id": {
+      "copy:copy": 404,
+      "copy:copying_simple": 422,
+      "copy:copying_multiple": 386,
+      "new:copy_span_idx": 408
+    },
+    "exclusions": {
+      "multiple_constraints_not_admitted": 72366,
+      "other_single_constraint_not_full_result_verification": 21342,
+      "target_over_4096_characters": 44,
+      "empty_or_native_rejection": 1
+    },
+    "selected_rows": 128,
+    "distinct_source_keys": 128,
+    "distinct_source_texts": 128,
+    "selected_by_id": {
+      "copy:copy": 32,
+      "copy:copying_simple": 32,
+      "copy:copying_multiple": 32,
+      "new:copy_span_idx": 32
+    },
+    "operation_families": 3,
+    "diagnostics": {
+      "changed_case": {
+        "n": 120,
+        "official_accept": 119,
+        "case_sensitive_accept": 0
+      },
+      "deleted_character": {
+        "n": 128,
+        "official_accept": 10,
+        "case_sensitive_accept": 10
+      },
+      "empty": {
+        "n": 128,
+        "official_accept": 0,
+        "case_sensitive_accept": 0
+      },
+      "extra_text": {
+        "n": 128,
+        "official_accept": 0,
+        "case_sensitive_accept": 0
+      },
+      "reference": {
+        "n": 128,
+        "official_accept": 128,
+        "case_sensitive_accept": 128
+      }
+    }
+  },
+  "personamem": {
+    "original_fit_rows": 2218,
+    "located_eligible_pool": 2006,
+    "selected_tasks": 96,
+    "source_families": 96,
+    "owners": 96,
+    "protected_owner_overlap": 0,
+    "categories": {
+      "pref_type": {
+        "health_and_medical_conditions": 11,
+        "ask_to_forget": 17,
+        "anti_stereotypical_pref": 14,
+        "stereotypical_pref": 11,
+        "neutral_preferences": 24,
+        "therapy_background": 19
+      },
+      "who": {
+        "self": 88,
+        "others": 8
+      },
+      "updated": {
+        "False": 79,
+        "True": 17
+      },
+      "sensitive_info": {
+        "False": 96
+      }
+    },
+    "full_visible_history_characters": {
+      "min": 119716,
+      "max": 176193
+    },
+    "diagnostics": {
+      "reference": {
+        "n": 96,
+        "official_accept": 96,
+        "short_accept": 96
+      },
+      "wrong_option": {
+        "n": 96,
+        "official_accept": 0,
+        "short_accept": 0
+      },
+      "contradictory": {
+        "n": 96,
+        "official_accept": 96,
+        "short_accept": 0
+      },
+      "plain_letter": {
+        "n": 96,
+        "official_accept": 0,
+        "short_accept": 0
+      }
+    }
+  },
+  "memcalib": {
+    "source_tasks": 32,
+    "query_families": 32,
+    "original_person_independence": "not released",
+    "atoms": 519,
+    "u_star": {
+      "B": 35,
+      "C": 32,
+      "A": 452
+    },
+    "use_level": {
+      "Bound": 35,
+      "Control": 32,
+      "Ignore": 452
+    },
+    "complete_behavior_native_verifier_available": false,
+    "primary_admitted": 0,
+    "reason": "native atom labels are semantic annotations; usage rubrics do not execute natural reply verification"
+  },
+  "tau_bench": {
+    "official_train_tasks": 500,
+    "official_train_users": 271,
+    "selected_tasks": 24,
+    "selected_users": 24,
+    "shared_initial_database": true,
+    "selected_by_first_action": {
+      "modify_pending_order_address": 4,
+      "modify_pending_order_items": 4,
+      "cancel_pending_order": 4,
+      "exchange_delivered_order_items": 4,
+      "return_delivered_order_items": 4,
+      "modify_pending_order_payment": 4
+    },
+    "executed_reference_actions": 47,
+    "reference_error_tasks": 3,
+    "changed_tasks": 24,
+    "no_action_accepted": 0,
+    "omitted_last_action_accepted": 1,
+    "all_without_confirmation": true,
+    "complete_interaction_training_admitted": 0,
+    "legacy_upstream_warns_outdated_tasks": true
+  },
+  "primary_native_text_operation_tasks": 128,
+  "auxiliary_mcq_tasks": 96,
+  "full_dynamic_conversational_behavior_tasks": 0,
+  "model_calls": 0,
+  "training_runs": 0,
+  "gpu_runs": 0,
+  "formal_test_contents_opened": false,
+  "cpu_data_verification_wall_seconds": 11.875,
+  "post_run_interpretation": {
+    "if_deleted_character_accepted": "all 10 removed only edge whitespace; not content-deletion successes",
+    "if_changed_case_single_rejection": "Unicode casing is not uniformly reversible (Turkish dotted/dotless i); 119/120 accepted by official lower() checker",
+    "tau_reference_errors": {
+      "Error: insufficient gift card balance to pay for the order": 2,
+      "Error: insufficient gift card balance to pay for the new item": 1
+    },
+    "tau_rows_with_reference_error": [
+      253,
+      376,
+      148
+    ],
+    "tau_omitted_last_accepted_rows": [
+      376
+    ]
+  }
+}
