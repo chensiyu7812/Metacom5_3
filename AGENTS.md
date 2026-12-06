@@ -1,5 +1,29 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-06 one-off evidence diagnostic after accepted PR82
+
+This diagnostic is now CLOSED: 218 new native NLI pairs, 32.444 s CPU model
+wall time, zero generative calls. Sufficient Oracle evidence still produced
+clear errors; stop expanding this NLI verification route and schedule no repair.
+The Generator manifest is NOT_RUN and grants no execution permission. Wait for
+B and the existing actual experiments; do not open a new research design.
+[Actual evidence and closure](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/nli_evidence_diagnostic_20261206/README.md).
+Private final seal: `48e13ca0edf41c38f369ef4fcfbb10dd6551a02f50d32ec41d0d7ae91f03f108`.
+
+The researcher accepted PR82 / 917d6db1e80908800a98190424e985c3a532bf02.
+Reuse the sealed 64 actual candidates and original legal visible input only.
+One fixed native NLI diagnostic is authorized: <=256 new deduplicated pairs,
+<=600 s cumulative CPU model wall time; no generative calls, training, downloads,
+GPU or external model APIs. Freeze comparison rules before running. Separate
+automatic neighbor evidence from source-AI Oracle evidence; never repair claim
+meaning or certify distorted original quotes. Preserve PR82 results and labels.
+Prepare only a NOT_RUN four-arm Generator connection manifest on existing inputs.
+No backend expansion, graph redesign, new classifier/loss or overall plan.
+After diagnosis and public-safe GitHub synchronization, close this work and wait
+for B and the already scheduled actual results. G1, frozen104, J1 and formal48
+remain unchanged. This instruction supersedes the closed PR82 CPU allowance only
+for this specifically bounded NLI diagnostic.
+
 ## 2026-12-06 bounded natural-language GCU CPU experiment
 
 This one-off run is now CLOSED: 12 generation attempts, zero retries, 141 native
