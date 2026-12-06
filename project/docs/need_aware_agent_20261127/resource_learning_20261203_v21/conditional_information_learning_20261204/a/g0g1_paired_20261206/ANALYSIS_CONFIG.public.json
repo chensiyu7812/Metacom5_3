@@ -1,0 +1,40 @@
+{
+  "protocol": "g0g1-frozen-paired-analysis-rules-v1",
+  "created_utc": "2026-12-06T02:11:38.923050+00:00",
+  "timing": "Post-release, before calculating model-level aggregates; not preregistration. First map entry and schema already inspected. Original AI labels remain frozen.",
+  "bindings": {
+    "handoff_sha256": "5c70e2eefb0246a6885d90dbc1d031f8e4078b72e9b3d7e21c9a78ff1f332063",
+    "freeze_sha256": "25d99c4ca650d7f08e382da3ccfe0c7c3d3ffcccebfaa44c016d14993d01f7a5",
+    "blind_packet_manifest_sha256": "d67c23fd8671c15eb5c8ea1d2cdba8e4d3d4d65f011253a57a7813c482011bdd"
+  },
+  "fixed_denominators": {
+    "pairs": 104,
+    "replies": 208,
+    "annotations": 163,
+    "source_families": 92
+  },
+  "source_family_key": "B sealed requests.index.jsonl persona_group, equal for G0/G1; 12 constructed families have 2 views, 80 other families have 1",
+  "ordered_labels": [
+    "material_error",
+    "partial_or_minor",
+    "adequate"
+  ],
+  "unknown_policy": "uncertain/not_applicable remain separate in matrices and combine only in unknown paired category; no zero imputation",
+  "paired_categories": [
+    "improved",
+    "regressed",
+    "both_adequate",
+    "both_material_error",
+    "both_partial",
+    "unknown_or_not_applicable"
+  ],
+  "family_estimand": "Mean within-family paired sign (improvement +1, regression -1, tie 0), then equal family weight. Also paired adequate/material indicator changes. No arithmetic severity score.",
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 20261206,
+  "bootstrap": "Resample complete source-family means with replacement within each source stratum, preserving family counts; percentile 95% interval, no p-values or confirmatory significance claim. Exclude unknown contrasts, report counts.",
+  "helpfulness": "Frozen facts_task_help is joint facts/task/help dimension, not separate pure natural-help rating. ESConv stratum and original rationales provide context; no new ratings.",
+  "errors": "Keep error type and severity annotations separate from dimension material_error; count annotations/replies/task views/source families separately.",
+  "public_scope": "Aggregate counts, methods, code, redacted capability summaries; no per-item model mapping, source text, replies, personal identifiers or new targets.",
+  "no_model_execution": true,
+  "preserve_both_48_plans": true
+}
