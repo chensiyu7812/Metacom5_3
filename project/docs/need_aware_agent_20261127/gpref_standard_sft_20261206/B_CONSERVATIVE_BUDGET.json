@@ -1,0 +1,21 @@
+{
+  "steady_tokens_per_s": 1587.3,
+  "first_step_overhead_s": 171,
+  "load_s": 26.0,
+  "tokens_per_arm": 2378158,
+  "forwards": 890,
+  "expected_s": 1706,
+  "upper_s": 7090,
+  "worst_s": 9163,
+  "cap_s": 9500,
+  "covered": true,
+  "smoke8k_peak_reserved_GiB": 24.86,
+  "smoke8k_max_seq": 8330,
+  "rule": "expected = load + tokens/steady + first-step overhead + save; upper = tokens at steady/4 + 1 s per forward; worst = 1.25 x upper + 300; covered iff worst <= cap",
+  "status": "ESTIMATE_NOT_AUTHORIZATION",
+  "source_function": "resource_learning_run.t1_budget",
+  "source_commit": "009310c1335e1dc92dfb55777e2dffcc9de413a1",
+  "source_code_sha256": "e2f299d545f3f4245e3899975fdb31c2d91fad915b4aca88f08271b07b232987",
+  "source_smoke_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+  "scope": "Training only. Conservative existing B rule; new Gpref hardware timing not measured."
+}

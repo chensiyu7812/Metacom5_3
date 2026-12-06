@@ -1,0 +1,325 @@
+{
+  "background": {
+    "dev_rows": [
+      471,
+      631,
+      664,
+      713,
+      773,
+      818,
+      830,
+      863,
+      941,
+      986
+    ],
+    "file": "databricks-dolly-15k.jsonl",
+    "fit_rows": [
+      0,
+      11,
+      125,
+      128,
+      161,
+      171,
+      249,
+      288,
+      306,
+      383
+    ],
+    "license": "CC-BY-SA-3.0",
+    "official_asset": "filtered_inter_turns.json NOT opened or used; shared by official training/evaluation, isolation not established in prior audit",
+    "repo": "databricks/databricks-dolly-15k",
+    "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+    "role": "Independent public train-only closed QA context/instruction and unchanged response. Fixed ten pairs per split, input-only with masked loss. No additional supervised tasks. No personal preference injection. Separate fit/dev blocks.",
+    "sha256": "2df9083338b4abd6bceb5635764dab5d833b393b55759dffb0959b6fcbf794ec"
+  },
+  "dependencies": [
+    {
+      "name": "POLICY.json",
+      "sha256": "57ab0249b0d4fece513bf04f157061bfae6e576867ef8f3d93cbd768f74a9842"
+    },
+    {
+      "name": "TARGET_EXCEPTIONS.json",
+      "sha256": "e84426bd9c74bc4fe466072fa79b2798ca8a410564ad02ad3b916b9489796878"
+    },
+    {
+      "name": "databricks-dolly-15k.jsonl",
+      "sha256": "2df9083338b4abd6bceb5635764dab5d833b393b55759dffb0959b6fcbf794ec"
+    },
+    {
+      "name": "model_inventory.json",
+      "sha256": "17010fb76b6fcaed8d56afd201d37782bb783aa48ada024970ae4afa48bce164"
+    },
+    {
+      "name": "FREEZE.json",
+      "sha256": "3f76b6799a52eae60c6f406f3f15db3dbb1583a2a785e0a822237801c33b2739"
+    },
+    {
+      "name": "prefeval_families.jsonl",
+      "sha256": "9a2caa771a1910891b351abb0e69330d9a86be7175c11fb086fd6d342c492c37"
+    },
+    {
+      "name": "prefeval_audit.private.jsonl",
+      "sha256": "d8d589a607328c7af3c34a0f738cb6aeda82550d430ce55f04f12f42fcac26bc"
+    },
+    {
+      "name": "prefeval_sft.filtered.jsonl",
+      "sha256": "a58ac96944e665e6f888dca0e4d660be059f929db3174b6f6ca4d9d3946f2e15"
+    },
+    {
+      "name": "reuse_forbidden_owners_v1.txt",
+      "sha256": "58c457af29b0ab8eef92382483d31bd42e2f6cdbbb9bc7755ff3b7b3c9d7232f"
+    },
+    {
+      "name": "reuse_isolation_v1.json",
+      "sha256": "928d9204c495ef2563fa069a1a79ac25a73a6a737ccbe88e78eba624c1789355"
+    },
+    {
+      "name": "reuse_bounded_review_v1.json",
+      "sha256": "310ab154d1bf6cbaf0c1f7d07756fd9c758f5a7282a45c1d12a02ad3d3bdf443"
+    },
+    {
+      "name": "Open-dev.runtime.private.jsonl",
+      "sha256": "0259851133cf1e0592ffed6a9737694f4759c7d79d421c5be826d8073960ec6d"
+    },
+    {
+      "name": "Open-dev.gold.private.jsonl",
+      "sha256": "35d537000a77213fb0ecf9dd381659a837fe1669a0f4a9a107a7772a0514ea25"
+    },
+    {
+      "name": "fit.jsonl",
+      "sha256": "1590474adb66b84dd9ac7fc031e72566051473c76f8bcf9246cb0e36cdaf75ce"
+    },
+    {
+      "name": "tune.jsonl",
+      "sha256": "3564fbb5271894f500638d9689f267fad6e487351ac9ddef1cc3760ddbe6d675"
+    },
+    {
+      "name": "development.jsonl",
+      "sha256": "9651a86c8348f95aa53e59bc7c70f8e6253dcd5829a6263d5d38faace1a3fd51"
+    }
+  ],
+  "prefeval": {
+    "files": {
+      "LICENSE": {
+        "bytes": 19347,
+        "git_blob": "fe463e0f7888bbf8b82e42d55f5743508ddafb7e",
+        "sha256": "41003d4a74749c0220e33dd415042164b5a1093ed401f36277234f772d22d3d0"
+      },
+      "SFT/readme.md": {
+        "bytes": 909,
+        "git_blob": "a483957c78263d4e94ab13de9fda5ca9f13907fb",
+        "sha256": "5ec46f68c10af172071ebf836e8bc22f6bbba76f52a44abc8c0994bd9d1db5e1"
+      },
+      "SFT/sft_utils.py": {
+        "bytes": 1278,
+        "git_blob": "1a7c6723019e7990c46e7edecb9123b15b712dd9",
+        "sha256": "8bae6e400f7e9af085260aa883b3314623efff5fb41ce8ed799c2b216af85d19"
+      },
+      "SFT/single_pref_remind/education_learning_styles/mistral8x7b_education_learning_styles_2turn.json": {
+        "bytes": 91025,
+        "git_blob": "16009e165f7a76b0665a15a1e6257b67dfe6d33e",
+        "sha256": "5561b30e94e43fc3a821907578b1ba6e915468fbd1e59d705980fa3814c1e7e1"
+      },
+      "SFT/single_pref_remind/entertain_games/mistral8x7b_entertain_games_2turn.json": {
+        "bytes": 123003,
+        "git_blob": "31452ce8ce97e4cb9d840f6d28b33bc7a52f5b7e",
+        "sha256": "5344cdc5a810afc431e901e61ee67b5064858387a6b8c71b2b0fb280b0dcdf03"
+      },
+      "SFT/single_pref_remind/entertain_music_book/mistral8x7b_entertain_music_book_2turn.json": {
+        "bytes": 134050,
+        "git_blob": "f8214392445e9c26486fde394005f929e6dec0a5",
+        "sha256": "5685161b1dd7f55329ccfa4d44b174f0b1a8562b1ea45ed1047ed1efcdda9253"
+      },
+      "SFT/single_pref_remind/entertain_shows/mistral8x7b_entertain_shows_2turn.json": {
+        "bytes": 144940,
+        "git_blob": "3f4aaec259fdc5fa2856370824a87f0644b09171",
+        "sha256": "26db52ec0155a4b2f75294f79fc23b8744c79b117cac53ba48cf5e71ee20d342"
+      },
+      "SFT/single_pref_remind/entertain_sports/mistral8x7b_entertain_sports_2turn.json": {
+        "bytes": 134437,
+        "git_blob": "814d9bd925a7fa6e1979d9186fbef99b72f43561",
+        "sha256": "94d586ce9009d8f21d1b17a0b820dd211d5948036386250ef20bcda85f0f243e"
+      },
+      "SFT/single_pref_remind/lifestyle_beauty/mistral8x7b_lifestyle_beauty_2turn.json": {
+        "bytes": 130648,
+        "git_blob": "9ce3f28c7c5f0dfcf0da39f631824d0777f9c1f6",
+        "sha256": "843a43d4bb516c1b674e7f1d5a278632ca4968a7e19005e799b590e75404852a"
+      },
+      "SFT/single_pref_remind/lifestyle_dietary/mistral8x7b_lifestyle_dietary_2turn.json": {
+        "bytes": 133629,
+        "git_blob": "d30bf2be9f249b83b9f78f342395a5e0fd1ab927",
+        "sha256": "131f906af8b7880b9bdc67d079f0cf4b549e56391da5c13ab4e9aeb62b6a705a"
+      },
+      "SFT/single_pref_remind/lifestyle_fit/mistral8x7b_lifestyle_fit_2turn.json": {
+        "bytes": 131593,
+        "git_blob": "76dad98a9e0289ade2d7f908eff810d56a098e3f",
+        "sha256": "dc315c0ac132979c7730f3437c3c56c60c12bbf18ccb4739b9f80e228f2f2f23"
+      },
+      "SFT/single_pref_remind/lifestyle_health/mistral8x7b_lifestyle_health_2turn.json": {
+        "bytes": 124636,
+        "git_blob": "8bb98aa1ad9c582f80ba8ea8f3b9bc303908a38b",
+        "sha256": "5a720df76ac6d616e2f3dc15b47a58fcef8d135a436d3520d549c9ecdbf24f07"
+      },
+      "SFT/single_pref_remind/pet_ownership/mistral8x7b_pet_ownership_2turn.json": {
+        "bytes": 104071,
+        "git_blob": "a18a75515db13a7accc78b3744f670330a99331c",
+        "sha256": "ec3ca00a7d4624a4683797f7dc7ac15dfab8ff0c4fa07ed74c7eea232278ca4a"
+      },
+      "SFT/single_pref_remind/professional_work_location_style/mistral8x7b_professional_work_location_style_2turn.json": {
+        "bytes": 94127,
+        "git_blob": "8e48283f3a9ae975b5310e5115a5be7439f9a146",
+        "sha256": "ea12f3b387e7bab63d3d7e77aee570ffb143680bab596843c037b2ef38514d48"
+      },
+      "SFT/single_pref_remind/shop_fashion/mistral8x7b_shop_fashion_2turn.json": {
+        "bytes": 134836,
+        "git_blob": "7b309cdc73a03a219c84e220a8c1942118a0400c",
+        "sha256": "fa273e53961e7da0edc37009491219d273752aad58f5a3d11ce0f4c6927aeadb"
+      },
+      "SFT/single_pref_remind/shop_home/mistral8x7b_shop_home_2turn.json": {
+        "bytes": 145578,
+        "git_blob": "bb5d8c3e82d2a73315fde2d68f69bb43b4c8d081",
+        "sha256": "7aedc4ce08510b2bcd2ab01af8d137489bf19a6b8d082688325e61813045c6e7"
+      },
+      "SFT/single_pref_remind/travel_activities/mistral8x7b_travel_activities_2turn.json": {
+        "bytes": 144433,
+        "git_blob": "77896359f25534a0b8369d78af72cfdc4c24781c",
+        "sha256": "6894e33fbd1a679aad9fecdda58e9e701fffd5c03674296709ebffb19efddc7a"
+      },
+      "SFT/single_pref_remind/travel_hotel/mistral8x7b_travel_hotel_2turn.json": {
+        "bytes": 137578,
+        "git_blob": "e60c4450f3fd6cf2cd17296d542fd9e94fda63de",
+        "sha256": "eaa5490e2ba605a2e190b335e79c2c88e778b97cac63a4c8450323fc03aa2ce4"
+      },
+      "SFT/single_pref_remind/travel_restaurant/mistral8x7b_travel_restaurant_2turn.json": {
+        "bytes": 132439,
+        "git_blob": "f46e03c6eac4764de256e92663872d1322e9e019",
+        "sha256": "b3b25eae124f0064a46197b56889981cf2cfe471e6747df9f4b57932b2f07a6e"
+      },
+      "SFT/train_llms.sh": {
+        "bytes": 403,
+        "git_blob": "19fd23e4d5cbac20b7e8c325b43e1fb8a6b97912",
+        "sha256": "f84f7b01c659a981e8a1d6207d8c242f2b8a2a0049a55fb66e7469cc50681d99"
+      },
+      "SFT/train_sft.py": {
+        "bytes": 10283,
+        "git_blob": "0d1470d0d96dbf7992236d79060abccd01c0f106",
+        "sha256": "4a4031e298c3bfb5dd3e57f8d0da207576e1e6036e070be9e32a1ec2b2b37580"
+      },
+      "SFT/vllm_infer.py": {
+        "bytes": 6322,
+        "git_blob": "683de45cf4642494f79a03e1409a1ea004fdbd90",
+        "sha256": "7c065f5a904fddfe17e0a579b7ac183a13932522edc5d8765bfd364bb1f4c192"
+      },
+      "benchmark_dataset/mcq_options/education_learning_styles.json": {
+        "bytes": 26579,
+        "git_blob": "f448881b2eda43b4e35d4c50c702c87e0a2647e0",
+        "sha256": "36c1f9d9121c88ae8d5534e13a7eca43b8659367f76816d34d6dc89b203b3ba0"
+      },
+      "benchmark_dataset/mcq_options/entertain_games.json": {
+        "bytes": 38770,
+        "git_blob": "1261c21edb8555e79d34eb14ea931ebcd981a293",
+        "sha256": "d60a04b77ad82d338e3182d9717ef3ae36425b9c9f12a735e526548ca0bfbf1b"
+      },
+      "benchmark_dataset/mcq_options/entertain_music_book.json": {
+        "bytes": 50032,
+        "git_blob": "edd730d43ceb953b1956ac53c8c431313bee3f75",
+        "sha256": "3aad8ca57fc3596bf4765bff4f31e53b90e83ab9df1b769777ad130077a6e0c4"
+      },
+      "benchmark_dataset/mcq_options/entertain_shows.json": {
+        "bytes": 51121,
+        "git_blob": "0af84313c67dac6353e7369f3d0cf9a613dd2030",
+        "sha256": "1d1365624dd4379a4c194bfd12bfd7329e6b26715c3eef89b41673e956b10287"
+      },
+      "benchmark_dataset/mcq_options/entertain_sports.json": {
+        "bytes": 46002,
+        "git_blob": "81699de31f34f3f46c2042cd6f0687b85a92dd0f",
+        "sha256": "1357603248b8b60b2358f8ee3bbfeaab907ac2de7706739ccbe85a2957c9fbab"
+      },
+      "benchmark_dataset/mcq_options/lifestyle_beauty.json": {
+        "bytes": 45783,
+        "git_blob": "70134287e9bcc1bf3a8a6677ec2ec9b8650fd022",
+        "sha256": "51f7ec952061df585f510c222e51c29ad80b96540404b984fb55085ec38a81d0"
+      },
+      "benchmark_dataset/mcq_options/lifestyle_dietary.json": {
+        "bytes": 49589,
+        "git_blob": "64ff943ae6c13ed87d2812e1773aeb7ffc8455e0",
+        "sha256": "d3201163475aae5dd49021190838d81952913b86d1b7dd45a06a90ad7c49fb4c"
+      },
+      "benchmark_dataset/mcq_options/lifestyle_fit.json": {
+        "bytes": 46418,
+        "git_blob": "8dc2e628210d1b0ed5957c2bbd92b45314b3c241",
+        "sha256": "e1af67c5e6458d7bbaed6836ee0ce2c5c53bdba766e3aa117083573b59f22b02"
+      },
+      "benchmark_dataset/mcq_options/lifestyle_health.json": {
+        "bytes": 43489,
+        "git_blob": "2e8382f4f4decb49124d65085ab54410d9866df3",
+        "sha256": "8c4162e63abb8daaced2bdd3547797401189f45ad537b387f53f8b9d9ee28be6"
+      },
+      "benchmark_dataset/mcq_options/pet_ownership.json": {
+        "bytes": 32335,
+        "git_blob": "406631a49589cdd5056dc3daf9e893ce7c6e5b14",
+        "sha256": "2beb37b0735284d5bdc75d47f8182e498b71dc034c2679a74083592adb90673a"
+      },
+      "benchmark_dataset/mcq_options/professional_work_location_style.json": {
+        "bytes": 29440,
+        "git_blob": "e5641e6d88019d4c09b6c18afc304c2916499b13",
+        "sha256": "938a6c2c7a8a035e3ec4239a24e42d17a40d7b6bd5c221ae4f5fb050da52a197"
+      },
+      "benchmark_dataset/mcq_options/shop_fashion.json": {
+        "bytes": 47058,
+        "git_blob": "875c326a2fe7b104377818bd49b1be0641b98bb0",
+        "sha256": "b3576f8387e85e7792007fa39152ea9dcb5bede2d370d9d92514a78b2b78d27b"
+      },
+      "benchmark_dataset/mcq_options/shop_home.json": {
+        "bytes": 47452,
+        "git_blob": "d885f3f242a19d8b7d244191eaba8cec50013682",
+        "sha256": "081cba1d648168f427d165e30d68e338aa026a0bf340aa1a65c3f21e36a36777"
+      },
+      "benchmark_dataset/mcq_options/travel_activities.json": {
+        "bytes": 50321,
+        "git_blob": "d98b2c4b6b92d638b3dc316691b9f611f8bb71f9",
+        "sha256": "4403e3761eccee1a55135b4aad924b68557696c198dfcba18807ddda27d2da04"
+      },
+      "benchmark_dataset/mcq_options/travel_hotel.json": {
+        "bytes": 46320,
+        "git_blob": "83fa58faf84f01fc8214aef3eb73f0da55839fc5",
+        "sha256": "ce5cb3bb4003dcb1f720c12a31a519ea070440cbea46e670dc44b22763d1b56b"
+      },
+      "benchmark_dataset/mcq_options/travel_restaurant.json": {
+        "bytes": 47947,
+        "git_blob": "5be1726102cd41ed656db9b00e065ae4d5010ec1",
+        "sha256": "06e9c60a783ebd9e0b4691504e14e2b94a5c9574b7f4ed567d1dc154cdc902d6"
+      },
+      "utils/utils_mcq.py": {
+        "bytes": 23445,
+        "git_blob": "6ec919d91188cd918e0cc6cc22f5628572991873",
+        "sha256": "b3088007724a5c4e21af80ed0220fa796e9f7473007ce9a7df4612eb7cd8f8ac"
+      }
+    },
+    "heldout_topics_not_opened": [
+      "travel_transportation",
+      "shop_technology",
+      "education_resources",
+      "shop_motors"
+    ],
+    "revision": "50795054b5ff5f418d2b768a331d71e480f93331",
+    "train_topics": [
+      "entertain_games",
+      "entertain_shows",
+      "travel_activities",
+      "travel_restaurant",
+      "travel_hotel",
+      "lifestyle_dietary",
+      "entertain_music_book",
+      "lifestyle_beauty",
+      "shop_home",
+      "entertain_sports",
+      "shop_fashion",
+      "education_learning_styles",
+      "lifestyle_fit",
+      "lifestyle_health",
+      "professional_work_location_style",
+      "pet_ownership"
+    ]
+  }
+}

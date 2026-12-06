@@ -1,0 +1,73 @@
+{
+  "cap_role": "effective",
+  "compute_parity": "G1 and G2 run every chosen and rejected forward; G1 pair coefficient 0",
+  "contract": {
+    "examples": 445,
+    "groups": 445,
+    "l2_groups": 0,
+    "l2_two_way_pair_groups": 0,
+    "owners": 445,
+    "rejected_per_row": {
+      "0": 445
+    },
+    "rows_sha256": "45b7daec0af9234a3b3ea401576fdb1e0c2bf2bff7a3bbefd70397a4418e16bf",
+    "schema": "naa-rl-train-fit-v1",
+    "source_type": {
+      "L1": 445
+    },
+    "split": {
+      "fit": 445
+    },
+    "valid_pairs": 0,
+    "with_rejected": 0
+  },
+  "cpu_seconds": 8.4,
+  "deployment_evidence_min": 6000,
+  "deployment_reference": "WP3 confirm materialize: E0 Qwen input p50 6,633 / p95 8,133; B1 p50 8,547",
+  "encoded": 445,
+  "evidence_tokens_by_source_type": {},
+  "executor_checkout_head": "efe10254c14353c0880528b3248ff06511129549",
+  "fit_sha256": "0dab37f6ca86b0bfbe80cf9f4ffc755ab3223da1160e5227e11e23dff1a22c8a",
+  "max_train_sequence": 12000,
+  "over_cap_examples": [],
+  "over_cap_refused": 0,
+  "plan": {
+    "steps_per_epoch": 28,
+    "total_steps": 56,
+    "warmup_steps": 3
+  },
+  "plumbing": false,
+  "prompt_equals_inference_chat_ids": true,
+  "protocol": "naa-rl-check-reader-v1",
+  "rejected_forwards_per_epoch": 0,
+  "render": {
+    "as_given": 445
+  },
+  "seq_tokens": {
+    "max": 2809,
+    "p50": 2695,
+    "p95": 2735
+  },
+  "smoke_budget": {
+    "basis": "8k smoke G1 3905565 tokens / 2631.88 s = 1483.9 tok/s (steady 1587.3), load 26.0 s, first-step overhead 171 s",
+    "margin": 1.25,
+    "memory_note": null,
+    "memory_within_smoke": true,
+    "planned_s": 1810,
+    "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+    "reserve_s": 300.0,
+    "short_sequence_note": "smoke rows were ~8k; per-token cost of short rows (Gclean) is extrapolated, hence the margin; the trainer hard deadline still bounds the run",
+    "smoke_max_seq": 8330,
+    "smoke_peak_reserved_GiB": 24.86,
+    "steady_tokens_per_s": 1587.3,
+    "tokens_per_arm": 2378158,
+    "tokens_per_s": 1483.9,
+    "worst_s": 2562
+  },
+  "time_bound": {
+    "basis": "WP2 Qwen35 prefill 5298 tok/s / 4 (fwd+bwd+recompute)",
+    "seconds_per_arm": 1796,
+    "tokens_per_arm": 2378158
+  },
+  "turn_end": 248046
+}

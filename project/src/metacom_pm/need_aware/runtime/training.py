@@ -579,7 +579,7 @@ def train_reply(model, encoded, cfg, *, guard, device='cpu', clock=time.monotoni
 # "mean_valid"), unlike train_reply (U3), which divides by the step size; train_reply is unchanged.
 READER_SCHEMA = 'naa-rl-train-fit-v1'
 READER_TRAINER_VERSION = 'naa-rl-reader-trainer-v1'
-READER_METHODS = ('G1', 'G2', 'Gclean')   # Gclean (researcher 12-02): same tasks/targets/steps as G1, clean-evidence inputs
+READER_METHODS = ('G1', 'G2', 'Gclean', 'Gpref')   # Gpref: separate standard PrefEval SFT identity; same SFT engine.
 SOURCE_TYPES = ('L1', 'L2', 'L3')
 
 
@@ -642,7 +642,7 @@ def train_reader(model, epochs_encoded, cfg, *, guard, device='cpu', clock=time.
     import torch
     from . import lora as LORA
     if cfg['method'] not in READER_METHODS:
-        raise ValueError('method must be G1, G2 or Gclean')
+        raise ValueError('unknown reader method')
     torch.manual_seed(cfg['seed'])
     named = LORA.trainable(model)
     params = [p for _, p in named]
