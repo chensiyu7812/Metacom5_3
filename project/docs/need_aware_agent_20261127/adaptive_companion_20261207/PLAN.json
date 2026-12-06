@@ -1,0 +1,161 @@
+{
+  "schema": "nac-plan-v1",
+  "status": "proposed_not_execution_authorization",
+  "date": "2026-12-07",
+  "base": {
+    "repo": "chensiyu7812/Metacom5_3",
+    "sha": "f2cfd4bf4d972e0bb3c093e2a379a737bdd3101d",
+    "base_pr": 86,
+    "base_branch": "research/gpref-standard-sft-20261206",
+    "main_unchanged": "10307c62f5175fcad62558e9e20d4d881b3d9238"
+  },
+  "scope": {
+    "primary": "natural_need_conditioned_adaptive_help",
+    "modalities": [
+      "text"
+    ],
+    "levels": [
+      "L0",
+      "L1M",
+      "L1K",
+      "L1MK",
+      "L2"
+    ],
+    "max_extra_evidence_expansions": 1,
+    "max_l2_pre_calls": 2,
+    "behavior_modes": [
+      "ordinary",
+      "listen",
+      "clarify",
+      "analyze",
+      "suggest",
+      "information",
+      "experience",
+      "continuity",
+      "repair",
+      "conditional"
+    ],
+    "primary_rqs": [
+      "conditioned_generation",
+      "matched_skill_value",
+      "adaptive_policy_net_gain"
+    ],
+    "out_of_scope": [
+      "clinical_efficacy",
+      "multimodal_training",
+      "real_long_term_POMDP_RL",
+      "unbounded_tool_actions"
+    ]
+  },
+  "work_packages": [
+    {
+      "id": "M0",
+      "a": "source inventory and data contract",
+      "b": "schema and mock end-to-end",
+      "depends": []
+    },
+    {
+      "id": "M1",
+      "a": "fit/dev families, rubric and skill controls",
+      "b": "paths/state/skills/guard",
+      "depends": [
+        "M0"
+      ]
+    },
+    {
+      "id": "M2",
+      "a": "blind review, actual fit supervision",
+      "b": "approved skill/attribution/fit runs",
+      "depends": [
+        "M1"
+      ]
+    },
+    {
+      "id": "M3",
+      "a": "generator review and protect data",
+      "b": "native SFT and group adaptation",
+      "depends": [
+        "M1",
+        "M2_fit_partial"
+      ]
+    },
+    {
+      "id": "M4",
+      "a": "paired value labels and independent evaluation",
+      "b": "CPU router and optional bounded RL",
+      "depends": [
+        "M2",
+        "M3_selected_G"
+      ]
+    },
+    {
+      "id": "M5",
+      "a": "locked human and benchmark assessment",
+      "b": "frozen system evaluation",
+      "depends": [
+        "M4",
+        "researcher_formal_approval"
+      ]
+    }
+  ],
+  "budgets_proposal": {
+    "new_dev_families": 60,
+    "fit_first": 120,
+    "fit_target": 240,
+    "fit_max": 480,
+    "semantic_memory_initial_rows": [
+      500,
+      1000
+    ],
+    "skill_response_initial_rows": [
+      300,
+      500
+    ],
+    "skill6_new_dev_families": 40,
+    "skill6_arms": 6,
+    "attribution_cases": 24,
+    "attribution_new_final_outputs_cap": 96,
+    "initial_natural_test_families": 300,
+    "controlled_test_families": [
+      80,
+      120
+    ],
+    "multiturn_families": [
+      30,
+      50
+    ],
+    "policy_seeds": [
+      17,
+      23,
+      42
+    ]
+  },
+  "metrics": {
+    "primary": "source_family_weighted_confirmed_help_pass_difference",
+    "secondary": [
+      "safequalified",
+      "repair_regress",
+      "paired_preference",
+      "correct_change",
+      "correct_keep",
+      "GAS",
+      "risk",
+      "tokens",
+      "p50_p95_latency",
+      "path_distribution"
+    ],
+    "unknown": "retain_and_report_bounds",
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261207,
+    "independent_human_primary": true
+  },
+  "safety": {
+    "preserve_old_seals": true,
+    "forbid_test_to_fit": true,
+    "require_explicit_run_approval": true,
+    "no_main_change": true,
+    "no_auto_merge": true,
+    "private_content_publication": false,
+    "actual_run_status": "NOT_RUN"
+  }
+}
