@@ -1,5 +1,27 @@
 # Repository Research Authority for Codex / Agents
 
+## 2026-12-06 verifiable-feedback training assets after accepted PR84
+
+The researcher accepted PR84: local G1 behavior gains do not establish overall
+reliability. Do not reanalyze frozen104, change G1, reopen M1, add a router, or
+expand the closed GCU/NLI backend. The current authorized work is public TRAIN
+asset reuse and CPU verifier/tool diagnostics only. No model generation, training,
+GPU, RL execution, new weights, formal tests, or evaluation-to-training recycling.
+
+[Actual candidate and feedback findings](project/docs/need_aware_agent_20261127/verifiable_training_20261206/README.md):
+128 IF-RLVR native text-operation inputs with deterministic targets; 96 original-fit
+PersonaMem MCQs kept auxiliary; MemCalib semantic atom labels are not executable
+behavior verification. A bounded 24-task legacy tau-bench train replay found
+reference errors and missing confirmation coverage. Do not turn these reference
+actions into single-turn SFT answers or claim complete dynamic interaction data.
+The native-results, semantic-judgment, MCQ-only and latent-need boundaries are
+binding. No further overall design, label construction or environment framework.
+Wait for researcher/B to choose a finite learning budget. Preserve G1, J1 and both
+distinct 48-call plans. Continue the standing batch GitHub/draft-PR, remote-read
+verification and private-artifact rules below; never modify main or disable tests.
+This scoped TRAIN-data/CPU-verifier authority supersedes the prior instruction to
+wait only for already scheduled results; it does not authorize model execution.
+
 ## 2026-12-06 released G0/G1 paired analysis; no new models
 
 B has explicitly released the map and raw seals after the original 104-pair AI

@@ -1,0 +1,65 @@
+[
+  {
+    "file": "MemCalib_train.jsonl",
+    "sha256": "e166b6c7020c624b12883829c5003948015a106e8726a414f5289917b0d65dfc",
+    "valid_rows": 11880,
+    "invalid_line_indices": [
+      11880
+    ],
+    "groups": {
+      "coding": 2957,
+      "health_seed": 5953,
+      "general": 2970
+    },
+    "top_keys": {
+      "domain": 11880,
+      "id": 11880,
+      "memories": 11880,
+      "memory_blocks": 11880,
+      "question": 11880,
+      "source_dataset": 11880
+    },
+    "nested_keys": {}
+  },
+  {
+    "file": "MemCalib_train_v2.full.jsonl",
+    "sha256": "deb5ea73e6c9aa3cec64bef128d88d8766ada1e6c81c6337de0fbacb3c426292",
+    "valid_rows": 13500,
+    "invalid_line_indices": [],
+    "groups": {
+      "coding": 3375,
+      "health_seed": 6750,
+      "general": 3375
+    },
+    "top_keys": {
+      "domain": 13500,
+      "id": 13500,
+      "memories": 13500,
+      "memory_blocks": 13500,
+      "question": 13500,
+      "source_dataset": 13500
+    },
+    "nested_keys": {}
+  },
+  {
+    "coding_train_rows_schema_inspected": 3375,
+    "coding_atoms": 52735,
+    "coding_blocks": 16815,
+    "coding_native_executable_test_fields": 0,
+    "coding_atom_fields": [
+      "atom_id",
+      "memory_action",
+      "parent_memory_id",
+      "text",
+      "u_star",
+      "usage_rubric"
+    ],
+    "coding_block_fields": [
+      "atom_ids",
+      "atomic_concat_text",
+      "memory_text",
+      "parent_memory_id"
+    ],
+    "content_read_scope": "three coding training questions; 32 previously allocated general fit tasks; no new source allocation"
+  }
+]
