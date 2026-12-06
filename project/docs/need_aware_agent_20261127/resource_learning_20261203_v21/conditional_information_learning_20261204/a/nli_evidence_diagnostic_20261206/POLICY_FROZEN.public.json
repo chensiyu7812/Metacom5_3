@@ -1,0 +1,45 @@
+{
+  "version": "one-off-evidence-diagnostic-v1",
+  "accepted_parent": "917d6db1e80908800a98190424e985c3a532bf02",
+  "fixed_claims": 64,
+  "reference_body_groups_frozen_from_PR82": {
+    "source_supported": 55,
+    "condition_incomplete": 3,
+    "unsupported_or_distorted": 3,
+    "temporal_scope_uncertain": 2,
+    "appropriately_unknown": 1
+  },
+  "original_results": "PR82 FLAT and all 141 NLI pairs preserved and reused without recomputation",
+  "arms": [
+    "AUTO_STATEMENT",
+    "AUTO_SCOPE",
+    "ORACLE_STATEMENT",
+    "ORACLE_SCOPE"
+  ],
+  "primary_automatic_arm": "AUTO_STATEMENT",
+  "primary_oracle_diagnostic": "ORACLE_STATEMENT",
+  "additional_control": "R0: use only cached original cited-record NLI labels with the new independent record-provenance rule. No new model calls. Distinguishes dropping the legacy quote/full-context-conflict veto from changing evidence.",
+  "automatic_selection": "Existing valid cited IDs plus immediate previous and next visible record, ordered as source. If no valid IDs, seed CURRENT_QUERY and its immediate predecessor. No reference, annotation, gold-state or Oracle read. No generated or semantic retrieval call.",
+  "evidence_identity": "New evidence is an independent full-record selection. Preserve every original quote and original locating failure; do not certify distorted original quotations.",
+  "scope_hypothesis": "Literal prefix of original subject/time/condition fields, then unchanged statement. This is a representation perturbation, not a validated semantic scope resolver. Wrong fields and unknown remain verbatim; no Oracle scope correction.",
+  "native_policy": "Pinned native head; argmax only; entailment is accepted unless original epistemic_status=unknown. Neutral remains unresolved, contradiction remains a model observation, not a true psychological fact. No adaptive thresholds or best-of-arm selection.",
+  "cache_key": "Exact whitespace-normalized premise/hypothesis strings, matching legacy scorer normalization; no approximate semantic reuse.",
+  "length": "Check normalized tokenizer pair <=512 before inference. Overlength stays unresolved_capacity; no truncation, fragmentation, extra pairs or retries.",
+  "budget": {
+    "new_unique_pairs_max": 256,
+    "model_wall_seconds_max": 600,
+    "CPU_threads": 4,
+    "batch_size": 4,
+    "generation_calls": 0,
+    "GPU": false,
+    "downloads": false,
+    "external_model_api": false
+  },
+  "recovery_denominator": "Original 32 of the 55 source-supported bodies not FLAT supported. Also report losses among the original 23 supported bodies, and error acceptance among the 3 unsupported/distorted plus partial and temporal-uncertain groups separately.",
+  "relation_analysis": "Reuse all 19 original edges/NLI observations; no new relation queries or graph changes. Distinguish contextual/pragmatic supports/limits, action alternatives, necessary prerequisites and time revision.",
+  "stop": "If automatic net recovery is absent or sufficient Oracle evidence retains clear semantic failures, close this NLI-verification route. In any event do not start another repair/run or research design in this round.",
+  "generator_connection": "Prepare NOT_RUN four-arm manifest on the existing 12 inputs and 64 unchanged candidate objects. Primary verified annotations use AUTO_STATEMENT only, never choose the best observed arm. Oracle annotations use existing source-AI assessments, not corrected/generated propositions; not complete ideal understanding or human gold. All four arms share full legal source and current request. No model/runtime authorization or new token budget is granted.",
+  "post_hoc_exploratory": true,
+  "formal_generalization_claim": false,
+  "novel_algorithm_claim": false
+}

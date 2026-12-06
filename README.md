@@ -1,3 +1,7 @@
+## 2026-12-06 最新交付：有限证据诊断已收口
+
+[218 个实际 CPU NLI 对、32 个旧失败逐项追踪与收口决定](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/nli_evidence_diagnostic_20261206/README.md)。自动补证有局部恢复，但 Oracle 充分证据下仍存在明确错误；停止该核验路线扩展，不安排新修复。Generator 四条件仅有 NOT_RUN 清单，等待 B 及既定实际实验。以下入口保留此前交付时点。
+
 ## 2026-12-06 本分支最新实际科研结果
 
 [12 次自然语言 GCU CPU 运行、NLI 语义诊断与逐项比较](project/docs/need_aware_agent_20261127/resource_learning_20261203_v21/conditional_information_learning_20261204/a/gcu_natural_cpu_20261206/README.md)：实际 64 个命题、19 条关系，累计模型墙钟 101.55 分钟。GCU 无命题级增益，暂不扩大修正后端；完整私有案例与输出只登记 artifact manifest。以下 12 月 5 日入口为原交付时点记录。

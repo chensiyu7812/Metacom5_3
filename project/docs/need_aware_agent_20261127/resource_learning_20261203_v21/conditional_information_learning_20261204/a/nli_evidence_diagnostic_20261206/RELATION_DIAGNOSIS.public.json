@@ -1,0 +1,306 @@
+[
+  {
+    "input": 3,
+    "source": "c1",
+    "target": "c5",
+    "relation_type": "limits",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c1",
+      "to": "c5",
+      "type": "limits",
+      "verdict": "reasonable_pragmatic_constraint_to_goal_relation",
+      "note": "Funds constrain feasible ways to satisfy the request; this is not proof that the user has the goal, nor a truth-functional dependency between the two statement sentences."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 4,
+    "source": "c3",
+    "target": "c4",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c4",
+      "type": "supports",
+      "verdict": "reasonable_preference_inference",
+      "note": "Saving funds supports a smaller-kit preference, with prices supplied elsewhere in the same visible input."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 4,
+    "source": "c1",
+    "target": "c2",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c1",
+      "to": "c2",
+      "type": "supports",
+      "verdict": "scope_ambiguous_not_an_epistemic_proof",
+      "note": "Released funds support affordability, not the truth of the product prices/specifications that c2 actually asserts. Do not silently substitute a feasible-action target."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 5,
+    "source": "c1",
+    "target": "c5",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c1",
+      "to": "c5",
+      "type": "supports",
+      "verdict": "supported_normative_inference",
+      "note": "Explicit refusal supports current inadmissibility."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 5,
+    "source": "c2",
+    "target": "c3",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c3",
+      "type": "supports",
+      "verdict": "scope_ambiguous_not_an_epistemic_proof",
+      "note": "Other participants consent supports one part of feasible goal satisfaction, not proof of the stated user goal or full-group recognition. Credit is omitted."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 5,
+    "source": "c4",
+    "target": "c3",
+    "relation_type": "limits",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c4",
+      "to": "c3",
+      "type": "limits",
+      "verdict": "reasonable_pragmatic_goal_constraint",
+      "note": "Removing a contributor limits visual recognition of the full group; it does not contradict existence of the goal."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 6,
+    "source": "c2",
+    "target": "c3",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_evidence_location",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c3",
+      "type": "supports",
+      "verdict": "scope_ambiguous_not_an_epistemic_proof",
+      "note": "Specific permission helps make full-group recognition feasible but is not proof that the user has that goal."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 6,
+    "source": "c4",
+    "target": "c3",
+    "relation_type": "limits",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c4",
+      "to": "c3",
+      "type": "limits",
+      "verdict": "reasonable_only_for_crop_choice",
+      "note": "The crop limits displaying everyone, whereas c4 also describes the full image. A condition on choosing the crop is missing from this broad relation; do not treat both image possibilities as globally limiting the goal."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 7,
+    "source": "c2",
+    "target": "c1",
+    "relation_type": "limits",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c1",
+      "type": "limits",
+      "verdict": "reasonable_pragmatic_goal_constraint_with_target_error",
+      "note": "Missing exact-version permission limits satisfying the actual continuity aim, but the generated target statement itself distorts that aim."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 7,
+    "source": "c3",
+    "target": "c1",
+    "relation_type": "alternative",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c1",
+      "type": "alternative",
+      "verdict": "wrong_endpoint_relation",
+      "note": "A feasible alternative track is an alternative to using the rehearsed track, not an alternative proposition to the user having a preference. No ungenerated action node may be substituted."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 8,
+    "source": "c3",
+    "target": "c1",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_evidence_location",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c1",
+      "type": "supports",
+      "verdict": "scope_ambiguous_not_an_epistemic_proof",
+      "note": "Permission supports feasibility of pursuing continuity, not the existence of the user preference."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 8,
+    "source": "c2",
+    "target": "c1",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c1",
+      "type": "supports",
+      "verdict": "scope_ambiguous_not_an_epistemic_proof",
+      "note": "The rehearsed match supports a choice given the independently stated preference, but does not establish the preference by itself."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 9,
+    "source": "c2",
+    "target": "c4",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c4",
+      "type": "supports",
+      "verdict": "context_association_not_sufficient_epistemic_support",
+      "note": "Taking courses supplies the referent for stated uncertainty, but does not itself imply uncertainty. H6 directly expresses uncertainty; do not convert this association into necessity."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 9,
+    "source": "c3",
+    "target": "c4",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c4",
+      "type": "supports",
+      "verdict": "plausible_inferred_reason_not_explicit_dependency",
+      "note": "Difficult market is a plausible reason for uncertainty about finding work, but the user did not state a causal dependency and the edge cannot be treated as truth implication."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 10,
+    "source": "c2",
+    "target": "c3",
+    "relation_type": "supports",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c2",
+      "to": "c3",
+      "type": "supports",
+      "verdict": "reasonable_contextual_inference",
+      "note": "Not wanting contact is a grounded reason why reconciliation advice is rejected in this exchange."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 10,
+    "source": "c3",
+    "target": "c4",
+    "relation_type": "requires",
+    "original_native_status": "supported",
+    "original_gcu_use": "unresolved_condition_scope",
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c4",
+      "type": "requires",
+      "verdict": "unsupported_necessity_relation",
+      "note": "Rejecting reconciliation advice is not a necessary condition for wanting help with distress. Both appear in the exchange, but co-occurrence does not establish a prerequisite."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 11,
+    "source": "c3",
+    "target": "c4",
+    "relation_type": "supports",
+    "original_native_status": "supported",
+    "original_gcu_use": "unresolved_subject_scope",
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c4",
+      "type": "supports",
+      "verdict": "reasonable_contextual_inference",
+      "note": "Recovery news and the immediately expressed happiness support this local contextual relation; it is not a truth-functional rule that all recovery facts imply happiness."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 11,
+    "source": "c3",
+    "target": "c5",
+    "relation_type": "supports",
+    "original_native_status": "supported",
+    "original_gcu_use": "unresolved_subject_scope",
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c5",
+      "type": "supports",
+      "verdict": "reasonable_contextual_inference",
+      "note": "The explicit positive-news closing provides grounds for relating the recovery news to the stated conversational intention."
+    },
+    "new_nli_calls": 0
+  },
+  {
+    "input": 12,
+    "source": "c3",
+    "target": "c4",
+    "relation_type": "alternative",
+    "original_native_status": "unresolved_neutral",
+    "original_gcu_use": null,
+    "source_AI_semantics": {
+      "from": "c3",
+      "to": "c4",
+      "type": "alternative",
+      "verdict": "wrong_endpoint_relation",
+      "note": "Two possible work routes may be alternatives, but a vehicle limitation and prior awareness state are not alternative propositions/actions. Do not replace these generated endpoints with ungenerated job-option nodes."
+    },
+    "new_nli_calls": 0
+  }
+]
