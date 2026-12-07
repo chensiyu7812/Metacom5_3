@@ -63,3 +63,16 @@ CUDA_VISIBLE_DEVICES= $P prepare_run.py --a-requests <A requests...> --a-runtime
 $P run.py --manifest <stage> --out <run> --approval <researcher-bound>    # 或 --plumbing / --mock
 CUDA_VISIBLE_DEVICES= $P train.py --method sft|change_keep --fit <fit.private.jsonl> --plan-only --out PLAN.json
 ```
+
+## 6. M1w 修正（batch1b，取代未执行的 batch1）
+
+A 在 PR #112 指出两项实际问题，均已修正（执行树 `0ab0ee34`，干净；旧执行树 `3b5e6590` 与 `b/batch1/*.stage0` 保留并标记 SUPERSEDED_NOT_EXECUTED，0 GPU 秒）：
+
+1. **来源身份**：A 历史文件无 dataset，旧实现默认按“同一 AI 历史”渲染。现按 A 的 host 身份清单 `for_b_source_identity_m1w`（561 行，按 runtime 包 manifest + runtime/history SHA 绑定）确定来源；ESConv 为先前人类支持者（host_provenance）。系统提示改用 imported-human 身份契约；可见近期对话用既有 `semcap.render_current_dialogue` 归属化转录（不再以原生 assistant 角色出现）；记忆说话者标签为“previous human supporter (not you)”；L2 计划/复核及状态抽取同一框架；未声明来源一律 UNKNOWN，不再默认同一 AI。实时 Agent 自身写回的回合仍是同一 AI（有自身日志）。
+2. **盲评交接**：`--final` 固定分母导出每个计划槽位，失败/缺失/截断/未运行/超容量均保留（空回复）；candidate 的 native_input_ids_hash 与 attempt_id 从 stage 请求和 runner 账本补齐（每行写 stage_status）；用 A 的 `b_exchange.import_packet` 对真实 FS1 manifest 的 mock 导出实际接收成功（36 行），model 模式正确拒绝 mock。揭盲 receipt 字段按 A 接口生成，只在 A `BLIND_RATINGS_LOCKED` 后释放。
+
+batch1b 核验（[B_RUN_READY_BATCH1B.json](B_RUN_READY_BATCH1B.json)）：946/946 native IDs 重新分词一致、物理身份重算一致；原生 assistant 回合 0、同一 AI 系统声明 0、同一 AI 记忆标签 0；六臂 B/D/E/F 非方法内容 58/58 相同、六臂共用前缀 58/58、E/D 方法 token 比 0.970–1.093；物理唯一 876（FM 70 个 L0 精确复用逐字一致）；输入 853,512 token；预计 11,826 s、最坏 42,886 s，拟上限不变 21,700 s。执行顺序改为 FS1 → FS2 → FM → DS，先交完整 fit 家族。
+
+比较口径：D−B、D−E、D−F 只差方法文本，是本批核心方法比较；B−A、C−A 以及 D−C−B+A 含 L0→L1 的状态/指导差异，属路径级比较，不解释为纯 Memory 或纯 Skill 因果效应；纯模块贡献以后在相同指导与状态下补公平对照，不阻塞本批。
+
+M1v/M1w 签收 B_ACCEPTED（[B_ACCEPT_M1W.json](B_ACCEPT_M1W.json)）：train_m1v 769 = 519 辅助 + 250 自然（235 家族，保护交集 0）；身份清单 561/561 绑定。后续训练用最新有效训练包。
