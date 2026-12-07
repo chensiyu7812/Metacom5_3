@@ -1,0 +1,136 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1w actual B prompt and interface integration",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "status": "A_INTERFACE_MATERIALS_READY_B_REPAIR_PENDING",
+  "checks": {
+    "status": "A_INTERFACE_MATERIALS_READY_B_REPAIR_PENDING",
+    "tests": {
+      "A": {
+        "tests": 203,
+        "failures": 0,
+        "xml_sha256": "fce157fd1bd4b09808608fe4af60dc1b9a57d377ad429c59011e9a32751056a7"
+      },
+      "B": {
+        "tests": 28,
+        "failures": 0,
+        "xml_sha256": "dd4bd7a8e54f0028702c328beff15ba959b8573a0b882ae9f6cac515250cfee4"
+      }
+    },
+    "cli_help_checks": 22,
+    "full_A_suite_commit": "ee37617d7cf69f997a5b5c44fb69de8f8d3c1b39",
+    "current_code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+    "post_full_suite_change": "B boundary whitespace audit fix; both targeted regression tests rerun and passed",
+    "B_review_head": "31b25b359a8d4f0c94dd1dd61918ad8c3b9e73bd",
+    "B_materialized_stage_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+    "B_stage_vs_review_adaptive_code_identical": true,
+    "source_identity_rows": 561,
+    "source_identity_input_origins": {
+      "controlled_variant": 258,
+      "native_human": 303
+    },
+    "prompt_audit": {
+      "common_decode": 58,
+      "common_generator": 58,
+      "common_prefix": 58,
+      "cpu_seconds": 6.141,
+      "formal_test_opened": false,
+      "generic_ratio_within10pct": 58,
+      "generic_to_matched_ratio_range": [
+        0.9700374531835206,
+        1.0928270042194093
+      ],
+      "gpu_calls": 0,
+      "model_calls": 0,
+      "native_ids_verified": 946,
+      "primary_nonmethod_equal": 58,
+      "requests": 946,
+      "secondary_c_minus_method_equals_a": 0,
+      "skill_cases": 58,
+      "source_frame_conflicts": {
+        "native_imported_assistant": 940,
+        "same_agent_memory": 522,
+        "same_agent_system": 946
+      },
+      "status": "A_B_PROMPT_INTEROP_AUDITED",
+      "tasks": 357
+    },
+    "blind_interop": "B exporter -> A ingest -> review -> lock -> B salted release:7 synthetic statuses pass",
+    "actual_B_blind_map_read": false,
+    "actual_model_outputs_reviewed": 0,
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_opened": false,
+    "natural_targets_unchanged": 250,
+    "auxiliary_targets_unchanged": 519,
+    "fit_rows_unchanged": 769,
+    "new_natural_targets": 0,
+    "runtime_unchanged": 503,
+    "complete_fit_groups_unchanged": 58,
+    "complete_dev_groups_unchanged": 6,
+    "new_logical_slots": 0,
+    "cost_logical_slots_unchanged": 1186,
+    "physical_executions_recorded": 0,
+    "prior_M1v_PM_CI": "success",
+    "B_acceptance_M1v": "PENDING",
+    "B_acceptance_M1w": "PENDING",
+    "B_actions": [
+      "Bind A source identity supplement before rendering; ESConv prior supporter is imported human, not current AI.",
+      "Use source-attributed current transcript and memory consistently across arms; preserve old B stages and rematerialize changed prompt hashes.",
+      "Secondary C-A/B-A and factorial interaction include path/state/guidance effects under current implementation; primary D-B/D-E/D-F nonmethod delivery matches.",
+      "Join actual native input IDs hash and attempt ID from staged requests/runner ledger when exporting candidate_run; current exporter placeholders reproduced on mock.",
+      "Use A import_b_packet; release salted map only after A locked-ratings receipt, with packet/rating/commitment bindings."
+    ],
+    "no_new_research_qualification_gate": true
+  },
+  "private_bundles": {
+    "for_b_source_identity_m1w": {
+      "manifest_sha256": "3267bf1b291c00c34f02b00d40ed95ea9ddb12b99436b83ae8847223880e0fa6",
+      "files": 2,
+      "code_commit": "ee37617d7cf69f997a5b5c44fb69de8f8d3c1b39",
+      "producer_code_dirty": false
+    },
+    "interop_m1w": {
+      "manifest_sha256": "dd0bbfed1e155f65250bf11d43fb348a2ca0f8ef1e16d7628c188def2deac3ab",
+      "files": 25,
+      "code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1w": {
+      "manifest_sha256": "4cf53b2b8d2769bb403c43af2dd66eb85228c64e90dbbe25242f75de64b5febf",
+      "files": 5,
+      "code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1w": {
+      "manifest_sha256": "824e7c531306979e029f34092677b9e0f8502bd19dfeeec4556b573d344dd228",
+      "files": 1,
+      "code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1w": {
+      "manifest_sha256": "41fd916d8b995c1b9abbaa003d0cdf8da3fc17ed19290ce7e5cee559b0729190",
+      "files": 5,
+      "code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+      "producer_code_dirty": false
+    },
+    "audit_m1w": {
+      "manifest_sha256": "41606987f398aca469849509a4c3d7c67f92997aa43bbbfa74f1c6ded4f51da6",
+      "files": 11,
+      "code_commit": "4ef8b03b048d8ccbea25727438f6734c8f9fec46",
+      "producer_code_dirty": false
+    }
+  },
+  "preserved_manifests": {
+    "for_b_runtime_m1t": "2f0f3c2f7cd779a62e5921eea52cf72d503108862ae3f8c08a64af42e66b80e9",
+    "for_b_fit_skill6_cases_m1h": "03263048cea31fea9cee4ec70ac9199b8317901b5eabb9eb2f4df84e96007c21",
+    "for_b_fit_skill6_cases_m1l": "824c00057d26d4c960194100d66f74adf0736581d3c86a6ba7979b13160bf4ac",
+    "for_b_skill6_cases_m1o": "64713f5d69010e0eb79ce92e3482ab5dcd187f7a9b6aceb047490fc10638a98d",
+    "for_b_train_m1v": "b02e3f429dc711bfa4d774feac4f3dc4f897ed43682a1f5b380f4cc583c8653e",
+    "for_b_exclusions_m1s": "c967dbc4dff14f6f200b32b60edaaa07bf814a7f62adf6f1afb4225c9728d614"
+  },
+  "excluded_inventory_sha256": "4a183ce5dbfcf87d47828553a6457c9460ba65e73a313551c842a71779ccd45e"
+}
