@@ -11,7 +11,33 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current interface delivery: [M1w](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1w/README_ZH.md).
+Current delivery: [M1x](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1x/README_ZH.md).
+Use for_b_train_m1x:803 rows=519 auxiliary+284 natural (260 ESConv human,
+24 released WF model),248 training/216 natural families.34 new unchanged targets
+from100 existing fit families,goals/norms/groups frozen before target reading;
+34qualified35fail31unknown,cumulative814 reviews284/317/213. Old769 fit/reader
+and714 review rows exact prefixes. New40 fit groups (35 historical/5 current),
+120 controlled variants; complete98fit/6dev,140 fixed-current history edges.
+for_b_runtime_m1x has716 rows,old503 exact+93 native+120 controlled;7 anchors
+reused. New412 NOT_RUN fit requests206 tasks/86families; total1010 fit slots.
+Use for_b_source_identity_m1x774 bindings with current runtime and unchanged
+Skill18fit/40dev packages. Current guard for_b_exclusions_m1s12735 keys; owner/
+excluded-family overlap0. Old60/exposure records exact,earlier MSC62 unknown.
+A210 tests incl23CLI; native reader803/803,overcap0,7.1s. B current49aabf8a /
+stage0ab0ee34 repairs independently verified:946 native/physical IDs,zero same-agent
+framing conflicts;58 primary six-arm comparisons equal except method.30 B tests
+pass; C-A/B-A/interaction remain path comparisons. M1v/M1w20 packages B_ACCEPTED;
+M1x774 source bindings/1010 fit specs pass B adapter,but B acceptance PENDING.
+Current cost for_b_cost_inputs_m1x_v2 has1598 logical slots:1574 generation+24
+baseline identity checks; old1186 exact,physical0,reader7.1s+prompt-audit5.982s
+measured only. Initial M1x cost seals preserved. New412 slots do not change B's
+existing batch1b authorization or budget. No model/GPU/training/paid/formal test.
+Pairs0/group-loss eligible0; no independent humans. Continue natural replies,
+fit/dev change/keep and authorized output review; full NAC remains incomplete.
+Historical stage paragraphs below retain their own counts and labels; current
+training/runtime/identity/cost M1x supersede prior current-package wording.
+
+Preserved interface delivery: [M1w](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1w/README_ZH.md).
 A adds host-only source identity bindings for561 unchanged runtime/Skill rows,
 B packet ingestion and salted-map release verification.946 actual B prepared
 requests reproduce native IDs; all946 wrongly declare same-agent because old A
@@ -33,7 +59,7 @@ measured prompt-audit CPU only. Natural250+auxiliary519 and503runtime,58fit/6dev
 remain; new training/groups/requests0. All old seals/exposure records preserved;
 no extra research gate. Continue natural support and condition/keep construction.
 
-Current natural training delivery: [M1v](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1v/README_ZH.md).
+Preserved natural training delivery: [M1v](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1v/README_ZH.md).
 Use `for_b_train_m1v`:769 rows,519 auxiliary plus250 natural replies
 (226 ESConv human-source,24 released WF model-source),235 training families,
 203 natural-source families. Old M1u703 fit/reader rows and564 review rows remain

@@ -1,8 +1,10 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-[当前接口交付 M1w](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1w/README_ZH.md)：新增561个来源身份绑定、B盲评包接收与salted释放验证。946条实际预备请求native IDs复现；58组六臂主比较非方法提示一致。发现B默认身份归属错误并提交可复现修正材料，旧包保留。203项A测试／22 CLI、28项B测试及7状态合成接口闭环通过；无模型运行。训练仍769条（250自然＋519辅助），继续扩充真实支持监督和条件组。
+[当前交付 M1x](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1x/README_ZH.md)：新增34条未改写人类自然回复和40个fit条件变化／保持组，当前训练803条＝519辅助＋284自然，完整组98 fit＋6 dev，runtime716条。新412个NOT_RUN请求与旧任务无交叉；774个来源绑定及全部1010个fit specs通过B当前接口。A210项CPU测试（含23CLI）、803/803原生reader通过。B已修正来源身份和导出接口：A复核946请求身份、58组六臂及30项B测试通过；M1v/M1w已签收，M1x待签收。当前使用M1x训练／runtime／身份包、M1x_v2成本清单及M1s保护表；以下各阶段保留历史时点。无新模型运行，继续补充自然回复和fit/dev行为组。
 
-[当前自然训练数据 M1v](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1v/README_ZH.md)：新增66条原始人类自然回复，当前769条＝519辅助＋250自然（226人类来源／24发布模型来源），自然回复来自203个来源家族。旧703条训练及564条审查行精确保留；769/769原生reader通过，保护owner／排除家族交集0。150个既有fit家族后续回合经先冻结目标、后读原回复审查；未增runtime、组或请求。成本仍1186槽位，M1u PM CI已成功。无新模型运行，M1与NAC v1继续实施。
+[保留的接口交付 M1w](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1w/README_ZH.md)：新增561个来源身份绑定、B盲评包接收与salted释放验证。946条实际预备请求native IDs复现；58组六臂主比较非方法提示一致。发现B默认身份归属错误并提交可复现修正材料，旧包保留。203项A测试／22 CLI、28项B测试及7状态合成接口闭环通过；无模型运行。训练仍769条（250自然＋519辅助），继续扩充真实支持监督和条件组。
+
+[保留的自然训练数据 M1v](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1v/README_ZH.md)：新增66条原始人类自然回复，当前769条＝519辅助＋250自然（226人类来源／24发布模型来源），自然回复来自203个来源家族。旧703条训练及564条审查行精确保留；769/769原生reader通过，保护owner／排除家族交集0。150个既有fit家族后续回合经先冻结目标、后读原回复审查；未增runtime、组或请求。成本仍1186槽位，M1u PM CI已成功。无新模型运行，M1与NAC v1继续实施。
 
 [保留的自然训练数据 M1u](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1u/README_ZH.md)：新增38条原始人类自然回复，当前703条＝519辅助＋184自然（160人类来源／24发布模型来源），自然回复来自165个来源家族。旧665行精确保留；703/703原生reader通过，保护owner／排除家族交集0。100个既有fit家族的后续回合经先冻结目标、后读原回复审查；未增runtime、组或请求。沿用M1t的503条runtime及58 fit＋6 dev组，成本清单仍1186槽位。M1t PM CI成功；无新模型运行，M1与NAC v1仍在实施。
 
@@ -12,7 +14,7 @@
 
 [保留的训练与成组数据M1r](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md)：当前训练644条＝519辅助＋125自然回复，新增22条原始人类回复，旧622条精确保留。新增12个完整fit条件组，累计38 fit＋6 dev；其中11个新组固定当前消息，仅改较早条件。新增152个NOT_RUN fit请求，成本账本846槽位。177项CPU测试／19个CLI及644/644原生reader通过，保护owner重叠0。两段未审查fit故事已保守合并家族，未改原话或旧目标。
 
-[M1q多轮材料](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md)的30 dev家族／60检查点／120请求和两项成功CI保持；固定后续原文不作因果用户反馈，该版memory可用、Skill catalog为空。[M1p v2旧训练与修正封印](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md)、[M1o六臂40家族／240请求](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md)及全部历史资产保留。当前B训练使用`for_b_train_m1v`，模型／GPU／正式测试仍沿用既有授权。
+[M1q多轮材料](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md)的30 dev家族／60检查点／120请求和两项成功CI保持；固定后续原文不作因果用户反馈，该版memory可用、Skill catalog为空。[M1p v2旧训练与修正封印](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md)、[M1o六臂40家族／240请求](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md)及全部历史资产保留。该历史阶段B训练使用`for_b_train_m1v`，模型／GPU／正式测试仍沿用既有授权。
 
 研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[历史数据交付M1m](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md)：新增7个fit历史条件组、21个受控版本，14条变化／保持比较固定当前消息，完整组累计26 fit＋6 dev；运行包380条，新增62条L0／L1M逻辑请求。训练包615条＝519辅助＋96自然回复，旧613条不变；99项CPU测试、15 CLI及原生reader615/615通过。[M1l fit六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1l/README_ZH.md)累计18家族／108请求，[历史M1g dev六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)13家族／78请求保持。所有请求NOT_RUN，所有历史封存保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
 
