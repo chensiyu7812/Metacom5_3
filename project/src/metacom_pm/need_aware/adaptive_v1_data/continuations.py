@@ -87,7 +87,10 @@ def materialize_continuations(bundle, selected_path, out):
         if rel in replacements:
             put(out/rel, replacements[rel], lines=True)
         elif rel in new_history:
-            raise ValueError("new continuation history collides with inherited file")
+            # Initial family construction also archived histories for inherited
+            # fit sources without runtime rows. Reuse only exact sealed bytes.
+            if file_sha(out/rel) != entry["sha256"]:
+                raise ValueError("new continuation history collides with inherited file")
         else:
             p = out/rel
             p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

@@ -45,3 +45,20 @@ def test_rejects_source_or_input_drift(tmp_path,case):
     if case in ['changed_input','changed_cutoff']:
         p.unlink();put(p,xs,lines=True)
     with pytest.raises(ValueError):materialize_continuations(b,p,new_dir(tmp_path/'out'))
+
+
+@pytest.mark.parametrize('changed',[False,True])
+def test_archived_history_without_runtime_requires_exact_reuse(tmp_path,changed):
+    b,p=fixture(tmp_path)
+    c=readl(b/'native_candidates.private.jsonl')[0]
+    msgs=c['messages'][1:-1]
+    if changed:msgs[0]['content']='different archived source'
+    put(b/'histories/t.json',dict(owner_id='s',source_family='f',messages=msgs))
+    # Re-seal only this synthetic fixture before invoking the production builder.
+    (b/'manifest.json').unlink();seal(b)
+    out=new_dir(tmp_path/'out')
+    if changed:
+        with pytest.raises(ValueError,match='collides'):materialize_continuations(b,p,out)
+    else:
+        materialize_continuations(b,p,out)
+        assert (out/'histories/t.json').read_bytes()==(b/'histories/t.json').read_bytes()
