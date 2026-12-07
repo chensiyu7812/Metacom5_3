@@ -1,0 +1,267 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1x natural continuations and40 fit change/keep groups",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "status": "A_HANDOFF_READY",
+  "checks": {
+    "B_acceptance_M1x": "PENDING",
+    "all34_new_training_tasks_have_runtime": true,
+    "all_new_requests_NOT_RUN": true,
+    "all_targets_later_than_prior_reviews_and_reviewed_native_inputs": true,
+    "auxiliary_targets": 519,
+    "baseline_reuse_verification_slots": 24,
+    "batch_verdicts": {
+      "fail": 35,
+      "qualified": 34,
+      "unknown": 31
+    },
+    "cli_checks": 23,
+    "complete_dev_groups": 6,
+    "complete_fit_groups": 98,
+    "cumulative_verdicts": {
+      "fail": 317,
+      "qualified": 284,
+      "unknown": 213
+    },
+    "current_cost_logical": 1598,
+    "excluded_family_overlap": 0,
+    "existing_source_families": 100,
+    "failed_staging": "data_m1x_continuations unsealed preserved, never exported; exact archived-history reuse fixed then sealed v2",
+    "formal_test_opened": false,
+    "generation_slots": 1574,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "model_calls": 0,
+    "native_norms_partial": 57,
+    "native_norms_total": 310,
+    "native_norms_verified": 253,
+    "native_reader_cpu_seconds": 7.1,
+    "native_reader_encoded": 803,
+    "native_reader_over_cap": 0,
+    "native_reader_seq_tokens": {
+      "max": 1669,
+      "p50": 512,
+      "p95": 1086
+    },
+    "native_reader_sha256": "3e63fde7147fa181912d6e9c4dc2e163b91b5d307facf8e6743706ebb09eca74",
+    "natural_human_source_targets": 260,
+    "natural_released_model_source_targets": 24,
+    "natural_targets_added": 34,
+    "natural_targets_total": 284,
+    "natural_training_families": 216,
+    "new_complete_fit_groups": 40,
+    "new_controlled_runtime_rows": 120,
+    "new_cost_logical": 412,
+    "new_current_preference_groups": 5,
+    "new_fit_memory_families": 86,
+    "new_fit_memory_logical": 412,
+    "new_fit_memory_tasks": 206,
+    "new_fixed_current_history_edges": 70,
+    "new_history_condition_groups": 35,
+    "new_native_norms_partial": 14,
+    "new_native_norms_verified": 86,
+    "new_native_runtime_rows": 93,
+    "new_source_allocations": 0,
+    "new_targets_first_qualified_existing_families": 13,
+    "new_targets_previous_natural_families": 21,
+    "old1186_cost_rows_exact_prefix": true,
+    "old503_runtime_rows_exact_prefix": true,
+    "old714_reviews_exact_prefix": true,
+    "old769_fit_reader_rows_exact_prefix": true,
+    "paid_calls": 0,
+    "pairs": 0,
+    "physical_executions_recorded": 0,
+    "prior_M1w_remote_CIs": "success",
+    "prior_fit_request_task_overlap": 0,
+    "protected_owner_keys": 12735,
+    "raw_source_sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+    "recovered60_registry_preserved": true,
+    "recovered_ES18_source_overlap": 0,
+    "reused_native_runtime_rows": 7,
+    "runtime_rows": 716,
+    "source_exposure_scope": "Recovered60, additional exposure and available component closure preserved; earlier MSC62 remains unknown.",
+    "source_goal_norm_group_freeze_precedes_targets": true,
+    "source_identity_all_ESConv_imported_human": true,
+    "source_identity_bindings": 774,
+    "source_positions": 100,
+    "source_targets_raw_verified": 100,
+    "source_targets_rewritten": 0,
+    "status": "A_M1X_CPU_ACCEPTED",
+    "test_xml_sha256": "26dfae25b7e1d04b875b4c7a75dc1ee32928fba7f9763a7232ffa8fdcdba4e24",
+    "tests": 210,
+    "total_fixed_current_history_edges": 140,
+    "training_families": 248,
+    "training_owner_overlap": 0,
+    "training_rows": 803,
+    "training_steps": 0
+  },
+  "interop_checks": {
+    "status": "A_M1X_DELIVERY_READY",
+    "B_review_head": "49aabf8ad93744a75543d85c07e0d13b9b96ecd9",
+    "B_stage_producer": "0ab0ee343215803e0a59ea014a2973670c00c944",
+    "B_M1v_M1w_signed_packages": 20,
+    "B_M1x_acceptance": "PENDING",
+    "B_adapter_source_bindings": 774,
+    "B_adapter_fit_specs": 1010,
+    "B_tests": 30,
+    "B_tests_xml_sha256": "401a466bdacf7a9548a512784eac25b8d33aa1e95ea85d2d95a1b12fcfbd527c",
+    "B_prompt_repair_audit": {
+      "common_decode": 58,
+      "common_generator": 58,
+      "common_prefix": 58,
+      "cpu_seconds": 5.982,
+      "formal_test_opened": false,
+      "generic_ratio_within10pct": 58,
+      "generic_to_matched_ratio_range": [
+        0.9700374531835206,
+        1.0928270042194093
+      ],
+      "gpu_calls": 0,
+      "model_calls": 0,
+      "native_ids_verified": 946,
+      "primary_nonmethod_equal": 58,
+      "requests": 946,
+      "secondary_c_minus_method_equals_a": 0,
+      "skill_cases": 58,
+      "source_frame_conflicts": {},
+      "status": "A_B_PROMPT_INTEROP_AUDITED",
+      "tasks": 357
+    },
+    "B_secondary_comparisons": "C-A/B-A/factorial interaction remain path-level; D-B/D-E/D-F nonmethod delivery matches",
+    "cost_current": "for_b_cost_inputs_m1x_v2",
+    "cost_logical": 1598,
+    "reader_cpu_seconds": 7.1,
+    "B_prompt_audit_cpu_seconds": 5.982,
+    "measured_CPU_scope": "Two measured tokenizer procedures, not all preparation or training.",
+    "no_new_run_authorization": true,
+    "old_seals_changed": false
+  },
+  "private_bundles": {
+    "data_m1x_continuations_v2": {
+      "manifest_sha256": "d0d4f1d0c1f41e50188a7e71939d9be4dd7153691f1095ccee956c34cea81989",
+      "files": 886,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "data_m1x_fit_support": {
+      "manifest_sha256": "60ffcdcc4e4b0a4280ad0f6fa8702c9eca3bd9acd0670020591ae6e1275b758a",
+      "files": 991,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "train_m1x": {
+      "manifest_sha256": "9e4bf08cd9ed93590fa92071da99c37e391751fec5a570a2ea1ae10704225a35",
+      "files": 5,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1x": {
+      "manifest_sha256": "77082fe6422126e8c2e582e5fcf8583290e1aac14f42f8b0e639d088ee78e902",
+      "files": 4,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_runtime_m1x": {
+      "manifest_sha256": "fb0436ac9fe595e2f8acebe157cecb1dff110ecbe2fe03a110eded7b30acb92e",
+      "files": 977,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "fit_memory_requests_m1x": {
+      "manifest_sha256": "5d195c297d3146d649b7b4eb983e22f44ddab3517790223745851a500db30fff",
+      "files": 3,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_memory_requests_m1x": {
+      "manifest_sha256": "08e446a1829afb82fd42d4c43239a494685c1e8a498990188831b3e6a475dc2e",
+      "files": 2,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_source_identity_m1x": {
+      "manifest_sha256": "ed9c1402fcb2cef6ba45548dd8cc1e58530a142ba40eab1fffd676a911f4e25c",
+      "files": 2,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1x": {
+      "manifest_sha256": "1bca82feee299550c9566c9501360d28dd49851aa53cf333fcb395e54c24abdd",
+      "files": 5,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1x": {
+      "manifest_sha256": "6714e2ce87e9e394dc28deb222e8f4d1cdbb2c2f7f86b7e28ead427ab56e2436",
+      "files": 1,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1x": {
+      "manifest_sha256": "acbbf0d36624bc61e6294c4bafa1ee10c23adb777965b6a11680179665ba851a",
+      "files": 5,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1x_v2": {
+      "manifest_sha256": "08c22f1a8f2fad2b89378eb81bf24694ede3b0503ab7224d4a570bb2140ca0f7",
+      "files": 5,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1x_v2": {
+      "manifest_sha256": "d19023e335105bf0ca7c45e5598ef2bf0e533cc752dfb506664b9d1623060e9a",
+      "files": 1,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1x_v2": {
+      "manifest_sha256": "77884c077f46d50a91efd651d1631f207d504cf1d4b7ced13193740ad86ef37e",
+      "files": 5,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    },
+    "audit_m1x": {
+      "manifest_sha256": "28534be0928c658d5e17802830bad7ef286b5913cdd44c4e9b820471ab5a7d18",
+      "files": 52,
+      "code_commit": "76e3567b458013dc60a285760906741ba7dfb09a",
+      "producer_code_dirty": false
+    }
+  },
+  "preserved_manifests": {
+    "cost_accounting_m1x": "6714e2ce87e9e394dc28deb222e8f4d1cdbb2c2f7f86b7e28ead427ab56e2436",
+    "cost_inputs_m1w": "4cf53b2b8d2769bb403c43af2dd66eb85228c64e90dbbe25242f75de64b5febf",
+    "cost_inputs_m1x": "1bca82feee299550c9566c9501360d28dd49851aa53cf333fcb395e54c24abdd",
+    "data_m1t_fit_support": "fbfa7a4d02999d1dd89e726ed6a5a4b6fa32a61351c3d399371e86c2f97737c1",
+    "data_m1x_continuations_v2": "d0d4f1d0c1f41e50188a7e71939d9be4dd7153691f1095ccee956c34cea81989",
+    "data_m1x_fit_support": "60ffcdcc4e4b0a4280ad0f6fa8702c9eca3bd9acd0670020591ae6e1275b758a",
+    "fit_memory_requests_m1x": "5d195c297d3146d649b7b4eb983e22f44ddab3517790223745851a500db30fff",
+    "for_b_cost_inputs_m1x": "acbbf0d36624bc61e6294c4bafa1ee10c23adb777965b6a11680179665ba851a",
+    "for_b_exclusions_m1s": "c967dbc4dff14f6f200b32b60edaaa07bf814a7f62adf6f1afb4225c9728d614",
+    "for_b_fit_memory_requests_m1x": "08e446a1829afb82fd42d4c43239a494685c1e8a498990188831b3e6a475dc2e",
+    "for_b_runtime_m1t": "2f0f3c2f7cd779a62e5921eea52cf72d503108862ae3f8c08a64af42e66b80e9",
+    "for_b_runtime_m1x": "fb0436ac9fe595e2f8acebe157cecb1dff110ecbe2fe03a110eded7b30acb92e",
+    "for_b_source_identity_m1w": "3267bf1b291c00c34f02b00d40ed95ea9ddb12b99436b83ae8847223880e0fa6",
+    "for_b_source_identity_m1x": "ed9c1402fcb2cef6ba45548dd8cc1e58530a142ba40eab1fffd676a911f4e25c",
+    "for_b_train_m1v": "b02e3f429dc711bfa4d774feac4f3dc4f897ed43682a1f5b380f4cc583c8653e",
+    "for_b_train_m1x": "77082fe6422126e8c2e582e5fcf8583290e1aac14f42f8b0e639d088ee78e902",
+    "train_m1v": "d74cb45346e500d2ebf1d7a82978116ed9b565191871a5c64ecc1bf5075e1113",
+    "train_m1x": "9e4bf08cd9ed93590fa92071da99c37e391751fec5a570a2ea1ae10704225a35"
+  },
+  "current_handoffs": [
+    "for_b_train_m1x",
+    "for_b_runtime_m1x",
+    "for_b_fit_memory_requests_m1x",
+    "for_b_source_identity_m1x",
+    "for_b_cost_inputs_m1x_v2"
+  ],
+  "excluded_inventory_sha256": "5116364d7c9deaedcbbb8b8960dce15c287f9dfd5c7bf9f75d16c8a7e8459082",
+  "limitations": [
+    "AI source review, no independent human review",
+    "Controlled changes are not observed longitudinal feedback",
+    "284 natural targets do not complete M1 or NAC",
+    "No actual pairs/group-loss eligible labels; actual outputs pending authorized B execution"
+  ]
+}
