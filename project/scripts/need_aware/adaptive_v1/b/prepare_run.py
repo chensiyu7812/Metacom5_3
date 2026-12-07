@@ -182,6 +182,8 @@ def main(argv=None):
     ap.add_argument('--a-requests', nargs='+', help="A logical request package(s) (for_b_*_requests_*), one runtime")
     ap.add_argument('--a-runtime', help="A runtime package (for_b_runtime_* or for_b_*skill6_cases_*)")
     ap.add_argument('--skill6', action='store_true', help='the runtime package is a skill6 cases package')
+    ap.add_argument('--attribution', action='store_true', help='the runtime package is an attribution cases package')
+    ap.add_argument('--exclude-arms', nargs='*', default=[], help='request arms NOT materialized (recorded), e.g. E_strong_G')
     ap.add_argument('--bundle', help='B-format bundle (synthetic fixtures)')
     ap.add_argument('--experiment', help='B-format: arms file name inside the bundle')
     ap.add_argument('--out', required=True, help='new directory for this stage')
@@ -201,12 +203,16 @@ def main(argv=None):
         if not a.a_identity:
             raise SystemExit('A runtime histories declare no dataset: --a-identity (host source identity) is required')
         ident = AP.source_identity(a.a_identity)
-        rt = AP.skill6_cases(a.a_runtime, ident) if a.skill6 else AP.runtime(a.a_runtime, ident)
+        rt = (AP.skill6_cases(a.a_runtime, ident) if a.skill6 else AP.attribution_cases(a.a_runtime, ident)
+              if a.attribution else AP.runtime(a.a_runtime, ident))
         kw['identity'] = rt['identity']
         arms, reqs = [], []
         for path in a.a_requests:
             req = AP.requests(path)
-            reqs.append(dict(path=str(path), manifest_sha256=req['manifest_sha256'], rows=len(req['rows'])))
+            kept = [r for r in req['rows'] if r['arm'] not in a.exclude_arms]
+            reqs.append(dict(path=str(path), manifest_sha256=req['manifest_sha256'], rows=len(req['rows']),
+                             excluded_not_materialized=len(req['rows']) - len(kept)))
+            req = dict(req, rows=kept)
             arms += AP.arm_specs(req, rt, generator='G')
         if len({r['logical_id'] for r in arms}) != len(arms):
             raise SystemExit('logical ids repeat across request packages')

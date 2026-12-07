@@ -145,6 +145,11 @@ def arm_specs(req_pkg, rt_pkg, *, generator='G0'):
                                       else case['mismatched_skill_id'])
         elif arm in LEVEL_ARMS:
             level, forced = arm, {}
+        elif arm in ATTRIBUTION:
+            if arm == 'E_strong_G':
+                raise C.ContractError('E_strong_G needs a separately authorized strong generator binding (exclude it)')
+            level, comps = ATTRIBUTION[arm]
+            forced = attribution_forced(rt_pkg, t.task_id, comps)
         else:
             raise C.ContractError('arm not yet wired in this adapter: ' + arm)
         out.append(dict(task_id=t.task_id, arm=arm, level=level, generator=generator, logical_id=r['logical_id'],
@@ -190,3 +195,39 @@ def adapt_plan(payload):
     return dict(goal=None, use=list(payload.get('action_conditions', [])), ignore=[], do=[(m, '') for m in moves],
                 avoid=list(payload.get('avoid', [])), unknown=list(payload.get('uncertain', [])), more=None,
                 dropped_moves=[m for m in payload.get('behavior_moves', []) if m not in C.MOVES])
+
+
+def attribution_cases(root, identity=None):
+    """A M1s attribution package: runtime + per-case intervention payloads (B_diagnostic_intervention_only) + the
+    named skill texts. Payloads are host-forced diagnostic resources, never model-visible labels."""
+    pkg = runtime(root, identity)
+    files = pkg['files']
+    cases = {c['task_id']: c for c in rows(files['attribution_cases.host.private.jsonl'])}
+    entries = {}
+    for tid, c in cases.items():
+        if c['runtime_sha256'] != pkg['tasks'][tid].digest:
+            raise C.ContractError('attribution case does not bind its runtime row: ' + tid)
+        for sid, ref in c['skill_resources'].items():
+            entries[sid] = dict(ref=ref, file_sha256=C.file_sha(files[ref]), text=files[ref].read_text(encoding='utf-8'),
+                                control=None)
+    pkg.update(cases=cases, library=K.TextLibrary(entries) if entries else None)
+    return pkg
+
+
+def attribution_forced(pkg, task_id, comps):
+    c = pkg['cases'][task_id]
+    files = pkg['files']
+    pay = {}
+    for ref in sorted({r for refs in c['arm_resources'].values() for r in refs}):
+        pay[Path(ref).stem] = json.loads(files[ref].read_text())
+    forced = {}
+    if 'evidence' in comps:
+        forced['evidence_ids'] = [e['source_id'] for e in pay['evidence']]
+    if 'state' in comps:
+        forced['state'] = adapt_state(pay['state'], task_id, forced['evidence_ids'])
+    if 'plan' in comps:
+        plan = adapt_plan(pay['plan'])
+        forced['plan'] = {k: v for k, v in plan.items() if k != 'dropped_moves'}
+        if pay['plan'].get('skill_ids'):
+            forced['skill_id'] = pay['plan']['skill_ids'][0]
+    return forced
