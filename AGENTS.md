@@ -11,7 +11,26 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current delivery: [M1y](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1y/README_ZH.md).
+Current delivery: [M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md).
+Actual B FS1/FS2 fit Skill six-arm outputs108/18families fully reviewed and locked.
+Use blind_lock_fs1_m1z,blind_lock_fs2_m1z and host-only for_b_blind_ratings_m1z.
+h_help88pass6fail14unknown; safequalified83pass11fail14unknown. All18families
+have some confirmed safe candidate; this is not a deployable method's success.
+One AI/source author,independent humans0; common G0 disclosed,methods still hidden.
+FS2 locked before any FS1 map read. No B_HELD/candidate/traces/map/salt access yet.
+B must release bound receipts before A verifies salted commitment and reads maps.
+Then bind exact actual NAC prompts/native IDs and physical costs; B builds actual
+protect/conditioned/skill training. Different prompts cannot become same-input pairs;
+unknown is not a negative.108fixed slots/hash/quote/norm/fit/owner checks passed.
+No production code change; M1x210tests incl23CLI is baseline,not a new run.
+Current M1y830=519aux+311natural,854runtime,120fit/6dev remain unchanged;83positive
+candidates not yet appended as train rows. M1s guard12735keys still current.
+B reported956.8GPU seconds across FS1/FS2; actual physical binding pending release.
+A no model/GPU/training/paid/formal runs. Preserve all seals; M1y prep physical0
+does not mean B had no execution. Continue FS/FM/DS output supervision and dev
+groups; full NAC remains incomplete. Historical stages below retain timing.
+
+Preserved training delivery: [M1y](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1y/README_ZH.md).
 Use for_b_train_m1y830=519aux+311natural (287EShuman/24releasedWFmodel),
 261 training/229 natural families.27 new unchanged targets;75 inputs/goals/norms/
 22 groups frozen before targets,27qualified27fail21unknown; cumulative889 reviews

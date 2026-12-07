@@ -1,5 +1,7 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
+[当前交付 M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md)：B实际fit六臂108回复／18家族已逐条匿名评审并锁定，h_help88通过／6未通过／14未知，安全合格83／11／14。每家族至少一条合格候选；方法映射未读、公共G身份已知，1位AI且独立人评0。评分主机包已交B，待合法释放后绑定实际提示、成本与训练监督；不同输入不造偏好对。M1y830训练／311自然及120fit／6dev组保留，完整NAC持续实施。
+
 [当前交付 M1y](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1y/README_ZH.md)：新增27条原始回复和22个fit变化／保持组，当前830条训练＝519辅助＋311自然，完整组120 fit＋6 dev，runtime854条。新244个请求、912来源绑定及全部1254个fit specs已通过CPU接口，830/830原生reader通过；M1x两CI成功。当前使用M1y训练／runtime／身份／成本包与M1s保护表，B签收待回执。B首批FS1已有36条真实匿名输出，A已接收且未揭盲，优先完成实际候选评价与训练监督，并继续独立dev组建设；完整NAC尚未完成。以下保留各历史阶段。
 
 [保留的交付 M1x](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1x/README_ZH.md)：新增34条未改写人类自然回复和40个fit条件变化／保持组，当前训练803条＝519辅助＋284自然，完整组98 fit＋6 dev，runtime716条。新412个NOT_RUN请求与旧任务无交叉；774个来源绑定及全部1010个fit specs通过B当前接口。A210项CPU测试（含23CLI）、803/803原生reader通过。B已修正来源身份和导出接口：A复核946请求身份、58组六臂及30项B测试通过；M1v/M1w已签收，M1x待签收。当前使用M1x训练／runtime／身份包、M1x_v2成本清单及M1s保护表；以下各阶段保留历史时点。无新模型运行，继续补充自然回复和fit/dev行为组。
