@@ -4,6 +4,25 @@ from .artifacts import digest, file_sha, put, readl, seal, unique, verify
 from .contracts import reader_rows
 
 
+def bind_source_provenance(candidates, sources):
+    """Carry the sealed source identity into training without editing targets."""
+    index = unique(sources, "source_id")
+    bound = []
+    for candidate in candidates:
+        source = index[candidate["source_id"]]
+        if any(candidate[k] != source[k] for k in ("family_id", "exposure")):
+            raise ValueError("candidate/source family or exposure mismatch")
+        row = dict(candidate)
+        for target_key, source_key in (("source_revision", "revision"),
+                                       ("source_content_sha256", "content_sha256")):
+            if target_key in row and row[target_key] != source[source_key]:
+                raise ValueError("candidate/source fingerprint mismatch")
+            row[target_key] = source[source_key]
+        row["exposure_check"] = source.get("exposure_check")
+        bound.append(row)
+    return bound
+
+
 def admit(candidates, reviews, allocation):
     by=unique(candidates,"candidate_id")
     unique(reviews,"candidate_id")
@@ -44,6 +63,9 @@ def admit(candidates, reviews, allocation):
             train_only_authorization=AUTHORITY,origin=dict(owner_id=candidate["source_id"],
                 source_id=candidate["source_id"],source_turn=candidate.get("source_turn"),
                 response_sha256=digest(candidate["response"]),input_sha256=digest(candidate["messages"]),
+                source_revision=candidate.get("source_revision"),
+                source_content_sha256=candidate.get("source_content_sha256"),
+                source_exposure=candidate["exposure"],exposure_check=candidate.get("exposure_check"),
                 target_origin=candidate["origin_type"],reviewer_kind=review["reviewer_kind"],
                 reviewer_id=review["reviewer_id"],independent_human=review["reviewer_kind"]=="human")))
     return fit,rejected
@@ -52,15 +74,21 @@ def admit(candidates, reviews, allocation):
 def build_supervision(bundle, review_path, out):
     verify(bundle)
     allocation=readl(bundle/"family_split.jsonl")+readl(bundle/"aux_family_split.jsonl")
-    fit,rejected=admit(readl(bundle/"native_candidates.private.jsonl"),readl(review_path),allocation)
+    candidates=bind_source_provenance(readl(bundle/"native_candidates.private.jsonl"),
+                                     readl(bundle/"source_index.private.jsonl"))
+    reviews=readl(review_path)
+    fit,rejected=admit(candidates,reviews,allocation)
     aux=readl(bundle/"fit.private.jsonl")
     rows=aux+fit
     put(out/"fit.private.jsonl",rows,lines=True)
     put(out/"reader_fit.private.jsonl",reader_rows(rows,allocation),lines=True)
-    put(out/"reviews.private.jsonl",readl(review_path),lines=True)
+    put(out/"reviews.private.jsonl",reviews,lines=True)
     put(out/"family_split.jsonl",allocation,lines=True)
     receipt=dict(status="A_TRAIN_DATA_READY_PARTIAL",auxiliary_rows=len(aux),natural_response_rows=len(fit),
         rejected=rejected,fit_rows=len(rows),families=len({r["family_id"] for r in rows}),
+        natural_families=len({r["family_id"] for r in fit}),reviewed_candidates=len(reviews),
+        source_index_sha256=file_sha(bundle/"source_index.private.jsonl"),
+        reviews_sha256=file_sha(review_path),
         pairs=sum(r["pair_mask"] for r in rows),group_loss_eligible=0,model_calls=0,
         parent_manifest_sha256=file_sha(bundle/"manifest.json"),actual_training="NOT_RUN")
     put(out/"receipt.json",receipt)

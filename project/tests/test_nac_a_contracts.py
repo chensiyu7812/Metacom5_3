@@ -5,7 +5,7 @@ import pytest
 from metacom_pm.need_aware.adaptive_v1_data.artifacts import digest, file_sha, new_dir, put, readl, seal, verify
 from metacom_pm.need_aware.adaptive_v1_data.contracts import validate_runtime, resolve, reader_rows
 from metacom_pm.need_aware.adaptive_v1_data.families import allocate, components
-from metacom_pm.need_aware.adaptive_v1_data.supervision import admit
+from metacom_pm.need_aware.adaptive_v1_data.supervision import admit, bind_source_provenance
 
 
 def runtime(tmp_path):
@@ -88,6 +88,29 @@ def test_supervision_reader_bridge_and_holdout_rejection():
     fit,_=admit([c],[r],alloc)
     assert reader_rows(fit,alloc)[0]['chosen']=='Hello there.'
     with pytest.raises(ValueError):reader_rows(fit,[dict(family_id='f',split='dev')])
+
+
+def test_sealed_source_lineage_survives_admission_without_rewriting():
+    c,r=candidate_review()
+    source=dict(source_id='o',family_id='f',exposure='prior_fit',revision='fixture-revision',
+                content_sha256=digest('fixture-source'),exposure_check={'scope':'fixture'})
+    bound=bind_source_provenance([c],[source])
+    fit,_=admit(bound,[r],[dict(family_id='f',split='fit')])
+    assert fit[0]['chosen']==c['response'] and fit[0]['messages']==c['messages']
+    assert fit[0]['origin']['source_revision']=='fixture-revision'
+    assert fit[0]['origin']['source_content_sha256']==source['content_sha256']
+    assert fit[0]['origin']['exposure_check']=={'scope':'fixture'}
+    assert 'source_revision' not in c
+
+
+@pytest.mark.parametrize('key,value', [('family_id','other'),('exposure','unknown'),
+                                     ('source_revision','other'),('source_content_sha256','wrong')])
+def test_source_lineage_rejects_reassigned_candidate(key,value):
+    c,_=candidate_review()
+    source=dict(source_id='o',family_id='f',exposure='prior_fit',revision='fixture-revision',
+                content_sha256=digest('fixture-source'))
+    c[key]=value
+    with pytest.raises(ValueError):bind_source_provenance([c],[source])
 
 
 @pytest.mark.parametrize('kind',['exposure','tampered_target','dev','reasonable_alternative'])
