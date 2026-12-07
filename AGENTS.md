@@ -11,10 +11,10 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1i natural support targets](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1i/README_ZH.md).
-The current training package has 592 rows: 519 auxiliary plus 73 natural replies
-(56 ESConv human-source, 17 released WildFeedback model replies), 105 source
-families, AI source review only. Use `for_b_train_m1i` and the host-side
+Latest A material delivery: [M1j practical support targets](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1j/README_ZH.md).
+The current training package has 610 rows: 519 auxiliary plus 91 natural replies
+(74 ESConv human-source, 17 released WildFeedback model replies), 123 source
+families, AI source review only. Use `for_b_train_m1j` and the host-side
 `for_b_exclusions_m1f` under the specified shared run ID; preserve prior seals.
 The WF source allocation has 120 fit and 20 reserved dev families; candidate
 rankings are not gold and no new runtime requests are added. `for_b_runtime_m1e` adds
