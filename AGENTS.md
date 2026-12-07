@@ -11,7 +11,34 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current delivery: [M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md).
+Current delivery: [M1ab](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1ab/README_ZH.md).
+All20 previously allocated WF dev components/39members checked and full inputs read:
+18verified2partial,18complete groups54variants (7history11current),14fixed-current
+edges,total250. No source next response/model output seen. No new allocation.
+Runtime1036=473unchanged source+2credential-redacted source+561controlled; old962
+exact prefix. Native_tasks475 in generic receipt means noncontrolled,not all unchanged.
+Raw source preserved;3 credential-shaped occurrences in2inputs replaced precisely;
+no source key used/tested,none in B export. New144L0/L1MKslots72tasks allNOT_RUN.
+Complete120fit/60dev source groups but59conservative dev clusters; still1short of60.
+Use for_b_runtime_m1ab with for_b_source_identity_m1ab1094bindings:1020imported-human,
+74WFunknown-source. Do not infer same-agent or human author for WF assistant turns.
+B49aabf8a CPU resolves1094bindings/1254fit+288priordev+144newdev specs,0.829747s;
+B acceptance PENDING.20WFownerkeys already protected,fit/exposed-key overlap0.
+M1aa possible-story alias unchanged; for_b_dev_analysis_clusters_m1ab preserves12
+old bindings and adds8 for current runtime. Skill40cases39clusters,replay30 unchanged.
+M1aa source metadata disclosure remains; no such exposure in this WF batch.
+Separate WF evaluation population72tasks18clusters:ordinary_chat/practical_help0.5,
+10k family bootstrap seed20261207. Unknown-only synthetic binding passed,not outcomes.
+for_b_dev_cost_inputs_m1ab incremental144only; old1842+288prep seals retained;
+combined2274prepared slots are not an execution ledger. Known108Boutputs not reset.
+Training unchanged for_b_train_m1y830=519aux+311natural,guardM1s12735keys. FS1/FS2
+108ratings locked,83safequalified awaiting bound release/exactprompt supervision;
+no maps/salts/candidates/traces opened. Prioritize released actual supervision/FM/DS,
+continue natural support/remaining dev. General WF help is not emotional supervision.
+M1aa PM CI success. Production code unchanged,M1x210tests incl23CLI baseline not rerun.
+A no model/GPU/training/paid/formal runs. All historical seals preserved,NAC incomplete.
+
+Preserved delivery: [M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md).
 New36 dev source groups/35 conservative clusters,108 variants:30history6current,
 60 new fixed-current change/keep edges,total236. Runtime962 preserves854 exact;
 complete120fit/42dev source groups,41conservative dev clusters.14partial retained.

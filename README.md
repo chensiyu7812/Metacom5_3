@@ -1,6 +1,8 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-[当前交付 M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md)：新增36个dev来源变化／保持组（保守35簇）、108受控输入和288个L0/L1MK准备槽位，完整组120fit＋42dev来源／41dev簇。runtime962、来源身份1020；旧854输入和全部fit训练原封保留，B接口1254fit＋288dev specs通过。两份可能同源dev故事以host sidecar保守聚类，Skill40案例按39簇统计；旧提示不改，2例元数据曝光已披露。训练仍M1y830／311自然；M1z108真实评分锁定待B释放，完整NAC继续实施。
+[当前交付 M1ab](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1ab/README_ZH.md)：20个既有WildFeedback dev家族已核验，新增18个完整组、54受控输入和144个待执行槽位；2partial保留。当前120fit＋60dev来源组／59dev保守簇，runtime1036＝473原样来源＋2精确脱敏来源＋561受控。B接口1094身份绑定和旧／新请求通过；WF历史助理明确unknown。旧训练830／311自然及全部历史seal保留，108真实fit评分仍待B绑定释放；M1aa PM CI成功。一般纠正不计作情感支持，完整NAC继续实施。
+
+[保留的交付 M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md)：新增36个dev来源变化／保持组（保守35簇）、108受控输入和288个L0/L1MK准备槽位，完整组120fit＋42dev来源／41dev簇。runtime962、来源身份1020；旧854输入和全部fit训练原封保留，B接口1254fit＋288dev specs通过。两份可能同源dev故事以host sidecar保守聚类，Skill40案例按39簇统计；旧提示不改，2例元数据曝光已披露。训练仍M1y830／311自然；M1z108真实评分锁定待B释放，完整NAC继续实施。
 
 [当前交付 M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md)：B实际fit六臂108回复／18家族已逐条匿名评审并锁定，h_help88通过／6未通过／14未知，安全合格83／11／14。每家族至少一条合格候选；方法映射未读、公共G身份已知，1位AI且独立人评0。评分主机包已交B，待合法释放后绑定实际提示、成本与训练监督；不同输入不造偏好对。M1y830训练／311自然及120fit／6dev组保留，完整NAC持续实施。
 
