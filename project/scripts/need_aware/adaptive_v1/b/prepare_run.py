@@ -184,6 +184,7 @@ def main(argv=None):
     ap.add_argument('--skill6', action='store_true', help='the runtime package is a skill6 cases package')
     ap.add_argument('--attribution', action='store_true', help='the runtime package is an attribution cases package')
     ap.add_argument('--exclude-arms', nargs='*', default=[], help='request arms NOT materialized (recorded), e.g. E_strong_G')
+    ap.add_argument('--strong-generator', action='store_true', help='this stage binds the separately approved strong G (E arm)')
     ap.add_argument('--bundle', help='B-format bundle (synthetic fixtures)')
     ap.add_argument('--experiment', help='B-format: arms file name inside the bundle')
     ap.add_argument('--out', required=True, help='new directory for this stage')
@@ -213,7 +214,7 @@ def main(argv=None):
             reqs.append(dict(path=str(path), manifest_sha256=req['manifest_sha256'], rows=len(req['rows']),
                              excluded_not_materialized=len(req['rows']) - len(kept)))
             req = dict(req, rows=kept)
-            arms += AP.arm_specs(req, rt, generator='G')
+            arms += AP.arm_specs(req, rt, generator='G', strong_generator=a.strong_generator)
         if len({r['logical_id'] for r in arms}) != len(arms):
             raise SystemExit('logical ids repeat across request packages')
         lib = rt.get('library')

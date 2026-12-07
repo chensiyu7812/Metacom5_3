@@ -124,7 +124,7 @@ def skill6_cases(root, identity=None):
     return pkg
 
 
-def arm_specs(req_pkg, rt_pkg, *, generator='G0'):
+def arm_specs(req_pkg, rt_pkg, *, generator='G0', strong_generator=False):
     """A logical rows -> B arm specs (level + forced resources), runtime binding checked row by row."""
     out = []
     for r in req_pkg['rows']:
@@ -146,7 +146,7 @@ def arm_specs(req_pkg, rt_pkg, *, generator='G0'):
         elif arm in LEVEL_ARMS:
             level, forced = arm, {}
         elif arm in ATTRIBUTION:
-            if arm == 'E_strong_G':
+            if arm == 'E_strong_G' and not strong_generator:
                 raise C.ContractError('E_strong_G needs a separately authorized strong generator binding (exclude it)')
             level, comps = ATTRIBUTION[arm]
             forced = attribution_forced(rt_pkg, t.task_id, comps)
