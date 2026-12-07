@@ -1,0 +1,130 @@
+{
+  "B_acceptance": "PENDING",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "checks": {
+    "A_only_norms_exported_to_B": false,
+    "B_acceptance": "PENDING",
+    "WHO_cases": 0,
+    "arms": [
+      "A_context",
+      "B_memory",
+      "C_skill",
+      "D_memory_skill",
+      "E_memory_generic",
+      "F_memory_mismatched"
+    ],
+    "auxiliary_targets": 519,
+    "fit_family_overlap": 0,
+    "forbidden_owner_overlap": 0,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "independent_human_reviews": 0,
+    "logical_outputs": 78,
+    "main_runtime_unchanged": true,
+    "mismatch_strength": "mild plausible alternative; overlapping permitted behavior, not assumed inferior",
+    "model_calls": 0,
+    "native_human_inputs": 13,
+    "natural_targets": 61,
+    "new_logical_outputs": 48,
+    "new_skill_families": 8,
+    "owner_cutoff_history_resource_and_request_hash_checks": 13,
+    "paid_calls": 0,
+    "physical_calls": "B must bind actual model, renderer, native prompts and physical budget under existing authorization",
+    "prior_30_request_records_unchanged": true,
+    "prior_5_runtime_records_unchanged": true,
+    "public_code_changed": false,
+    "source_norm_status": {
+      "partial": 14,
+      "verified": 54
+    },
+    "source_norms_added": 36,
+    "source_norms_total": 68,
+    "status": "CPU_ACCEPTED",
+    "total_skill_families": 13,
+    "training_bundle_unchanged": "for_b_train_m1f",
+    "training_rows": 580,
+    "training_steps": 0,
+    "user_words_changed": false
+  },
+  "no_run": {
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "model_calls": 0,
+    "paid_calls": 0,
+    "training_steps": 0
+  },
+  "previous_code_validation": {
+    "CLI_help_entries": 15,
+    "CLI_receipt_sha256": "9d6c1266bfbc89b19c8856d2acd264bd4172d383e9cfeb20793873e746b09c23",
+    "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+    "fresh_full_test_rerun": false,
+    "implementation_changed_in_M1G": false,
+    "tests": 73,
+    "tests_xml_sha256": "21b3fb84461611d90ce09569147290dad1626642ec3a7ce913fda84b6b57fc52"
+  },
+  "private_bundles": {
+    "audit_m1g": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 9,
+      "manifest_sha256": "d297ba72246adf096d8dbe83fdeb01941e0f199568e76b33c16126a0da75a46e",
+      "producer_code_dirty": false
+    },
+    "data_m1g_support_norms": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 695,
+      "manifest_sha256": "1359ef0e76190159badb20421904164da9c87f49ad4e020cf32f6041fb325be1",
+      "producer_code_dirty": false
+    },
+    "for_b_skill6_cases_m1g": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 24,
+      "manifest_sha256": "5681817ed4fcb46f7b20bd79750b6efb7410607e9260f7625cf4c6ac4e281189",
+      "producer_code_dirty": false
+    },
+    "for_b_skill6_requests_m1g": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 2,
+      "manifest_sha256": "e4be8ccf89214a892253b837caaf8536da28d409d0c6e63964e12c192c7af066",
+      "producer_code_dirty": false
+    },
+    "skill6_cases_m1g": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 26,
+      "manifest_sha256": "b617b00e270a96e2cb79c59a8ecd65eb21677800524cb9f3f49a3ed475b4f077",
+      "producer_code_dirty": false
+    },
+    "skill6_requests_m1g": {
+      "code_commit": "c094e7f9f182c102af5bc032d1cb893544eeaa93",
+      "files": 3,
+      "manifest_sha256": "a28d3326ab4da8232aa10209b50837d80fa4b096117e5a364b498282cef73256",
+      "producer_code_dirty": false
+    }
+  },
+  "remaining": [
+    "27 additional new source families for 40-family skill development target",
+    "D3 natural targets beyond61; auxiliary519 do not fill the target",
+    "Fit-side actual support candidates and reviewed change/keep/pairs; attribution24; independent evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION",
+  "schema_version": "nac-a-ready-v1",
+  "skill_controls": {
+    "WHO_cases": 0,
+    "actual_outputs": "NOT_RUN",
+    "generic_sha256": "589518124024e63d9ca598992a154fff716091be7bf6513c801d14ede52ccaa2",
+    "logical_outputs": 78,
+    "manifest_sha256": "cdf0c81b4430ea0dd832f9c372be211cc77e90e9f570368829100585860c6e6c",
+    "mismatch_is_known_inferior": false,
+    "native_tokenizer_length_checks": "M1c controls reused; matched/generic within 10 percent for both native tokenizers",
+    "new_cases": 8,
+    "new_logical_outputs": 48,
+    "new_matched_counts": {
+      "NHS": 6,
+      "TIP": 2
+    },
+    "old_logical_outputs_preserved": 30,
+    "source_text_unchanged": true,
+    "total_cases": 13
+  },
+  "stage": "M1g support skill development cases; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL"
+}

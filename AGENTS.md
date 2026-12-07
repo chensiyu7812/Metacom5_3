@@ -11,7 +11,7 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1f natural replies](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1f/README_ZH.md).
+Latest A material delivery: [M1g support skill cases](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md).
 The current training package has 580 rows: 519 auxiliary plus 61 natural replies
 (44 ESConv human-source, 17 released WildFeedback model replies), 93 source
 families, AI source review only. Use `for_b_train_m1f` and the host-side
@@ -21,8 +21,12 @@ rankings are not gold and no new runtime requests are added. `for_b_runtime_m1e`
 18 controlled fit inputs; `for_b_fit_memory_requests_m1e` selects 30 tasks in
 12 fit families for 60 NOT_RUN L0/L1M outputs. Six fit groups have explicit
 change/keep and masked native ambiguity; actual group-loss eligibility is zero
-until actual candidates are reviewed. M1c skill packages remain unchanged.
-Continue natural target expansion and skill controls; D3 and M1 are incomplete.
+until actual candidates are reviewed. Use `for_b_skill6_cases_m1g` and
+`for_b_skill6_requests_m1g`: 13 dev source families, 78 NOT_RUN logical outputs,
+including the unchanged old 5 cases/30 requests. Do not double-run old/new
+manifests or move dev outputs into fit. Preserve M1c packages. Current native
+source norms total 68 (54 verified, 14 partial); AI review only. Continue natural
+target expansion and fit-side support controls; D3 and M1 are incomplete.
 
 No new model inference/training (including CPU models), GPU, weights, paid calls
 or formal-test access is authorized. READY is not APPROVED. Preserve Gpref,
