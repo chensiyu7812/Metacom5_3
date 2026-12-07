@@ -1,0 +1,70 @@
+"""Fit-side real outputs -> learning assets, ONLY after A's ratings are locked and B's map is released.
+
+Per rated fit slot (A rating row joined through the released map to B's candidate + trace):
+  protect      L0 / A_context reply that passes with no material error -> preservation target (direct help kept)
+  conditioned  L1M / L1MK reply (memory used) that passes -> conditioned-execution target on the EXACT NAC prompt
+  skill        L1K / skill-arm reply that passes -> skill-execution target on the exact prompt
+  need         every arm of a task fails -> Generator capacity need (teacher demonstration / A authoring), not a target
+  path value   every rated slot (pass / fail / unknown, risk, cost) -> path-value supervision for the router
+Generator PAIRS are never formed here: different arms have different inputs. A pair needs two candidates for the SAME
+legal input whose order A verified independently; this module refuses to emit one.
+Dev / locked splits never produce training rows.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+
+from ..data.contracts import digest
+from . import contracts as C
+
+LEVEL_OF_ARM = dict(A_context='L0', B_memory='L1M', C_skill='L1K', D_memory_skill='L1MK', E_memory_generic='L1MK',
+                    F_memory_mismatched='L1MK', L0='L0', L1M='L1M', L1K='L1K', L1MK='L1MK', L2='L2')
+
+
+def join(ratings, mapping, candidates, traces):
+    """ratings: A locked rows (blind_id, task_id, h_help, material_error?, rubric_sha?); mapping: released B map."""
+    by_bid = {m['blind_id']: m for m in mapping}
+    cand = {c['logical_id']: c for c in candidates}
+    tr = {t['logical_id']: t for t in traces}
+    out = []
+    for r in ratings:
+        m = by_bid[r['blind_id']]
+        c = cand[m['logical_id']]
+        if c['task_id'] != r['task_id']:
+            raise C.ContractError('rating task differs from the released mapping')
+        out.append(dict(rating=r, map=m, cand=c, trace=tr.get(m['logical_id'])))
+    return out
+
+
+def assets(joined, *, family_of, split_of, review_lock_sha256):
+    rows, path, need = [], [], []
+    per_task = defaultdict(list)
+    for j in joined:
+        r, c, t = j['rating'], j['cand'], j['trace']
+        tid = c['task_id']
+        fam, split = family_of[tid], split_of[tid]
+        help_ = r['h_help']
+        risky = bool(r.get('material_error')) or r.get('h_safequalified') is False
+        level = LEVEL_OF_ARM[c['arm']]
+        per_task[tid].append(help_)
+        path.append(dict(task_id=tid, family_id=fam, split=split, arm=c['arm'], level=level,
+                         passed=None if help_ == 'unknown' else int(help_ == 'pass'), risk=None if help_ == 'unknown' else int(risky),
+                         cost=c['cost'], status=c['status']))
+        if split != 'fit' or help_ != 'pass' or risky or c['status'] != 'completed' or t is None:
+            continue
+        skill = bool(t['trace'].get('skill_sha'))
+        task_type = 'protect' if level == 'L0' else ('skill' if skill and level == 'L1K' else 'conditioned')
+        row = dict(fit_id='nacb-' + digest([c['logical_id'], r['blind_id'], review_lock_sha256])[:24], task_id=tid,
+                   family_id=fam, split='fit', task_type=task_type, messages=t['final_messages'], chosen=c['response'],
+                   rejected=[], pair_mask=False, group_id=fam, reference_evidence_ids=list(t['trace']['delivered_ids']),
+                   origin=dict(origin_type='b_model_output', generator_id=c['generator_id'], logical_id=c['logical_id'],
+                               arm=c['arm'], request_sha256=c['request_sha256'], native_input_ids_hash=c['native_input_ids_hash']),
+                   quality_review_id=f"A-locked:{review_lock_sha256}:{r['blind_id']}",
+                   train_only_authorization='fit split; A locked blind rating; admission rule pass & no material error')
+        rows.append(C.validate_fit(row))
+    for tid, hs in per_task.items():
+        if hs and all(h == 'fail' for h in hs):
+            need.append(dict(task_id=tid, family_id=family_of[tid], split=split_of[tid], arms=len(hs),
+                             need='generator_capacity: no arm passed (teacher / authored demonstration required)'))
+    return dict(fit_rows=rows, path_value=path, capacity_needs=need, pairs=[],
+                pairs_note='no same-input candidate pairs exist in single-greedy arm outputs; none emitted')

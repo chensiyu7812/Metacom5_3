@@ -307,3 +307,26 @@ def test_opportunity_repair_regress_oracle_capture():
     assert c['harmful_adoption_family_mean'] == pytest.approx((0.5 + 0 + 0) / 3)   # t2: B fails where A passed
     with pytest.raises(ValueError):
         O.by_task(rows + [dict(task_id='t1', family_id='f1', arm='A', help='pass', material_error=None)])
+
+
+def test_fit_assets_only_from_locked_fit_passes_and_no_fake_pairs():
+    from metacom_pm.need_aware.adaptive_v1 import supervision as SV
+    msgs = [dict(role='system', content='s'), dict(role='user', content='q')]
+    cost = dict(control_calls=0, model_calls=1, retrieval_calls=0, input_tokens=1, output_tokens=1, first_effective_ms=1, total_ms=1)
+    def cand(lid, tid, arm, resp='ok', status='completed'):
+        return dict(logical_id=lid, task_id=tid, arm=arm, response=resp, status=status, generator_id='g', request_sha256='r',
+                    native_input_ids_hash='n', cost=cost)
+    cands = [cand('1', 't1', 'A_context'), cand('2', 't1', 'B_memory'), cand('3', 't1', 'C_skill'), cand('4', 't2', 'A_context'),
+             cand('5', 't2', 'B_memory'), cand('6', 't3', 'A_context')]
+    traces = [dict(logical_id=c['logical_id'], final_messages=msgs,
+                   trace=dict(skill_sha='k' if c['arm'] == 'C_skill' else None, delivered_ids=[])) for c in cands]
+    mapping = [dict(blind_id='b' + c['logical_id'], logical_id=c['logical_id'], arm=c['arm'], generator_id='g') for c in cands]
+    h = {'1': 'pass', '2': 'pass', '3': 'pass', '4': 'fail', '5': 'fail', '6': 'pass'}
+    ratings = [dict(blind_id='b' + k, task_id=next(c['task_id'] for c in cands if c['logical_id'] == k), h_help=v,
+                    material_error=(k == '2')) for k, v in h.items()]
+    out = SV.assets(SV.join(ratings, mapping, cands, traces), family_of=dict(t1='f1', t2='f2', t3='f3'),
+                    split_of=dict(t1='fit', t2='fit', t3='dev'), review_lock_sha256='L')
+    types = sorted((r['task_id'], r['task_type']) for r in out['fit_rows'])
+    assert types == [('t1', 'protect'), ('t1', 'skill')]            # material error excluded; dev never trains
+    assert out['capacity_needs'][0]['task_id'] == 't2' and out['pairs'] == []
+    assert len(out['path_value']) == 6
