@@ -146,7 +146,7 @@ def prepare_skill_cases(bundle,controls,reviews_path,out,*,split='dev'):
         ('skill6_cases.host.private.jsonl',host,'B_host_only'),('family_split.jsonl',allocation,'B_host_only'),
         ('case_reviews.private.jsonl',reviews,'A_only')]:
         put(out/rel,rows,lines=True);audiences[rel]=audience
-    for p in (out/'histories').glob('*.json'):audiences[str(p.relative_to(out))]='B_runtime'
+    for task in runtime:audiences[task['history_ref']]='B_runtime'
     origins=Counter(n['origin_type'] for n in private_norms)
     receipt=dict(status='A_SKILL6_FIT_CASES_READY' if split=='fit' else 'A_SKILL6_CASES_READY_PARTIAL',
         split=split,cases=len(runtime),independent_source_families=len(families),
@@ -156,8 +156,12 @@ def prepare_skill_cases(bundle,controls,reviews_path,out,*,split='dev'):
         parent_data_manifest_sha256=file_sha(bundle/'manifest.json'),controls_manifest_sha256=file_sha(controls/'manifest.json'),
         independent_human_review=False,model_calls=0,run_authorized=False,actual_outputs='NOT_RUN',
         missing=(['Actual fit outputs and source-based target/pair admission'] if split=='fit' else
-                 ['New40-family target not met','Blind actual responses and independent human evaluation'])+
+                 (['New40-family target not met'] if len(families)<40 else [])+
+                 ['Blind actual responses and independent human evaluation'])+
                 ['B actual native prompt/call/cost receipt'])
+    if split=='dev':
+        receipt.update(dev_family_target=40,dev_family_target_met=len(families)>=40)
+        if len(families)>=40:receipt['status']='A_SKILL6_CASES_READY'
     put(out/'receipt.json',receipt);audiences['receipt.json']='public_sanitized'
     seal(out,metadata=receipt,audiences=audiences)
     return receipt

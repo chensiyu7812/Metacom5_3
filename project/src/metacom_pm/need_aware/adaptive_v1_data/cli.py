@@ -9,7 +9,7 @@ from .artifacts import digest, file_sha, new_dir, put, readl, seal, unique, veri
 def main(command=None):
     parser=argparse.ArgumentParser(description=__doc__)
     if command is None:
-        parser.add_argument("command",choices=["inventory","make_families","review_norms","build_supervision","build_requests","blind_review","analyze","audit_cost","make_handoff"])
+        parser.add_argument("command",choices=["inventory","make_families","review_norms","build_supervision","build_requests","blind_review","analyze","audit_cost","build_training_guard","make_handoff"])
         known,_=parser.parse_known_args();command=known.command
     parser.add_argument("--out",type=Path,required=True)
     if command=="inventory":
@@ -18,8 +18,9 @@ def main(command=None):
         parser.add_argument("--inventory",type=Path,required=True)
         parser.add_argument("--mode",choices=["fit-dev"],default="fit-dev")
         parser.add_argument("--fit-count",type=int,default=240);parser.add_argument("--dev-count",type=int,default=60)
-    elif command in {"review_norms","build_supervision","build_requests","make_handoff"}:
+    elif command in {"review_norms","build_supervision","build_requests","make_handoff","build_training_guard"}:
         parser.add_argument("--bundle",type=Path,required=True)
+        if command=="build_training_guard":parser.add_argument("--inherited",type=Path,required=True)
         if command=="build_supervision":parser.add_argument("--reviews",type=Path,required=True)
         if command=="review_norms":
             parser.add_argument("--reviews",type=Path,required=True)
@@ -70,6 +71,9 @@ def main(command=None):
         if args.task_ids is not None and not isinstance(selection,list):
             parser.error("--task-ids must contain a JSON list")
         result=build_requests(args.bundle,args.experiment,out,split=args.split,limit=args.limit,task_ids=selection)
+    elif command=="build_training_guard":
+        from .guards import build_training_guard
+        result=build_training_guard(args.bundle,args.inherited,out)
     elif command=="blind_review":
         from .evaluation import prepare_review,freeze_ratings
         if args.mode=="prepare":

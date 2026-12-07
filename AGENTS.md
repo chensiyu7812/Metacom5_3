@@ -11,42 +11,44 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1n executable risk/agreement/cost statistics](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1n/README_ZH.md).
-M1n passes 139 CPU tests/16 CLI checks. `analyze.py` retains blind lock/release
-and adds risk, optional fixed-assignment agreement and secondary Holm results.
-`audit_cost.py` separates recorded unique executions from standalone method use.
-`for_b_cost_inputs_m1n` binds six current fit-memory and fit/dev Skill packages,
-412 NOT_RUN logical slots; model/time measurements remain null, not zero cost.
-Current numerical fixtures are engineering checks, not research outcomes.
-The current training package has 615 rows: 519 auxiliary plus 96 natural replies
-(79 ESConv human-source, 17 released WildFeedback model replies), 128 source
-families, AI source review only. Use `for_b_train_m1m` and the host-side
-`for_b_exclusions_m1f` under the specified shared run ID; preserve prior seals.
-The WF source allocation has 120 fit and 20 reserved dev families; candidate
-rankings are not gold. Current `for_b_runtime_m1m` has 380 rows, preserving all
-359 M1k rows and adding 21 controlled historical inputs in 7 new fit groups.
-Complete groups total 26 fit plus 6 dev. Fourteen change/keep comparisons hold
-current messages fixed; 7 native-to-controlled edges remain masked. Evidence
-IDs are scoped by runtime/history/text hashes, not source ID alone. Use
-`for_b_fit_memory_requests_m1m` for 31 tasks/10 families/62 NOT_RUN outputs;
-task/logical/family identities are disjoint from M1k52/13/104 and M1e30/12/60.
-Preserve all previous request packages. The explicit
-`--task-ids` selector prevents replaying old populations. Native uncertain edges
-remain masked; actual group-loss eligibility is zero until actual replies are
-reviewed. Runtime exports retain a 519-row auxiliary snapshot; training must use
-the separate current 615-row `for_b_train_m1m`. Use `for_b_skill6_cases_m1g` and
-`for_b_skill6_requests_m1g`: 13 dev source families, 78 NOT_RUN logical outputs,
-including the unchanged old 5 cases/30 requests. Do not double-run old/new
-manifests or move dev outputs into fit. Preserve M1c packages. Current native
-source norms total 96 (77 verified, 19 partial); AI review only. M1h and M1l add
-skill scope reviews for 18 existing controlled fit versions, not new native
-examples. Use `for_b_fit_skill6_cases_m1l` and `for_b_fit_skill6_requests_m1l`
-for 12 new fit families/72 NOT_RUN outputs; preserve M1h's 6 families/36 outputs.
-The fit Skill cohorts have no family overlap (18 total), and remain separate
-from dev. Twelve M1l source tasks are shared with M1k memory requests, but their
-resource inventories differ; actual native prompt/stack reuse is not established. Targets,
-pairs and group-loss labels await actual fit replies and review. Continue natural
-target expansion and support controls; D3 and M1 are incomplete.
+Latest A material delivery: [M1o dev Skill40 and current dev-owner guard](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md).
+M1o passes 146 CPU tests/17 CLI checks. Use `for_b_skill6_cases_m1o` and
+`for_b_skill6_requests_m1o`: 40 independent dev source families, 240 NOT_RUN
+logical outputs (13 native current requests and 27 explicitly controlled ones).
+Report origins separately. Old M1g 13 runtime rows/78 logical rows are exactly
+preserved; only 162 requests are new. Preserve all old packets and deduplicate
+by logical ID. Case host metadata adds split/origin/intended-use fields. No
+observed feedback, natural target or complete change/keep group is added by
+these current-request edits. Skill text controls remain M1c; full native prompt
+fairness, actual identities and physical budget await B. B remains sole executor.
+Current fit Skill packets remain M1h plus M1l: 18 distinct fit families/108
+logical outputs, disjoint from all 40 dev families. No dev-to-fit transfer.
+
+Use the new `for_b_exclusions_m1o` host training guard: 12,655 inherited keys
+preserved plus 56 currently allocated ESConv dev owners, total 12,711.
+Current signed `for_b_train_m1m` is unchanged: 615 rows, 519 auxiliary and 96
+natural replies (79 ESConv human-source, 17 released WildFeedback model replies),
+128 families, AI review only. Its owner overlap is zero; native reader615/615
+passed with the new guard. Do not rebuild this unaffected training seal.
+Current `for_b_runtime_m1o` has 407 rows, preserving old380 and adding27
+controlled dev requests. Its 519 auxiliary snapshot is not the training packet.
+Complete change/keep groups remain26 fit plus6 dev; 14 historical comparisons
+hold current messages fixed. Evidence IDs must bind runtime/history/text hashes.
+Source-native norms remain96 (77verified19partial); no independent humans.
+Unresolved earlier MSC62 exposure remains unknown, other admitted sources proceed.
+WF source allocation remains120fit20reserveddev; rankings are not gold.
+
+Keep M1e/M1k/M1m fit-memory requests (60/104/62 logical outputs, disjoint
+populations). The current `for_b_cost_inputs_m1o` covers these three packages,
+M1h/M1l fit Skill and cumulative M1o dev Skill:574 NOT_RUN logical slots.
+Old412 IDs remain plus162new; retain M1n's cost book. Missing measured model
+costs/latencies are null, not free execution or budget approval.
+[M1n statistics](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1n/README_ZH.md)
+retains blind lock/release, family risk, fixed-assignment agreement, Holm and
+exact-execution cost accounting. Its two remote CI workflows succeeded.
+Continue real natural-reply expansion, condition/keep groups, attribution24,
+multi-turn and evaluation integration. Actual outputs, target/pair/group-loss
+admission and human evaluation remain pending. D3, M1 and NAC v1 are incomplete.
 
 No new model inference/training (including CPU models), GPU, weights, paid calls
 or formal-test access is authorized. READY is not APPROVED. Preserve Gpref,
