@@ -23,12 +23,25 @@ def skill_block(skill):
     return text if text.startswith(K.SKILL_HEADER) else K.SKILL_HEADER + '\n' + text
 
 
+def dialogue_prefix(recent, situation):
+    """Visible turns before the current request. SAME_AGENT (host log) keeps native roles; imported / unestablished
+    supporter turns become ONE attributed transcript (semcap.render_current_dialogue, unchanged), so the model never
+    sees another person's words as its own output. Identical for every path and arm."""
+    from ...rl1v3.semcap import identity as I
+    if not recent:
+        return []
+    if situation == I.SAME_AGENT:
+        return [dict(m) for m in recent]
+    turns = [dict(role='seeker' if m['role'] == 'user' else 'supporter', text=m['content']) for m in recent]
+    return I.render_current_dialogue(turns + [dict(role='seeker', text='')], situation)[:-1]
+
+
 def system_prompt(situation):
     return CMP.system_prompt(situation, TEMPLATE)
 
 
 def final_messages(situation, recent, query, *, state_text=None, records_text=None, skill=None, guidance=None,
-                   plan_text=None):
+                   plan_text=None, dialogue_situation=None):
     parts = []
     if state_text:
         parts.append(state_text)
@@ -41,15 +54,15 @@ def final_messages(situation, recent, query, *, state_text=None, records_text=No
     elif guidance:
         parts.append(guidance)
     parts.append(REQUEST_HEADER + query)
-    return [dict(role='system', content=system_prompt(situation)), *[dict(m) for m in recent],
-            dict(role='user', content='\n\n'.join(parts))]
+    return [dict(role='system', content=system_prompt(situation)),
+            *dialogue_prefix(recent, dialogue_situation or situation), dict(role='user', content='\n\n'.join(parts))]
 
 
-def l0_messages(situation, recent, query):
-    return final_messages(situation, recent, query)
+def l0_messages(situation, recent, query, dialogue_situation=None):
+    return final_messages(situation, recent, query, dialogue_situation=dialogue_situation)
 
 
-def plan_messages(situation, recent, query, *, records_text, skill=None, state_text=None):
+def plan_messages(situation, recent, query, *, records_text, skill=None, state_text=None, dialogue_situation=None):
     """L2 pre-call 1 = state lines + plan lines in ONE call (counted as one model call)."""
     body = [records_text]
     if skill is not None:
@@ -58,11 +71,12 @@ def plan_messages(situation, recent, query, *, records_text, skill=None, state_t
         body.append(state_text)
     body.append('Current request (label NOW):\n' + query)
     body.append(S.EXTRACT_FORMAT + '\n\n' + B.PLAN_FORMAT)
-    return [dict(role='system', content=B.PLAN_SYSTEM), *[dict(m) for m in recent],
+    return [dict(role='system', content=B.PLAN_SYSTEM), *dialogue_prefix(recent, dialogue_situation or situation),
             dict(role='user', content='\n\n'.join(body))]
 
 
-def review_messages(situation, recent, query, *, records_text, extra_text, first_plan_text, skill=None):
+def review_messages(situation, recent, query, *, records_text, extra_text, first_plan_text, skill=None,
+                    dialogue_situation=None):
     """L2 pre-call 2 (optional, only after the one GET/EXPAND)."""
     body = [records_text]
     if extra_text:
@@ -72,10 +86,10 @@ def review_messages(situation, recent, query, *, records_text, extra_text, first
     body.append('Current request (label NOW):\n' + query)
     body.append('Your first plan:\n' + (first_plan_text or '(empty)'))
     body.append(B.REVIEW_FORMAT + '\n\n' + B.PLAN_FORMAT.split('\n', 1)[1])
-    return [dict(role='system', content=B.PLAN_SYSTEM), *[dict(m) for m in recent],
+    return [dict(role='system', content=B.PLAN_SYSTEM), *dialogue_prefix(recent, dialogue_situation or situation),
             dict(role='user', content='\n\n'.join(body))]
 
 
-def extract_messages(situation, recent, query, *, records_text):
+def extract_messages(situation, recent, query, *, records_text, dialogue_situation=None):
     """Stand-alone state extraction (offline slow-state building / L1 'understanding' extra-compute variant)."""
-    return S.extractor_messages(query, records_text, recent)
+    return S.extractor_messages(query, records_text, dialogue_prefix(recent, dialogue_situation or situation))

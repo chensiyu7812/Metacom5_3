@@ -70,8 +70,7 @@ def resolve(task, runtime_root):
         if obj.get('owner_id') != task.owner_id or not isinstance(fam, str):
             raise C.ContractError('history belongs to another owner')
         records = HistoryResolver(root).resolve(_naa_task(task, fam))
-        meta.update(dataset=obj.get('dataset', 'nac-continuation'), source_family=fam,
-                    format=obj.get('schema_version', 'naa-v1'))
+        meta.update(dataset=obj.get('dataset'), source_family=fam, format=obj.get('schema_version', 'naa-v1'))
     ids = {r.source_id for r in records}
     if not set(task.scope['source_ids']) <= ids:
         raise C.ContractError('allowed_scope names source ids that the history does not hold')
@@ -99,14 +98,34 @@ def apply_scope(records, scope):
     return out
 
 
+def bind_identity(meta, identity):
+    """Host source identity (A's M1w supplement row, already bound to runtime/history SHA by apkg). The situation
+    must equal the shared semcap classification of the declared dataset; a supporter role alone never makes the
+    earlier turns this agent's own (no same-agent default)."""
+    from ...rl1v3.semcap import identity as I
+    if identity is None:
+        return meta
+    src = I.classify_source(identity['dataset'], agent_log_match=bool(identity.get('same_agent_log_match')))
+    if src.situation != identity['situation'] or src.basis != identity['basis']:
+        raise C.ContractError('source identity row disagrees with the shared semcap classification')
+    if meta.get('dataset') not in (None, identity['dataset']):
+        raise C.ContractError('history dataset differs from the host source identity')
+    meta.update(dataset=identity['dataset'], situation=src.situation, situation_basis=src.basis,
+                identity_bound=True)
+    return meta
+
+
 def build_store(records, task, meta):
     """Verbatim units only (MemoryWriter). The visible dialogue tail is not stored (already in every prompt);
-    'excluded' records keep only their hash. Speaker framing: earlier assistant turns are presented to the Generator
-    as its own turns in the native dialogue, so the store uses the SAME_AGENT experimental assumption (recorded)."""
+    'excluded' records keep only their hash. Speaker framing comes from the HOST source identity (bind_identity) or the
+    shared classification of the history's declared dataset; an undeclared source is UNKNOWN (never same-agent)."""
     from ...rl1v3.semcap import identity as I
-    w = MemoryWriter(dataset=meta['dataset'])
-    src = I.classify_source(meta['dataset'], assume_same_agent=True)
-    w.situation, w.basis = src.situation, src.basis
+    w = MemoryWriter(dataset=meta.get('dataset') or 'undeclared')
+    if meta.get('situation'):
+        w.situation, w.basis = meta['situation'], meta['situation_basis']
+    else:
+        src = I.classify_source(meta.get('dataset') or 'undeclared')
+        w.situation, w.basis = src.situation, src.basis
     visible = set(meta.get('visible_ids', ()))
     keep = [r for r in records if r.source_id not in visible]
     if keep:
@@ -117,7 +136,7 @@ def build_store(records, task, meta):
                             source_family=meta['source_family'], cutoff=task.cutoff, situation=w.situation,
                             situation_basis=w.basis, units=[], excluded=[], constraints=[])
         store.store_id = store_identity(store)
-    meta['situation_basis'] = src.basis
+    meta['situation'], meta['situation_basis'] = w.situation, w.basis
     return store
 
 

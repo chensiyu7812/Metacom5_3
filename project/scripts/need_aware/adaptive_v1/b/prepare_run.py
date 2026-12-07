@@ -37,8 +37,19 @@ def load_prev(paths):
     return out
 
 
+def load_status(paths):
+    out = {}
+    for p in paths or []:
+        sp = Path(p).with_name('stage_status.private.jsonl')
+        if sp.exists():
+            for r in C.read_jsonl(sp, key='call_id'):
+                out[r['call_id']] = r
+    return out
+
+
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
-                retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None):
+                retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
+                identity=None, final=False):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
@@ -62,16 +73,19 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     ctxs = {}
     for tid in need:
         ctxs.update(X.contexts([tasks[tid]], runtime_root, lib_of(tid), count, cfg, retrieval=retrieval,
-                               encoder=encoder, cache=cache))
+                               encoder=encoder, cache=cache, identity=identity))
     prev_out = load_prev(prev)
+    prev_status = load_status(prev)
     from metacom_pm.need_aware.runtime import models as M
-    rows, finished = [], []
+    rows, finished, unfinished = [], [], []
     for spec_row in arms:
         ctx = ctxs[spec_row['task_id']]
         ctx.forced = RUN.forced_for(spec_row)
         turn, req, cid = RUN.replay(ctx, spec_row, prev_out, cfg)
         if req is None:
             finished.append((spec_row, turn)); continue
+        if final:            # fixed denominator: the slot is exported with the status of its unproduced call
+            unfinished.append((spec_row, turn, prev_status.get(cid) or dict(status='missing', call_id=cid))); continue
         rows.append(RUN.request_row(cid, dict(spec_row, _owner=ctx.owner_id), req, binding=binding, chat_ids=chat_ids,
                                     decode_for=X.decode_for(binding), capacity=M.capacity))
     out.mkdir(parents=True)
@@ -79,9 +93,10 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
                  for p in prev], generator=binding['label'], g_id=binding['g_id'], agent_config=asdict(cfg),
                  agent_config_sha256=cfg.identity(), retrieval=retrieval, arms=len(arms), pending=len(rows),
                  finished=len(finished), code_head=X.git('rev-parse', 'HEAD'), result_kind='mock' if mock else 'model',
-                 situation_basis=sorted({c.meta.get('situation_basis', '') for c in ctxs.values()}),
+                 situations=dict(Counter(f"{c.situation}|{c.meta.get('situation_basis')}" for c in ctxs.values())),
+                 identity_bound=sum(bool(c.meta.get('identity_bound')) for c in ctxs.values()),
                  visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())))
-    if rows:
+    if rows and not final:
         from metacom_pm.need_aware.runtime import requests as Q
         from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
         from metacom_pm.need_aware.runtime.budget import default_caps
@@ -132,11 +147,19 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
             raise SystemExit('stage outputs mix result kinds: ' + ','.join(sorted(map(str, kinds))))
         rk = kinds.pop() if kinds else ('mock' if mock else 'model')       # plumbing/mock is never labelled model
         cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind=rk) for s, t in finished]
+        cands += [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind=rk, pending=p)
+                  for s, t, p in unfinished]
+        order = {(s.get('logical_id') or RUN.logical(s['task_id'], s['arm'], s['generator'])): i for i, s in enumerate(arms)}
+        cands.sort(key=lambda c: order[c['logical_id']])
+        if len(cands) != len(arms):
+            raise SystemExit('final export lost a slot')
         C.write_jsonl(out / 'candidate_run.private.jsonl', cands)
         C.write_jsonl(out / 'traces.private.jsonl',
                       [dict(logical_id=s.get('logical_id') or RUN.logical(s['task_id'], s['arm'], s['generator']),
                             task_id=s['task_id'], arm=s['arm'], trace=t.trace(), plan=t.plan_row(),
-                            final_messages=t.final_messages()) for s, t in finished])
+                            final_messages=t.final_messages()) for s, t in finished]
+                      + [dict(logical_id=s.get('logical_id'), task_id=s['task_id'], arm=s['arm'], trace=t.trace(),
+                              pending=p) for s, t, p in unfinished])
         salt = secrets.token_hex(16)
         packet, mapping, commit = RUN.blind_packet(cands, seed=blind_seed, salt=salt)
         C.write_jsonl(out / 'blind_packet.for_A.jsonl', packet)
@@ -145,6 +168,7 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         C.write_jsonl(held / 'blind_map.private.jsonl', mapping)
         X.jdump(held / 'SALT.private.json', dict(salt=salt))
         stage.update(status='FINAL_EXPORTED', result_kind=rk, candidates=len(cands), by_arm=RUN.summarise(cands),
+                     statuses=dict(Counter(c['status'] for c in cands)),
                      blind_commitment=commit, blind_packet_sha256=C.file_sha(out / 'blind_packet.for_A.jsonl'))
     stage['cpu_seconds'] = round(time.monotonic() - t0, 2)
     X.jdump(out / 'STAGE.json', stage)
@@ -168,11 +192,17 @@ def main(argv=None):
     ap.add_argument('--embed-cache', help='private embedding cache dir (dense)')
     ap.add_argument('--gpu-seconds', type=float, default=3600., help='PROPOSED stage cap (not an approval)')
     ap.add_argument('--blind-seed', type=int, default=20261207)
+    ap.add_argument('--a-identity', help="A host source identity package (for_b_source_identity_*); required for A runtime")
+    ap.add_argument('--final', action='store_true', help='export every slot now (pending calls keep their run status)')
     a = ap.parse_args(argv)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
-              embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed)
+              embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final)
     if a.a_requests:
-        rt = AP.skill6_cases(a.a_runtime) if a.skill6 else AP.runtime(a.a_runtime)
+        if not a.a_identity:
+            raise SystemExit('A runtime histories declare no dataset: --a-identity (host source identity) is required')
+        ident = AP.source_identity(a.a_identity)
+        rt = AP.skill6_cases(a.a_runtime, ident) if a.skill6 else AP.runtime(a.a_runtime, ident)
+        kw['identity'] = rt['identity']
         arms, reqs = [], []
         for path in a.a_requests:
             req = AP.requests(path)
@@ -182,6 +212,7 @@ def main(argv=None):
             raise SystemExit('logical ids repeat across request packages')
         lib = rt.get('library')
         prov = dict(a_requests=reqs, a_runtime=str(a.a_runtime), a_runtime_manifest_sha256=rt['manifest_sha256'],
+                    a_identity=str(a.a_identity), a_identity_manifest_sha256=rt['identity_manifest_sha256'],
                     arms=dict(Counter(r['arm'] for r in arms)), tasks=len({r['task_id'] for r in arms}))
         materialize(arms, rt['tasks'], rt['root'], lambda tid: lib, a.out, provenance=prov, **kw)
         return 0

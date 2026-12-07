@@ -292,3 +292,84 @@ def test_fit_and_group_contracts():
     C.validate_group(g)
     assert C.usable_edge(g['contrast_edges'][0])
     assert not C.usable_edge(dict(g['contrast_edges'][0], mask_reason='one side unclear'))
+
+
+# ------------------------------------------------------------------ M1w repairs: source identity + blind interop
+def _naa_v1_task(tmp_path, recent_tail=2):
+    """A-format history (no dataset field) + runtime whose visible turns include a supporter turn."""
+    import hashlib
+    hist = dict(owner_id=F.OWNER, source_family=F.FAMILY, messages=[dict(role=r, content=t) for r, t, _, _ in F.HISTORY])
+    data = json.dumps(hist).encode()
+    (tmp_path / 'h').mkdir(exist_ok=True)
+    (tmp_path / 'h/x.json').write_bytes(data)
+    n = len(F.HISTORY)
+    recent = [dict(role=r, content=t) for r, t, _, _ in F.HISTORY[n - recent_tail:]]
+    row = dict(schema_version='nac-runtime-v1', task_id='t-es', owner_id=F.OWNER, cutoff=n, history_ref='h/x.json',
+               history_sha256=hashlib.sha256(data).hexdigest(), current_messages=recent + [dict(role='user', content=F.QUERIES['x'])],
+               user_query=F.QUERIES['x'], available_resource_catalog=dict(memory_available=True, skill_ids=[]),
+               allowed_scope=dict(owner_id=F.OWNER, cutoff=n, source_ids=[f'{F.FAMILY}:m{i}' for i in range(n)],
+                                  revoked_source_ids=[], skill_ids=[]),
+               budget=dict(max_evidence_expansions=1, max_pre_calls=2))
+    return C.parse_runtime(row)
+
+
+def test_imported_human_supporter_is_never_rendered_as_the_current_ai(tmp_path):
+    from metacom_pm.rl1v3.semcap import identity as I
+    # history ends with: assistant (supporter) ... make the visible tail contain a supporter turn
+    task = _naa_v1_task(tmp_path, recent_tail=5)
+    assert any(m['role'] == 'assistant' for m in task.recent())
+    recs, meta = EV.resolve(task, tmp_path)
+    assert meta['dataset'] is None
+    store_u = EV.build_store(recs, task, dict(meta))
+    assert store_u.situation == I.UNKNOWN_SOURCE                      # undeclared: never same-agent by default
+    ident = dict(dataset='ESConv', situation=I.IMPORTED_HUMAN, basis='host_provenance', same_agent_log_match=False)
+    EV.bind_identity(meta, ident)
+    store = EV.build_store(recs, task, meta)
+    assert store.situation == I.IMPORTED_HUMAN
+    sup = [u for u in store.units if u.speaker == 'assistant']
+    assert sup and all(u.speaker_label == 'previous human supporter (not you)' for u in sup)
+    with pytest.raises(C.ContractError):
+        EV.bind_identity(dict(meta), dict(ident, situation=I.SAME_AGENT))
+    ctx = AG.Context(task_id=task.task_id, owner_id=task.owner_id, query=task.user_query, recent=task.recent(),
+                     situation=store.situation, count_tokens=F.count_tokens, store=store,
+                     pool=EV.EvidencePool(store, F.count_tokens, budget=500, meta=meta), meta=meta)
+    for level in ('L0', 'L1M', 'L2'):
+        t = AG.run_turn(ctx, level, AG.MockGenerator(more='none'))
+        for msgs in [t.final_messages()]:
+            assert [m['role'] for m in msgs if m['role'] == 'assistant'] == []
+            assert I.IDENTITY_CONTRACT in msgs[0]['content'] and 'same AI companion' not in msgs[0]['content']
+            assert 'previous human supporter (not you)' in msgs[1]['content']          # attributed transcript
+            assert 'you (this AI companion, earlier)' not in json.dumps(msgs)
+
+
+def test_final_export_keeps_every_slot_and_is_receivable_by_A(tmp_path):
+    from metacom_pm.need_aware.adaptive_v1 import run as RUN
+    ctx, task, store = ctx_for(tmp_path)
+    binding = dict(g_id='naag:test', decode=dict(max_new_tokens=8), label='T')
+    specs = [dict(task_id='t1', arm=a, level=lv, generator='G', logical_id='L' + a) for a, lv in
+             (('A_context', 'L0'), ('B_memory', 'L1M'), ('C_skill', 'L1K'))]
+    g = AG.MockGenerator()
+    outs = {}
+    for s in specs[:2]:
+        t = AG.Turn(ctx, s['level'])
+        req = t.next_request()
+        r = g(req['messages'], kind=req['kind'], max_new_tokens=8)
+        outs[RUN.call_id(s['logical_id'], 0, req['kind'])] = dict(r, input_ids_sha256='ids-' + s['arm'],
+                                                                   attempt_id='ev-' + s['arm'],
+                                                                   messages_sha256=None)
+    outs[RUN.call_id('LB_memory', 0, 'final')]['finish_reason'] = 'length'
+    cands = []
+    for s in specs:
+        t, req, cid = RUN.replay(ctx, s, outs)
+        pend = None if req is None else dict(status='failed', call_id=cid, request_sha256='r', input_ids_sha256='ids-C',
+                                              attempt_id='ev-C')
+        cands.append(RUN.candidate_row(ctx, s, t, binding=binding, result_kind='model', pending=pend))
+    assert [c['status'] for c in cands] == ['completed', 'length', 'failed']
+    assert cands[2]['response'] == '' and cands[2]['native_input_ids_hash'] == 'ids-C'
+    assert all(c['native_input_ids_hash'] and c['attempt_id'] for c in cands)
+    packet, mapping, commit = RUN.blind_packet(cands, seed=1, salt='s')
+    assert all(set(p) == {'blind_id', 'task_id', 'response', 'status'} for p in packet)
+    assert {p['status'] for p in packet} <= {'completed', 'length', 'not_run', 'failed', 'missing', 'capacity_exceeded',
+                                             'not_evaluable'}
+    assert all(set(m) == {'blind_id', 'logical_id', 'arm', 'generator_id'} for m in mapping)
+    assert RUN.verify_release(mapping, 's', commit) and not RUN.verify_release(mapping, 't', commit)

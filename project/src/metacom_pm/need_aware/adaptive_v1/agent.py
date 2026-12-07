@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 import re
 import time
 
+from ...rl1v3.semcap import identity as I
 from ..agent import companion as CMP
 from ..data.contracts import digest, text_hash
 from . import applicability as AP
@@ -72,6 +73,7 @@ class Context:
     observation_sha: str = ''
     forced: dict = field(default_factory=dict)   # diagnostic arms only: evidence_ids / skill_id / state / plan
     max_expansions: int = 1                       # runtime budget.max_evidence_expansions (0 or 1)
+    dialogue_situation: str = None                # framing of the visible turns (default: the source situation)
 
 
 def memory_query(ctx):
@@ -146,7 +148,7 @@ class Turn:
             if self.skill is None:
                 raise C.ContractError('forced skill over budget (refused, not silently dropped)')
             self.skill_trace = dict(self.skill_trace, forced=True)
-        elif NEEDS_K[self.level]:
+        elif NEEDS_K[self.level] and ctx.library is not None:     # L2 without a library simply has no method
             self.skill, self.skill_trace = K.select(
                 ctx.library, K.skill_query(ctx.query, ctx.recent), ctx.scope, available_ids=ctx.available_skill_ids,
                 count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
@@ -186,7 +188,8 @@ class Turn:
         if self.stage == 'p1':
             msgs = RD.plan_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
                                     'No earlier conversation records are provided for this request.', skill=self.skill,
-                                    state_text=S.render_state(self.state, self.refs))
+                                    state_text=S.render_state(self.state, self.refs),
+                                    dialogue_situation=ctx.dialogue_situation)
             return dict(kind='plan', messages=msgs, max_new_tokens=cfg.plan_max_new_tokens)
         if self.stage == 'p2':
             extra_text = (EV.record_lines(list(self.extra.units), ctx.meta, self.refs)[0].split('\n', 1)[1]
@@ -194,7 +197,7 @@ class Turn:
             msgs = RD.review_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
                                       'No earlier conversation records are provided for this request.',
                                       extra_text=extra_text, first_plan_text=self.first_plan_raw,
-                                      skill=self.skill)
+                                      skill=self.skill, dialogue_situation=ctx.dialogue_situation)
             return dict(kind='review', messages=msgs, max_new_tokens=cfg.review_max_new_tokens)
         if self.stage == 'final':
             return dict(kind='final', messages=self.final_messages(), max_new_tokens=cfg.final_max_new_tokens)
@@ -202,8 +205,9 @@ class Turn:
 
     def final_messages(self):
         ctx = self.ctx
+        ds = ctx.dialogue_situation
         if self.level == 'L0':
-            return RD.l0_messages(ctx.situation, ctx.recent, ctx.query)
+            return RD.l0_messages(ctx.situation, ctx.recent, ctx.query, dialogue_situation=ds)
         units = self.units + (list(self.extra.units) if self.extra is not None else [])
         records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
         state_text = S.render_state(self.state, self.refs)
@@ -212,10 +216,11 @@ class Turn:
             plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
             plan['avoid'] = list(dict.fromkeys(list(plan.get('avoid', [])) + avoid))[:6]
             return RD.final_messages(ctx.situation, ctx.recent, ctx.query, state_text=state_text,
-                                     records_text=records_text, skill=self.skill, plan_text=B.render_plan(plan))
+                                     records_text=records_text, skill=self.skill, plan_text=B.render_plan(plan),
+                                     dialogue_situation=ds)
         guidance = B.L1_GUIDANCE + ''.join('\n- ' + a for a in avoid)
         return RD.final_messages(ctx.situation, ctx.recent, ctx.query, state_text=state_text, records_text=records_text,
-                                 skill=self.skill, guidance=guidance)
+                                 skill=self.skill, guidance=guidance, dialogue_situation=ds)
 
     def feed(self, kind, result):
         """result: dict(text, finish_reason, input_tokens, output_tokens, generation_ns, ...) from the generator."""
@@ -224,8 +229,8 @@ class Turn:
             raise ValueError(f'unexpected {kind} result at stage {self.stage}')
         self.calls.append(dict(kind=kind, messages_sha256=digest(req['messages']),
                                **{k: result.get(k) for k in ('request_sha256', 'g_id', 'finish_reason', 'input_tokens',
-                                                             'output_tokens', 'generation_ns',
-                                                             'first_token_latency_ns')}))
+                                                             'output_tokens', 'generation_ns', 'first_token_latency_ns',
+                                                             'input_ids_sha256', 'attempt_id', 'reused_exact')}))
         if kind == 'plan':
             self._after_plan(result)
         elif kind == 'review':
@@ -342,7 +347,8 @@ class NACAgent:
         ctx = Context(task_id=task_id or f'{h.owner_id}:turn{len(h.turns) // 2}', owner_id=h.owner_id, query=query,
                       recent=recent, situation=h.situation, count_tokens=self.count, store=store, pool=self.pool,
                       meta=self.meta, library=self.library, scope=self.scope,
-                      available_skill_ids=self.available, cached_claims=cached, max_level=self.max_level)
+                      available_skill_ids=self.available, cached_claims=cached, max_level=self.max_level,
+                      dialogue_situation=I.SAME_AGENT)   # live turns are bound to this agent by its own log
         route = dict(policy='fixed', level=level) if level else None
         route_ns, control_calls = 0, 0
         if level is None:

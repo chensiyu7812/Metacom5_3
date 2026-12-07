@@ -50,14 +50,40 @@ def rows(path):
     return [json.loads(x) for x in Path(path).read_text().split('\n') if x.strip()]
 
 
-def runtime(root):
+def source_identity(root):
+    """A's host-only source identity supplement (M1w): rows keyed by (runtime package manifest SHA, task_id)."""
+    man, files, _ = verify(root)
+    name = next(k for k in files if k.endswith('.jsonl'))
+    out = {}
+    for r in rows(files[name]):
+        key = (r['runtime_package_manifest_sha256'], r['task_id'])
+        if key in out:
+            raise C.ContractError('duplicate source identity row')
+        out[key] = r
+    return dict(manifest_sha256=C.file_sha(Path(root) / 'manifest.json'), rows=out)
+
+
+def runtime(root, identity=None):
+    """identity: source_identity() result. Every task must have a row bound to THIS package manifest, its runtime
+    digest and its history SHA; a missing row refuses the package (no default source framing)."""
     man, files, _ = verify(root)
     tasks = {}
     for t in (C.parse_runtime(r) for r in rows(files['runtime.private.jsonl'])):
         if t.task_id in tasks:
             raise C.ContractError('duplicate runtime task ' + t.task_id)
         tasks[t.task_id] = t
-    return dict(root=Path(root), manifest_sha256=C.file_sha(Path(root) / 'manifest.json'), tasks=tasks, files=files)
+    msha = C.file_sha(Path(root) / 'manifest.json')
+    ident = {}
+    if identity is not None:
+        for tid, t in tasks.items():
+            r = identity['rows'].get((msha, tid))
+            if r is None:
+                raise C.ContractError('no host source identity for ' + tid + ' in package ' + msha[:12])
+            if r['runtime_sha256'] != t.digest or r['history_sha256'] != t.history_sha256:
+                raise C.ContractError('source identity row not bound to this runtime/history: ' + tid)
+            ident[tid] = r
+    return dict(root=Path(root), manifest_sha256=msha, tasks=tasks, files=files, identity=ident,
+                identity_manifest_sha256=identity['manifest_sha256'] if identity else None)
 
 
 def requests(root):
@@ -69,9 +95,9 @@ def requests(root):
                 parent=man['metadata'].get('parent_manifest_sha256'))
 
 
-def skill6_cases(root):
+def skill6_cases(root, identity=None):
     """Runtime + per-case arm resources + the text library (matched / generic / mismatched)."""
-    pkg = runtime(root)
+    pkg = runtime(root, identity)
     files = pkg['files']
     controls = {c['skill_id']: c for c in rows(files['controls.host.private.jsonl'])}
     cases = {c['task_id']: c for c in rows(files['skill6_cases.host.private.jsonl'])}

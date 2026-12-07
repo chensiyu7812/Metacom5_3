@@ -80,10 +80,13 @@ def library(files):
     return K.CardLibrary(cards)
 
 
-def contexts(tasks, runtime_root, lib, count, cfg, *, retrieval='bm25', encoder=None, cache=None):
+def contexts(tasks, runtime_root, lib, count, cfg, *, retrieval='bm25', encoder=None, cache=None, identity=None):
     out = {}
     for t in tasks:
         records, meta = EV.resolve(t, runtime_root)
+        EV.bind_identity(meta, (identity or {}).get(t.task_id))
+        if not meta.get('situation') and not meta.get('dataset'):
+            raise C.ContractError('history declares no dataset and no host source identity is bound: ' + t.task_id)
         store = EV.build_store(records, t, meta)
         vectors = None
         if retrieval == 'dense':

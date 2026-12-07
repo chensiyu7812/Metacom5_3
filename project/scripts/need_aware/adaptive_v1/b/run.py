@@ -41,6 +41,7 @@ def main(argv=None):
                 continue
             res = gen(r['messages'], kind=r['kind'], max_new_tokens=r['decode']['max_new_tokens'])
             by_sha[r['request_sha256']] = dict(event='ATTEMPT_RESULT', request_sha256=r['request_sha256'],
+                                               attempt=1, event_sha256='mock:' + r['request_sha256'],
                                                text=res['text'], finish_reason=res['finish_reason'],
                                                input_tokens=res['input_tokens'], output_tokens=res['output_tokens'],
                                                generation_ns=res['generation_ns'],
@@ -69,8 +70,12 @@ def main(argv=None):
     outs = RUN.outputs_from_ledger_events(list(full.values()), events, result_kind=kind)
     sealed = [dict(call_id=cid, **v) for cid, v in sorted(outs.items())]
     sha = C.write_jsonl(out / 'stage_outputs.private.jsonl', sealed)
+    statuses = RUN.call_statuses(list(full.values()), events, result_kind=kind)      # every row, failures kept
+    C.write_jsonl(out / 'stage_status.private.jsonl', statuses)
     missing = sorted(set(r['logical_id'] for r in full.values() if r['status'] == 'ready') - set(outs))
     rec = dict(result_kind=kind, manifest_dir=str(mdir), outputs=len(sealed), outputs_sha256=sha,
+               statuses=dict(__import__('collections').Counter(x['status'] for x in statuses)),
+               status_sha256=C.file_sha(out / 'stage_status.private.jsonl'),
                missing_or_failed=missing, finish=dict(__import__('collections').Counter(
                    v['finish_reason'] for v in outs.values())))
     X.jdump(out / 'STAGE_RUN.json', rec)

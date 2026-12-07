@@ -92,7 +92,7 @@ def request_row(cid, spec, req, *, binding, chat_ids, decode_for, capacity):
 
 
 def outputs_from_ledger_events(rows, events, *, result_kind):
-    """Map completed runner events back to call ids (exact duplicates share one physical result)."""
+    """Map completed runner events back to call ids (exact duplicates share one physical result: reused_exact)."""
     done = {}
     for e in events:
         if e['event'] == 'ATTEMPT_RESULT':
@@ -107,25 +107,64 @@ def outputs_from_ledger_events(rows, events, *, result_kind):
                                     generation_ns=e.get('generation_ns'),
                                     first_token_latency_ns=e.get('first_token_latency_ns'),
                                     request_sha256=r['request_sha256'], messages_sha256=r['messages_sha256'],
-                                    g_id=r['g_id'], result_kind=result_kind)
+                                    input_ids_sha256=r['input_ids_sha256'], g_id=r['g_id'], result_kind=result_kind,
+                                    attempt_id=e.get('event_sha256') or ('mock:' + r['request_sha256']),
+                                    attempt=e.get('attempt'), reused_exact='duplicate_of' in r)
+    return out
+
+
+def call_statuses(rows, events, *, result_kind):
+    """EVERY row of a stage manifest -> completed | length | failed | capacity_exceeded | not_evaluable | not_run,
+    with its request / native-ids identity and the last attempt event (failures are never dropped)."""
+    res, fail = {}, {}
+    for e in events:
+        if e['event'] == 'ATTEMPT_RESULT':
+            res[e['request_sha256']] = e
+        elif e['event'] in ('ATTEMPT_FAILED', 'ATTEMPT_INVALID'):
+            fail[e['request_sha256']] = e
+    out = []
+    for r in rows:
+        sha = r.get('request_sha256')
+        e = res.get(sha)
+        if r['status'] != 'ready':
+            st, ev = r['status'], None
+        elif e is not None:
+            st, ev = ('length' if e.get('finish_reason') == 'length' else 'completed'), e
+        elif sha in fail:
+            st, ev = 'failed', fail[sha]
+        else:
+            st, ev = 'not_run', None
+        out.append(dict(call_id=r['logical_id'], status=st, request_sha256=sha, input_ids_sha256=r.get('input_ids_sha256'),
+                        attempt_id=(ev or {}).get('event_sha256') or (('mock:' + sha) if e is not None else None),
+                        error=(ev or {}).get('error') if st == 'failed' else None, reused_exact='duplicate_of' in r,
+                        result_kind=result_kind))
     return out
 
 
 # ------------------------------------------------------------------ export
-def candidate_row(ctx, spec, turn, *, binding, result_kind, status=None):
+def candidate_row(ctx, spec, turn, *, binding, result_kind, status=None, pending=None):
+    """pending: call-status record of the call that never produced an output (failed / capacity / not_run); the slot
+    is still exported with an empty response so A's fixed denominator holds."""
     final = next((c for c in turn.calls if c['kind'] == 'final'), None)
-    st = status or ('not_run' if final is None else 'completed' if final['finish_reason'] == 'eos'
-                    else 'length' if final['finish_reason'] == 'length' else 'failed')
-    msgs = turn.final_messages() if turn.stage in ('final', 'done') else None
+    if pending is not None:
+        st = {'failed': 'failed', 'capacity_exceeded': 'capacity_exceeded', 'not_evaluable': 'not_evaluable',
+              'not_run': 'not_run'}.get(pending['status'], 'missing')
+    else:
+        st = status or ('missing' if final is None else 'completed' if final['finish_reason'] == 'eos'
+                        else 'length' if final['finish_reason'] == 'length' else 'failed')
+    msgs = turn.final_messages() if (pending is None and turn.stage in ('final', 'done')) else None
+    src = final if final is not None and pending is None else (pending or {})
+    tr = turn.trace()
     row = dict(logical_id=spec.get('logical_id') or logical(ctx.task_id, spec['arm'], spec['generator']),
-               request_sha256=final['request_sha256'] if final else None, task_id=ctx.task_id, arm=spec['arm'],
+               request_sha256=src.get('request_sha256'), task_id=ctx.task_id, arm=spec['arm'],
                generator_id=binding['g_id'], base=binding.get('base_g_id') or binding['g_id'],
                adapter_sha=(binding.get('adapter') or {}).get('adapter_sha256'),
-               native_input_ids_hash=None, messages_sha=digest(msgs) if msgs else None,
+               native_input_ids_hash=src.get('input_ids_sha256'), messages_sha=digest(msgs) if msgs else None,
                decode_sha=digest(binding.get('decode')) if binding.get('decode') else None,
-               evidence_sha=turn.trace()['evidence_sha'], skill_sha=turn.trace()['skill_sha'],
-               state_sha=turn.trace()['state_sha'], plan_sha=turn.trace()['plan_sha'], attempt_id=None, status=st,
-               response=turn.reply if st in ('completed', 'length') else '', finish_reason=final['finish_reason'] if final else None,
+               evidence_sha=tr['evidence_sha'], skill_sha=tr['skill_sha'], state_sha=tr['state_sha'],
+               plan_sha=tr['plan_sha'], attempt_id=src.get('attempt_id'), status=st,
+               response=turn.reply if st in ('completed', 'length') else '',
+               finish_reason=final['finish_reason'] if (final and pending is None) else None,
                cost=turn.cost(), fallback_reason=';'.join(turn.fallbacks) or None, result_kind=result_kind)
     return C.validate_candidate(row)
 
