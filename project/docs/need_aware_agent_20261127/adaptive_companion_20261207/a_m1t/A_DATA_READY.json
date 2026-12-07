@@ -1,0 +1,158 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1t natural replies and condition groups; NAC v1 ongoing",
+  "status": "A_TRAIN_AND_FIT_REQUESTS_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "data_m1t_fit_support": {
+      "manifest_sha256": "fbfa7a4d02999d1dd89e726ed6a5a4b6fa32a61351c3d399371e86c2f97737c1",
+      "files": 803,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "for_b_runtime_m1t": {
+      "manifest_sha256": "2f0f3c2f7cd779a62e5921eea52cf72d503108862ae3f8c08a64af42e66b80e9",
+      "files": 789,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "train_m1t": {
+      "manifest_sha256": "99a05c30b4e859ec4f6a1406d997c89375c9d8582b1a6a305491a14da486f97e",
+      "files": 5,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1t": {
+      "manifest_sha256": "131bb2a99d3bbf0832274861fabaca2385cf28c2ff289025b87353e0bda79feb",
+      "files": 4,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "fit_memory_requests_m1t": {
+      "manifest_sha256": "bcdf7e3a060f0ab3c1bebe6ce874126683b762f319fe743f378b0d8bd03602ce",
+      "files": 3,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_memory_requests_m1t": {
+      "manifest_sha256": "cc543a482669946610fcc839103ab7a00b39c8a403a7b7e0b477d7ebfff722ad",
+      "files": 2,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1t": {
+      "manifest_sha256": "a4df60b79be5c257650e29dd4897f3c4202b0c3082e8d3be0eb06dca35a2a208",
+      "files": 5,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1t": {
+      "manifest_sha256": "fc41cd4241b85133507da573b527299a1163ae8c8b97eb042b85ab656cfbea7e",
+      "files": 1,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1t": {
+      "manifest_sha256": "58eca96d9baf2e268aa527824b8b0fc5b5f8c31b2f3aefb507f88c17e5a1ff69",
+      "files": 5,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    },
+    "audit_m1t": {
+      "manifest_sha256": "4d72a9627a3a074573c32362578951fc00f9841023e1cd1086e888b45d90eb6f",
+      "files": 26,
+      "code_commit": "6b1729f0f7547681efa5bdc6316b2e9b7cdb4546",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "B_acceptance": "PENDING",
+    "all60_new_histories_resolved_from_B_export": true,
+    "auxiliary_targets": 519,
+    "baseline_reuse_verification_slots": 24,
+    "batch_verdicts": {
+      "fail": 28,
+      "qualified": 21,
+      "unknown": 17
+    },
+    "complete_dev_groups": 6,
+    "complete_fit_groups": 58,
+    "cumulative_verdicts": {
+      "fail": 184,
+      "qualified": 146,
+      "unknown": 134
+    },
+    "current_cost_logical": 1186,
+    "current_runtime_rows": 503,
+    "excluded_family_overlap": 0,
+    "formal_test_opened": false,
+    "generation_slots": 1162,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "model_calls": 0,
+    "native_reader_cpu_seconds": 7.0,
+    "native_reader_encoded": 665,
+    "native_reader_over_cap": 0,
+    "native_reader_seq_tokens": {
+      "max": 1669,
+      "p50": 541,
+      "p95": 1093
+    },
+    "native_reader_sha256": "6387f405c0a8f5629fca5dd2b8b33739b7f7a2462447d9e446cc20d2e7d20ffb",
+    "natural_human_source_targets": 122,
+    "natural_released_model_source_targets": 24,
+    "natural_targets_added": 21,
+    "natural_targets_total": 146,
+    "new_complete_fit_groups": 20,
+    "new_controlled_runtime_rows": 60,
+    "new_cost_logical": 220,
+    "new_fit_memory_families": 50,
+    "new_fit_memory_logical": 220,
+    "new_fit_memory_tasks": 110,
+    "new_fixed_current_history_edges": 34,
+    "new_masked_native_edges": 20,
+    "new_native_norms_partial": 16,
+    "new_native_norms_verified": 50,
+    "old644_fit_reader_rows_exact_prefix": true,
+    "old966_cost_rows_exact_prefix": true,
+    "old_runtime_rows_unchanged": 443,
+    "paid_calls": 0,
+    "pairs": 0,
+    "prior_fit_request_task_overlap": 0,
+    "protected_owner_keys": 12735,
+    "raw_source_sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+    "recovered60_registry_preserved": true,
+    "recovered_ES18_source_overlap": 0,
+    "source_anchors_reviewed": 66,
+    "source_exposure_scope": "Inherited recovered60, additional exposure and available component closure only; no claim about unrecorded exposure. Earlier MSC62 remains unknown.",
+    "source_families": 66,
+    "source_native_norms_total": 210,
+    "source_native_partial": 43,
+    "source_native_verified": 167,
+    "source_target_bytes_rewritten": 0,
+    "source_targets_raw_verified": 66,
+    "status": "A_M1T_CPU_ACCEPTED",
+    "test_baseline_stage": "M1s; data/docs-only M1t does not claim a new test execution",
+    "test_xml_sha256": "1269d3f04865a325a0a35d764dde7d83e87d1563013b5ce5d0cfcdae91508fc0",
+    "total_fixed_current_history_edges": 70,
+    "training_families": 178,
+    "training_owner_overlap": 0,
+    "training_rows": 665,
+    "training_steps": 0,
+    "unchanged_code_cli_baseline": 20,
+    "unchanged_code_test_baseline": 192
+  },
+  "excluded_inventory_sha256": "5329272d4e72c12d778c39b4a9c554b8ecf9d88cf56c56a78fcfeb836d51e65e",
+  "prior_M1s_CI": {
+    "NAA": "success",
+    "PM": "success"
+  },
+  "current_host_guard": {
+    "package": "for_b_exclusions_m1s",
+    "keys": 12735,
+    "manifest_sha256": "c967dbc4dff14f6f200b32b60edaaa07bf814a7f62adf6f1afb4225c9728d614"
+  }
+}

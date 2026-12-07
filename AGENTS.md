@@ -11,6 +11,30 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
+Current training/group delivery: [M1t](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1t/README_ZH.md).
+Use `for_b_train_m1t`:665 rows,519 auxiliary plus146 natural replies
+(122 ESConv human-source,24 released WF model-source),178 source families.
+Old M1r644 fit/reader rows remain exact byte prefixes; all old seals remain.
+66 previously target-unreviewed fit families yielded21 qualified28 fail17 unknown;
+cumulative464 reviews146 qualified184 fail134 unknown. Goals and20 new groups
+were frozen before source targets. New groups17 earlier-history/3 current-request,
+60 variants; complete groups58fit/6dev and70 cumulative fixed-current history edges.
+Current `for_b_runtime_m1t`503 rows preserves all443 M1r rows and the prior migration.
+New `for_b_fit_memory_requests_m1t`110 tasks/50 families/220 NOT_RUN L0/L1M
+requests are task-disjoint from M1e/M1k/M1m/M1r. Do not train input-direction
+labels as observed pairs:actual pairs0/group-loss eligible0. New source reviews
+are AI-only,50 verified16 partial; native norm total210=167verified43partial.
+Keep current12735-key `for_b_exclusions_m1s`; training owner/excluded-family
+overlap0. Old60 registry and prior exposure exclusions remain exact; earlier
+MSC62 stays unknown. All66 source targets checked against released raw bytes.
+Reader665/665,over-cap0,CPU7.0s. This is data/docs-only:192 tests/20CLI are the
+unchanged M1s baseline,not a claimed new execution. Both M1s remote CIs succeeded.
+Use `for_b_cost_inputs_m1t`:1186 logical slots,old966 exact plus220new;1162
+from10 generation packages plus24 baseline reuse verification slots. New model
+executions0,unknown costs null,B execution/identity binding and acceptance pending.
+Continue natural replies and complete groups plus actual-output review when B
+provides authorized results;146 natural targets do not complete M1 or NAC v1.
+
 Latest diagnostic delivery: [M1s attribution24](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1s/README_ZH.md).
 Use `for_b_attribution_cases_m1s` and `for_b_attribution_requests_m1s`:
 24 old WP2 dev positions,12 frozen SA fail+12 matched pass,15 source families,
@@ -37,7 +61,7 @@ This phase adds0 natural targets and0 complete groups. Current training125natura
 plus519auxiliary,38fit/6dev complete groups,Skill40dev/18fit and replay30 families
 remain. Continue natural supervision and change/keep expansion; NAC is incomplete.
 
-Current training and group delivery: [M1r natural support and condition groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md).
+Preserved M1r training and group delivery: [M1r natural support and condition groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md).
 Use `for_b_train_m1r`:644 rows,519 auxiliary plus125 natural replies
 (101 ESConv human-source,24 released WF model-source),157 source families.
 Old M1p v2 622 fit/reader rows remain exact prefixes. New48 source anchors
