@@ -48,6 +48,9 @@ def build_requests(bundle, experiment, out, *, split="dev", limit=None, task_ids
                     raise ValueError('skill controls do not bind runtime/six arms')
                 if any(ref not in manifest['files'] for refs in case['arm_resources'].values() for ref in refs):
                     raise ValueError('skill control resource missing from sealed bundle')
+            if experiment=='multi':
+                from .replay import validate_replay_binding
+                validate_replay_binding(bundle,manifest,task,readl(bundle/'replay.host.private.jsonl'))
             eligible.append(tid)
     if limit is not None:eligible=eligible[:limit]
     rows=[dict(logical_id=digest([experiment,tid,arm]),task_id=tid,arm=arm,

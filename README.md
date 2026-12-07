@@ -1,6 +1,8 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-[最新实际交付M1p](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md)：当前训练包622条＝519辅助＋103自然回复，新增7条已发布模型来源回复；旧615条保持，新包622/622原生reader通过、保护owner重叠0。一条选项式考题已从自然监督排除，初始暂存与修正封印全部保留，B使用`for_b_train_m1p_v2`。[M1o六臂40家族／240请求](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md)及全部历史资产保持，M1o两项远端CI成功；继续完整NAC v1实施。
+[最新实际交付M1q](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md)：30个dev来源家族、60检查点、120个NOT_RUN多轮请求；实际完成335次原文追加、395次历史及60次记忆重载，168项CPU测试／18个CLI通过。固定后续原文不作新模型回复导致的用户反应；该版回放memory可用、Skill catalog为空。当前成本账本694个逻辑槽位，旧574条原样保留，未授权模型执行。
+
+[当前训练M1p v2](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md)：622条＝519辅助＋103自然回复，622/622原生reader通过、保护owner重叠0；B使用`for_b_train_m1p_v2`。初始暂存与MCQ排除修正封印全部保留，M1p远端PM CI成功。[M1o六臂40家族／240请求](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md)及全部历史资产保持；继续完整NAC v1实施。
 
 研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最近数据交付M1m](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md)：新增7个fit历史条件组、21个受控版本，14条变化／保持比较固定当前消息，完整组累计26 fit＋6 dev；运行包380条，新增62条L0／L1M逻辑请求。训练包615条＝519辅助＋96自然回复，旧613条不变；99项CPU测试、15 CLI及原生reader615/615通过。[M1l fit六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1l/README_ZH.md)累计18家族／108请求，[历史M1g dev六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)13家族／78请求保持。所有请求NOT_RUN，所有历史封存保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
 
