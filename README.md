@@ -1,3 +1,7 @@
+# 2026-12-07：NAC v1 Codex A 持续实施
+
+研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1d](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1d/README_ZH.md)：562条训练材料（519辅助＋43原生自然回复），已核验曝光排除并通过B原生CPU reader；首5个新dev家族的Skill六臂材料已另行交接。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。以下历史结果与封存记录保留。
+
 # 2026-12-06：Gpref 标准个性化 SFT 已完成 CPU 准备
 
 [实际 fit、固定开发输入、评价合同与 B 交接](project/docs/need_aware_agent_20261127/gpref_standard_sft_20261206/README.md)：指定 revision 的官方 820 条训练记录已核对，保留 445 条完整发布目标用于训练、113 个家族用于本轮开发；既有隔离和曝光记录保留。Qwen3.5-9B 原生模板与现有 LoRA reader，2 epoch / 56 步，CPU 检查通过。原文私有，无 GPU 或正式测试运行；不宣称复现原论文模型或数值。以下入口是历史交付，均不作为本次学习的前置条件。
