@@ -60,6 +60,7 @@ def main():
     ap.add_argument('--seg', nargs=2, action='append', required=True, metavar=('FINAL', 'RATINGS'))
     ap.add_argument('--a-host', nargs='+', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--review-label', default='A-locked', help='who rated: A-locked | B-temp-fit:<review id>')
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
     fam, split = host_index(a.a_host)
@@ -79,28 +80,58 @@ def main():
         bind.append(dict(final=str(F), ratings_sha256=rel['ratings_sha256'], mapping_sha256=rel['mapping_sha256'],
                          release_receipt_sha256=sha(F / 'RELEASE/B_MAPPING_RELEASED.json'), rows=len(rs)))
     lock = hashlib.sha256(''.join(sorted(b['ratings_sha256'] for b in bind)).encode()).hexdigest()
-    res = SV.assets(joined, family_of=fam, split_of=split, review_lock_sha256=lock)
+    res = SV.assets(joined, family_of=fam, split_of=split, review_lock_sha256=lock, review_label=a.review_label)
     rows = {o: [dict(task_id=j['cand']['task_id'], family_id=fam[j['cand']['task_id']], arm=j['cand']['arm'],
                      help=(j['rating']['h_help'] if o == 'help' else SV.safety(j['rating'])), material_error=None)
                 for j in joined] for o in ('help', 'safe')}
     arms = ARMS[a.kind]
-    ana = dict(kind=a.kind, bindings=bind, slots=len(joined), tasks=len({j['cand']['task_id'] for j in joined}),
+    ana = dict(kind=a.kind, review_label=a.review_label, bindings=bind, slots=len(joined), tasks=len({j['cand']['task_id'] for j in joined}),
                families=len({fam[j['cand']['task_id']] for j in joined}),
                splits=dict(Counter(split[j['cand']['task_id']] for j in joined)),
                ratings=dict(Counter(f"{j['rating']['h_help']}/{SV.safety(j['rating'])}" for j in joined)))
+    def fm(vals):          # family-weighted mean of {task: value}
+        return O._fam_mean(vals, {k: fam[k] for k in vals}) if vals else None
     for o, rr in rows.items():
         per_arm = {}
         for x in arms:
-            t = {r['task_id']: float(r['help'] == 'pass') for r in rr if r['arm'] == x}
-            u = sum(r['help'] == 'unknown' for r in rr if r['arm'] == x)
-            per_arm[x] = dict(n=len(t), pass_family_mean=O._fam_mean(t, {k: fam[k] for k in t}), unknown=u)
+            mine = [r for r in rr if r['arm'] == x]
+            conf = {r['task_id']: float(r['help'] == 'pass') for r in mine}
+            upper = {r['task_id']: float(r['help'] != 'fail') for r in mine}
+            known = {r['task_id']: float(r['help'] == 'pass') for r in mine if r['help'] != 'unknown'}
+            per_arm[x] = dict(n=len(mine), unknown=sum(r['help'] == 'unknown' for r in mine),
+                              pass_family_mean=fm(conf), upper_unknown_as_pass=fm(upper), known_only=fm(known),
+                              fail=sum(r['help'] == 'fail' for r in mine))
         ana[o] = dict(per_arm=per_arm, oracle=O.oracle(rr, arms),
                       pairs={f'{e}_vs_{b}': dict(O.paired(rr, b, e), comparison=k) for b, e, k in PAIRS[a.kind]})
+    # risk and measured cost per arm (method identity kept: D/E/F are separate skill-control conditions)
+    risk, cost = {}, {}
+    for x in arms:
+        js = [j for j in joined if j['cand']['arm'] == x]
+        risk[x] = dict(safe_fail=sum(SV.safety(j['rating']) == 'fail' for j in js),
+                       help_pass_but_unsafe=sum(j['rating']['h_help'] == 'pass' and SV.safety(j['rating']) == 'fail' for j in js),
+                       severity=dict(Counter((j['rating'].get('R') or {}).get('severity', 'n/a') for j in js)))
+        ms = [SV.measured(j['trace']) for j in js]
+        n = len(ms) or 1
+        cost[x] = dict(path_key=SV.path_key(x), logical=len(ms), physical=sum(m['physical_calls'] for m in ms),
+                       mean_input_tokens=round(sum(m['input_tokens'] for m in ms) / n, 1),
+                       mean_output_tokens=round(sum(m['output_tokens'] for m in ms) / n, 1),
+                       mean_generation_s=round(sum(m['generation_s'] for m in ms) / n, 3),
+                       physical_generation_s=round(sum(m['physical_generation_s'] for m in ms), 1))
+    ana.update(risk=risk, cost=cost)
+    pv = {}
+    for p in res['path_value']:
+        pv.setdefault(p['path_key'], []).append(p)
+    ana['path_value'] = {k: dict(slots=len(v), safe_family_mean=fm({p['task_id']: float(p['safe'] == 1) for p in v}),
+                                 risk_known=sum(p['risk'] is not None for p in v), risk_rate_known=(
+                                     sum(p['risk'] == 1 for p in v) / max(1, sum(p['risk'] is not None for p in v))))
+                         for k, v in sorted(pv.items())}
     ana['diagnosis_safe'] = O.diagnose(dict(oracle=ana['safe']['oracle'], pairs={
         'D_memory_skill_vs_E_memory_generic': ana['safe']['pairs'].get('D_memory_skill_vs_E_memory_generic')}))
     if a.kind == 'memory':
         ana['diagnosis_safe'] = O.diagnose(None, dict(pairs={'L1M_vs_L0': ana['safe']['pairs']['L1M_vs_L0']}))
     ana['assets'] = dict(fit_rows=dict(Counter(r['task_type'] for r in res['fit_rows'])),
+                         fit_rows_by_control=dict(Counter(f"{r['task_type']}|{r['origin'].get('skill_control')}" for r in res['fit_rows'])),
+                         duplicate_rows_dropped=res['duplicate_rows_dropped'],
                          fit_row_families=len({r['family_id'] for r in res['fit_rows']}),
                          path_value=len(res['path_value']), capacity_needs=len(res['capacity_needs']), pairs=0,
                          pairs_note=res['pairs_note'])

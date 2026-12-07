@@ -313,8 +313,8 @@ def test_fit_assets_only_from_locked_fit_passes_and_no_fake_pairs():
     from metacom_pm.need_aware.adaptive_v1 import supervision as SV
     msgs = [dict(role='system', content='s'), dict(role='user', content='q')]
     cost = dict(control_calls=0, model_calls=1, retrieval_calls=0, input_tokens=1, output_tokens=1, first_effective_ms=1, total_ms=1)
-    def cand(lid, tid, arm, resp='ok', status='completed'):
-        return dict(logical_id=lid, task_id=tid, arm=arm, response=resp, status=status, generator_id='g', request_sha256='r',
+    def cand(lid, tid, arm, resp=None, status='completed'):
+        return dict(logical_id=lid, task_id=tid, arm=arm, response=resp or 'ok ' + lid, status=status, generator_id='g', request_sha256='r',
                     native_input_ids_hash='n', cost=cost)
     cands = [cand('1', 't1', 'A_context'), cand('2', 't1', 'B_memory'), cand('3', 't1', 'C_skill'), cand('4', 't2', 'A_context'),
              cand('5', 't2', 'B_memory'), cand('6', 't3', 'A_context')]
@@ -337,5 +337,12 @@ def test_fit_assets_only_from_locked_fit_passes_and_no_fake_pairs():
                      split_of=dict(t1='fit', t2='fit', t3='dev'), review_lock_sha256='L')
     assert sorted((r['task_id'], r['task_type']) for r in out2['fit_rows']) == [('t1', 'conditioned'), ('t1', 'protect')]
     assert next(p for p in out2['path_value'] if p['arm'] == 'C_skill')['risk'] == 1
+    assert {p['path_key'] for p in out2['path_value']} == {'L0|none', 'L1M|none', 'L1K|matched'}
+    # exact reuse (same final input, same output) -> one training row only
+    c7 = dict(cands[0], logical_id='7', task_id='t1')
+    out3 = SV.assets(SV.join(r2 + [dict(r2[0], blind_id='b7')], mapping + [dict(mapping[0], blind_id='b7', logical_id='7')],
+                             cands + [c7], traces + [dict(traces[0], logical_id='7')]),
+                     family_of=dict(t1='f1', t2='f2', t3='f3'), split_of=dict(t1='fit', t2='fit', t3='dev'), review_lock_sha256='L')
+    assert len(out3['fit_rows']) == len(out2['fit_rows']) and out3['duplicate_rows_dropped'] == 1
     with pytest.raises(Exception):
         SV.join([dict(r2[0], response_sha256='x')], mapping, cands, traces)
