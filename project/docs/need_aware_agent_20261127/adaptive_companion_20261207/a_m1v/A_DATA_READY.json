@@ -1,0 +1,130 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1v source continuation supervision; NAC v1 ongoing",
+  "status": "A_TRAIN_DATA_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "train_m1v": {
+      "manifest_sha256": "d74cb45346e500d2ebf1d7a82978116ed9b565191871a5c64ecc1bf5075e1113",
+      "files": 5,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1v": {
+      "manifest_sha256": "b02e3f429dc711bfa4d774feac4f3dc4f897ed43682a1f5b380f4cc583c8653e",
+      "files": 4,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1v": {
+      "manifest_sha256": "24eef820a173e7c31c23dbee0ab1187af727472ae1d5d5a28d1fd480792ddcb5",
+      "files": 5,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1v": {
+      "manifest_sha256": "3ccca68e18984c73110804ac47f10ab5bf3f44a4dae4c2ae6d6b241a73eec0d2",
+      "files": 1,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1v": {
+      "manifest_sha256": "68015a10f4e0cb80a6b076fcf3a8121d5b0119f27935f4b4df6fdb79935615fe",
+      "files": 5,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    },
+    "audit_m1v": {
+      "manifest_sha256": "19c4f5e3e866600e86a6dc46cd9d3adafe128529ad7f5a2a8ca26995ecf10feb",
+      "files": 32,
+      "code_commit": "61ccd04fba716d0cda31fbd5ab166412b8248c11",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "B_acceptance": "PENDING",
+    "auxiliary_targets": 519,
+    "batch_verdicts": {
+      "fail": 53,
+      "qualified": 66,
+      "unknown": 31
+    },
+    "complete_dev_groups_unchanged": 6,
+    "complete_fit_groups_unchanged": 58,
+    "cost_preprocessing_added": "Measured native reader CPU only",
+    "cumulative_verdicts": {
+      "fail": 282,
+      "qualified": 250,
+      "unknown": 182
+    },
+    "current_cost_logical": 1186,
+    "excluded_family_overlap": 0,
+    "existing_source_families_sampled": 150,
+    "first_qualified_targets_in_existing_source_families": 38,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "later_lineage_user_seen_sources_excluded": 2,
+    "model_calls": 0,
+    "native_reader_cpu_seconds": 7.2,
+    "native_reader_encoded": 769,
+    "native_reader_over_cap": 0,
+    "native_reader_seq_tokens": {
+      "max": 1669,
+      "p50": 530,
+      "p95": 1089
+    },
+    "native_reader_sha256": "6f389b404fb9362fcfb000bc6495c35ef3b4a65cd1faabc57adbeb6d301cf6d7",
+    "natural_human_source_targets": 226,
+    "natural_released_model_source_targets": 24,
+    "natural_source_families": 203,
+    "natural_targets_added": 66,
+    "natural_targets_total": 250,
+    "new_controlled_groups": 0,
+    "new_logical_requests": 0,
+    "new_qualified_targets_with_existing_runtime": 5,
+    "new_qualified_targets_without_runtime": 61,
+    "new_runtime_rows": 0,
+    "new_source_families_allocated": 0,
+    "new_targets_in_previous_training_families": 28,
+    "old1186_cost_population_logical_physical_exact": true,
+    "old564_reviews_exact_prefix": true,
+    "old703_fit_reader_rows_exact_prefix": true,
+    "paid_calls": 0,
+    "pairs": 0,
+    "prior_M1u_PM_CI": "success",
+    "protected_owner_keys": 12735,
+    "raw_source_sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+    "recovered_ES18_source_overlap": 0,
+    "runtime_rows_unchanged": 503,
+    "source_exposure_scope": "Inherited recovered60, additional exposure and available component closure only; no claim about unrecorded exposure. Earlier MSC62 remains unknown.",
+    "source_positions_reviewed": 150,
+    "source_target_bytes_rewritten": 0,
+    "source_targets_later_than_all_prior_target_reviews": true,
+    "source_targets_later_than_reviewed_native_input_cutoffs": true,
+    "source_targets_raw_verified": 150,
+    "status": "A_M1V_CPU_ACCEPTED",
+    "test_baseline_stage": "M1s; data/docs-only M1v does not claim a new test execution",
+    "test_xml_sha256": "1269d3f04865a325a0a35d764dde7d83e87d1563013b5ce5d0cfcdae91508fc0",
+    "training_families": 235,
+    "training_owner_overlap": 0,
+    "training_rows": 769,
+    "training_steps": 0,
+    "unchanged_code_cli_baseline": 20,
+    "unchanged_code_test_baseline": 192
+  },
+  "excluded_inventory_sha256": "b757f1b48c035210370fa373d41d9c2715d4f71386d9628b2865de8f97fa80a6",
+  "current_runtime": {
+    "package": "for_b_runtime_m1t",
+    "rows": 503,
+    "manifest_sha256": "2f0f3c2f7cd779a62e5921eea52cf72d503108862ae3f8c08a64af42e66b80e9"
+  },
+  "current_host_guard": {
+    "package": "for_b_exclusions_m1s",
+    "keys": 12735,
+    "manifest_sha256": "c967dbc4dff14f6f200b32b60edaaa07bf814a7f62adf6f1afb4225c9728d614"
+  }
+}
