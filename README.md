@@ -1,6 +1,8 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1m](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md)：新增7个fit历史条件组、21个受控版本，14条变化／保持比较固定当前消息，完整组累计26 fit＋6 dev；运行包380条，新增62条L0／L1M逻辑请求。训练包615条＝519辅助＋96自然回复，旧613条不变；99项CPU测试、15 CLI及原生reader615/615通过。[M1l fit六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1l/README_ZH.md)累计18家族／108请求，[M1g dev六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)13家族／78请求保持。所有请求NOT_RUN，所有历史封存保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
+[最新实际交付M1n](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1n/README_ZH.md)：风险、一致性、Holm及实测成本统计代码已接入CLI，139项CPU测试／16 CLI通过；412条既有逻辑请求绑定原包签封，全部NOT_RUN，缺失成本保持空值。M1m两项远端CI成功，训练／分组／Skill材料保持，继续推进数据和完整评价实现。
+
+研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最近数据交付M1m](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md)：新增7个fit历史条件组、21个受控版本，14条变化／保持比较固定当前消息，完整组累计26 fit＋6 dev；运行包380条，新增62条L0／L1M逻辑请求。训练包615条＝519辅助＋96自然回复，旧613条不变；99项CPU测试、15 CLI及原生reader615/615通过。[M1l fit六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1l/README_ZH.md)累计18家族／108请求，[M1g dev六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)13家族／78请求保持。所有请求NOT_RUN，所有历史封存保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
 
 # 2026-12-06：Gpref 标准个性化 SFT 已完成 CPU 准备
 

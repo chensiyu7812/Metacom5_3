@@ -11,7 +11,13 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1m fixed-current historical conditions](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md).
+Latest A material delivery: [M1n executable risk/agreement/cost statistics](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1n/README_ZH.md).
+M1n passes 139 CPU tests/16 CLI checks. `analyze.py` retains blind lock/release
+and adds risk, optional fixed-assignment agreement and secondary Holm results.
+`audit_cost.py` separates recorded unique executions from standalone method use.
+`for_b_cost_inputs_m1n` binds six current fit-memory and fit/dev Skill packages,
+412 NOT_RUN logical slots; model/time measurements remain null, not zero cost.
+Current numerical fixtures are engineering checks, not research outcomes.
 The current training package has 615 rows: 519 auxiliary plus 96 natural replies
 (79 ESConv human-source, 17 released WildFeedback model replies), 128 source
 families, AI source review only. Use `for_b_train_m1m` and the host-side

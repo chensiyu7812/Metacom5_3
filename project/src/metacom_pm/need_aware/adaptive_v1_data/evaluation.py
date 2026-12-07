@@ -122,7 +122,7 @@ def _point(rows, field, weights, bounds=False):
 
 
 def paired(rows, *, weights=None, replicates=10000, seed=20261207):
-    if not rows or replicates < 1:
+    if not rows or type(replicates) is not int or replicates < 1:
         raise ValueError("nonempty fixed population and positive replicates required")
     unique(rows,"task_id")
     families=defaultdict(list)
@@ -161,6 +161,7 @@ def paired(rows, *, weights=None, replicates=10000, seed=20261207):
     result=dict(planned_tasks=len(rows),source_families=len(families),stratum_weights=weights,
         primary_difference=primary,ci95=ci("h_help"),unknown_assignment_bounds=_point(rows,"h_help",weights,True),
         safequalified_difference=_point(rows,"h_safequalified",weights),safequalified_ci95=ci("h_safequalified"),
+        safequalified_unknown_assignment_bounds=_point(rows,"h_safequalified",weights,True),
         paired_transitions=dict(transitions),repair=transitions["fail->pass"],regress=transitions["pass->fail"],
         unknown_counts={a:sum(r[a]["h_help"]=="unknown" for r in rows) for a in ("ours","baseline")},
         bootstrap=dict(replicates=replicates,seed=seed,unit="family",stratified_by=["source","stratum"]),
@@ -195,11 +196,15 @@ def select_baseline(dev_rows):
     populations=[set(unique(rs,"task_id")) for rs in methods.values()]
     if not populations or any(p != populations[0] for p in populations):
         raise ValueError("baseline methods have different fixed populations")
+    family_maps=[{r['task_id']:r['family_id'] for r in rs} for rs in methods.values()]
+    if any(m != family_maps[0] for m in family_maps):
+        raise ValueError("baseline methods have different family bindings")
     scored=[]
     for method,rs in methods.items():
         by=defaultdict(list)
         for r in rs:
-            if r["h_safequalified"] not in LABELS or r["total_cost"] < 0:
+            if (r["h_safequalified"] not in LABELS or isinstance(r["total_cost"],bool)
+                or not isinstance(r["total_cost"],(int,float)) or not math.isfinite(r["total_cost"]) or r["total_cost"] < 0):
                 raise ValueError("invalid baseline rating/cost")
             by[r["family_id"]].append(r)
         score=statistics.mean(statistics.mean(r["h_safequalified"]=="pass" for r in group) for group in by.values())

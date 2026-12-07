@@ -9,7 +9,7 @@ from .artifacts import digest, file_sha, new_dir, put, readl, seal, unique, veri
 def main(command=None):
     parser=argparse.ArgumentParser(description=__doc__)
     if command is None:
-        parser.add_argument("command",choices=["inventory","make_families","review_norms","build_supervision","build_requests","blind_review","analyze","make_handoff"])
+        parser.add_argument("command",choices=["inventory","make_families","review_norms","build_supervision","build_requests","blind_review","analyze","audit_cost","make_handoff"])
         known,_=parser.parse_known_args();command=known.command
     parser.add_argument("--out",type=Path,required=True)
     if command=="inventory":
@@ -39,6 +39,14 @@ def main(command=None):
         parser.add_argument("--population",type=Path,required=True);parser.add_argument("--reviewer",required=True)
         parser.add_argument("--ours",required=True);parser.add_argument("--baseline",required=True)
         parser.add_argument("--replicates",type=int,default=10000)
+        parser.add_argument("--weights",type=Path,help="Frozen nonzero stratum weights, JSON object")
+        parser.add_argument("--rating-assignments",type=Path,help="Fixed blind ID/reviewer assignment JSONL")
+        parser.add_argument("--secondary-pvalues",type=Path,help="Prespecified family of secondary p-values; null members remain in family size")
+    elif command=="audit_cost":
+        parser.add_argument("--population",type=Path,required=True,help="Fixed logical ID/task/method JSONL")
+        parser.add_argument("--logical",type=Path,required=True,help="Logical outcomes with hash-bound execution refs")
+        parser.add_argument("--physical",type=Path,required=True,help="Measured unique executions; may be empty before a run")
+        parser.add_argument("--preprocessing",type=Path,required=True,help="Measured preprocessing JSONL; empty means not supplied")
     args=parser.parse_args()
     if command=="inventory":
         from . import AUTHORITY
@@ -72,8 +80,10 @@ def main(command=None):
             result=freeze_ratings(args.manifest,args.ratings,out)
     elif command=="analyze":
         from .evaluation import released_mapping,paired
+        from .statistics import risk_summary,agreement,holm
         mapping=released_mapping(args.ratings,args.map,args.release)
-        ratings=[r for r in readl(args.ratings/"ratings.private.jsonl") if r["reviewer_id"]==args.reviewer]
+        all_ratings=readl(args.ratings/"ratings.private.jsonl")
+        ratings=[r for r in all_ratings if r["reviewer_id"]==args.reviewer]
         labels={}
         for r in ratings:
             m=mapping[r["blind_id"]]
@@ -91,10 +101,37 @@ def main(command=None):
             for slot,method in (("ours",args.ours),("baseline",args.baseline)):
                 row[slot]=labels.get((p["task_id"],method),dict(h_help="unknown",h_safequalified="unknown",status="missing"))
             rows.append(row)
-        result=paired(rows,replicates=args.replicates)
+        weights=json.loads(args.weights.read_text()) if args.weights else None
+        result=paired(rows,weights=weights,replicates=args.replicates)
         result.update(reviewer=args.reviewer,reviewer_kinds=sorted({r["reviewer_kind"] for r in ratings}),
                       independent_human_primary="not established by reviewer metadata alone")
-        put(out/"paired_analysis.json",result);seal(out,metadata=result)
+        put(out/"paired_analysis.json",result)
+        put(out/"risk_analysis.json",risk_summary(rows,weights=weights,replicates=args.replicates))
+        if args.rating_assignments:
+            assignments=readl(args.rating_assignments)
+            declared_tasks={r['task_id'] for r in population}
+            if any(a['task_id'] not in declared_tasks or a['blind_id'] not in mapping
+                   or mapping[a['blind_id']]['task_id']!=a['task_id'] for a in assignments):
+                raise ValueError('rating assignments outside released population')
+            put(out/"agreement.private.json",agreement(all_ratings,assignments))
+        if args.secondary_pvalues:
+            values=json.loads(args.secondary_pvalues.read_text())
+            put(out/"secondary_holm.json",dict(planned_family=len(values),observed_tests=sum(v is not None for v in values.values()),
+                raw=values,adjusted=holm(values),scope='Declared secondary family only; primary comparison is separate.'))
+        paths={k:getattr(args,k) for k in ('map','release','population','weights','rating_assignments','secondary_pvalues')}
+        put(out/"analysis_bindings.json",dict(files={k:file_sha(v) for k,v in paths.items() if v is not None},
+            locked_ratings_manifest_sha256=file_sha(args.ratings/'manifest.json'),reviewer=args.reviewer,
+            ours=args.ours,baseline=args.baseline,replicates=args.replicates,seed=20261207,
+            prespecification='Bindings preserve supplied inputs; chronology and independent-human status require the original freezes.'))
+        seal(out,metadata=result)
+    elif command=="audit_cost":
+        from .statistics import cost_summary
+        result=cost_summary(readl(args.population),readl(args.logical),readl(args.physical),readl(args.preprocessing))
+        put(out/'cost_analysis.json',result)
+        put(out/'analysis_bindings.json',{k:file_sha(getattr(args,k)) for k in ('population','logical','physical','preprocessing')})
+        seal(out,metadata=dict(status='A_COST_ACCOUNTING_READY',planned_logical=result['planned_logical'],
+            recorded_unique_executions=result['recorded_unique_executions'],model_calls_performed_by_analysis=0,
+            run_authorized=False,formal_test_opened=False))
     else:
         manifest=verify(args.bundle)
         exported={}
