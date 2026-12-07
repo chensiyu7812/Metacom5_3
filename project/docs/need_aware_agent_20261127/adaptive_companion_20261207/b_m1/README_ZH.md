@@ -1,0 +1,65 @@
+# NAC v1 B：运行时实现、A 包签收与首批真实运行包（待批准）
+
+2026-12-07 | B（算法/训练/运行）| 本页只含计数、哈希和命令；私有原文、请求与输出留在本机。
+
+## 1. 已实现（代码，CPU/mock 验证）
+
+新命名空间 `project/src/metacom_pm/need_aware/adaptive_v1/`，薄封装既有资产，不改历史模块：
+
+| 模块 | 内容 | 复用 |
+|---|---|---|
+| contracts / apkg | 与 A **已实现**的 `nac-runtime-v1` allowlist 完全一致的解析；A 封签复核（只读 B audience 文件，A_only 不打开）；请求按 runtime 规范摘要逐行绑定 | data.contracts.digest |
+| evidence | 合法历史→逐字记忆单元；scope 源 ID、撤回；**可见对话尾部不再作为记忆重复送达**；B1 召回 + 至多一次 EXPAND | HistoryResolver、MemoryWriter、companion.Memory |
+| state / applicability | 短状态行格式抽取（引文逐字绑定，绑定失败或出自支持者的“用户事实”降为推断）、更新算子（非“最新覆盖”）、追加日志可重建 | writer cues |
+| skills | NAC 卡、A 封签方法文本（逐字，不重复 header）、RC provider 适配；排序≠适用性，NONE 恒可选 | 既有 BM25、SkillProvider |
+| behavior / render / agent | L0 / L1M / L1K / L1MK / L2 单一可重放回合状态机；L2 ≤2 次前置调用、≤1 次扩展；强制资源只替换其类别 | companion 系统提示 v2、History、reload_check |
+| run | 分阶段 manifest（既有 naa-wp2 runner/ledger/批准/守卫不变）、逐调用重放校验、candidate_run、盲包 + B 持有映射承诺 | requests、runner、authorization |
+| policy_loss / router / env | pair / change / keep 家族均权损失；可见特征路径价值与最小充分路径选择；有限步 GET/STOP MDP（DP/BC/PPO） | rl1v3 gae/update |
+| generator_train | G-SFT（普通混合，公平基线）/ G-SFT+pair / G-adapt；分任务桶；两遍法精确梯度 | training 编码器、_reply_logp、TrainGuard、LoRA |
+
+CLI：`project/scripts/need_aware/adaptive_v1/b/{accept_a,verify,prepare_run,run,train,replay}.py`，均有 `--help`；默认不运行模型，真实运行在任何设备访问前要求研究者绑定的批准。
+
+测试：`project/tests/test_nac_b_agent.py`、`test_nac_b_learning.py` 共 28 项（含两遍法梯度与联合反传逐参数一致、keep 项消融、DP/BC/PPO、无批准拒绝）。测试通过不代表语义能力。
+
+## 2. A 包签收（B_ACCEPTED，[B_ACCEPT_M1U.json](B_ACCEPT_M1U.json)）
+
+runtime_m1t 503 行全部解析（fit 408 / dev 95，owner 290），全部历史哈希/owner/cutoff/scope 一致；503/503 的 `current_messages[:-1]` 恰为历史前缀尾部 → B 规则：这些回合只作为原生对话回合出现，不再作为记忆送达。fit memory 5 个请求包 598 槽位（299 任务 / 124 家族，L0/L1M）全部绑定 runtime_m1t 摘要且全在 fit；Skill 六臂 fit 6+12、dev 40 家族的六臂资源与 controls 一致；train_m1u 703 行通过既有 reader 合同，训练 owner/家族与 12,735 保护键交集 0，与 dev 家族交集 0。
+
+## 3. 首批真实运行包（B_RUN_READY，未批准，[B_RUN_READY_BATCH1.json](B_RUN_READY_BATCH1.json)）
+
+执行树 `3b5e6590`（干净）；G0 = Qwen3.5-9B 基座（无 adapter），贪心、无 thinking，最终回复上限 1024；仅 A6000、历史独占锁、HF 单流。
+
+| 段 | 内容 | 逻辑 | 物理 | 输入 token（总/p50/max） | 预计 s | 最坏 s | 拟申请上限 s |
+|---|---|---:|---:|---|---:|---:|---:|
+| FM | fit 完整 change/keep 组：L0 + L1M | 598 | 528 | 413,832 / 655 / 2,854 | 7,128 | 25,829 | 12,000 |
+| FS1 | fit Skill 六臂（m1h，6 家族） | 36 | 36 | 32,370 / 1,022 / 1,240 | 486 | 1,762 | 1,200 |
+| FS2 | fit Skill 六臂（m1l，12 家族） | 72 | 72 | 71,864 / 1,096 / 1,477 | 972 | 3,525 | 2,000 |
+| DS | dev Skill 六臂（m1o，40 家族） | 240 | 240 | 278,242 / 1,142 / 2,381 | 3,240 | 11,759 | 6,500 |
+| 合计 | | 946 | 876 | 796,308 | 11,826 | 42,875 | 21,700 |
+
+FM 的 70 个 L0 精确复用：同一家族固定当前请求、只改变历史，L0 输入逐字相同，按物理身份只调用一次、不计为独立观察。预计值按本机实测 13.5 s/调用（D1K/GUIDANCE），最坏值按每调用 prefill/5000 + 1024/21 tok/s。重试≤1 且仅技术故障、计入物理上限；前 16 次为技术 smoke。
+
+六臂提示核对：同一任务 B/D/E/F 除方法文本块外逐字相同；系统提示各臂相同。A_context = L0；B 起为 L1（含固定短指导与规则状态），因此 B−A、C−A 是路径级差异，D−B、D−E、D−F 只差方法文本。
+
+运行后每段：CPU 导出 candidate_run（保留 A 的 logical_id）、匿名盲包给 A、B 持有映射与承诺，只读封存。
+
+## 4. 分任务训练：703 行的实际构成（[TRAIN_BUCKETS_M1U.json](TRAIN_BUCKETS_M1U.json)）
+
+| 桶 | 行 | 家族 | 目标 token | 目标 p50 | 普通混合 SFT 中的 token 份额 |
+|---|---:|---:|---:|---:|---:|
+| memory（MemCalib 适用性 JSON） | 519 | 32 | 10,380 | 20 | 49.3% |
+| reply（来源型自然回复） | 184 | 165 | 10,660 | 27 | 50.7% |
+
+既有 reader 训练器为 step 内 Σ NLL / Σ 目标 token（无家族权重）。因此普通混合 SFT 会把一半监督 token 花在 32 个家族的 JSON 分类上，且自然回复目标很短。新接口按桶分别记录监督对象、家族权重、目标 token 与 loss；普通混合 SFT 仅作公平基线，不作为最终 NAC Generator。条件化执行、Skill 落实与 pair/change/keep 监督需来自本批 fit 真实输出经 A 核验后的资产，目前 pairs=0。
+
+## 5. 未运行与复现
+
+未运行：任何 GPU 推理/训练（NOT_RUN）、归因（先核对旧 A 基线可比性）、多轮回放、L2/路径矩阵。复现：
+
+```bash
+P=/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python; cd project/scripts/need_aware/adaptive_v1/b
+CUDA_VISIBLE_DEVICES= $P accept_a.py --out B_ACCEPT.json
+CUDA_VISIBLE_DEVICES= $P prepare_run.py --a-requests <A requests...> --a-runtime <A runtime|cases> [--skill6] --out <stage>
+$P run.py --manifest <stage> --out <run> --approval <researcher-bound>    # 或 --plumbing / --mock
+CUDA_VISIBLE_DEVICES= $P train.py --method sft|change_keep --fit <fit.private.jsonl> --plan-only --out PLAN.json
+```

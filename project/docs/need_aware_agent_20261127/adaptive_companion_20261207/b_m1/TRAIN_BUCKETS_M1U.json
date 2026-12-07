@@ -1,0 +1,33 @@
+{
+ "buckets": {
+  "memory": {
+   "families": 32,
+   "pooled_loss_share": 0.4933,
+   "row_share": 0.7383,
+   "rows": 519,
+   "seq_tokens": 328959,
+   "target_p50": 20,
+   "target_tokens": 10380
+  },
+  "reply": {
+   "families": 165,
+   "pooled_loss_share": 0.5067,
+   "row_share": 0.2617,
+   "rows": 184,
+   "seq_tokens": 66920,
+   "target_p50": 27.0,
+   "target_tokens": 10660
+  }
+ },
+ "plan": {
+  "order_sha256": "fbc2fa3c6ab32611f41a35d9b8b29466d02da344367d7608e6767705590d1a41",
+  "steps_per_epoch": [
+   50,
+   48
+  ],
+  "total_steps": 98,
+  "warmup_steps": 5
+ },
+ "pooled_sft_note": "ordinary mixed SFT = sum NLL / sum target tokens: memory JSON targets (519 rows / 32 families) carry 49.3% of the supervised tokens",
+ "source": "for_b_train_m1u fit.private.jsonl (703 rows), Qwen3.5 native tokens, CPU"
+}
