@@ -23,7 +23,9 @@ def main(argv=None):
     ap.add_argument('--runtime', default='for_b_runtime_m1t')
     ap.add_argument('--train', default='for_b_train_m1u')
     ap.add_argument('--exclusions', default='for_b_exclusions_m1s')
-    ap.add_argument('--cost', default='for_b_cost_inputs_m1u')
+    ap.add_argument('--cost', nargs='+', default=['for_b_cost_inputs_m1u'])
+    ap.add_argument('--identity', default=None, help='host source identity package matching --runtime (M1w+)')
+    ap.add_argument('--dev-requests', nargs='*', default=[])
     ap.add_argument('--memory-requests', nargs='*', default=['for_b_fit_memory_requests_m1e', 'for_b_fit_memory_requests_m1k',
                     'for_b_fit_memory_requests_m1m', 'for_b_fit_memory_requests_m1r', 'for_b_fit_memory_requests_m1t'])
     ap.add_argument('--skill6', nargs='*', default=['for_b_fit_skill6_cases_m1h:for_b_fit_skill6_requests_m1h',
@@ -44,8 +46,16 @@ def main(argv=None):
         return man, files
 
     # runtime
-    rt = AP.runtime(R / a.runtime)
+    ident = None
+    if a.identity:
+        seal(a.identity)
+        ident = AP.source_identity(R / a.identity)
+    rt = AP.runtime(R / a.runtime, ident)
     seal(a.runtime)
+    if ident is not None:
+        rec['checks']['identity'] = dict(rows=len(ident['rows']), bound_runtime_tasks=len(rt['identity']),
+                                         by_situation=dict(Counter(r.get('situation') or r.get('source_situation') or '?'
+                                                                   for r in rt['identity'].values())))
     split = {r['family_id']: r['split'] for r in AP.rows(rt['files']['family_split.jsonl'])}
     index = {r['task_id']: r for r in AP.rows(rt['files']['task_index.host.private.jsonl'])}
     resolved = Counter()
@@ -69,6 +79,16 @@ def main(argv=None):
     rec['checks']['fit_memory'] = dict(logical=len(mem), tasks=len({s['task_id'] for s in mem}),
                                        families=len({index[s['task_id']]['family_id'] for s in mem}),
                                        arms=dict(Counter(s['arm'] for s in mem)))
+    dev = []
+    for name in a.dev_requests:
+        seal(name)
+        specs = AP.arm_specs(AP.requests(R / name), rt)
+        if any(split[index[s['task_id']]['family_id']] == 'fit' for s in specs):
+            raise SystemExit('dev request on a fit family: ' + name)
+        dev += specs
+    rec['checks']['dev_requests'] = dict(logical=len(dev), tasks=len({s['task_id'] for s in dev}),
+                                         families=len({index[s['task_id']]['family_id'] for s in dev}),
+                                         arms=dict(Counter(s['arm'] for s in dev)))
     sk = {}
     for pair in a.skill6:
         cname, rname = pair.split(':')
@@ -102,10 +122,14 @@ def main(argv=None):
                                   forbidden_keys=len(forbidden))
     dev_fams = {f for f, s in split.items() if s != 'fit'}
     rec['checks']['isolation'] = dict(train_families_in_runtime_dev=len({r['family_id'] for r in fit} & dev_fams),
-                                      fit_memory_families_in_dev=len({index[s['task_id']]['family_id'] for s in mem} & dev_fams))
-    seal(a.cost)
-    cost = AP.verify(R / a.cost)[1]
-    pop = AP.rows(cost['population.host.private.jsonl'])
+                                      fit_memory_families_in_dev=len({index[s['task_id']]['family_id'] for s in mem} & dev_fams),
+                                      train_families_in_dev_requests=len({r['family_id'] for r in fit}
+                                                                         & {index[s['task_id']]['family_id'] for s in dev}))
+    pop = []
+    for name in a.cost:
+        seal(name)
+        cost = AP.verify(R / name)[1]
+        pop += AP.rows(next(p for k, p in cost.items() if k.endswith('population.host.private.jsonl')))
     rec['checks']['cost_population'] = dict(slots=len(pop), by=dict(Counter(f"{p['experiment']}/{p['split']}" for p in pop)))
     ok = (rec['checks']['train']['owners_in_forbidden'] == 0 and rec['checks']['train']['non_fit_family'] == 0
           and not any(rec['checks']['isolation'].values()))
