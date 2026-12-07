@@ -145,6 +145,8 @@ def arm_specs(req_pkg, rt_pkg, *, generator='G0', strong_generator=False):
                                       else case['mismatched_skill_id'])
         elif arm in LEVEL_ARMS:
             level, forced = arm, {}
+        elif arm == 'adaptive':        # replay m1q: the full autonomous NAC turn (L2 plan decides use of memory/method);
+            level, forced = 'L2', {}   # no router thresholds -- those wait for independently rated dev outputs
         elif arm in ATTRIBUTION:
             if arm == 'E_strong_G' and not strong_generator:
                 raise C.ContractError('E_strong_G needs a separately authorized strong generator binding (exclude it)')

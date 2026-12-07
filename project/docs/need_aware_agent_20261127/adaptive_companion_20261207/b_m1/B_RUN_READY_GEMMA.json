@@ -1,0 +1,54 @@
+{
+ "protocol": "nac-b-run-ready-v1",
+ "status": "READY_NOT_APPROVED (not in the 3c98ce34 approval)",
+ "generator": "G0e = google/gemma-4-12B-it 707f0a3b (base, greedy, no thinking)",
+ "exec_head": "b23c1fdd992d71a99991184f9e86908522c7c21c",
+ "exec_tree": "Metacom5_3-nac-b-exec6 (clean)",
+ "segments": {
+  "GE": {
+   "stage": "b/batch4_gemma/attr_E_g0e.stage0",
+   "manifest_sha256": "97f49b6ee58aa38d36ee1803540d79cc01135b286b685fc9d1cb1a217c079e55",
+   "logical": 24,
+   "physical": 24,
+   "native_input_tokens": {
+    "max": 1536,
+    "p50": 1365.0,
+    "p95": 1515,
+    "total": 30043
+   },
+   "proposed_cap_s": 1200,
+   "note": "attribution E_strong_G: D payload (forced evidence/state/plan/skill) with Gemma; final only"
+  },
+  "GDS": {
+   "stage": "b/batch4_gemma/dev_skill6_m1o_g0e.stage0",
+   "manifest_sha256": "7cb9f69f8d7abc0b47d288efe3a8733a15e7eb7148a335b9e726455b881b7cee",
+   "logical": 240,
+   "physical": 240,
+   "native_input_tokens": {
+    "max": 2438,
+    "p50": 1207.5,
+    "p95": 1987,
+    "total": 293954
+   },
+   "proposed_cap_s": 6000,
+   "note": "second-generator candidate on dev Skill six-arm (same frozen messages as G0 DS, 240/240)"
+  },
+  "GDG": {
+   "stage": "b/batch4_gemma/dev_g_m1aaab_g0e.stage0",
+   "manifest_sha256": "1c309fdb0596f58fab6caa90d35c50c7aaf5ffdb817f98b97d2d1587196f4652",
+   "logical": 432,
+   "physical": 318,
+   "native_input_tokens": {
+    "max": 2031,
+    "p50": 849.0,
+    "p95": 1977,
+    "total": 302427
+   },
+   "proposed_cap_s": 8000,
+   "note": "second-generator candidate on dev G population (same frozen messages as G0 DG, 432/432)"
+  }
+ },
+ "total_proposed_cap_s": 15200,
+ "budget_basis": "Gemma speed on this A6000 not yet measured for NAC prompts; caps ~2x of an assumed 12-14 s/call; a 16-call smoke is technical",
+ "stance": "Gemma is a candidate second generator / E-arm strong G; it is NOT presumed stronger"
+}
