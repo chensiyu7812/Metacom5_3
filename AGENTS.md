@@ -11,7 +11,34 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current training/group delivery: [M1t](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1t/README_ZH.md).
+Current natural training delivery: [M1u](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1u/README_ZH.md).
+Use `for_b_train_m1u`:703 rows,519 auxiliary plus184 natural replies
+(160 ESConv human-source,24 released WF model-source),197 training families,
+165 natural-source families. Old M1t665 fit/reader rows remain exact prefixes.
+100 later cutpoints from100 existing fit families yielded38 qualified45 fail17
+unknown; cumulative564 reviews184 qualified229 fail151 unknown. All targets
+follow prior target reviews and reviewed native input cutoffs; two sources with
+later lineage text seen were excluded. Input-only selection:current user>=12
+words,full input<=600 words,earliest eligible continuation then fixed family hash.
+This is not population sampling or100 new families. Goals frozen before target
+reading are D3-only,not new runtime norms or Skill applicability. New38 targets
+include19 in prior training families and19 first-qualified existing families.
+All source text/roles/coordinates checked; no targets rewritten,AI-only review.
+Keep `for_b_runtime_m1t`503 rows,58fit/6dev groups,70 fixed-current history edges;
+this stage adds0 runtime/groups/requests. New training has full native messages;
+4 new targets have existing runtime task IDs,34 do not. Runtime review flags stay.
+Keep `for_b_exclusions_m1s`12735 keys,owner/excluded-family overlap0. Old60
+registry/exposure seals remain; earlier MSC62 unknown. Reader703/703,overcap0,
+CPU7.1s. M1s192 tests/20CLI remain the unchanged-code baseline,not a new run.
+M1t PM CI succeeded. Use `for_b_cost_inputs_m1u`:1186 logical slots; population,
+logical and physical files exactly preserve M1t; only measured reader CPU added.
+No model/training/GPU/paid/formal-test execution,pairs0,group-loss eligible0;
+B binding/acceptance pending.184 natural targets do not complete M1 or NAC v1.
+Continue natural support and condition/keep supervision under existing authority.
+Historical stage paragraphs below describe their own stage; current training is M1u,
+current runtime/group delivery M1t,current guard M1s,current Skill delivery M1o/M1h/M1l.
+
+Preserved training/group delivery: [M1t](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1t/README_ZH.md).
 Use `for_b_train_m1t`:665 rows,519 auxiliary plus146 natural replies
 (122 ESConv human-source,24 released WF model-source),178 source families.
 Old M1r644 fit/reader rows remain exact byte prefixes; all old seals remain.
