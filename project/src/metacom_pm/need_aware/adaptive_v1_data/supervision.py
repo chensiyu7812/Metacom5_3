@@ -13,6 +13,10 @@ def bind_source_provenance(candidates, sources):
         if any(candidate[k] != source[k] for k in ("family_id", "exposure")):
             raise ValueError("candidate/source family or exposure mismatch")
         row = dict(candidate)
+        owner = source.get("owner_id", candidate["source_id"])
+        if "owner_id" in row and row["owner_id"] != owner:
+            raise ValueError("candidate/source owner mismatch")
+        row["owner_id"] = owner
         for target_key, source_key in (("source_revision", "revision"),
                                        ("source_content_sha256", "content_sha256")):
             if target_key in row and row[target_key] != source[source_key]:
@@ -60,7 +64,7 @@ def admit(candidates, reviews, allocation):
             family_id=candidate["family_id"],split="fit",task_type="response",messages=candidate["messages"],
             chosen=candidate["response"],rejected=neg,pair_mask=bool(neg),group_id=candidate["family_id"],
             reference_evidence_ids=review["evidence_refs"],quality_review_id=digest(review),
-            train_only_authorization=AUTHORITY,origin=dict(owner_id=candidate["source_id"],
+            train_only_authorization=AUTHORITY,origin=dict(owner_id=candidate.get("owner_id",candidate["source_id"]),
                 source_id=candidate["source_id"],source_turn=candidate.get("source_turn"),
                 response_sha256=digest(candidate["response"]),input_sha256=digest(candidate["messages"]),
                 source_revision=candidate.get("source_revision"),
