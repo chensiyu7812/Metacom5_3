@@ -1,0 +1,137 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1j practical support expansion; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "train_m1j": {
+      "manifest_sha256": "6d90874d611ae86b143fc55f115e867bd489ce2c3955db2d322976b084d793ee",
+      "files": 5,
+      "code_commit": "900b61d0ba5122fef9452f32f8b00256b978b18b",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1j": {
+      "manifest_sha256": "67025e1f71f140e3a3a8b6b2b11729775ec2e23bb7d3c7bf43e1da10367c947f",
+      "files": 4,
+      "code_commit": "900b61d0ba5122fef9452f32f8b00256b978b18b",
+      "producer_code_dirty": false
+    },
+    "audit_m1j": {
+      "manifest_sha256": "50c0f566e6a91c991a901504e8f84738767bc4849cd652168760d52ce11fd37c",
+      "files": 19,
+      "code_commit": "900b61d0ba5122fef9452f32f8b00256b978b18b",
+      "producer_code_dirty": false
+    }
+  },
+  "external_private_inventory_sha256": "57124c1be3e333fc042b4b9ab909c7dcb609cabce13a10b7d80e056e2808fe39",
+  "checks": {
+    "B_acceptance": "PENDING",
+    "ESConv_human_source_natural": 74,
+    "WildFeedback_released_model_source_natural": 17,
+    "actual_pairs": 0,
+    "auxiliary_rows": 519,
+    "cumulative_reviews": 298,
+    "dev_locked_family_overlap": 0,
+    "fail": 120,
+    "forbidden_owner_count": 12655,
+    "forbidden_owner_overlap": 0,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "input_only_goals_precede_review": true,
+    "model_calls": 0,
+    "native_reader_encoded": 610,
+    "native_reader_over_cap": 0,
+    "natural_rows": 91,
+    "new_fail": 15,
+    "new_family_overlap_prior_reviews": 0,
+    "new_qualified": 18,
+    "new_reviews": 48,
+    "new_unknown": 15,
+    "paid_calls": 0,
+    "previous_592_rows_byte_identical": true,
+    "previous_reader_rows_byte_identical": true,
+    "prior_seals_preserved": true,
+    "qualified": 91,
+    "selection_and_UNREAD_names_are_historical": true,
+    "source_candidates_identical": true,
+    "source_exposure_limit": "Relative to recovered registry, inherited protection and available-source components; unknown unrecorded exposure is not cleared; MSC62 gap remains.",
+    "source_families": 123,
+    "status": "A_M1J_CPU_ACCEPTED",
+    "targets_unchanged": true,
+    "tests": "No implementation changed; prior M1h 75-test pass retained, actual new artifact assertions and native reader executed.",
+    "total_rows": 610,
+    "training_steps": 0,
+    "unknown": 87
+  },
+  "native_reader": {
+    "encoded": 610,
+    "over_cap_refused": 0,
+    "seq_tokens": {
+      "max": 1231,
+      "p50": 541,
+      "p95": 1090
+    },
+    "turn_end": 248046,
+    "prompt_equals_inference_chat_ids": true,
+    "fit_sha256": "f4e471698fde53d8341062b030de48daaa92c98306bf0e6bc8ae12052c17b579",
+    "receipt_sha256": "234f0af265e4c3b5d89ef37f1fa73ed4bd8fa6d00da744962342f8dd44de6699",
+    "budget_status": "CPU encoding diagnostic only; not approval for model execution"
+  },
+  "training": {
+    "rows": 610,
+    "auxiliary": 519,
+    "natural": 91,
+    "ESConv_human_source": 74,
+    "WildFeedback_released_model_source": 17,
+    "natural_families": 91,
+    "total_families": 123,
+    "reviewer_kind": "ai",
+    "independent_human_reviews": 0,
+    "actual_training": "NOT_RUN"
+  },
+  "source_reviews": {
+    "new": 48,
+    "new_qualified": 18,
+    "new_fail": 15,
+    "new_unknown": 15,
+    "total": 298,
+    "qualified": 91,
+    "fail": 120,
+    "unknown": 87,
+    "source_input_goals_frozen_before_targets": true,
+    "sampling": "Two batches of24 previously unreviewed fit ESConv families; Information/Providing Suggestions source tags only for retrieval, not quality/user-need labels; full input80-500 words,target15-200; shortest input thenID; one/family, convenience not prevalence"
+  },
+  "unchanged": {
+    "runtime": "for_b_runtime_m1e",
+    "fit_memory_requests": "for_b_fit_memory_requests_m1e",
+    "fit_memory_logical_outputs": 60,
+    "dev_skill6_cases": "for_b_skill6_cases_m1g",
+    "dev_skill6_requests": "for_b_skill6_requests_m1g",
+    "dev_skill6_families": 13,
+    "dev_skill6_logical_outputs": 78,
+    "fit_skill6_cases": "for_b_fit_skill6_cases_m1h",
+    "fit_skill6_requests": "for_b_fit_skill6_requests_m1h",
+    "fit_skill6_families": 6,
+    "fit_skill6_logical_outputs": 36,
+    "exclusions": "for_b_exclusions_m1f",
+    "all_requests": "NOT_RUN",
+    "all_prior_seals_preserved": true
+  },
+  "no_run": {
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "paid_calls": 0,
+    "training_steps": 0,
+    "formal_test_opened": false
+  },
+  "remaining": [
+    "D3 first300–500 then1000–2000 natural replies; auxiliary519 excluded",
+    "More actual support, condition-change/keep fit groups and actual reviewed B responses/pairs",
+    "40 dev skill6 families, attribution24, risk/cost/agreement implementation, independent human evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION"
+}
