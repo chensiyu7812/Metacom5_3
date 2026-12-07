@@ -285,3 +285,25 @@ def test_dpo_needs_fixed_reference_and_adapter_disable_is_base():
     rows = [dict(example_id=e['example_id'], _target_tokens=e['chosen'].target_tokens) for e in enc[0][0]]
     with pytest.raises(ValueError):
         G.step_coefficients(rows, meta, edges, {rows[0]['example_id']: (0., 0., -1., -2.)}, cfg)
+
+
+def test_opportunity_repair_regress_oracle_capture():
+    from metacom_pm.need_aware.adaptive_v1 import opportunity as O
+    rows = []
+    def add(t, f, **arms):
+        for a, h in arms.items():
+            rows.append(dict(task_id=t, family_id=f, arm=a, help=h, material_error=None))
+    add('t1', 'f1', A='fail', B='pass', D='pass')
+    add('t2', 'f1', A='pass', B='fail', D='pass')
+    add('t3', 'f2', A='fail', B='fail', D='fail')
+    add('t4', 'f3', A='pass', B='pass', D='unknown')
+    p = O.paired(rows, 'A', 'B')
+    assert p['tasks'] == 4 and p['repair_rate'] == .25 and p['regress_rate'] == .25
+    assert p['repair_family_mean'] == pytest.approx((0.5 + 0 + 0) / 3)
+    o = O.oracle(rows, ['A', 'B', 'D'])
+    assert o['oracle_family_mean'] == pytest.approx((1 + 0 + 1) / 3) and o['all_fail_share'] == pytest.approx(1 / 3)
+    c = O.capture(rows, dict(t1='B', t2='B', t3='D', t4='D'), 'A')
+    assert c['opportunity_tasks'] == 1 and c['capture_family_mean'] == 1.0
+    assert c['harmful_adoption_family_mean'] == pytest.approx((0.5 + 0 + 0) / 3)   # t2: B fails where A passed
+    with pytest.raises(ValueError):
+        O.by_task(rows + [dict(task_id='t1', family_id='f1', arm='A', help='pass', material_error=None)])
