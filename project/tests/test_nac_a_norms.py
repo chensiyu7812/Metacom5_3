@@ -110,3 +110,58 @@ def test_fit_memory_requests_match_available_resources(tmp_path):
     assert {r['arm'] for r in rows}=={'L0','L1M'}
     with pytest.raises(ValueError,match='fit split'):
         build_requests(out,'fit_memory',tmp_path/'bad',split='dev')
+
+
+def test_selected_requests_omit_old_tasks_but_keep_partial_exclusion(tmp_path):
+    bundle,reviews,task,_=fixture_bundle(tmp_path,split='fit')
+    variants=[]
+    for identity,status in [('new','verified'),('partial','partial')]:
+        variants.append(dict(variant_id=identity,anchor_id=task['task_id'],
+            anchor_input_sha256=digest(task),kind='keep' if status=='verified' else 'ambiguous',
+            user_query='Please listen to this '+identity+' synthetic fixture request.',
+            rationale='Synthetic input selection fixture.',author_ids=['fixture'],norm_overrides={},
+            status=status,review_timestamp='fixture',comparable_behavior_ids=['listen'],
+            direction_or_allowed_sets={'a':['listen'],'b':['listen']},confidence='fixture',
+            mask_reason='Unresolved synthetic condition.' if status=='partial' else None))
+    path=tmp_path/'variants.jsonl';put(path,variants,lines=True)
+    out=tmp_path/'norms';out.mkdir();review_norms(bundle,reviews,path,out)
+    norms={r['task_id']:r for r in readl(out/'norm.private.jsonl')}
+    selection=[tid for tid in norms if tid!=task['task_id']]
+    all_out=tmp_path/'all';all_out.mkdir();build_requests(out,'fit_memory',all_out,split='fit')
+    selected_out=tmp_path/'selected';selected_out.mkdir()
+    receipt=build_requests(out,'fit_memory',selected_out,split='fit',task_ids=selection)
+    assert receipt['selection_requested_tasks']==2 and receipt['logical_outputs']==2
+    assert receipt['selection_task_ids_sha256']==digest(sorted(selection))
+    assert readl(selected_out/'logical_requests.private.jsonl')==[
+        r for r in readl(all_out/'logical_requests.private.jsonl') if r['task_id'] in selection]
+    assert readl(selected_out/'excluded.private.jsonl')==[
+        dict(task_id=tid,reason='norm_not_verified') for tid in selection if norms[tid]['status']=='partial']
+    assert receipt['run_authorized'] is False
+
+
+@pytest.mark.parametrize('bad',['empty','duplicate','unknown','not_list','not_string','limit','wrong_split'])
+def test_explicit_request_selection_rejects_ambiguous_population(tmp_path,bad):
+    bundle,_,task,_=fixture_bundle(tmp_path,split='fit')
+    tid=task['task_id'];selection=[tid];limit=None;split='fit'
+    if bad=='empty':selection=[]
+    if bad=='duplicate':selection=[tid,tid]
+    if bad=='unknown':selection=['missing-task']
+    if bad=='not_list':selection=tid
+    if bad=='not_string':selection=[None]
+    if bad=='limit':limit=1
+    if bad=='wrong_split':split='dev'
+    out=tmp_path/'invalid';out.mkdir()
+    with pytest.raises(ValueError,match='task selection'):
+        build_requests(bundle,'g_train_eval',out,split=split,limit=limit,task_ids=selection)
+    assert not list(out.iterdir())
+
+
+def test_cli_null_selection_cannot_fall_back_to_all_tasks(tmp_path,monkeypatch):
+    from metacom_pm.need_aware.adaptive_v1_data.cli import main
+    bundle,_,_,_=fixture_bundle(tmp_path,split='fit')
+    selection=tmp_path/'selection.json';put(selection,None)
+    out=tmp_path/'requests'
+    monkeypatch.setattr('sys.argv',['build_requests','--bundle',str(bundle),
+        '--out',str(out),'--experiment','fit_memory','--split','fit','--task-ids',str(selection)])
+    with pytest.raises(SystemExit) as error:main('build_requests')
+    assert error.value.code==2 and not list(out.iterdir())

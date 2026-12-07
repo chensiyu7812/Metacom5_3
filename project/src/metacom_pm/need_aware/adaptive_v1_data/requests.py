@@ -9,15 +9,28 @@ ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_gene
       "multi":["L0","adaptive"]}
 
 
-def build_requests(bundle, experiment, out, *, split="dev", limit=None):
+def build_requests(bundle, experiment, out, *, split="dev", limit=None, task_ids=None):
     if experiment == "fit_memory" and split != "fit":
         raise ValueError("fit candidate preparation requires the fit split")
     manifest=verify(bundle)
     tasks=unique(readl(bundle/"runtime.private.jsonl"),"task_id")
     norms=unique(readl(bundle/"norm.private.jsonl"),"task_id")
     allocation={r["family_id"]:r["split"] for r in readl(bundle/"family_split.jsonl")}
+    selected=None
+    if task_ids is not None:
+        if (not isinstance(task_ids,list) or not task_ids
+            or any(not isinstance(tid,str) or not tid for tid in task_ids)
+            or len(set(task_ids)) != len(task_ids) or limit is not None):
+            raise ValueError("task selection requires a nonempty unique string list and no limit")
+        selected=set(task_ids)
+        if not selected <= tasks.keys():
+            raise ValueError("task selection contains an unknown task")
+        if any(allocation[norms[tid]["family_id"]] != split for tid in selected):
+            raise ValueError("task selection crosses the requested split")
     eligible=[];excluded=[]
     for tid,task in sorted(tasks.items()):
+        if selected is not None and tid not in selected:
+            continue
         norm=norms[tid]
         if allocation[norm["family_id"]] != split:
             continue
@@ -50,6 +63,9 @@ def build_requests(bundle, experiment, out, *, split="dev", limit=None):
         physical_calls="B must bind renderer/model/control calls before run approval",
         excluded_count=len(excluded),run_authorized=False,actual_model_status="NOT_RUN",
         parent_manifest_sha256=file_sha(bundle/"manifest.json"))
+    if selected is not None:
+        receipt.update(selection="explicit_task_ids",selection_requested_tasks=len(selected),
+                       selection_task_ids_sha256=digest(sorted(selected)))
     put(out/"receipt.json",receipt)
     seal(out,metadata=receipt,audiences={"logical_requests.private.jsonl":"B_prepare_only"})
     return receipt
