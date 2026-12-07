@@ -10,6 +10,8 @@ ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_gene
 
 
 def build_requests(bundle, experiment, out, *, split="dev", limit=None, task_ids=None):
+    if experiment == 'attribution' and split != 'dev':
+        raise ValueError('attribution interventions are development-only')
     if experiment == "fit_memory" and split != "fit":
         raise ValueError("fit candidate preparation requires the fit split")
     manifest=verify(bundle)
@@ -51,6 +53,9 @@ def build_requests(bundle, experiment, out, *, split="dev", limit=None, task_ids
             if experiment=='multi':
                 from .replay import validate_replay_binding
                 validate_replay_binding(bundle,manifest,task,readl(bundle/'replay.host.private.jsonl'))
+            if experiment=='attribution':
+                from .attribution import validate_attribution_binding
+                validate_attribution_binding(bundle,manifest,task,readl(bundle/'attribution_cases.host.private.jsonl'))
             eligible.append(tid)
     if limit is not None:eligible=eligible[:limit]
     rows=[dict(logical_id=digest([experiment,tid,arm]),task_id=tid,arm=arm,
