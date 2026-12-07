@@ -11,7 +11,7 @@ def fixture(tmp_path, *, extra_plan=False):
     texts={'C_skill':'matched method','D_memory_skill':'matched method','E_memory_generic':'generic method','F_memory_mismatched':'alternative method'}
     arms=['A_context','B_memory',*texts]
     resources={a:[a+'.txt'] if a in texts else [] for a in arms}
-    for a,text in texts.items():(rt/(a+'.txt')).write_text(text)
+    for a,text in texts.items():(rt/(a+'.txt')).write_text(text+'\n')
     put(rt/'skill6_cases.host.private.jsonl',[dict(task_id='t',arm_resources=resources)],lines=True);seal(rt)
     rsha=file_sha(rt/'manifest.json')
     identity=[dict(task_id='t',runtime_package_manifest_sha256=rsha,runtime_sha256=digest(task),history_sha256='fixture',situation=IMPORTED_HUMAN)]

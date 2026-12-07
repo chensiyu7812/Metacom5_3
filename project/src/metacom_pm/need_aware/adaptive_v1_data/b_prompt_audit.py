@@ -64,8 +64,9 @@ def audit_stage(stage_root, runtime_root, identities, *, skill6=False, chat_ids=
                 if refs:
                     if len(refs) != 1:
                         raise ValueError("expected one complete named skill text")
-                    text = (runtime_root/refs[0]).read_text()
-                    # Exact byte match, not heuristic heading stripping.
+                    # B TextLibrary strips file-boundary whitespace. Match that
+                    # declared rendering exactly; never alter interior content.
+                    text = (runtime_root/refs[0]).read_text().strip()
                     fragment = text+"\n\n"
                     if msgs[-1]["content"].count(fragment) != 1:
                         raise ValueError("assigned method missing, edited or repeated")
