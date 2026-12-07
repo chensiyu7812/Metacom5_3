@@ -1,0 +1,191 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1m fixed-current historical condition groups and natural supervision; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "data_m1m_history_groups": {
+      "manifest_sha256": "962ad4813ea41b514cf262d62e74953a0b0117bf2a98a31e53f9b88da93346c8",
+      "files": 717,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "for_b_runtime_m1m": {
+      "manifest_sha256": "e3f8ab3be1c2b801664faae751dbafda48fe0c2a8b0dacb4e92f00d2ff134e92",
+      "files": 704,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "fit_memory_requests_m1m": {
+      "manifest_sha256": "d5087deeb588bd76a9f42d0a94cd4710e28bc39c4121b73ed6cd8f09952280bf",
+      "files": 3,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_memory_requests_m1m": {
+      "manifest_sha256": "49cdfa4cc84ef5ff9ecc7dc9eee846b2372f267f4b2b01d0bc220dddad066155",
+      "files": 2,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "train_m1m": {
+      "manifest_sha256": "a1d54deb10199dcdbae86dda63b0689b85615eaa6dad04c039ef242063a6c77a",
+      "files": 5,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1m": {
+      "manifest_sha256": "f5892bded1d13ee016d3bce172c1320be3bdca3951d2efe9dba55660d13e5171",
+      "files": 4,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    },
+    "audit_m1m": {
+      "manifest_sha256": "89b1e2b5cce243a653fb745938c294a12afce57333df2211b5fa987556626cd6",
+      "files": 21,
+      "code_commit": "6995e1782faa5716545c405063a14cb31aeae79f",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "A_only_annotations_exported": false,
+    "B_acceptance": "PENDING",
+    "actual_B_resolver_checks": 33,
+    "actual_pairs": 0,
+    "arm_counts": {
+      "L0": 31,
+      "L1M": 31
+    },
+    "auxiliary_targets": 519,
+    "cli_help": 15,
+    "complete_groups": {
+      "dev": 6,
+      "fit": 26
+    },
+    "controlled_history_variants": 21,
+    "current_training_package": "for_b_train_m1m",
+    "dev_skill_families_unchanged": 13,
+    "dev_skill_requests_unchanged": 78,
+    "fit_skill_families_unchanged": 18,
+    "fit_skill_requests_unchanged": 108,
+    "fixed_current_change_keep_edges": 14,
+    "forbidden_owner_overlap": 0,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "logical_family_count": 10,
+    "logical_outputs": 62,
+    "main_source_allocation_unchanged": true,
+    "model_calls": 0,
+    "native_inputs": 12,
+    "native_norm_status": {
+      "partial": 19,
+      "verified": 77
+    },
+    "native_prompt_equals_inference_ids": true,
+    "native_reader_encoded": 615,
+    "native_reader_over_cap": 0,
+    "native_reader_sha256": "8db84cb1223eeca8354b43728a5d894cfe954c80228a6c54fba953cb5fc99314",
+    "native_sequence_tokens": {
+      "max": 1231,
+      "p50": 541,
+      "p95": 1090
+    },
+    "natural_target_origins": {
+      "native_human": 79,
+      "released_model_response_origin_unspecified": 17
+    },
+    "natural_targets": 96,
+    "natural_targets_added": 2,
+    "new_complete_fit_groups": 7,
+    "new_target_verdicts": {
+      "fail": 5,
+      "qualified": 2,
+      "unknown": 5
+    },
+    "old_native_candidates_unchanged": true,
+    "old_runtime_rows_byte_unchanged": 359,
+    "old_training_prefix_byte_unchanged": 613,
+    "paid_calls": 0,
+    "partial_native": 2,
+    "prior_fit_task_logical_family_overlap": 0,
+    "runtime_rows": 380,
+    "source_norm_records": {
+      "controlled_skill_scope": 18,
+      "native": 96,
+      "total": 114
+    },
+    "source_review_verdicts": {
+      "fail": 128,
+      "qualified": 96,
+      "unknown": 102
+    },
+    "source_reviews": 326,
+    "source_targets_seen": true,
+    "source_targets_seen_only_after_group_freeze": true,
+    "status": "A_M1M_CPU_ACCEPTED",
+    "test_xml_sha256": "d1aed383c50761a63eca822152992a13c4c63a252d6464665f48724c45ee1856",
+    "tests": 99,
+    "training_families": 128,
+    "training_rows": 615,
+    "training_steps": 0,
+    "verified_native": 10
+  },
+  "history_design": {
+    "groups": 7,
+    "versions_per_group": 3,
+    "masked_native_edges": 7,
+    "change_edges": 7,
+    "keep_edges": 7,
+    "fixed_current_edges": 14,
+    "history_user_edits": 21,
+    "native_current_prefix_retained": true,
+    "shared_controlled_current_questions": 7,
+    "recent_context_unchanged": true,
+    "family_owner_cutoff_allocation_unchanged": true,
+    "observed_user_feedback": false,
+    "new_independent_source_families": 0,
+    "evidence_cache_identity": "Bind runtime/history/text hashes plus source ID; the same source coordinate can have alternate controlled text. Existing B HistoryResolver tested with a shared cache; no model/state/plan execution."
+  },
+  "natural_supervision": {
+    "source_reviewed_candidates": 326,
+    "qualified": 96,
+    "fail": 128,
+    "unknown": 102,
+    "new_qualified": 2,
+    "new_fail": 5,
+    "new_unknown": 5,
+    "human_source_targets": 79,
+    "released_model_source_targets": 17,
+    "ai_review_only": true,
+    "independent_human_reviews": 0,
+    "targets_rewritten": false,
+    "actual_pairs": 0,
+    "group_loss_eligible": 0,
+    "source_targets_read_after_group_freeze": true
+  },
+  "external_private_inventory_sha256": "6657b9faa5f2888bca0bcb488aaba1edb2744266bb9172fe7787b84766ab7a87",
+  "preserved": {
+    "all_prior_seals": true,
+    "previous_fit_memory_requests": "M1e60 plus M1k104 logical requests retained",
+    "fit_skill": "M1h6/36 plus M1l12/72;18 families108 logical requests",
+    "dev_skill": "M1g13 families78 logical requests",
+    "current_training": "for_b_train_m1m615; runtime snapshot remains auxiliary519",
+    "exclusions": "for_b_exclusions_m1f12655 protected owners"
+  },
+  "no_run": {
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_opened": false
+  },
+  "remaining": [
+    "D3 natural response expansion;519 auxiliary excluded",
+    "D4 further fit/dev condition groups and actual B response/target/pair review",
+    "40dev Skill6 families; attribution24; risk/cost/agreement statistics and independent human evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION"
+}

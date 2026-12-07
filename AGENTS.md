@@ -11,25 +11,28 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1l fit Skill6 expansion](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1l/README_ZH.md).
-The current training package has 613 rows: 519 auxiliary plus 94 natural replies
-(77 ESConv human-source, 17 released WildFeedback model replies), 126 source
-families, AI source review only. Use `for_b_train_m1k` and the host-side
+Latest A material delivery: [M1m fixed-current historical conditions](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1m/README_ZH.md).
+The current training package has 615 rows: 519 auxiliary plus 96 natural replies
+(79 ESConv human-source, 17 released WildFeedback model replies), 128 source
+families, AI source review only. Use `for_b_train_m1m` and the host-side
 `for_b_exclusions_m1f` under the specified shared run ID; preserve prior seals.
 The WF source allocation has 120 fit and 20 reserved dev families; candidate
-rankings are not gold. Current `for_b_runtime_m1k` has 359 rows, preserving all
-320 M1e rows and adding 39 controlled fit inputs in 13 new groups. Complete groups
-now total 19 fit plus 6 dev. `for_b_fit_memory_requests_m1k` selects only 52 tasks
-in 13 fit families for 104 NOT_RUN L0/L1M outputs; its task/logical/family identities
-are disjoint from the preserved M1e 30 tasks/12 families/60 outputs. The explicit
+rankings are not gold. Current `for_b_runtime_m1m` has 380 rows, preserving all
+359 M1k rows and adding 21 controlled historical inputs in 7 new fit groups.
+Complete groups total 26 fit plus 6 dev. Fourteen change/keep comparisons hold
+current messages fixed; 7 native-to-controlled edges remain masked. Evidence
+IDs are scoped by runtime/history/text hashes, not source ID alone. Use
+`for_b_fit_memory_requests_m1m` for 31 tasks/10 families/62 NOT_RUN outputs;
+task/logical/family identities are disjoint from M1k52/13/104 and M1e30/12/60.
+Preserve all previous request packages. The explicit
 `--task-ids` selector prevents replaying old populations. Native uncertain edges
 remain masked; actual group-loss eligibility is zero until actual replies are
 reviewed. Runtime exports retain a 519-row auxiliary snapshot; training must use
-the separate current 613-row `for_b_train_m1k`. Use `for_b_skill6_cases_m1g` and
+the separate current 615-row `for_b_train_m1m`. Use `for_b_skill6_cases_m1g` and
 `for_b_skill6_requests_m1g`: 13 dev source families, 78 NOT_RUN logical outputs,
 including the unchanged old 5 cases/30 requests. Do not double-run old/new
 manifests or move dev outputs into fit. Preserve M1c packages. Current native
-source norms total 84 (67 verified, 17 partial); AI review only. M1h and M1l add
+source norms total 96 (77 verified, 19 partial); AI review only. M1h and M1l add
 skill scope reviews for 18 existing controlled fit versions, not new native
 examples. Use `for_b_fit_skill6_cases_m1l` and `for_b_fit_skill6_requests_m1l`
 for 12 new fit families/72 NOT_RUN outputs; preserve M1h's 6 families/36 outputs.
