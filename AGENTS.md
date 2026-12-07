@@ -11,6 +11,28 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
+Current interface delivery: [M1w](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1w/README_ZH.md).
+A adds host-only source identity bindings for561 unchanged runtime/Skill rows,
+B packet ingestion and salted-map release verification.946 actual B prepared
+requests reproduce native IDs; all946 wrongly declare same-agent because old A
+history lacks dataset and B defaults to nac-continuation + assume_same_agent.
+940 contain imported native assistant turns;522 label source memory as current AI.
+Use for_b_source_identity_m1w to bind source frame; all sources ESConv,303 native
+inputs/258 controlled. B must attribute imported current transcript and memory
+consistently, preserve old stages and rematerialize changed prompt identities.
+Do not modify B code or execute models.58 six-arm cases have identical B/D/E/F
+nonmethod content and E/D native token ratio within10%; all C-A contrasts still
+include state/guidance path changes, so disclose secondary interpretation limits.
+A import_b_packet preserves failures and B original salted commitment; map/salt
+read only after locked ratings and B-bound release.7 synthetic statuses pass actual
+B exporter -> A review/freeze/release. No real output/map read. B candidate export
+still needs actual native IDs hash/attempt ID joined from its ledger.203 A tests,
+22 CLI,28 B tests pass; final whitespace-audit fix2 targeted tests pass. M1v PM
+CI succeeded. Current cost for_b_cost_inputs_m1w keeps1186 slots exact, adds6.141s
+measured prompt-audit CPU only. Natural250+auxiliary519 and503runtime,58fit/6dev
+remain; new training/groups/requests0. All old seals/exposure records preserved;
+no extra research gate. Continue natural support and condition/keep construction.
+
 Current natural training delivery: [M1v](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1v/README_ZH.md).
 Use `for_b_train_m1v`:769 rows,519 auxiliary plus250 natural replies
 (226 ESConv human-source,24 released WF model-source),235 training families,
