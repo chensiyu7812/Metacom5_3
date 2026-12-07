@@ -5,10 +5,13 @@ from .artifacts import digest, file_sha, put, readl, seal, unique, verify
 ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_generic","F_memory_mismatched"],
       "attribution":["B_legal_evidence","C_verified_state","D_verified_plan","E_strong_G"],
       "g_train_eval":["L0","L1MK"],"route_matrix":["L0","L1M","L1K","L1MK","L2"],
+      "fit_memory":["L0","L1M"],
       "multi":["L0","adaptive"]}
 
 
 def build_requests(bundle, experiment, out, *, split="dev", limit=None):
+    if experiment == "fit_memory" and split != "fit":
+        raise ValueError("fit candidate preparation requires the fit split")
     manifest=verify(bundle)
     tasks=unique(readl(bundle/"runtime.private.jsonl"),"task_id")
     norms=unique(readl(bundle/"norm.private.jsonl"),"task_id")

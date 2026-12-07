@@ -7,7 +7,7 @@ from metacom_pm.need_aware.adaptive_v1_data.requests import build_requests
 from test_nac_a_contracts import runtime
 
 
-def fixture_bundle(tmp_path):
+def fixture_bundle(tmp_path, split='dev'):
     root=tmp_path/'bundle'; root.mkdir(); task=runtime(root)
     norm=dict(task_id=task['task_id'], family_id='synthetic-family', origin_type='synthetic_fixture',
         stratum='fixture',variant_kind='native',required_goals=['Acknowledge the request to listen.'],
@@ -16,8 +16,8 @@ def fixture_bundle(tmp_path):
         applicability={},provenance=[dict(source_id='fixture')],annotation_kind='synthetic_fixture_review',
         status='verified',reviewer_ids=['fixture'],review_timestamp='fixture',reviewed_input_sha256=digest(task))
     for name,rows in [('runtime.private.jsonl',[task]),('norm.private.jsonl',[dict(norm,status='unknown')]),
-        ('task_index.host.private.jsonl',[dict(task_id=task['task_id'],family_id='synthetic-family',split='dev',norm_status='unknown')]),
-        ('family_split.jsonl',[dict(family_id='synthetic-family',split='dev')]),
+        ('task_index.host.private.jsonl',[dict(task_id=task['task_id'],family_id='synthetic-family',split=split,norm_status='unknown')]),
+        ('family_split.jsonl',[dict(family_id='synthetic-family',split=split)]),
         ('group.private.jsonl',[dict(family_id='synthetic-family',anchor_ids=[task['task_id']],contrast_edges=[])])]:
         put(root/name,rows,lines=True)
     seal(root,audiences={'runtime.private.jsonl':'B_runtime','history.json':'B_runtime'})
@@ -68,3 +68,45 @@ def test_variant_cannot_reassign_family(tmp_path):
         user_query='Please plan.',rationale='fixture',author_ids=['fixture'],norm_overrides={'family_id':'new-family'})
     path=tmp_path/'variants.jsonl';put(path,[v],lines=True);out=tmp_path/'out';out.mkdir()
     with pytest.raises(ValueError,match='override'):review_norms(bundle,reviews,path,out)
+
+
+@pytest.mark.parametrize('bad_reference',[False,True])
+def test_explicit_variants_can_contrast_without_forcing_native_direction(tmp_path,bad_reference):
+    bundle,reviews,task,norm=fixture_bundle(tmp_path)
+    def variant(identity,kind,query,compare=None):
+        return dict(variant_id=identity,anchor_id=task['task_id'],anchor_input_sha256=digest(task),
+            kind=kind,user_query=query,rationale='Synthetic explicit request change.',author_ids=['fixture'],
+            norm_overrides={},status='verified',review_timestamp='fixture',
+            comparable_behavior_ids=['fixture-help'],direction_or_allowed_sets={'fixture':True},
+            confidence='fixture',mask_reason='Native request comparison unresolved.' if kind=='ambiguous' else None,
+            compare_to_variant_id=compare)
+    first=variant('listen','ambiguous','For now, please listen without advice.')
+    second=variant('plan','change','For now, suggest a concrete next step.',
+                   'not-created' if bad_reference else 'listen')
+    path=tmp_path/'variants.jsonl';put(path,[first,second],lines=True)
+    out=tmp_path/'out';out.mkdir()
+    if bad_reference:
+        with pytest.raises(ValueError,match='preceding variant'):review_norms(bundle,reviews,path,out)
+        return
+    review_norms(bundle,reviews,path,out)
+    edges=readl(out/'group.private.jsonl')[0]['contrast_edges']
+    assert edges[0]['mask_reason'] and edges[0]['kind']=='ambiguous'
+    assert edges[1]['a']==edges[0]['b'] and edges[1]['a']!=task['task_id']
+    assert edges[1]['evidence_refs'][0]=='current:'+edges[0]['b']
+    # References to an earlier sealed edit survive a later additive review.
+    later=tmp_path/'later';later.mkdir();v2=tmp_path/'later-variant.jsonl'
+    put(v2,[variant('keep','keep','Please just listen; no advice this time.','listen')],lines=True)
+    result=review_norms(out,reviews,v2,later)
+    assert result['complete_change_keep_groups']==1 and result['controlled_variants']==3
+
+
+def test_fit_memory_requests_match_available_resources(tmp_path):
+    bundle,reviews,_,_=fixture_bundle(tmp_path,split='fit')
+    out=tmp_path/'norms';out.mkdir();review_norms(bundle,reviews,None,out)
+    request_dir=tmp_path/'requests';request_dir.mkdir()
+    result=build_requests(out,'fit_memory',request_dir,split='fit')
+    assert result['logical_outputs']==2 and result['run_authorized'] is False
+    rows=readl(request_dir/'logical_requests.private.jsonl')
+    assert {r['arm'] for r in rows}=={'L0','L1M'}
+    with pytest.raises(ValueError,match='fit split'):
+        build_requests(out,'fit_memory',tmp_path/'bad',split='dev')
