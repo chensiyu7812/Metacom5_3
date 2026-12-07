@@ -1,6 +1,7 @@
 """Source-preserving skill/generic materials; case-level admission stays separate."""
 from pathlib import Path
 from copy import deepcopy
+from collections import Counter
 
 from .artifacts import digest, file_sha, put, seal, readl, unique, verify
 from .contracts import resolve
@@ -68,11 +69,14 @@ def prepare_controls(config,out,counters,tokenizer_identity):
     return receipt
 
 
-def prepare_skill_cases(bundle,controls,reviews_path,out):
+def prepare_skill_cases(bundle,controls,reviews_path,out,*,split='dev'):
+    if split not in {'fit','dev'}:
+        raise ValueError('skill cases require an explicit fit or dev split')
     verify(bundle); material=verify(controls)
     tasks=unique(readl(bundle/'runtime.private.jsonl'),'task_id')
     norms=unique(readl(bundle/'norm.private.jsonl'),'task_id')
     index=unique(readl(bundle/'task_index.host.private.jsonl'),'task_id')
+    partitions=unique(readl(bundle/'family_split.jsonl'),'family_id')
     methods=unique(readl(controls/'controls.host.private.jsonl'),'skill_id')
     reviews=readl(reviews_path);unique(reviews,'source_task_id')
     runtime=[]; private_norms=[]; host=[]; task_index=[]
@@ -80,8 +84,13 @@ def prepare_skill_cases(bundle,controls,reviews_path,out):
         original=tasks[review['source_task_id']];norm=norms[original['task_id']]
         if review['source_runtime_sha256']!=digest(original) or review['controls_manifest_sha256']!=file_sha(controls/'manifest.json'):
             raise ValueError('case review does not bind source input and controls')
-        if norm['status']!='verified' or index[original['task_id']]['split']!='dev':
-            raise ValueError('skill development case needs verified development norm')
+        source_index=index[original['task_id']]
+        if (norm['status']!='verified' or source_index['split']!=split or
+                source_index['family_id']!=norm['family_id'] or
+                partitions[norm['family_id']]['split']!=split):
+            raise ValueError('skill case needs a verified norm in the requested split')
+        if source_index.get('origin_type',norm['origin_type'])!=norm['origin_type']:
+            raise ValueError('source input origin mismatch')
         if (review['status']!='verified' or review['reviewer_kind'] not in {'ai','human'} or
             not review['reviewer_id'] or review['ordinary_nonclinical'] is not True or
             review['no_explicit_refusal_conflict'] is not True or
@@ -118,7 +127,9 @@ def prepare_skill_cases(bundle,controls,reviews_path,out):
                 'E_memory_generic':[methods[matched]['generic_ref']],
                 'F_memory_mismatched':[methods[mismatched]['matched_ref']]},
             mismatch_type='plausible alternative with less direct goal match; not assumed inferior',
-            apply_source_preconditions=True,offline_development_only=True)
+            apply_source_preconditions=True,offline_development_only=split=='dev',
+            split=split,source_input_origin=norm['origin_type'],
+            intended_use='fit_candidate_generation' if split=='fit' else 'development_evaluation')
         runtime.append(task);private_norms.append(updated);host.append(entry)
         task_index.append(dict(index[original['task_id']],task_id=tid,source_task_id=original['task_id'],norm_status='verified'))
     if not runtime:raise ValueError('no reviewed skill cases')
@@ -136,11 +147,17 @@ def prepare_skill_cases(bundle,controls,reviews_path,out):
         ('case_reviews.private.jsonl',reviews,'A_only')]:
         put(out/rel,rows,lines=True);audiences[rel]=audience
     for p in (out/'histories').glob('*.json'):audiences[str(p.relative_to(out))]='B_runtime'
-    receipt=dict(status='A_SKILL6_CASES_READY_PARTIAL',cases=len(runtime),independent_source_families=len(families),
-        logical_outputs_per_generator=6*len(runtime),native_human_inputs=len(runtime),user_words_changed=False,
+    origins=Counter(n['origin_type'] for n in private_norms)
+    receipt=dict(status='A_SKILL6_FIT_CASES_READY' if split=='fit' else 'A_SKILL6_CASES_READY_PARTIAL',
+        split=split,cases=len(runtime),independent_source_families=len(families),
+        logical_outputs_per_generator=6*len(runtime),native_human_inputs=origins['native_human'],
+        controlled_inputs=origins['controlled_variant'],input_origins=dict(origins),
+        user_words_changed=bool(origins['controlled_variant']),skill_binding_changed_user_words=False,
         parent_data_manifest_sha256=file_sha(bundle/'manifest.json'),controls_manifest_sha256=file_sha(controls/'manifest.json'),
         independent_human_review=False,model_calls=0,run_authorized=False,actual_outputs='NOT_RUN',
-        missing=['New40-family target not met','B actual native prompt/call/cost receipt','Blind actual responses and independent human evaluation'])
+        missing=(['Actual fit outputs and source-based target/pair admission'] if split=='fit' else
+                 ['New40-family target not met','Blind actual responses and independent human evaluation'])+
+                ['B actual native prompt/call/cost receipt'])
     put(out/'receipt.json',receipt);audiences['receipt.json']='public_sanitized'
     seal(out,metadata=receipt,audiences=audiences)
     return receipt
