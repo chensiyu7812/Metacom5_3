@@ -28,14 +28,14 @@ def main(argv=None):
     g.add_argument('--mock', action='store_true')
     a = ap.parse_args(argv)
     mdir, out = Path(a.manifest), Path(a.out)
-    if out.exists():
-        raise SystemExit('run directory exists; no silent restart')
+    if out.exists() and set(p.name for p in out.iterdir()) - {'tmp', 'cache'}:
+        raise SystemExit('run directory exists; no silent restart')   # only the env.sh tmp/cache scaffold may pre-exist
     import naa_agent as NA
     manifest, rows = NA.load_full(mdir)
     by_sha = {}
     if a.mock:
         gen = AG.MockGenerator()
-        out.mkdir(parents=True)
+        out.mkdir(parents=True, exist_ok=True)
         for r in rows:
             if r['status'] != 'ready':
                 continue
