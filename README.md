@@ -1,6 +1,6 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1d](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1d/README_ZH.md)：562条训练材料（519辅助＋43原生自然回复），已核验曝光排除并通过B原生CPU reader；首5个新dev家族的Skill六臂材料已另行交接。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。以下历史结果与封存记录保留。
+研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1e](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1e/README_ZH.md)：563条训练材料（519辅助＋44原生自然回复），首6个fit变化／保持组及60条L0／L1M候选请求，已核验曝光排除并通过B原生CPU reader；首5个新dev家族的Skill六臂材料已另行交接。[M1d原生回复扩充](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1d/README_ZH.md)等所有历史交付保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
 
 # 2026-12-06：Gpref 标准个性化 SFT 已完成 CPU 准备
 

@@ -11,12 +11,15 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1d natural supervision](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1d/README_ZH.md).
-The current training package has 562 rows: 519 auxiliary plus 43 unchanged native
-replies, 75 source families, AI source review only. Use `for_b_train_m1d` under
-the specified shared run ID; preserve prior seals. M1b runtime and M1c skill
-packages remain unchanged. Continue natural target expansion, fit change/keep
-groups and skill controls; 43 natural replies are not completion of D3 or M1.
+Latest A material delivery: [M1e fit groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1e/README_ZH.md).
+The current training package has 563 rows: 519 auxiliary plus 44 unchanged native
+replies, 76 source families, AI source review only. Use `for_b_train_m1e` under
+the specified shared run ID; preserve prior seals. `for_b_runtime_m1e` adds
+18 controlled fit inputs; `for_b_fit_memory_requests_m1e` selects 30 tasks in
+12 fit families for 60 NOT_RUN L0/L1M outputs. Six fit groups have explicit
+change/keep and masked native ambiguity; actual group-loss eligibility is zero
+until actual candidates are reviewed. M1c skill packages remain unchanged.
+Continue natural target expansion and skill controls; D3 and M1 are incomplete.
 
 No new model inference/training (including CPU models), GPU, weights, paid calls
 or formal-test access is authorized. READY is not APPROVED. Preserve Gpref,
