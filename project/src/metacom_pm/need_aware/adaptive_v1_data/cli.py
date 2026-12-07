@@ -25,7 +25,7 @@ def main(command=None):
             parser.add_argument("--reviews",type=Path,required=True)
             parser.add_argument("--variants",type=Path)
         if command=="build_requests":
-            parser.add_argument("--experiment",choices=["skill6","attribution","g_train_eval","route_matrix","multi"],required=True)
+            parser.add_argument("--experiment",choices=["skill6","attribution","g_train_eval","fit_memory","route_matrix","multi"],required=True)
             parser.add_argument("--split",choices=["fit","dev"],default="dev");parser.add_argument("--limit",type=int)
     elif command=="blind_review":
         parser.add_argument("--mode",choices=["prepare","freeze"],default="prepare")

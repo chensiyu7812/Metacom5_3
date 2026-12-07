@@ -55,6 +55,8 @@ def review_norms(bundle, reviews_path, variants_path, out):
     previous_reviews = unique(readl(bundle / "source_reviews.private.jsonl"), "task_id") if (bundle / "source_reviews.private.jsonl").exists() else {}
     previous_edits = readl(bundle / "controlled_edits.private.jsonl") if (bundle / "controlled_edits.private.jsonl").exists() else []
     unique(previous_edits + variants, "variant_id")
+    variant_tasks = {v["variant_id"]: "nacv-" + digest(
+        [v["anchor_id"], v["variant_id"], v["user_query"]])[:24] for v in previous_edits}
     for tid, norm in reviews.items():
         task = tasks[tid]
         validate_norm(norm, task, index[tid]["family_id"])
@@ -107,12 +109,19 @@ def review_norms(bundle, reviews_path, variants_path, out):
                           norm_status=norm["status"], anchor_task_id=anchor)
         tasks[tid], norms[tid], index[tid] = task, norm, task_index
         group = groups[original["family_id"]]
-        edge = dict(a=anchor, b=tid, kind=kind,
+        comparison = anchor
+        if variant.get("compare_to_variant_id"):
+            # Both sides may need explicit conditions when the native request is
+            # underspecified. Never invent a mandatory direction for that source.
+            comparison = variant_tasks.get(variant["compare_to_variant_id"])
+            if comparison not in tasks or norms[comparison]["family_id"] != original["family_id"]:
+                raise ValueError("contrast requires a preceding variant in the same family")
+        edge = dict(a=comparison, b=tid, kind=kind,
             comparable_behavior_ids=variant["comparable_behavior_ids"],
             direction_or_allowed_sets=variant["direction_or_allowed_sets"],
-            evidence_refs=["current:" + anchor, "current:" + tid],
+            evidence_refs=["current:" + comparison, "current:" + tid],
             confidence=variant["confidence"], mask_reason=variant.get("mask_reason"))
-        if kind == "ambiguous" or norm["status"] != "verified":
+        if kind == "ambiguous" or norm["status"] != "verified" or norms[comparison]["status"] != "verified":
             if not edge["mask_reason"]:
                 raise ValueError("uncertain edge requires mask reason")
         elif not edge["comparable_behavior_ids"] or not edge["direction_or_allowed_sets"]:
@@ -120,6 +129,7 @@ def review_norms(bundle, reviews_path, variants_path, out):
         group["anchor_ids"].append(tid)
         group["contrast_edges"].append(edge)
         group["status"] = "source_reviewed_controlled_group"
+        variant_tasks[variant["variant_id"]] = tid
     replacements = {"runtime.private.jsonl": list(tasks.values()),
         "norm.private.jsonl": list(norms.values()), "task_index.host.private.jsonl": list(index.values()),
         "group.private.jsonl": list(groups.values())}
