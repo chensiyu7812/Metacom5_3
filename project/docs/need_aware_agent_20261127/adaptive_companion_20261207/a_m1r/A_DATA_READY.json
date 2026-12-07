@@ -1,0 +1,156 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1r natural support and condition groups; NAC v1 ongoing",
+  "status": "A_TRAIN_AND_FIT_REQUESTS_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "data_m1r_lineage": {
+      "manifest_sha256": "8962356b8ec74f1fa22e9282e05718f406590c001872695d56d9638e7eac93bf",
+      "files": 719,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "data_m1r_fit_support": {
+      "manifest_sha256": "c8f86cb7ce7372fa46fcea87dfc8d078a6a393266f87deb10902e685214e0f74",
+      "files": 752,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "for_b_runtime_m1r": {
+      "manifest_sha256": "1f44f78a3feabf17e162704c629664fc73004881ddbdd030d0a96de5b0225e6f",
+      "files": 738,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "train_m1r": {
+      "manifest_sha256": "93721aa4216577828278c30d89067894b98cf05336fcb3c07e9f1d4927befa49",
+      "files": 5,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1r": {
+      "manifest_sha256": "ac9a9dd6422c6e7af7acdc53bfc5977c5d3dea2e7de09bbec35eba452c0146c0",
+      "files": 4,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "fit_memory_requests_m1r": {
+      "manifest_sha256": "cc055bade5d7761830ee41148dc2db0ff14d7f1ae0fd02e2baf98fe9cfda26ec",
+      "files": 3,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_memory_requests_m1r": {
+      "manifest_sha256": "b65a734bc9fd297f3748cfb190043eba5d0e96f2d60e99856def76ca441f2fab",
+      "files": 2,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "cost_inputs_m1r": {
+      "manifest_sha256": "ec4fb020536246ea39f6f3c6a6cb82e7b9f078f7ca293ca9ba755df4022b4a8f",
+      "files": 5,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1r": {
+      "manifest_sha256": "adf11c9be80ab910c03edae0e13e132dadf6dfa0f8340657bc851a55fd7e2bed",
+      "files": 1,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1r": {
+      "manifest_sha256": "552bf341b3a143a2d4c358ef54083e6e0d5cdf7c165a9aab3dc6894203e80548",
+      "files": 5,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    },
+    "audit_m1r": {
+      "manifest_sha256": "de0e972515652497ae9aa676456b871986aecb7f175d306736244a4acf3fca50",
+      "files": 24,
+      "code_commit": "cb0196582dc11e9663882fdd7fd8f16c290cb713",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "B_acceptance": "PENDING",
+    "all36_new_histories_resolved_from_B_export": true,
+    "auxiliary_targets": 519,
+    "batch_verdicts": {
+      "fail": 19,
+      "qualified": 22,
+      "unknown": 7
+    },
+    "cli_help": 19,
+    "complete_dev_groups": 6,
+    "complete_fit_groups": 38,
+    "cumulative_verdicts": {
+      "fail": 156,
+      "qualified": 125,
+      "unknown": 117
+    },
+    "current_runtime_rows": 443,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "model_calls": 0,
+    "native_reader_cpu_seconds": 6.9,
+    "native_reader_encoded": 644,
+    "native_reader_over_cap": 0,
+    "native_reader_seq_tokens": {
+      "max": 1669,
+      "p50": 538,
+      "p95": 1093
+    },
+    "native_reader_sha256": "75a5b18a5bede69744558e77db664bd61d6d2a2e5f120b9761d6ca34d737bcae",
+    "natural_human_source_targets": 101,
+    "natural_released_model_source_targets": 24,
+    "natural_targets_added": 22,
+    "natural_targets_total": 125,
+    "new_complete_fit_groups": 12,
+    "new_controlled_runtime_rows": 36,
+    "new_fit_memory_families": 39,
+    "new_fit_memory_logical": 152,
+    "new_fit_memory_tasks": 76,
+    "new_fixed_current_history_edges": 22,
+    "new_masked_native_edges": 12,
+    "new_native_norms_partial": 8,
+    "new_native_norms_verified": 40,
+    "old622_fit_reader_rows_exact_prefix": true,
+    "old_runtime_rows_family_binding_updated": 2,
+    "old_runtime_rows_unchanged": 405,
+    "paid_calls": 0,
+    "pairs": 0,
+    "prior_fit_request_task_overlap": 0,
+    "prior_training_targets_affected_by_link": 0,
+    "protected_owner_keys": 12711,
+    "raw_source_sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+    "selected_story_components": 47,
+    "source_anchors_reviewed": 48,
+    "source_lineage_caveat": "Conservative shared-story linkage, not proven real-person identity. Later user-role statements in two sources were inspected for lineage; goal annotations remain restricted to each anchor prefix and are not claimed future-blind.",
+    "source_link_old_families": 2,
+    "source_link_resulting_components": 1,
+    "source_native_norms_total": 144,
+    "source_native_partial": 27,
+    "source_native_verified": 117,
+    "source_target_bytes_rewritten": 0,
+    "source_targets_raw_verified": 48,
+    "status": "A_M1R_CPU_ACCEPTED",
+    "test_xml_sha256": "0fe783d1b8f9beff83d3ee9568adcf975a8cfd71fe377c10cc1bab31225ef853",
+    "tests": 177,
+    "total_fixed_current_history_edges": 36,
+    "training_families": 157,
+    "training_owner_overlap": 0,
+    "training_rows": 644,
+    "training_steps": 0,
+    "current_cost_logical": 846,
+    "old694_cost_rows_exact_prefix": true
+  },
+  "excluded_inventory_sha256": "8a3e2952d15f4eb480f5731fa18d6ec8acc1763222712aea1e66c5d8328bd436",
+  "prior_M1q_CI": {
+    "NAA": "success",
+    "PM": "success"
+  }
+}
