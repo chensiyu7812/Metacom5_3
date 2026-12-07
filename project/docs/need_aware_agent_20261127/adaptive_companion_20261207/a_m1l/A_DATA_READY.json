@@ -1,0 +1,146 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1l fit Skill6 candidate material expansion; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "data_m1l_fit_skill": {
+      "manifest_sha256": "2b77294726ccaece4109923958d6f0fa6da63bc785d9be85eaccb8227e4a85ee",
+      "files": 695,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    },
+    "fit_skill6_cases_m1l": {
+      "manifest_sha256": "987baba7dd5993a7a088ca895639dae3e459074024f441eb884c12881f92b61f",
+      "files": 25,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    },
+    "fit_skill6_requests_m1l": {
+      "manifest_sha256": "157c27223340c89df0e05671e4362e8ddb9a1cac57a523da879ae71ad6ab793a",
+      "files": 3,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_skill6_cases_m1l": {
+      "manifest_sha256": "824c00057d26d4c960194100d66f74adf0736581d3c86a6ba7979b13160bf4ac",
+      "files": 23,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_skill6_requests_m1l": {
+      "manifest_sha256": "43f268460ec99b06d91fa88057c7082e617d32605781e55f3542ad71c7e9a1f9",
+      "files": 2,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    },
+    "audit_m1l": {
+      "manifest_sha256": "8e8d8be142a14881527a8801d398a1ff6877750889b29fba51519760dbeb5185",
+      "files": 7,
+      "code_commit": "cb8b626413606c8df7ed9142fa64bf292b3015ac",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "A_only_norms_or_reviews_exported": false,
+    "B_acceptance": "PENDING",
+    "actual_pairs": 0,
+    "arm_counts": {
+      "A_context": 12,
+      "B_memory": 12,
+      "C_skill": 12,
+      "D_memory_skill": 12,
+      "E_memory_generic": 12,
+      "F_memory_mismatched": 12
+    },
+    "auxiliary_targets": 519,
+    "cases": 12,
+    "controlled_inputs": 12,
+    "current_training_package": "for_b_train_m1k",
+    "dev_family_overlap": 0,
+    "dev_skill_families_unchanged": 13,
+    "dev_skill_logical_outputs_unchanged": 78,
+    "family_allocation_unchanged": true,
+    "fit_skill_total_families_with_M1H": 18,
+    "fit_skill_total_logical_outputs_with_M1H": 108,
+    "forbidden_owner_overlap": 0,
+    "formal_test_opened": false,
+    "full_rendered_native_prompt_budget": "B receipt pending",
+    "goals_constraints_and_current_words_unchanged": true,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "group_semantics_unchanged": true,
+    "independent_human_reviews": 0,
+    "logical_outputs": 72,
+    "main_runtime_unchanged": true,
+    "matched_skill_counts": {
+      "draft:nhs-practical-problem-solving-v1": 2,
+      "draft:tip35-information-and-small-plan-v1": 10
+    },
+    "model_calls": 0,
+    "native_human_inputs": 0,
+    "native_prompt_identity_and_output_reuse": "Not established; different resource inventories are explicit. B must bind actual renderer/native IDs/model/decode before any reuse or physical-call reduction.",
+    "natural_targets": 94,
+    "new_independent_source_families": 0,
+    "new_targets": 0,
+    "new_user_edits": 0,
+    "owner_cutoff_history_and_resource_checks": 12,
+    "paid_calls": 0,
+    "prior_fit_or_dev_logical_id_overlap": 0,
+    "prior_fit_skill_family_overlap": 0,
+    "prior_test_xml_sha256": "f9b227641987f085e52669b69ed423a183fb6bcb593b6d243035000718f6ca93",
+    "skill_texts_and_tokenizer_identity_byte_unchanged": true,
+    "source_norm_records": {
+      "controlled_skill_scope": 18,
+      "native": 84,
+      "total": 102
+    },
+    "source_tasks_shared_with_M1K_fit_memory": 12,
+    "split": "fit",
+    "standalone_instruction_token_length_ratios_within_ten_percent": true,
+    "status": "A_M1L_CPU_ACCEPTED",
+    "tests": "No implementation changed; M1k84 tests/15CLI retained, plus actual new case/resource/request/overlap assertions.",
+    "training_rows": 613,
+    "training_steps": 0
+  },
+  "external_private_inventory_sha256": "decb881f25b1e6f09fb1142118a9d6d1bfbfba3a8cd86d46157324cbcfdc21da",
+  "controls": {
+    "package": "skill_text_controls_m1c",
+    "manifest_sha256": "cdf0c81b4430ea0dd832f9c372be211cc77e90e9f570368829100585860c6e6c",
+    "matched_TIP": 10,
+    "matched_NHS": 2,
+    "matched_WHO": 0,
+    "F_arm": "Mild plausible safe alternative with overlapping allowed behavior; not assumed inferior",
+    "native_instruction_length": "Exact prior texts and tokenizer identities; both recorded native tokenizers retain generic/matched ratios within10 percent; full rendered prompt receipt pending"
+  },
+  "selection": "12 already authored M1k B variants with explicit ordinary practical requests; the information-only motive-analysis version remains outside this material batch; underlying native replies were read after the original group freeze, no controlled-task reply exists, and goals/constraints are unchanged.",
+  "preserved": {
+    "training": "for_b_train_m1k",
+    "training_rows": 613,
+    "natural_targets": 94,
+    "auxiliary_targets": 519,
+    "main_runtime": "for_b_runtime_m1k",
+    "fit_memory_requests": "for_b_fit_memory_requests_m1k and preserved M1e",
+    "fit_skill_previous": "for_b_fit_skill6_cases_m1h and for_b_fit_skill6_requests_m1h,6 families36 requests",
+    "dev_skill": "for_b_skill6_cases_m1g and for_b_skill6_requests_m1g,13 families78 requests",
+    "fit_groups": 19,
+    "dev_groups": 6,
+    "exclusions": "for_b_exclusions_m1f,12655 host-only owners",
+    "all_prior_seals": true
+  },
+  "no_run": {
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_opened": false
+  },
+  "remaining": [
+    "D3 natural response expansion; auxiliary519 excluded",
+    "More D4 fit/dev condition groups and actual B output/target/pair review",
+    "40 dev Skill6 families, attribution24, risk/cost/agreement and independent human evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION"
+}
