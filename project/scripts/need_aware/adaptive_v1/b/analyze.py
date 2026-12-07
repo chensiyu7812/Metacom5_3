@@ -62,6 +62,7 @@ def main():
     ap.add_argument('--a-host', nargs='+', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--review-label', default='A-locked', help='who rated: A-locked | B-temp-fit:<review id>')
+    ap.add_argument('--bind', help='B temporary review bind receipt (B_TEMP_BIND.json) instead of an A-lock RELEASE')
     ap.add_argument('--cross', help='cross ratings (temp_review bind): sibling replies re-rated under another task')
     ap.add_argument('--groups', help='fit change/keep group rows (A frozen fit norms; host sidecar, never model input)')
     a = ap.parse_args()
@@ -70,18 +71,20 @@ def main():
     joined, bind = [], []
     for final, ratings in a.seg:
         F = Path(final)
-        rel = json.loads((F / 'RELEASE/B_MAPPING_RELEASED.json').read_text())
+        rp = Path(a.bind) if a.bind else F / 'RELEASE/B_MAPPING_RELEASED.json'
+        mp = F / ('B_HELD' if a.bind else 'RELEASE') / 'blind_map.private.jsonl'
+        rel = json.loads(rp.read_text())
         if rel['status'] != 'B_MAPPING_RELEASED' or sha(ratings) != rel['ratings_sha256']:
             raise SystemExit('ratings file is not the one bound by the release receipt: ' + final)
-        mapping = jl(F / 'RELEASE/blind_map.private.jsonl')
-        if sha(F / 'RELEASE/blind_map.private.jsonl') != rel['mapping_sha256']:
-            raise SystemExit('released map differs from its receipt')
+        mapping = jl(mp)
+        if sha(mp) != rel['mapping_sha256']:
+            raise SystemExit('map differs from its receipt')
         rs, cands = jl(ratings), jl(F / 'candidate_run.private.jsonl')
         if len(rs) != len(cands):
             raise SystemExit('fixed denominator broken: ratings %d vs candidates %d' % (len(rs), len(cands)))
         joined += SV.join(rs, mapping, cands, jl(F / 'traces.private.jsonl'))
         bind.append(dict(final=str(F), ratings_sha256=rel['ratings_sha256'], mapping_sha256=rel['mapping_sha256'],
-                         release_receipt_sha256=sha(F / 'RELEASE/B_MAPPING_RELEASED.json'), rows=len(rs)))
+                         release_receipt_sha256=sha(rp), rows=len(rs)))
     lock = hashlib.sha256(''.join(sorted(b['ratings_sha256'] for b in bind)).encode()).hexdigest()
     res = SV.assets(joined, family_of=fam, split_of=split, review_lock_sha256=lock, review_label=a.review_label)
     cands_all = {j['cand']['logical_id']: j['cand'] for j in joined}
@@ -93,7 +96,8 @@ def main():
                 raise SystemExit('cross rating response differs from the candidate')
             cross.append(dict(rating=r, cand=c, under_task=r['task_id'], edge_id=r['edge_id']))
     rated = {j['cand']['task_id'] for j in joined}
-    groups = [g for g in (jl(a.groups) if a.groups else []) if set(g['anchor_ids']) <= rated]
+    groups = [g for g in (jl(a.groups) if a.groups else []) if set(g['anchor_ids']) <= rated
+              and all(split.get(t) == 'fit' for t in g['anchor_ids'])]
     pr = PR.build(joined, cross, [g for g in groups if g['contrast_edges']], family_of=fam, split_of=split,
                   review_label=a.review_label, lock_sha256=lock, base_rows=res['fit_rows'])
     rows = {o: [dict(task_id=j['cand']['task_id'], family_id=fam[j['cand']['task_id']], arm=j['cand']['arm'],
