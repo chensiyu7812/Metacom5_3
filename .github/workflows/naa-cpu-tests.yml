@@ -6,6 +6,7 @@ on:
       - "project/scripts/need_aware/**"
       - "project/tests/test_need_aware_*.py"
       - "project/tests/test_naa_rc_*.py"
+      - "project/tests/test_nac_a_*.py"
       - ".github/workflows/naa-cpu-tests.yml"
 jobs:
   naa-cpu:
@@ -33,6 +34,10 @@ jobs:
         run: >-
           python -m pytest project/tests/test_need_aware_blind_gcu_public.py
           -ra -o addopts= --junitxml=blind-gcu-public-tests.xml
+      - name: Test NAC A data isolation and paired evaluation
+        run: >-
+          python -m pytest project/tests/test_nac_a_*.py
+          -ra -o addopts= --junitxml=nac-a-tests.xml
       - run: python -m pytest project/tests/test_need_aware_*.py project/tests/test_naa_rc_*.py -ra -o addopts= --junitxml=naa-tests.xml
       - uses: actions/upload-artifact@v4
         if: always()
@@ -41,3 +46,4 @@ jobs:
           path: |
             naa-tests.xml
             blind-gcu-public-tests.xml
+            nac-a-tests.xml

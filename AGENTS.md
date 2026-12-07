@@ -1,3 +1,23 @@
+# 2026-12-07 adopted NAC v1: Codex A data and independent evaluation
+
+The researcher explicitly adopted PR87 fixed commit
+`a6612fdbb1c83b4225f6732280298dd5e512fe2e` as the first journal main route.
+Read all eight files in
+`project/docs/need_aware_agent_20261127/adaptive_companion_20261207/`.
+This supersedes earlier wait-for-design/no-new-data clauses only for the new NAC
+scope: A owns legal source preparation, source-family isolation, supervision,
+skill controls, evaluation and statistics; B owns algorithms/runtime and is the
+sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
+modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
+publish each substantive stage to an independent draft PR stacked on PR87.
+
+No new model inference/training (including CPU models), GPU, weights, paid calls
+or formal-test access is authorized. READY is not APPROVED. Preserve Gpref,
+G1, frozen104, J1, M0, both 48-call plans and all historical seals. Old evaluation
+never becomes fit. Unknown source exposure stays explicit; missing private
+sources do not stop work on other independently admitted sources. Keep full
+source text, replies, targets and maps private. Do not alter main or auto-merge.
+
 # 2026-12-06 accepted PR85: standard personalization SFT handoff
 
 The researcher explicitly prioritizes one real standard learning baseline, Gpref.

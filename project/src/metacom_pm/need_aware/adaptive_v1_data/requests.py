@@ -1,0 +1,40 @@
+"""A's fixed logical request population. B binds native prompts and physical budget."""
+from .artifacts import digest, file_sha, put, readl, seal, unique, verify
+
+ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_generic","F_memory_mismatched"],
+      "attribution":["B_legal_evidence","C_verified_state","D_verified_plan","E_strong_G"],
+      "g_train_eval":["L0","L1MK"],"route_matrix":["L0","L1M","L1K","L1MK","L2"],
+      "multi":["L0","adaptive"]}
+
+
+def build_requests(bundle, experiment, out, *, split="dev", limit=None):
+    verify(bundle)
+    tasks=unique(readl(bundle/"runtime.private.jsonl"),"task_id")
+    norms=unique(readl(bundle/"norm.private.jsonl"),"task_id")
+    allocation={r["family_id"]:r["split"] for r in readl(bundle/"family_split.jsonl")}
+    eligible=[];excluded=[]
+    for tid,task in sorted(tasks.items()):
+        norm=norms[tid]
+        if allocation[norm["family_id"]] != split:
+            continue
+        reason=None
+        if norm["status"] != "verified":reason="norm_not_verified"
+        elif experiment=="skill6" and not norm["applicability"].get("skill6_controls_verified"):reason="controls_not_verified"
+        elif experiment=="attribution" and not norm["applicability"].get("attribution_interventions_verified"):reason="interventions_not_verified"
+        elif experiment=="multi" and not norm["applicability"].get("multiturn_replay_verified"):reason="replay_not_verified"
+        if reason:excluded.append(dict(task_id=tid,reason=reason))
+        else:eligible.append(tid)
+    if limit is not None:eligible=eligible[:limit]
+    rows=[dict(logical_id=digest([experiment,tid,arm]),task_id=tid,arm=arm,
+        runtime_sha256=digest(tasks[tid]),status="NOT_RUN",request_sha256=None,
+        native_input_ids_hash=None,generator_id=None) for tid in eligible for arm in ARMS[experiment]]
+    put(out/"logical_requests.private.jsonl",rows,lines=True)
+    put(out/"excluded.private.jsonl",excluded,lines=True)
+    receipt=dict(status="A_LOGICAL_REQUESTS_READY" if rows else "NO_ADMITTED_REQUESTS",
+        experiment=experiment,split=split,tasks=len(eligible),logical_outputs=len(rows),
+        physical_calls="B must bind renderer/model/control calls before run approval",
+        excluded_count=len(excluded),run_authorized=False,actual_model_status="NOT_RUN",
+        parent_manifest_sha256=file_sha(bundle/"manifest.json"))
+    put(out/"receipt.json",receipt)
+    seal(out,metadata=receipt,audiences={"logical_requests.private.jsonl":"B_prepare_only"})
+    return receipt
