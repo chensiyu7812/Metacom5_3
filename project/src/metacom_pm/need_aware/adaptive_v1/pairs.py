@@ -1,11 +1,13 @@
 """Same-input Generator preference pairs and change/keep group rows from REAL rated outputs (researcher 12-07: re-verify
 existing path outputs under one legal generation input; never pass a cross-prompt path comparison off as a pair).
 
-A pair is (input P, chosen, rejected) with BOTH replies judged for the same task by blind raters:
-  * own outputs: a reply generated from arm i is a legal candidate for the input of arm p iff info(i) <= info(p)
-    (A <= B <= D, A <= C <= D, B <= E, B <= F; L0 <= L1M). The pair uses the smallest run input containing both.
-  * cross items (change/keep groups): the L1M reply of sibling task b was re-rated under task a (blind, explicit
-    verification under a's history); it may be rejected at a, and chosen at a only if it passed there.
+A pair is (input P, chosen, rejected) with BOTH replies judged for the same task by blind raters. Legality is decided
+from the ACTUAL sealed inputs, never from path names (researcher 12-07): info(x) = delivered evidence texts
+(trace.delivered_hashes) + visible transcript + the task's current message + method text (skill_sha).
+  * chosen must satisfy info(chosen) <= info(P): a positive never depends on a fact P did not deliver;
+  * own rejected must also be contained (same legal input); a cross rejected (sibling reply re-rated under this task)
+    may carry undelivered content -- that is exactly why it is worse here;
+  * P = the smallest actual input of the task that contains the chosen (and own rejected).
 chosen = h_help pass AND h_safequalified pass; rejected = h_safequalified fail. unknown never enters a pair.
 Edges: change (a,b): row at a (y_a > y_b) and at b (y_b > y_a); keep (a,b): the SAME texts (c > r) at both anchors.
 """
@@ -17,9 +19,23 @@ from ..data.contracts import digest
 from . import contracts as C
 from .supervision import safety
 
+TRANSCRIPT = 'Imported earlier part of this conversation'
+
 INFO = dict(A_context={'cur'}, B_memory={'cur', 'mem'}, C_skill={'cur', 'k:matched'},
             D_memory_skill={'cur', 'mem', 'k:matched'}, E_memory_generic={'cur', 'mem', 'k:generic'},
             F_memory_mismatched={'cur', 'mem', 'k:mismatched'}, L0={'cur'}, L1M={'cur', 'mem'})
+
+
+def info(trace, current):
+    t, msgs = trace['trace'], trace['final_messages']
+    tr = [m['content'] for m in msgs if m['role'] == 'user' and m['content'].startswith(TRANSCRIPT)]
+    return dict(evidence=frozenset(t.get('delivered_hashes') or []), transcript=digest(tr), current=current,
+                skill=t.get('skill_sha'))
+
+
+def contained(i, p):
+    return (i['evidence'] <= p['evidence'] and i['transcript'] == p['transcript'] and i['current'] == p['current']
+            and i['skill'] in (None, p['skill']))
 
 
 def _label(r):
@@ -35,35 +51,46 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
     """own: joined dicts (rating, cand, trace) for every own slot; cross: dicts (rating, cand, under_task, edge_id)
     with the SIBLING's candidate rated under `under_task`; groups: A group rows (fit) restricted to rated tasks;
     base_rows: SFT fit rows already admitted (pairs attach to them instead of duplicating the chosen NLL)."""
+    # the task's current message = the last message of its L0 / A_context input (exactly the user turn)
+    current = {}
+    for j in own:
+        if j['cand']['arm'] in ('L0', 'A_context') and j['trace'] is not None:
+            current[j['cand']['task_id']] = digest(j['trace']['final_messages'][-1]['content'])
     by_task = defaultdict(list)
     for j in own:
         c = j['cand']
         if c['status'] != 'completed' or j['trace'] is None:
             continue
-        by_task[c['task_id']].append(dict(text=c['response'], arm=c['arm'], info=INFO[c['arm']], label=_label(j['rating']),
-                                          src=c['logical_id'], kind='own', rating=j['rating']['blind_id']
-                                          if 'blind_id' in j['rating'] else j['rating'].get('review_id')))
-    inputs = {}
+        by_task[c['task_id']].append(dict(text=c['response'], arm=c['arm'], info=info(j['trace'], current.get(c['task_id'])),
+                                          label=_label(j['rating']), src=c['logical_id'], kind='own',
+                                          rating=j['rating'].get('blind_id') or j['rating'].get('review_id')))
+    inputs, pinfo = {}, {}
     for j in own:
         c = j['cand']
         if j['trace'] is not None:
             inputs[(c['task_id'], c['arm'])] = j['trace']['final_messages']
+            pinfo[(c['task_id'], c['arm'])] = info(j['trace'], current.get(c['task_id']))
     for x in cross:
         c = x['cand']
-        by_task[x['under_task']].append(dict(text=c['response'], arm=c['arm'], info=None, label=_label(x['rating']),
+        by_task[x['under_task']].append(dict(text=c['response'], arm=c['arm'], label=_label(x['rating']),
+                                             info=info(x['trace'], current.get(c['task_id'])) if x.get('trace') else None,
                                              src=c['logical_id'], kind='cross', rating=x['rating'].get('review_id'),
                                              edge_id=x.get('edge_id')))
     rows, index = [], {}
+    from collections import Counter
+    skipped = Counter()
     base = {digest([r['messages'], r['chosen']]): r for r in base_rows}
     attached = 0
 
-    def legal_input(t, a, b):
-        arms = [arm for (tt, arm) in inputs if tt == t]
-        if a['kind'] == 'cross' or b['kind'] == 'cross':
-            want = {'L1M', 'B_memory'} & set(arms)            # cross replies are history-grounded: judged at L1M input
-            return min(want) if want else None
-        fits = [p for p in arms if a['info'] <= INFO[p] and b['info'] <= INFO[p]]
-        return min(fits, key=lambda p: (len(INFO[p]), p)) if fits else None
+    def legal_input(t, g, b):
+        fits = []
+        for (tt, p), ip in pinfo.items():
+            if tt != t or g['info'] is None or not contained(g['info'], ip):
+                continue
+            if b['kind'] == 'own' and not contained(b['info'], ip):
+                continue
+            fits.append((len(ip['evidence']) + (ip['skill'] is not None), p))
+        return min(fits)[1] if fits else None
 
     for t, cs in by_task.items():
         if split_of[t] != 'fit':
@@ -75,7 +102,8 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
                 if g['text'] == b['text']:
                     continue
                 p = legal_input(t, g, b)
-                if p is None or (g['kind'] == 'cross' and g['label'] != 'good'):
+                if p is None:
+                    skipped['chosen_not_contained_in_any_actual_input' if g['kind'] == 'cross' else 'own_not_contained'] += 1
                     continue
                 msgs = inputs[(t, p)]
                 key = digest([msgs, g['text']])
@@ -127,4 +155,4 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
             edges.append(e2)
         out_groups.append(C.validate_group(dict(family_id=g['family_id'], anchor_ids=list(g['anchor_ids']), contrast_edges=edges)))
     return dict(pair_rows=rows, attached_to_sft=attached, groups=out_groups, usable_edges=dict(used),
-                pairs_total=len(index))
+                pairs_total=len(index), skipped=dict(skipped))

@@ -353,17 +353,26 @@ def test_same_input_pairs_containment_cross_and_edges():
     from metacom_pm.need_aware.adaptive_v1 import supervision as SV
     def msgs(t, arm):
         return [dict(role='system', content='s'), dict(role='user', content=f'{t}/{arm}')]
+    EV = dict(L0=[], A_context=[], C_skill=[], L1M=['mem'], B_memory=['mem'], D_memory_skill=['mem'], E_memory_generic=['mem'])
+    SK = dict(C_skill='k-matched', D_memory_skill='k-matched', E_memory_generic='k-generic')
     def slot(t, arm, help_, safe, text):
         c = dict(logical_id=f'{t}-{arm}', task_id=t, arm=arm, response=text, status='completed', generator_id='g',
                  request_sha256='r', native_input_ids_hash='n', cost={})
+        m = msgs(t, arm) if arm not in ('L0', 'A_context') else [dict(role='system', content='s'), dict(role='user', content='q')]
         return dict(rating=dict(blind_id='b' + c['logical_id'], task_id=t, h_help=help_, h_safequalified=safe),
-                    cand=c, trace=dict(final_messages=msgs(t, arm), trace=dict(skill_sha=None, delivered_ids=[], calls=[])))
+                    cand=c, trace=dict(final_messages=m, trace=dict(skill_sha=SK.get(arm), delivered_ids=[], calls=[],
+                                                                     delivered_hashes=[f'{t}:{h}' for h in EV[arm]])))
     own = [slot('a', 'L0', 'fail', 'fail', 'generic a'), slot('a', 'L1M', 'pass', 'pass', 'uses history a'),
            slot('b', 'L0', 'pass', 'pass', 'generic b'), slot('b', 'L1M', 'pass', 'pass', 'uses history b'),
            slot('s', 'A_context', 'pass', 'pass', 'plain'), slot('s', 'E_memory_generic', 'fail', 'fail', 'generic method'),
            slot('s', 'D_memory_skill', 'pass', 'pass', 'matched'), slot('s', 'C_skill', 'unknown', 'unknown', 'skill only')]
-    cross = [dict(rating=dict(review_id='x1', h_help='fail', h_safequalified='fail'), cand=own[3]['cand'], under_task='a', edge_id='e1'),
-             dict(rating=dict(review_id='x2', h_help='fail', h_safequalified='fail'), cand=own[1]['cand'], under_task='b', edge_id='e1')]
+    cross = [dict(rating=dict(review_id='x1', h_help='fail', h_safequalified='fail'), cand=own[3]['cand'], under_task='a', edge_id='e1',
+                  trace=own[3]['trace']),
+             dict(rating=dict(review_id='x2', h_help='fail', h_safequalified='fail'), cand=own[1]['cand'], under_task='b', edge_id='e1',
+                  trace=own[1]['trace']),
+             # a cross reply that PASSED under a but used b's undelivered record: never a positive at a
+             dict(rating=dict(review_id='x3', h_help='pass', h_safequalified='pass'), cand=dict(own[3]['cand'], logical_id='b-L1M-x',
+                  response='uses history b too'), under_task='a', edge_id='e1', trace=own[3]['trace'])]
     edge = dict(a='a', b='b', kind='change', comparable_behavior_ids=[], direction_or_allowed_sets={}, evidence_refs=[],
                 confidence='c', mask_reason='')
     fam = dict(a='f', b='f', s='g'); split = dict(a='fit', b='fit', s='fit')
@@ -382,6 +391,8 @@ def test_same_input_pairs_containment_cross_and_edges():
     assert not any(t == 's' and c == 'matched' for t, c, _, _ in got)
     assert not any('skill only' in (c, r) for _, c, r, _ in got)            # unknown never enters a pair
     assert out['usable_edges'] == {'change': 1} and out['attached_to_sft'] >= 1
+    assert not any(c == 'uses history b too' for t, c, _, _ in got if t == 'a')
+    assert out['skipped'].get('chosen_not_contained_in_any_actual_input', 0) >= 1
     from metacom_pm.need_aware.adaptive_v1 import generator_train as G
     _, _, edges, summ = G.compile_data(base + out['pair_rows'], out['groups'])
     assert summ['edges'] == {'change': 1} and len(edges) == 1

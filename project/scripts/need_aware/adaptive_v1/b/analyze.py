@@ -88,13 +88,14 @@ def main():
     lock = hashlib.sha256(''.join(sorted(b['ratings_sha256'] for b in bind)).encode()).hexdigest()
     res = SV.assets(joined, family_of=fam, split_of=split, review_lock_sha256=lock, review_label=a.review_label)
     cands_all = {j['cand']['logical_id']: j['cand'] for j in joined}
+    traces_all = {j['cand']['logical_id']: j['trace'] for j in joined}
     cross = []
     if a.cross:
         for r in jl(a.cross):
             c = cands_all[r['response_logical_id']]
             if SV.digest(c['response']) != r['response_sha256']:
                 raise SystemExit('cross rating response differs from the candidate')
-            cross.append(dict(rating=r, cand=c, under_task=r['task_id'], edge_id=r['edge_id']))
+            cross.append(dict(rating=r, cand=c, under_task=r['task_id'], edge_id=r['edge_id'], trace=traces_all.get(c['logical_id'])))
     rated = {j['cand']['task_id'] for j in joined}
     groups = [g for g in (jl(a.groups) if a.groups else []) if set(g['anchor_ids']) <= rated
               and all(split.get(t) == 'fit' for t in g['anchor_ids'])]
@@ -157,8 +158,8 @@ def main():
                          pairs_attached_to_sft=pr['attached_to_sft'], cross_ratings=len(cross),
                          pairs_by_input_arm=dict(Counter(r['origin'].get('pair_input_arm') for r in res['fit_rows'] + pr['pair_rows']
                                                          if r['rejected'])),
-                         usable_edges=pr['usable_edges'], groups_with_edges=len(pr['groups']),
-                         pairs_rule='same task, both blind-rated; legal by info containment (own) or explicit cross re-verification; unknown never paired')
+                         usable_edges=pr['usable_edges'], groups_with_edges=len(pr['groups']), pairs_skipped=pr['skipped'],
+                         pairs_rule='same task, both blind-rated; chosen (and own rejected) contained in the ACTUAL input: delivered evidence texts, transcript, current message, method; unknown never paired')
     res['pair_rows'] = pr['pair_rows']; res['groups'] = pr['groups']
     for name in ('fit_rows', 'pair_rows', 'groups', 'path_value', 'capacity_needs'):
         p = out / f'{name}.private.jsonl'
