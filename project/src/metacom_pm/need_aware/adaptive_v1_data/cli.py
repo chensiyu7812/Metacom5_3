@@ -27,6 +27,7 @@ def main(command=None):
         if command=="build_requests":
             parser.add_argument("--experiment",choices=["skill6","attribution","g_train_eval","fit_memory","route_matrix","multi"],required=True)
             parser.add_argument("--split",choices=["fit","dev"],default="dev");parser.add_argument("--limit",type=int)
+            parser.add_argument("--task-ids",type=Path,help="JSON list of exact tasks; cannot be combined with --limit")
     elif command=="blind_review":
         parser.add_argument("--mode",choices=["prepare","freeze"],default="prepare")
         parser.add_argument("--manifest",type=Path,required=True)
@@ -57,7 +58,10 @@ def main(command=None):
         result=review_norms(args.bundle,args.reviews,args.variants,out)
     elif command=="build_requests":
         from .requests import build_requests
-        result=build_requests(args.bundle,args.experiment,out,split=args.split,limit=args.limit)
+        selection=json.loads(args.task_ids.read_text()) if args.task_ids is not None else None
+        if args.task_ids is not None and not isinstance(selection,list):
+            parser.error("--task-ids must contain a JSON list")
+        result=build_requests(args.bundle,args.experiment,out,split=args.split,limit=args.limit,task_ids=selection)
     elif command=="blind_review":
         from .evaluation import prepare_review,freeze_ratings
         if args.mode=="prepare":
