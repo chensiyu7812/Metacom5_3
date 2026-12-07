@@ -11,7 +11,32 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current delivery: [M1x](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1x/README_ZH.md).
+Current delivery: [M1y](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1y/README_ZH.md).
+Use for_b_train_m1y830=519aux+311natural (287EShuman/24releasedWFmodel),
+261 training/229 natural families.27 new unchanged targets;75 inputs/goals/norms/
+22 groups frozen before targets,27qualified27fail21unknown; cumulative889 reviews
+311/344/234. Old803 train/814 review rows exact. Original goal freeze retained;
+v2 maps10 authoring move names to existing vocabulary before target reading.
+New22 groups18history/4current,66variants; complete120fit/6dev,176 fixed-current
+history edges. Runtime854 keeps716 old+72native+66controlled,3anchors reused.
+New244 NOT_RUN requests122tasks/56families,total1254fit slots. Current identity
+for_b_source_identity_m1y912bindings; current cost for_b_cost_inputs_m1y1842
+logical slots,1818generation+24baseline checks,old1598exact. GuardM1s12735keys,
+owner/excluded-family overlap0; old60/exposure records unchanged,MSC62unknown.
+Native reader830/830,overcap0,7.2s. Code unchanged from M1x210tests incl23CLI;
+not a new test run. M1x two CIs success. B fixed49aabf8a adapter912bindings and
+1254specs pass; B M1y acceptance PENDING. All old packages and histories kept.
+REAL B FS1 output has now arrived:36 actual fit six-arm replies,reported343.8GPU
+seconds under prior B authorization; A imported model-mode b_exchange_fs1_m1z,
+map_accessed=false. Do not read B_HELD,candidate_run,traces or maps before ratings
+lock/release. Prior prepared cost seal has0 physical rows; that is not absence
+of B execution. Next update real identities/costs after blind lifecycle. A itself
+has no model/GPU/training/paid calls. Prioritize blind FS1 review and real fit
+supervision,continue independent dev groups. Pairs0 until actual review and
+released provenance;311natural/120fit materials do not complete M1 or NAC.
+Historical stage paragraphs below retain their own timing and package labels.
+
+Preserved delivery: [M1x](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1x/README_ZH.md).
 Use for_b_train_m1x:803 rows=519 auxiliary+284 natural (260 ESConv human,
 24 released WF model),248 training/216 natural families.34 new unchanged targets
 from100 existing fit families,goals/norms/groups frozen before target reading;
