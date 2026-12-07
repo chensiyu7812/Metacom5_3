@@ -2,7 +2,7 @@ import copy
 import json
 import pytest
 
-from metacom_pm.need_aware.adaptive_v1_data.artifacts import digest, file_sha, new_dir, put, seal, verify
+from metacom_pm.need_aware.adaptive_v1_data.artifacts import digest, file_sha, new_dir, put, readl, seal, verify
 from metacom_pm.need_aware.adaptive_v1_data.contracts import validate_runtime, resolve, reader_rows
 from metacom_pm.need_aware.adaptive_v1_data.families import allocate, components
 from metacom_pm.need_aware.adaptive_v1_data.supervision import admit
@@ -64,6 +64,14 @@ def test_seal_detects_changes_and_put_never_overwrites(tmp_path):
     with pytest.raises(FileExistsError):put(tmp_path/'a.json',{})
     (tmp_path/'a.json').write_text('{}')
     with pytest.raises(ValueError):verify(tmp_path)
+
+
+def test_jsonl_unicode_separators_are_content_not_record_boundaries(tmp_path):
+    rows=[dict(text='Synthetic A\u2028B\u2029C\u0085D'),dict(text='Next record')]
+    put(tmp_path/'rows.jsonl',rows,lines=True)
+    assert readl(tmp_path/'rows.jsonl')==rows
+    assert seal(tmp_path)['files']['rows.jsonl']['rows']==2
+    assert verify(tmp_path)
 
 
 def candidate_review():

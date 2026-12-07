@@ -22,11 +22,14 @@ def inventory(config, out):
         bound(config, key)
     put(out / "input_bindings.private.json", config)
     split = readl(bound(config, "esconv_split"))
+    legacy_split = {r["dialogue_id"]:r for r in readl(bound(config, "esconv_split_legacy"))}
     forbidden = set(bound(config, "forbidden_owners").read_text().split())
     old_fit = readl(bound(config, "esconv_old_fit"))
     old_ids = {r["owner_id"] for r in old_fit}
     # Only train/non-overlap records are decoded; test and validation remain opaque.
     legal = [r for r in split if r["split"] == "train" and not r["excluded_for_evoemo_overlap"]
+             and legacy_split.get(r["dialogue_id"], {}).get("split") == "train"
+             and not legacy_split[r["dialogue_id"]]["excluded_for_evoemo_overlap"]
              and r["dialogue_id"] not in forbidden]
     data = selected_array_rows(bound(config, "esconv").read_bytes(), {r["index"] for r in legal})
     source_rows, native = [], []

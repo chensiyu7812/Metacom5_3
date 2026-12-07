@@ -31,7 +31,9 @@ def file_sha(path):
 
 
 def readl(path):
-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    # JSONL separates records with LF. Unicode U+0085/U+2028/U+2029 may legally
+    # occur inside a JSON string and must not be treated as record boundaries.
+    return [json.loads(line) for line in Path(path).read_text().split("\n") if line.strip()]
 
 
 def unique(rows, key):
