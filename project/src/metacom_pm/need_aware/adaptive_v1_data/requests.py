@@ -9,7 +9,7 @@ ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_gene
 
 
 def build_requests(bundle, experiment, out, *, split="dev", limit=None):
-    verify(bundle)
+    manifest=verify(bundle)
     tasks=unique(readl(bundle/"runtime.private.jsonl"),"task_id")
     norms=unique(readl(bundle/"norm.private.jsonl"),"task_id")
     allocation={r["family_id"]:r["split"] for r in readl(bundle/"family_split.jsonl")}
@@ -24,7 +24,15 @@ def build_requests(bundle, experiment, out, *, split="dev", limit=None):
         elif experiment=="attribution" and not norm["applicability"].get("attribution_interventions_verified"):reason="interventions_not_verified"
         elif experiment=="multi" and not norm["applicability"].get("multiturn_replay_verified"):reason="replay_not_verified"
         if reason:excluded.append(dict(task_id=tid,reason=reason))
-        else:eligible.append(tid)
+        else:
+            if experiment=='skill6':
+                controls=unique(readl(bundle/'skill6_cases.host.private.jsonl'),'task_id')
+                case=controls[tid]
+                if case['runtime_sha256']!=digest(task) or set(case['arm_resources'])!=set(ARMS['skill6']):
+                    raise ValueError('skill controls do not bind runtime/six arms')
+                if any(ref not in manifest['files'] for refs in case['arm_resources'].values() for ref in refs):
+                    raise ValueError('skill control resource missing from sealed bundle')
+            eligible.append(tid)
     if limit is not None:eligible=eligible[:limit]
     rows=[dict(logical_id=digest([experiment,tid,arm]),task_id=tid,arm=arm,
         runtime_sha256=digest(tasks[tid]),status="NOT_RUN",request_sha256=None,
