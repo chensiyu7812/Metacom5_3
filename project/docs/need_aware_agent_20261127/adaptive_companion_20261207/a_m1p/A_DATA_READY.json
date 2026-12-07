@@ -1,0 +1,162 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1p natural reply expansion; NAC v1 ongoing",
+  "status": "A_TRAIN_DATA_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "train_m1p": {
+      "manifest_sha256": "ba52e090e601b52495ff2b6931cb73391f394e6c460f44c3cb4b2f86bc889ed9",
+      "files": 5,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "SUPERSEDED_STAGING_RETAINED_NOT_FOR_TRAINING"
+    },
+    "for_b_train_m1p": {
+      "manifest_sha256": "aa022f8dc66b7a5ede58de90e5f9030991a61061f42a42f7d4b949570062e3fc",
+      "files": 4,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "SUPERSEDED_STAGING_RETAINED_NOT_FOR_TRAINING"
+    },
+    "audit_m1p": {
+      "manifest_sha256": "00e78f26187d865ffc1f04b5baa81d340ce51b52004070576bf5fc38e134e709",
+      "files": 16,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "SUPERSEDED_STAGING_RETAINED_NOT_FOR_TRAINING"
+    },
+    "train_m1p_v2": {
+      "manifest_sha256": "5cfaac6818f8aef7ec03e4b9d0bbb2bebec11ab0db9ab1cdf9876aa507a7dae6",
+      "files": 5,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "CURRENT"
+    },
+    "for_b_train_m1p_v2": {
+      "manifest_sha256": "3ce292a560ceb9b00278bed1641716236a93dab207f6755f7cf02e9e7b475bfb",
+      "files": 4,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "CURRENT"
+    },
+    "audit_m1p_v2": {
+      "manifest_sha256": "f00a6bf95b2a4091e27edb7c45aa4adfbc288db9bd5d3678889626c1e5c0d29a",
+      "files": 9,
+      "code_commit": "499b0183808877e74915918a015659fe9b5c32dc",
+      "producer_code_dirty": false,
+      "status": "CURRENT"
+    }
+  },
+  "checks": {
+    "B_acceptance": "PENDING",
+    "added_source_families": 7,
+    "all_fit": true,
+    "auxiliary_targets": 519,
+    "batch_source_candidates": 24,
+    "batch_source_families": 24,
+    "batch_verdicts": {
+      "fail": 9,
+      "qualified": 7,
+      "unknown": 8
+    },
+    "code_changed": false,
+    "code_tests_rerun": false,
+    "complete_dev_groups_preserved": 6,
+    "complete_fit_groups_preserved": 26,
+    "correction_receipt_sha256": "0cc618fb8dcd5c4da56bcb6c9e0187365d41694a0fcc8de54aba39bab6ebaf66",
+    "cumulative_source_reviews": 350,
+    "cumulative_verdicts": {
+      "fail": 137,
+      "qualified": 103,
+      "unknown": 110
+    },
+    "dev_skill_families_preserved": 40,
+    "exact_released_target_bytes": true,
+    "fit_skill_families_preserved": 18,
+    "formal_test_opened": false,
+    "group_loss_eligible": 0,
+    "independent_human_reviews": 0,
+    "inherited_cli_help": 17,
+    "inherited_code_tests": 146,
+    "mechanical_source_checks": 6,
+    "native_reader_cpu_seconds": 6.8,
+    "native_reader_over_cap": 0,
+    "native_reader_rows": 622,
+    "native_reader_seq_tokens": {
+      "max": 1669,
+      "p50": 541,
+      "p95": 1094
+    },
+    "native_reader_sha256": "261cdfc05c634d6bc39e2970f4ffa45afaa737c70244aea2e39ad6747775875b",
+    "natural_origins_notice": "ESConv human-source and WildFeedback released-model targets separate; no clinical MCQ admitted to D3. Software/documentation checks do not claim native app execution.",
+    "natural_reply_targets": 103,
+    "natural_target_origins": {
+      "native_human": 79,
+      "released_model_response_origin_unspecified": 24
+    },
+    "natural_targets_added": 7,
+    "new_gpu_calls": 0,
+    "new_model_calls": 0,
+    "new_paid_calls": 0,
+    "new_training_steps": 0,
+    "new_vs_old_train_family_overlap": 0,
+    "old_train_rows_exact_prefix_preserved": 615,
+    "pairs": 0,
+    "protected_owner_overlap": 0,
+    "remaining_content_unknown": 7,
+    "source_goals_frozen_before_targets": true,
+    "source_rank_is_quality_gold": false,
+    "status": "A_M1P_V2_CPU_ACCEPTED",
+    "superseded_seals_preserved": true,
+    "supersedes_unpublished_train_rows": 623,
+    "target_rewrites": 0,
+    "task_type_exclusions": 1,
+    "train_rows": 622,
+    "train_source_families": 135,
+    "training_guard": "for_b_exclusions_m1o",
+    "training_guard_manifest_sha256": "82ecea30fe0237e984d0e907a4564d1b6ca3594149879aa38bfd7b6a9ee020fd"
+  },
+  "external_private_inventory_sha256": "8307793ec7766e6a403a122b1224b84e2ed9ba49fee2de13e850dc6f1b2ab1e0",
+  "source": {
+    "dataset": "WildFeedback",
+    "revision": "8b1a3e530b949d6aacfad6ba8912e209a05bc846",
+    "license": "ODC-By",
+    "target_origin": "released_model_response_origin_unspecified",
+    "fit_only": true,
+    "source_goals_before_reply_review": true,
+    "selection": "24 unreviewed fit source families, full input <=1100 whitespace words and target length10-500; convenience selection, no outcome or source-preference gold.",
+    "parent_data_manifest_sha256": "a43f822f9a2d5755f027b3a8bdfac93166542948d512e766b96d09b063bcab8f"
+  },
+  "current_training": "for_b_train_m1p_v2",
+  "current_host_guard": "for_b_exclusions_m1o",
+  "current_runtime": "for_b_runtime_m1o",
+  "preserved": {
+    "all_old_seals": true,
+    "old_train_m1m": 615,
+    "fit_groups": 26,
+    "dev_groups": 6,
+    "fit_skill_families": 18,
+    "dev_skill_families": 40,
+    "cost_population_NOT_RUN": 574
+  },
+  "no_run": {
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_opened": false
+  },
+  "remote_ci": "PENDING_AFTER_PUBLICATION",
+  "prior_stage_ci": {
+    "NAA": "success",
+    "PM": "success"
+  },
+  "remaining": [
+    "Continue natural-reply expansion beyond103, retaining auxiliary519 as separate supervision.",
+    "Expand real condition-change/keep groups; attribution24, multi-turn and remaining evaluation implementation.",
+    "Actual model outputs, pair/group review and independent human evaluation follow existing B execution/authorization."
+  ],
+  "correction": "One supported option-based medical exam answer was excluded from D3 natural-response admission before GitHub/B handoff. Retain initial623 staging seals; use current622 v2 only. No target content was rewritten."
+}

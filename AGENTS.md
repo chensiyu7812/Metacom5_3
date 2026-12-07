@@ -11,7 +11,16 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1o dev Skill40 and current dev-owner guard](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md).
+Latest A material delivery: [M1p natural replies](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md).
+Use `for_b_train_m1p_v2`:622 rows,519auxiliary+103natural (79 ESConv human-source,
+24 released WildFeedback model-source),135 source families. Seven new natural
+replies/families; old M1m615 fit/reader rows remain an exact prefix. Reader622/622
+passes with M1o guard, owner overlap0. Initial623-row M1p staging seals are retained
+but superseded: one supported MCQ exam answer was excluded from D3 before B
+handoff. Do not train `for_b_train_m1p`; use v2 only. Final24-source batch has
+7qualified9fail8unknown (including one MCQ task-type exclusion). AI review only.
+M1p changes data/docs only; M1o146tests17CLI remain, both M1o remote CI succeeded.
+Current Skill delivery: [M1o dev Skill40 and current dev-owner guard](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md).
 M1o passes 146 CPU tests/17 CLI checks. Use `for_b_skill6_cases_m1o` and
 `for_b_skill6_requests_m1o`: 40 independent dev source families, 240 NOT_RUN
 logical outputs (13 native current requests and 27 explicitly controlled ones).
@@ -26,10 +35,8 @@ logical outputs, disjoint from all 40 dev families. No dev-to-fit transfer.
 
 Use the new `for_b_exclusions_m1o` host training guard: 12,655 inherited keys
 preserved plus 56 currently allocated ESConv dev owners, total 12,711.
-Current signed `for_b_train_m1m` is unchanged: 615 rows, 519 auxiliary and 96
-natural replies (79 ESConv human-source, 17 released WildFeedback model replies),
-128 families, AI review only. Its owner overlap is zero; native reader615/615
-passed with the new guard. Do not rebuild this unaffected training seal.
+Preserve the previous signed `for_b_train_m1m`615-row package and guard versions;
+use the current M1p v2 package described above for future training handoff.
 Current `for_b_runtime_m1o` has 407 rows, preserving old380 and adding27
 controlled dev requests. Its 519 auxiliary snapshot is not the training packet.
 Complete change/keep groups remain26 fit plus6 dev; 14 historical comparisons
