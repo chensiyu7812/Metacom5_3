@@ -127,8 +127,11 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
                                        'prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only'),
                      status='READY_NOT_APPROVED')
     else:
-        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind='mock' if mock else 'model')
-                 for s, t in finished]
+        kinds = {r.get('result_kind') for r in prev_out.values()}
+        if len(kinds) > 1:
+            raise SystemExit('stage outputs mix result kinds: ' + ','.join(sorted(map(str, kinds))))
+        rk = kinds.pop() if kinds else ('mock' if mock else 'model')       # plumbing/mock is never labelled model
+        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind=rk) for s, t in finished]
         C.write_jsonl(out / 'candidate_run.private.jsonl', cands)
         C.write_jsonl(out / 'traces.private.jsonl',
                       [dict(logical_id=s.get('logical_id') or RUN.logical(s['task_id'], s['arm'], s['generator']),
@@ -141,7 +144,7 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         held.mkdir()
         C.write_jsonl(held / 'blind_map.private.jsonl', mapping)
         X.jdump(held / 'SALT.private.json', dict(salt=salt))
-        stage.update(status='FINAL_EXPORTED', candidates=len(cands), by_arm=RUN.summarise(cands),
+        stage.update(status='FINAL_EXPORTED', result_kind=rk, candidates=len(cands), by_arm=RUN.summarise(cands),
                      blind_commitment=commit, blind_packet_sha256=C.file_sha(out / 'blind_packet.for_A.jsonl'))
     stage['cpu_seconds'] = round(time.monotonic() - t0, 2)
     X.jdump(out / 'STAGE.json', stage)
