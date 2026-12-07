@@ -40,6 +40,9 @@ BUCKETS = ('reply', 'conditioned', 'skill', 'semantic', 'memory', 'protect')
 METHODS = {
     'G-SFT': dict(pooled=True, family_weighting=False, pair=False, group=False, preserve='replay', dpo=False),
     'G-SFT+pair': dict(pooled=True, family_weighting=False, pair=True, group=False, preserve='replay', dpo=False),
+    # task-split SFT (分任务SFT): per-task buckets, family weighting, protection replay; NO pair / group terms -- the
+    # honest name when no valid same-input pair or change/keep group labels exist
+    'G-task': dict(pooled=False, family_weighting=True, pair=False, group=False, preserve='replay', dpo=False),
     'G-adapt': dict(pooled=False, family_weighting=True, pair=True, group=True, preserve='replay', dpo=False),
     'G-adapt-nogroup': dict(pooled=False, family_weighting=True, pair=True, group=False, preserve='replay', dpo=False),
     'G-adapt-kl': dict(pooled=False, family_weighting=True, pair=True, group=True, preserve='kl', dpo=False),

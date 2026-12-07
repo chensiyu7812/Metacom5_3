@@ -385,3 +385,11 @@ def test_same_input_pairs_containment_cross_and_edges():
     from metacom_pm.need_aware.adaptive_v1 import generator_train as G
     _, _, edges, summ = G.compile_data(base + out['pair_rows'], out['groups'])
     assert summ['edges'] == {'change': 1} and len(edges) == 1
+
+
+def test_task_split_sft_has_no_pair_or_group_terms():
+    from metacom_pm.need_aware.adaptive_v1 import generator_train as G
+    o = G.METHODS['G-task']
+    assert not o['pair'] and not o['group'] and o['family_weighting'] and not o['pooled'] and o['preserve'] == 'replay'
+    # identical rows / packing to the pooled baseline: only the objective differs
+    assert set(G.METHODS['G-SFT']) == set(o)

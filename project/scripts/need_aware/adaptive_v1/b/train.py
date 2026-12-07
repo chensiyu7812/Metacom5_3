@@ -23,7 +23,7 @@ from _common import C
 from metacom_pm.need_aware.adaptive_v1 import generator_train as G
 from metacom_pm.need_aware.adaptive_v1 import run as RUN
 
-ALIASES = dict(sft='G-SFT', pair='G-SFT+pair', change_keep='G-adapt')
+ALIASES = dict(sft='G-SFT', task='G-task', pair='G-SFT+pair', change_keep='G-adapt')
 TRAIN_LOCK = '/opt/tokkio-data0/tokkio_projects/pmrl1-validation/limited-g0e-exclusive.lock'
 # measured on this server (Qwen3.5-9B bf16, LoRA r8, grad checkpointing, A6000): smoke-1 8k packs 1,483.9 tok/s
 # processed (fwd+bwd); no-grad forward ~3x faster. Proposal only -- the researcher signs the actual cap.
