@@ -1,0 +1,184 @@
+{
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1n executable risk, agreement and measured-cost analysis; NAC v1 ongoing",
+  "status": "A_STATISTICS_READY_PARTIAL",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "shared_run_id": "20261207/nac_a_v1",
+  "B_acceptance": "PENDING",
+  "private_bundles": {
+    "cost_inputs_m1n": {
+      "manifest_sha256": "1532acb036bd66716d685a74e433978b8bf1a2c3e5ccacbb6abe69d0e6a0961f",
+      "files": 5,
+      "code_commit": "ab1feea389a6ceb1e6d3804cf10f729080d9ecfb",
+      "producer_code_dirty": false
+    },
+    "cost_accounting_m1n": {
+      "manifest_sha256": "e04826c677dc9fb672c9f2b3a8a4a77dd28ebcbfc1b989c739d987db9981f63c",
+      "files": 2,
+      "code_commit": "ab1feea389a6ceb1e6d3804cf10f729080d9ecfb",
+      "producer_code_dirty": false
+    },
+    "for_b_cost_inputs_m1n": {
+      "manifest_sha256": "62e5a5f9704f1b70e345d8a1844b3195b451d53b5687a9c25c66e09e7c8cc771",
+      "files": 5,
+      "code_commit": "ab1feea389a6ceb1e6d3804cf10f729080d9ecfb",
+      "producer_code_dirty": false
+    },
+    "audit_m1n": {
+      "manifest_sha256": "94dc035f44b15cc500095457819b2151c0ddec0f8bb04ca4d8fbce297f12d9ff",
+      "files": 8,
+      "code_commit": "ab1feea389a6ceb1e6d3804cf10f729080d9ecfb",
+      "producer_code_dirty": false
+    }
+  },
+  "checks": {
+    "B_acceptance": "PENDING",
+    "all_data_seals_preserved": true,
+    "auxiliary_targets_unchanged": 519,
+    "cli_help": 16,
+    "cost_audit_cpu_wall_seconds": 0.21224325196817517,
+    "dev_skill_logical": 78,
+    "dropped_logical_slots": 0,
+    "fit_memory_logical": 226,
+    "fit_skill_logical": 108,
+    "fixed_logical_outputs": 412,
+    "formal_test_opened": false,
+    "independent_human_reviews": 0,
+    "latency_observations": 0,
+    "logical_status": "NOT_RUN",
+    "measured_preprocessing_cpu_reader_seconds": 7.1,
+    "missing_costs_preserved_as_null": true,
+    "model_cost_observations": 0,
+    "natural_reply_targets_unchanged": 96,
+    "natural_training_rows_unchanged": 615,
+    "new_gpu_calls": 0,
+    "new_model_calls": 0,
+    "new_paid_calls": 0,
+    "new_training_steps": 0,
+    "pending": "Actual B outcomes, native identity/reuse receipts and measured costs; independent human ratings and original preregistration chronology are not supplied by these tests.",
+    "preprocessing_coverage": "M1m reader only; other preprocessing cost unreported",
+    "recorded_unique_executions": 0,
+    "reference_checks_sha256": "c781f52bbcdb827c6a07569127b1bdef4487ed0257757181202710aac85254be",
+    "request_packages": 6,
+    "status": "A_M1N_CPU_ACCEPTED",
+    "synthetic_default_bootstrap_replicates": 10000,
+    "synthetic_results_are_research_evidence": false,
+    "synthetic_seed": 20261207,
+    "test_xml_sha256": "0e076b50cc2d4c009a5b80bd76c6104c38047d00a98ebd93461eade0dd571ae7",
+    "tests": 139
+  },
+  "cost_population": {
+    "B_acceptance": "PENDING",
+    "dev_skill_logical": 78,
+    "fit_memory_logical": 226,
+    "fit_skill_logical": 108,
+    "formal_test_opened": false,
+    "method_counts": {
+      "dev/skill6/A_context": 13,
+      "dev/skill6/B_memory": 13,
+      "dev/skill6/C_skill": 13,
+      "dev/skill6/D_memory_skill": 13,
+      "dev/skill6/E_memory_generic": 13,
+      "dev/skill6/F_memory_mismatched": 13,
+      "fit/memory/L0": 113,
+      "fit/memory/L1M": 113,
+      "fit/skill6/A_context": 18,
+      "fit/skill6/B_memory": 18,
+      "fit/skill6/C_skill": 18,
+      "fit/skill6/D_memory_skill": 18,
+      "fit/skill6/E_memory_generic": 18,
+      "fit/skill6/F_memory_mismatched": 18
+    },
+    "native_request_identities": "B pending; no physical-call or reuse approval inferred",
+    "new_gpu_calls": 0,
+    "new_model_calls": 0,
+    "observed_model_outputs": 0,
+    "planned_logical": 412,
+    "recorded_unique_executions": 0,
+    "schema_version": "nac-a-cost-inputs-v1",
+    "scope": "These six current fit-memory and fit/dev Skill packages only; not every historical request or the full project budget. Legacy dev manifests and all old seals remain untouched.",
+    "source_manifest_status": "NOT_RUN",
+    "source_manifests": [
+      {
+        "experiment": "memory",
+        "logical_rows": 60,
+        "manifest_sha256": "97ea77f02293b5f11f65ac7c3daea5805e10cf42dddcf7982e077831968af376",
+        "package": "for_b_fit_memory_requests_m1e",
+        "split": "fit"
+      },
+      {
+        "experiment": "memory",
+        "logical_rows": 104,
+        "manifest_sha256": "50dc1aeb9c4b41e0ac85a94aad7d4dd0eaa76463bb9d6e0ecdd8792a553b57ff",
+        "package": "for_b_fit_memory_requests_m1k",
+        "split": "fit"
+      },
+      {
+        "experiment": "memory",
+        "logical_rows": 62,
+        "manifest_sha256": "49cdfa4cc84ef5ff9ecc7dc9eee846b2372f267f4b2b01d0bc220dddad066155",
+        "package": "for_b_fit_memory_requests_m1m",
+        "split": "fit"
+      },
+      {
+        "experiment": "skill6",
+        "logical_rows": 36,
+        "manifest_sha256": "a3375680a1bf631cd8175bc3e3a297ef43fa5f74418c28c0b18999435c0af4eb",
+        "package": "for_b_fit_skill6_requests_m1h",
+        "split": "fit"
+      },
+      {
+        "experiment": "skill6",
+        "logical_rows": 72,
+        "manifest_sha256": "43f268460ec99b06d91fa88057c7082e617d32605781e55f3542ad71c7e9a1f9",
+        "package": "for_b_fit_skill6_requests_m1l",
+        "split": "fit"
+      },
+      {
+        "experiment": "skill6",
+        "logical_rows": 78,
+        "manifest_sha256": "e4be8ccf89214a892253b837caaf8536da28d409d0c6e63964e12c192c7af066",
+        "package": "for_b_skill6_requests_m1g",
+        "split": "dev"
+      }
+    ]
+  },
+  "implemented": [
+    "family-weighted risk difference/unknown bounds and approximate any-event family Wilson envelope",
+    "nominal Krippendorff alpha, raw agreement, confusion, missing assignment coverage and reviewer-kind separation",
+    "Holm adjustment preserving untested prespecified family members",
+    "fixed logical population with exact execution references, measured costs, independent-use accounting and separately measured latency",
+    "frozen/released analysis CLI with input hashes and risk output; no automatic quality judge"
+  ],
+  "sources": [
+    "https://www.asc.upenn.edu/sites/default/files/2021-03/Computing%20Krippendorff%27s%20Alpha-Reliability.pdf",
+    "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm",
+    "https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html"
+  ],
+  "external_private_inventory_sha256": "ccc40c2be36fa30adc2d0c2776f5e39cdaf039a7227a0badbacb2864c8f415af",
+  "preserved": {
+    "current_training": "for_b_train_m1m",
+    "training_rows": 615,
+    "auxiliary_targets": 519,
+    "natural_targets": 96,
+    "fit_groups": 26,
+    "dev_groups": 6,
+    "fit_skill_families": 18,
+    "dev_skill_families": 13,
+    "all_prior_seals": true
+  },
+  "no_run": {
+    "model_calls": 0,
+    "gpu_calls": 0,
+    "training_steps": 0,
+    "paid_calls": 0,
+    "formal_test_opened": false
+  },
+  "remaining": [
+    "Natural supervision and fit/dev condition/Skill expansion",
+    "Actual B replies, risk/group/pair labels and signed-off native request/cost measurements",
+    "Attribution24, pair-preference/multi-turn evaluation and remaining formal report integration",
+    "Independent human main comparison and prespecified formal margins/budgets under existing authorization"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION"
+}
