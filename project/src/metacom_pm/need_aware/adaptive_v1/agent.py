@@ -252,7 +252,9 @@ class Turn:
                                                       finish_reason=result.get('finish_reason'),
                                                       model_id=result.get('g_id') or 'unknown', task_id=ctx.task_id,
                                                       observation_sha=ctx.observation_sha)
-        if st['parser_status'] != 'fallback_raw':
+        if (ctx.forced or {}).get('state') is not None:
+            self.state_override = 'forced_state_kept'        # attribution C/D: the verified state is never re-extracted
+        elif st['parser_status'] != 'fallback_raw':
             self.new_claims += st['claims']
             merged, self.update_log = S.update(self.state['claims'], st['claims'])
             self.state = dict(st, claims=merged, slow_refs=self.state['slow_refs'])

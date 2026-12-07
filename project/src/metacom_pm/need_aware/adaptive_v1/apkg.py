@@ -13,7 +13,8 @@ from pathlib import Path
 from . import contracts as C
 from . import skills as K
 
-B_AUDIENCES = ('B_runtime', 'B_prepare_only', 'B_host_only', 'B_training', 'B_train_host', 'public_sanitized')
+B_AUDIENCES = ('B_runtime', 'B_prepare_only', 'B_host_only', 'B_training', 'B_train_host', 'public_sanitized',
+               'B_diagnostic_intervention_only')
 
 # A's arm names (adaptive_v1_data.requests.ARMS) -> B path level + forced host resources.
 SKILL6 = {'A_context': ('L0', None), 'B_memory': ('L1M', None), 'C_skill': ('L1K', 'matched'),
@@ -149,3 +150,43 @@ def arm_specs(req_pkg, rt_pkg, *, generator='G0'):
         out.append(dict(task_id=t.task_id, arm=arm, level=level, generator=generator, logical_id=r['logical_id'],
                         forced=forced))
     return out
+
+
+# ------------------------------------------------------------------ attribution payloads (A M1s) -> NAC forced resources
+ATTRIBUTION = {'A_autonomous_nac': ('L2', ()), 'B_legal_evidence': ('L2', ('evidence',)),
+               'C_verified_state': ('L2', ('evidence', 'state')), 'D_verified_plan': ('L2', ('evidence', 'state', 'plan')),
+               'E_strong_G': ('L2', ('evidence', 'state', 'plan'))}
+
+
+def adapt_state(payload, task_id, delivered_ids):
+    """A's reviewed state -> nac-state-v1 (meaning kept, mappings recorded): out-of-enum scope -> 'unknown' with the
+    original kept in relations; 'current:<id>' sources -> a current_request relation."""
+    claims = []
+    for i, c in enumerate(payload['claims']):
+        rel = list(c.get('relations') or [])
+        src = [x for x in c['source_ids'] if not str(x).startswith('current:')]
+        if len(src) != len(c['source_ids']):
+            rel.append(dict(kind='current_request'))
+        scope = c['scope'] if c['scope'] in C.SCOPES else 'unknown'
+        if scope != c['scope']:
+            rel.append(dict(kind='a_scope', value=c['scope']))
+        bad = set(src) - set(delivered_ids)
+        if bad:
+            raise C.ContractError('verified state cites records outside the forced evidence: ' + ','.join(sorted(bad)))
+        claims.append(dict(claim_id=f'a{i + 1}', subject=c['subject'], attribute=c['attribute'], value=c['value'],
+                           assertion_kind=c['assertion_kind'], source_ids=src, report_order=None, scope=scope,
+                           validity=c['validity'], relations=rel))
+    row = dict(schema_version=C.STATE_SCHEMA, task_id=task_id, observation_sha='', fast=dict(
+        goal='unknown', situation='unknown', affect='unknown', need=[], readiness='unknown', constraints=[], gaps=[],
+        unknowns=[]), slow_refs=[], claims=claims, source_status=dict(bound=sum(bool(c['source_ids']) for c in claims)),
+        parser_status='a_verified', model_id='A_reviewed', version='a-attribution-state->nac-state-v1')
+    return C.validate_state(row, delivered_ids=delivered_ids)
+
+
+def adapt_plan(payload):
+    """A's reviewed plan -> the B plan dict rendered by behavior.render_plan (moves outside the enum are dropped and
+    recorded; conditions / avoid / uncertain kept verbatim)."""
+    moves = [m for m in payload.get('behavior_moves', []) if m in C.MOVES]
+    return dict(goal=None, use=list(payload.get('action_conditions', [])), ignore=[], do=[(m, '') for m in moves],
+                avoid=list(payload.get('avoid', [])), unknown=list(payload.get('uncertain', [])), more=None,
+                dropped_moves=[m for m in payload.get('behavior_moves', []) if m not in C.MOVES])
