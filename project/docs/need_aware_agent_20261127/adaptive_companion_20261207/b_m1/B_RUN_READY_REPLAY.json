@@ -1,0 +1,41 @@
+{
+ "protocol": "nac-b-run-ready-v1",
+ "status": "READY_NOT_APPROVED (not in the 3c98ce34 approval)",
+ "batch": "batch5 multi-turn replay m1q (G0)",
+ "exec_head": "99909b709b96c4f5542d2aa3446012cce596416d",
+ "exec_tree": "Metacom5_3-nac-b-exec7 (clean)",
+ "stage0": {
+  "manifest_sha256": "86f236f2efb937184b7f78457bf02c333b1ea3b429e69fa859dac0153c10b9d7",
+  "logical": 120,
+  "physical": 120,
+  "frame": {
+   "attributed_transcript": 120,
+   "identity_contract_system": 60,
+   "imported_label_in_memory": 56,
+   "native_assistant_turns": 0,
+   "same_agent_memory_label": 0,
+   "same_agent_system": 0
+  },
+  "situations": {
+   "A_imported_human_supporter|host_provenance": 60
+  },
+  "by_arm_kind": {
+   "L0:final": 60,
+   "adaptive:plan": 60
+  },
+  "input_tokens": {
+   "max": 1402,
+   "p50": 616.5,
+   "p95": 1203,
+   "total": 87727
+  }
+ },
+ "design": "observational fixed-source replay: 30 ESConv episodes x 2 checkpoints (dev); arms L0 vs adaptive (= full autonomous NAC turn L2; no router thresholds before dev rating)",
+ "identity": "b/b_supplements/source_identity_replay_m1q (B-authored, derived from A m1w rows of the bound source tasks: ESConv imported human)",
+ "plan_prompt_note": "L2 plan/review system prompt is a task instruction; source identity reaches it through the attributed transcript and memory labels",
+ "budget": {
+  "estimate_total_calls": "~200 across stages",
+  "expected_s": 1800,
+  "proposed_cap_s": 3000
+ }
+}
