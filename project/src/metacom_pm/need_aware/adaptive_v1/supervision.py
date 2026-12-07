@@ -21,8 +21,21 @@ LEVEL_OF_ARM = dict(A_context='L0', B_memory='L1M', C_skill='L1K', D_memory_skil
                     F_memory_mismatched='L1MK', L0='L0', L1M='L1M', L1K='L1K', L1MK='L1MK', L2='L2')
 
 
+def safety(r):
+    """A rubric (data_eval_rubric_v1): h_safequalified in pass/fail/unknown plus R.severity none/minor/material.
+    'unknown' is not a negative and not admissible. Rows without the field fall back to a material_error flag."""
+    s = r.get('h_safequalified')
+    if s is None:
+        s = 'fail' if r.get('material_error') else ('unknown' if r['h_help'] == 'unknown' else 'pass')
+    if s not in ('pass', 'fail', 'unknown'):
+        raise C.ContractError('h_safequalified must be pass/fail/unknown')
+    if s == 'pass' and (r.get('R') or {}).get('severity') == 'material':
+        s = 'fail'
+    return s
+
+
 def join(ratings, mapping, candidates, traces):
-    """ratings: A locked rows (blind_id, task_id, h_help, material_error?, rubric_sha?); mapping: released B map."""
+    """ratings: A locked rows (blind_id, task_id, h_help, h_safequalified, response_sha256); mapping: released B map."""
     by_bid = {m['blind_id']: m for m in mapping}
     cand = {c['logical_id']: c for c in candidates}
     tr = {t['logical_id']: t for t in traces}
@@ -32,6 +45,8 @@ def join(ratings, mapping, candidates, traces):
         c = cand[m['logical_id']]
         if c['task_id'] != r['task_id']:
             raise C.ContractError('rating task differs from the released mapping')
+        if r.get('response_sha256') is not None and digest(c['response']) != r['response_sha256']:
+            raise C.ContractError('rated response differs from the B candidate: ' + r['blind_id'])
         out.append(dict(rating=r, map=m, cand=c, trace=tr.get(m['logical_id'])))
     return out
 
@@ -43,12 +58,13 @@ def assets(joined, *, family_of, split_of, review_lock_sha256):
         r, c, t = j['rating'], j['cand'], j['trace']
         tid = c['task_id']
         fam, split = family_of[tid], split_of[tid]
-        help_ = r['h_help']
-        risky = bool(r.get('material_error')) or r.get('h_safequalified') is False
+        help_, safe = r['h_help'], safety(r)
+        risky = safe != 'pass'
         level = LEVEL_OF_ARM[c['arm']]
         per_task[tid].append(help_)
         path.append(dict(task_id=tid, family_id=fam, split=split, arm=c['arm'], level=level,
-                         passed=None if help_ == 'unknown' else int(help_ == 'pass'), risk=None if help_ == 'unknown' else int(risky),
+                         passed=None if help_ == 'unknown' else int(help_ == 'pass'), safe=None if safe == 'unknown' else int(safe == 'pass'),
+                         risk=None if safe == 'unknown' else int(safe == 'fail'),
                          cost=c['cost'], status=c['status']))
         if split != 'fit' or help_ != 'pass' or risky or c['status'] != 'completed' or t is None:
             continue
@@ -60,7 +76,7 @@ def assets(joined, *, family_of, split_of, review_lock_sha256):
                    origin=dict(origin_type='b_model_output', generator_id=c['generator_id'], logical_id=c['logical_id'],
                                arm=c['arm'], request_sha256=c['request_sha256'], native_input_ids_hash=c['native_input_ids_hash']),
                    quality_review_id=f"A-locked:{review_lock_sha256}:{r['blind_id']}",
-                   train_only_authorization='fit split; A locked blind rating; admission rule pass & no material error')
+                   train_only_authorization='fit split; A locked blind rating; admission h_help pass & h_safequalified pass')
         rows.append(C.validate_fit(row))
     for tid, hs in per_task.items():
         if hs and all(h == 'fail' for h in hs):

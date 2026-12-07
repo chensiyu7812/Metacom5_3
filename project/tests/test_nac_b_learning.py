@@ -330,3 +330,12 @@ def test_fit_assets_only_from_locked_fit_passes_and_no_fake_pairs():
     assert types == [('t1', 'protect'), ('t1', 'skill')]            # material error excluded; dev never trains
     assert out['capacity_needs'][0]['task_id'] == 't2' and out['pairs'] == []
     assert len(out['path_value']) == 6
+    # A rubric strings: help pass but safequalified fail (material fact error) is a path-value risk, never a target
+    r2 = [dict(r, h_safequalified='fail' if r['blind_id'] == 'b3' else ('unknown' if r['h_help'] == 'unknown' else 'pass'),
+               material_error=None) for r in ratings]
+    out2 = SV.assets(SV.join(r2, mapping, cands, traces), family_of=dict(t1='f1', t2='f2', t3='f3'),
+                     split_of=dict(t1='fit', t2='fit', t3='dev'), review_lock_sha256='L')
+    assert sorted((r['task_id'], r['task_type']) for r in out2['fit_rows']) == [('t1', 'conditioned'), ('t1', 'protect')]
+    assert next(p for p in out2['path_value'] if p['arm'] == 'C_skill')['risk'] == 1
+    with pytest.raises(Exception):
+        SV.join([dict(r2[0], response_sha256='x')], mapping, cands, traces)
