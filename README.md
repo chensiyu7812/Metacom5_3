@@ -1,6 +1,6 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1h](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1h/README_ZH.md)：6个既有fit家族的受控输入接入Skill六臂，36条候选请求；[M1g开发六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)为13个原生开发家族／78请求，均NOT_RUN。[M1f训练包](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1f/README_ZH.md)保持580条（519辅助＋61自然回复），已核验家族排除并通过B原生CPU reader。此前变化／保持组、60条fit L0／L1M请求及所有历史交付保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
+研究者已采用[PR87固定方案](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/README_ZH.md)。[最新实际交付M1i](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1i/README_ZH.md)：新增12条原文自然支持监督，训练包592条（519辅助＋73自然回复），旧580条逐字节保留，家族隔离及B原生CPU reader通过。[M1h fit六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1h/README_ZH.md)为6个既有受控家族／36请求；[M1g开发六臂](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1g/README_ZH.md)为13个原生家族／78请求，均NOT_RUN。此前变化／保持组、60条fit L0／L1M请求及所有历史交付保留。完整NAC v1尚未完成，模型／GPU／正式测试沿用既有授权。
 
 # 2026-12-06：Gpref 标准个性化 SFT 已完成 CPU 准备
 
