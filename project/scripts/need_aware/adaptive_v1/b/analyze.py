@@ -22,6 +22,7 @@ from pathlib import Path
 from _common import ROOT  # noqa: F401  (sys.path bootstrap)
 from metacom_pm.need_aware.adaptive_v1 import apkg
 from metacom_pm.need_aware.adaptive_v1 import opportunity as O
+from metacom_pm.need_aware.adaptive_v1 import pairs as PR
 from metacom_pm.need_aware.adaptive_v1 import supervision as SV
 
 PAIRS = dict(skill6=[('B_memory', 'D_memory_skill', 'method'), ('E_memory_generic', 'D_memory_skill', 'method'),
@@ -61,6 +62,8 @@ def main():
     ap.add_argument('--a-host', nargs='+', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--review-label', default='A-locked', help='who rated: A-locked | B-temp-fit:<review id>')
+    ap.add_argument('--cross', help='cross ratings (temp_review bind): sibling replies re-rated under another task')
+    ap.add_argument('--groups', help='fit change/keep group rows (A frozen fit norms; host sidecar, never model input)')
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
     fam, split = host_index(a.a_host)
@@ -81,6 +84,18 @@ def main():
                          release_receipt_sha256=sha(F / 'RELEASE/B_MAPPING_RELEASED.json'), rows=len(rs)))
     lock = hashlib.sha256(''.join(sorted(b['ratings_sha256'] for b in bind)).encode()).hexdigest()
     res = SV.assets(joined, family_of=fam, split_of=split, review_lock_sha256=lock, review_label=a.review_label)
+    cands_all = {j['cand']['logical_id']: j['cand'] for j in joined}
+    cross = []
+    if a.cross:
+        for r in jl(a.cross):
+            c = cands_all[r['response_logical_id']]
+            if SV.digest(c['response']) != r['response_sha256']:
+                raise SystemExit('cross rating response differs from the candidate')
+            cross.append(dict(rating=r, cand=c, under_task=r['task_id'], edge_id=r['edge_id']))
+    rated = {j['cand']['task_id'] for j in joined}
+    groups = [g for g in (jl(a.groups) if a.groups else []) if set(g['anchor_ids']) <= rated]
+    pr = PR.build(joined, cross, [g for g in groups if g['contrast_edges']], family_of=fam, split_of=split,
+                  review_label=a.review_label, lock_sha256=lock, base_rows=res['fit_rows'])
     rows = {o: [dict(task_id=j['cand']['task_id'], family_id=fam[j['cand']['task_id']], arm=j['cand']['arm'],
                      help=(j['rating']['h_help'] if o == 'help' else SV.safety(j['rating'])), material_error=None)
                 for j in joined] for o in ('help', 'safe')}
@@ -133,9 +148,15 @@ def main():
                          fit_rows_by_control=dict(Counter(f"{r['task_type']}|{r['origin'].get('skill_control')}" for r in res['fit_rows'])),
                          duplicate_rows_dropped=res['duplicate_rows_dropped'],
                          fit_row_families=len({r['family_id'] for r in res['fit_rows']}),
-                         path_value=len(res['path_value']), capacity_needs=len(res['capacity_needs']), pairs=0,
-                         pairs_note=res['pairs_note'])
-    for name in ('fit_rows', 'path_value', 'capacity_needs'):
+                         path_value=len(res['path_value']), capacity_needs=len(res['capacity_needs']),
+                         pairs_same_input=pr['pairs_total'], pair_rows_new=len(pr['pair_rows']),
+                         pairs_attached_to_sft=pr['attached_to_sft'], cross_ratings=len(cross),
+                         pairs_by_input_arm=dict(Counter(r['origin'].get('pair_input_arm') for r in res['fit_rows'] + pr['pair_rows']
+                                                         if r['rejected'])),
+                         usable_edges=pr['usable_edges'], groups_with_edges=len(pr['groups']),
+                         pairs_rule='same task, both blind-rated; legal by info containment (own) or explicit cross re-verification; unknown never paired')
+    res['pair_rows'] = pr['pair_rows']; res['groups'] = pr['groups']
+    for name in ('fit_rows', 'pair_rows', 'groups', 'path_value', 'capacity_needs'):
         p = out / f'{name}.private.jsonl'
         p.write_text(''.join(json.dumps(r, ensure_ascii=False, sort_keys=True) + '\n' for r in res[name]))
         ana['assets'][name + '_sha256'] = sha(p)

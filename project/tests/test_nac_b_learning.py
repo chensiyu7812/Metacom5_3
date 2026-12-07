@@ -346,3 +346,42 @@ def test_fit_assets_only_from_locked_fit_passes_and_no_fake_pairs():
     assert len(out3['fit_rows']) == len(out2['fit_rows']) and out3['duplicate_rows_dropped'] == 1
     with pytest.raises(Exception):
         SV.join([dict(r2[0], response_sha256='x')], mapping, cands, traces)
+
+
+def test_same_input_pairs_containment_cross_and_edges():
+    from metacom_pm.need_aware.adaptive_v1 import pairs as PR
+    from metacom_pm.need_aware.adaptive_v1 import supervision as SV
+    def msgs(t, arm):
+        return [dict(role='system', content='s'), dict(role='user', content=f'{t}/{arm}')]
+    def slot(t, arm, help_, safe, text):
+        c = dict(logical_id=f'{t}-{arm}', task_id=t, arm=arm, response=text, status='completed', generator_id='g',
+                 request_sha256='r', native_input_ids_hash='n', cost={})
+        return dict(rating=dict(blind_id='b' + c['logical_id'], task_id=t, h_help=help_, h_safequalified=safe),
+                    cand=c, trace=dict(final_messages=msgs(t, arm), trace=dict(skill_sha=None, delivered_ids=[], calls=[])))
+    own = [slot('a', 'L0', 'fail', 'fail', 'generic a'), slot('a', 'L1M', 'pass', 'pass', 'uses history a'),
+           slot('b', 'L0', 'pass', 'pass', 'generic b'), slot('b', 'L1M', 'pass', 'pass', 'uses history b'),
+           slot('s', 'A_context', 'pass', 'pass', 'plain'), slot('s', 'E_memory_generic', 'fail', 'fail', 'generic method'),
+           slot('s', 'D_memory_skill', 'pass', 'pass', 'matched'), slot('s', 'C_skill', 'unknown', 'unknown', 'skill only')]
+    cross = [dict(rating=dict(review_id='x1', h_help='fail', h_safequalified='fail'), cand=own[3]['cand'], under_task='a', edge_id='e1'),
+             dict(rating=dict(review_id='x2', h_help='fail', h_safequalified='fail'), cand=own[1]['cand'], under_task='b', edge_id='e1')]
+    edge = dict(a='a', b='b', kind='change', comparable_behavior_ids=[], direction_or_allowed_sets={}, evidence_refs=[],
+                confidence='c', mask_reason='')
+    fam = dict(a='f', b='f', s='g'); split = dict(a='fit', b='fit', s='fit')
+    base = SV.assets(SV.join([j['rating'] for j in own], [dict(blind_id=j['rating']['blind_id'], logical_id=j['cand']['logical_id'])
+                                                          for j in own], [j['cand'] for j in own],
+                             [dict(logical_id=j['cand']['logical_id'], **j['trace']) for j in own]),
+                     family_of=fam, split_of=split, review_lock_sha256='L')['fit_rows']
+    out = PR.build(own, cross, [dict(family_id='f', anchor_ids=['a', 'b'], contrast_edges=[edge])], family_of=fam,
+                   split_of=split, review_label='T', lock_sha256='L', base_rows=base)
+    got = {(r['task_id'], r['chosen'], r['rejected'][0], r['messages'][-1]['content']) for r in base + out['pair_rows'] if r['rejected']}
+    assert ('a', 'uses history a', 'generic a', 'a/L1M') in got          # L0 <= L1M: judged on the L1M input
+    assert ('a', 'uses history a', 'uses history b', 'a/L1M') in got     # cross re-verified rejected
+    assert ('b', 'uses history b', 'uses history a', 'b/L1M') in got
+    # E (generic method) and A (plain) are both contained in E's input; D is not legal under E (matched card absent)
+    assert ('s', 'plain', 'generic method', 's/E_memory_generic') in got
+    assert not any(t == 's' and c == 'matched' for t, c, _, _ in got)
+    assert not any('skill only' in (c, r) for _, c, r, _ in got)            # unknown never enters a pair
+    assert out['usable_edges'] == {'change': 1} and out['attached_to_sft'] >= 1
+    from metacom_pm.need_aware.adaptive_v1 import generator_train as G
+    _, _, edges, summ = G.compile_data(base + out['pair_rows'], out['groups'])
+    assert summ['edges'] == {'change': 1} and len(edges) == 1
