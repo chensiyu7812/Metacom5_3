@@ -11,7 +11,29 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1q observed multi-turn replay](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md).
+Latest A material delivery: [M1r natural support and condition groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md).
+Use `for_b_train_m1r`:644 rows,519 auxiliary plus125 natural replies
+(101 ESConv human-source,24 released WF model-source),157 source families.
+Old M1p v2 622 fit/reader rows remain exact prefixes. New48 source anchors
+yield22 qualified19 fail7 unknown; cumulative398 reviews125 qualified156 fail117 unknown.
+Two unreviewed fit source stories were conservatively linked before admission,
+so this batch has47 story components,not48 independent families. This does not
+prove real-person identity. Old chosen targets affected0. Preserve all seals.
+Current `for_b_runtime_m1r` has443 rows:405 old exact,2 old family bindings
+updated,36 new controlled inputs. B must use the host family migration record
+and runtime/history hashes for those2 task IDs; do not reuse stale task-only caches.
+New12 fit groups include11 history-condition groups and1 current-request group;
+complete groups38 fit/6 dev,36 cumulative historical comparisons keep current
+messages fixed. New76 fit tasks/39 families/152 L0/L1M requests are in
+`for_b_fit_memory_requests_m1r`,disjoint from old fit request task IDs.
+Current `for_b_cost_inputs_m1r` has846 NOT_RUN slots across8 packages;
+old694 rows exact plus152new.177 CPU tests/19 CLI checks pass;reader644/644,
+over-cap0,protected-owner overlap0. Native source norms144:117verified27partial.
+Two linked source reviews saw later user-role statements for lineage only;
+do not claim future-blind source review. No targets rewritten,no model runs,
+no independent humans,pairs0,group-loss eligible0. B remains sole executor.
+
+Current replay delivery: [M1q observed multi-turn replay](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md).
 Use `for_b_replay_cases_m1q` and `for_b_replay_requests_m1q`:30 independent
 native dev families,60 checkpoints,120 L0/adaptive logical requests,all NOT_RUN.
 Actual CPU preparation performed335 source appends,395 history disk reloads,
@@ -22,19 +44,19 @@ never current-agent outputs. Full logs/stores are host-only; each model call
 receives only its bound checkpoint runtime/prefix. Skill catalogs are empty;
 this is not a full memory-plus-Skill comparison. A-only norms/evaluation stay
 outside B exports. All30 dev owners protected,training overlap0.168 CPU tests
-and18 CLI checks pass. M1p remote PM CI succeeded.
-Current `for_b_cost_inputs_m1q` has694 NOT_RUN slots across seven request
+and18 CLI checks passed at M1q; both M1q remote CI workflows succeeded.
+Preserved `for_b_cost_inputs_m1q` has694 NOT_RUN slots across seven request
 packages:old574 rows exact plus120 multi. Keep M1o/M1n cost books and all seals.
 No measured model cost or execution authorization follows from these counts.
 New natural targets0,new complete groups0,independent human review0.
 
-Current training delivery: [M1p natural replies](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md).
-Use `for_b_train_m1p_v2`:622 rows,519auxiliary+103natural (79 ESConv human-source,
+Previous training delivery: [M1p natural replies](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md).
+Preserve `for_b_train_m1p_v2`:622 rows,519auxiliary+103natural (79 ESConv human-source,
 24 released WildFeedback model-source),135 source families. Seven new natural
 replies/families; old M1m615 fit/reader rows remain an exact prefix. Reader622/622
 passes with M1o guard, owner overlap0. Initial623-row M1p staging seals are retained
 but superseded: one supported MCQ exam answer was excluded from D3 before B
-handoff. Do not train `for_b_train_m1p`; use v2 only. Final24-source batch has
+handoff. Do not train initial `for_b_train_m1p`; current training is M1r. Final24-source batch has
 7qualified9fail8unknown (including one MCQ task-type exclusion). AI review only.
 M1p changes data/docs only; M1o146tests17CLI remain, both M1o remote CI succeeded.
 Current Skill delivery: [M1o dev Skill40 and current dev-owner guard](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md).
@@ -53,17 +75,17 @@ logical outputs, disjoint from all 40 dev families. No dev-to-fit transfer.
 Use the new `for_b_exclusions_m1o` host training guard: 12,655 inherited keys
 preserved plus 56 currently allocated ESConv dev owners, total 12,711.
 Preserve the previous signed `for_b_train_m1m`615-row package and guard versions;
-use the current M1p v2 package described above for future training handoff.
-Current `for_b_runtime_m1o` has 407 rows, preserving old380 and adding27
+use the current M1r package described above for future training handoff.
+Preserved `for_b_runtime_m1o` has407 rows,preserving old380 and adding27
 controlled dev requests. Its 519 auxiliary snapshot is not the training packet.
-Complete change/keep groups remain26 fit plus6 dev; 14 historical comparisons
-hold current messages fixed. Evidence IDs must bind runtime/history/text hashes.
-Source-native norms remain96 (77verified19partial); no independent humans.
+At M1o,complete groups were26 fit/6 dev with14 fixed-current historical
+comparisons; current M1r counts are above. Evidence IDs must bind
+runtime/history/text hashes. No independent human review is established.
 Unresolved earlier MSC62 exposure remains unknown, other admitted sources proceed.
 WF source allocation remains120fit20reserveddev; rankings are not gold.
 
-Keep M1e/M1k/M1m fit-memory requests (60/104/62 logical outputs, disjoint
-populations). The preserved `for_b_cost_inputs_m1o` covers these three packages,
+Keep M1e/M1k/M1m and new M1r fit-memory requests (60/104/62/152 logical outputs,disjoint
+populations). The preserved `for_b_cost_inputs_m1o` covers the first three packages,
 M1h/M1l fit Skill and cumulative M1o dev Skill:574 NOT_RUN logical slots.
 Old412 IDs remain plus162new; retain M1n's cost book. Missing measured model
 costs/latencies are null, not free execution or budget approval.
