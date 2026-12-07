@@ -1,5 +1,7 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
+[当前交付 M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md)：新增36个dev来源变化／保持组（保守35簇）、108受控输入和288个L0/L1MK准备槽位，完整组120fit＋42dev来源／41dev簇。runtime962、来源身份1020；旧854输入和全部fit训练原封保留，B接口1254fit＋288dev specs通过。两份可能同源dev故事以host sidecar保守聚类，Skill40案例按39簇统计；旧提示不改，2例元数据曝光已披露。训练仍M1y830／311自然；M1z108真实评分锁定待B释放，完整NAC继续实施。
+
 [当前交付 M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md)：B实际fit六臂108回复／18家族已逐条匿名评审并锁定，h_help88通过／6未通过／14未知，安全合格83／11／14。每家族至少一条合格候选；方法映射未读、公共G身份已知，1位AI且独立人评0。评分主机包已交B，待合法释放后绑定实际提示、成本与训练监督；不同输入不造偏好对。M1y830训练／311自然及120fit／6dev组保留，完整NAC持续实施。
 
 [当前交付 M1y](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1y/README_ZH.md)：新增27条原始回复和22个fit变化／保持组，当前830条训练＝519辅助＋311自然，完整组120 fit＋6 dev，runtime854条。新244个请求、912来源绑定及全部1254个fit specs已通过CPU接口，830/830原生reader通过；M1x两CI成功。当前使用M1y训练／runtime／身份／成本包与M1s保护表，B签收待回执。B首批FS1已有36条真实匿名输出，A已接收且未揭盲，优先完成实际候选评价与训练监督，并继续独立dev组建设；完整NAC尚未完成。以下保留各历史阶段。
