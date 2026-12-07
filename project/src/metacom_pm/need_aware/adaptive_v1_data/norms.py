@@ -52,6 +52,9 @@ def review_norms(bundle, reviews_path, variants_path, out):
     reviews = unique(readl(reviews_path), "task_id")
     variants = readl(variants_path) if variants_path else []
     unique(variants, "variant_id")
+    previous_reviews = unique(readl(bundle / "source_reviews.private.jsonl"), "task_id") if (bundle / "source_reviews.private.jsonl").exists() else {}
+    previous_edits = readl(bundle / "controlled_edits.private.jsonl") if (bundle / "controlled_edits.private.jsonl").exists() else []
+    unique(previous_edits + variants, "variant_id")
     for tid, norm in reviews.items():
         task = tasks[tid]
         validate_norm(norm, task, index[tid]["family_id"])
@@ -122,7 +125,7 @@ def review_norms(bundle, reviews_path, variants_path, out):
         "group.private.jsonl": list(groups.values())}
     audiences = {}
     for rel, entry in manifest["files"].items():
-        if rel == "receipt.json":
+        if rel in {"receipt.json", "source_reviews.private.jsonl", "controlled_edits.private.jsonl"}:
             continue
         audiences[rel] = entry["audience"]
         if rel in replacements:
@@ -133,15 +136,18 @@ def review_norms(bundle, reviews_path, variants_path, out):
             with path.open("xb") as target:
                 target.write((bundle / rel).read_bytes())
             path.chmod(0o600)
-    put(out / "source_reviews.private.jsonl", list(reviews.values()), lines=True)
-    put(out / "controlled_edits.private.jsonl", variants, lines=True)
+    combined_reviews = dict(previous_reviews, **reviews)
+    put(out / "source_reviews.private.jsonl", list(combined_reviews.values()), lines=True)
+    put(out / "controlled_edits.private.jsonl", previous_edits + variants, lines=True)
     edges = [e for g in groups.values() for e in g["contrast_edges"]]
     complete = sum({"change", "keep"} <= {e["kind"] for e in g["contrast_edges"]
                     if not e["mask_reason"]} for g in groups.values())
     receipt = dict(status="A_NORM_REVIEW_READY_PARTIAL", parent_manifest_sha256=file_sha(bundle / "manifest.json"),
-        source_reviews=len(reviews), source_review_status=dict(Counter(r["status"] for r in reviews.values())),
-        controlled_variants=len(variants), contrast_edges=dict(Counter(e["kind"] for e in edges)),
-        complete_change_keep_groups=complete, native_tasks=len(tasks)-len(variants),
+        source_reviews=len(combined_reviews), source_reviews_added_or_revised=len(reviews),
+        source_review_status=dict(Counter(r["status"] for r in combined_reviews.values())),
+        controlled_variants=len(previous_edits)+len(variants), controlled_variants_added=len(variants),
+        contrast_edges=dict(Counter(e["kind"] for e in edges)),
+        complete_change_keep_groups=complete, native_tasks=sum(r.get("origin_type")!="controlled_variant" for r in index.values()),
         runtime_rows=len(tasks), independent_human_review=False, model_calls=0, actual_model_status="NOT_RUN",
         exposure_clearance="inherited; unresolved legacy screening is not cleared by norm review")
     put(out / "receipt.json", receipt)

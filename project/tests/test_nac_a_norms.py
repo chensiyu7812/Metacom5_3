@@ -43,6 +43,11 @@ def test_review_and_controlled_groups_retain_split_and_hide_norm(tmp_path):
     assert (bundle/'family_split.jsonl').read_bytes()==(out/'family_split.jsonl').read_bytes()
     requests=tmp_path/'requests';requests.mkdir()
     assert build_requests(out,'g_train_eval',requests)['logical_outputs']==6
+    # Later source reviews preserve prior edit provenance and groups in a new seal.
+    later=tmp_path/'later';later.mkdir();again=review_norms(out,reviews,None,later)
+    assert again['controlled_variants']==2 and again['native_tasks']==1
+    assert len(readl(later/'controlled_edits.private.jsonl'))==2
+    assert (out/'manifest.json').exists() and verify(out)
 
 
 @pytest.mark.parametrize('kind',['hash','owner','future_ref','control_promotion','no_behavior','no_review'])
