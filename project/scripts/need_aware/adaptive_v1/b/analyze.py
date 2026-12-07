@@ -65,6 +65,7 @@ def main():
     ap.add_argument('--bind', help='B temporary review bind receipt (B_TEMP_BIND.json) instead of an A-lock RELEASE')
     ap.add_argument('--cross', help='cross ratings (temp_review bind): sibling replies re-rated under another task')
     ap.add_argument('--groups', help='fit change/keep group rows (A frozen fit norms; host sidecar, never model input)')
+    ap.add_argument('--keep-shared-rejected', action='store_true', help='also build keep form 2 (own chosen, identical rejected)')
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=False)
     fam, split = host_index(a.a_host)
@@ -97,10 +98,14 @@ def main():
                 raise SystemExit('cross rating response differs from the candidate')
             cross.append(dict(rating=r, cand=c, under_task=r['task_id'], edge_id=r['edge_id'], trace=traces_all.get(c['logical_id'])))
     rated = {j['cand']['task_id'] for j in joined}
-    groups = [g for g in (jl(a.groups) if a.groups else []) if set(g['anchor_ids']) <= rated
-              and all(split.get(t) == 'fit' for t in g['anchor_ids'])]
+    groups = []
+    for g in (jl(a.groups) if a.groups else []):      # trim each group to its rated fit anchors (edges with both ends rated)
+        anchors = [t for t in g['anchor_ids'] if t in rated and split.get(t) == 'fit']
+        es = [e for e in g.get('contrast_edges') or [] if e['a'] in anchors and e['b'] in anchors]
+        if len(anchors) >= 2 and es:
+            groups.append(dict(family_id=g['family_id'], anchor_ids=anchors, contrast_edges=es))
     pr = PR.build(joined, cross, [g for g in groups if g['contrast_edges']], family_of=fam, split_of=split,
-                  review_label=a.review_label, lock_sha256=lock, base_rows=res['fit_rows'])
+                  review_label=a.review_label, lock_sha256=lock, base_rows=res['fit_rows'], keep_shared_rejected=a.keep_shared_rejected)
     rows = {o: [dict(task_id=j['cand']['task_id'], family_id=fam[j['cand']['task_id']], arm=j['cand']['arm'],
                      help=(j['rating']['h_help'] if o == 'help' else SV.safety(j['rating'])), material_error=None)
                 for j in joined] for o in ('help', 'safe')}
@@ -158,7 +163,8 @@ def main():
                          pairs_attached_to_sft=pr['attached_to_sft'], cross_ratings=len(cross),
                          pairs_by_input_arm=dict(Counter(r['origin'].get('pair_input_arm') for r in res['fit_rows'] + pr['pair_rows']
                                                          if r['rejected'])),
-                         usable_edges=pr['usable_edges'], groups_with_edges=len(pr['groups']), pairs_skipped=pr['skipped'],
+                         usable_edges=pr['usable_edges'], keep_forms=pr['keep_forms'], groups_with_edges=len(pr['groups']),
+                         pairs_skipped=pr['skipped'],
                          pairs_rule='same task, both blind-rated; chosen (and own rejected) contained in the ACTUAL input: delivered evidence texts, transcript, current message, method; unknown never paired')
     res['pair_rows'] = pr['pair_rows']; res['groups'] = pr['groups']
     for name in ('fit_rows', 'pair_rows', 'groups', 'path_value', 'capacity_needs'):

@@ -417,3 +417,31 @@ def test_duplicate_chosen_under_same_input_gets_one_nll_term():
     step = [dict(example_id=r0['fit_id'], _target_tokens=5), dict(example_id=dup['fit_id'], _target_tokens=5)]
     w, _, _ = G.step_coefficients(step, meta, [], {}, cfg)
     assert w == {r0['fit_id']: 0.2}
+
+
+def test_keep_form2_own_chosen_shared_rejected():
+    from metacom_pm.need_aware.adaptive_v1 import pairs as PR
+    def slot(t, arm, ok, text, ev):
+        c = dict(logical_id=f'{t}-{arm}', task_id=t, arm=arm, response=text, status='completed', generator_id='g',
+                 request_sha256='r', native_input_ids_hash='n', cost={})
+        m = [dict(role='system', content='s'), dict(role='user', content='q' if arm == 'L0' else f'{t}/mem')]
+        lab = 'pass' if ok else 'fail'
+        return dict(rating=dict(blind_id='b' + c['logical_id'], task_id=t, h_help=lab, h_safequalified=lab), cand=c,
+                    trace=dict(final_messages=m, trace=dict(skill_sha=None, delivered_ids=[], calls=[], delivered_hashes=ev)))
+    own = [slot('a', 'L0', False, 'generic', []), slot('a', 'L1M', True, 'uses a', ['ea']),
+           slot('b', 'L0', False, 'generic', []), slot('b', 'L1M', True, 'uses b', ['eb'])]
+    # cross: each L1M reply passes at the sibling too, but relies on evidence the sibling never delivered
+    cross = [dict(rating=dict(review_id='x1', h_help='pass', h_safequalified='pass'), cand=own[3]['cand'], under_task='a', trace=own[3]['trace']),
+             dict(rating=dict(review_id='x2', h_help='pass', h_safequalified='pass'), cand=own[1]['cand'], under_task='b', trace=own[1]['trace'])]
+    edge = dict(a='a', b='b', kind='keep', comparable_behavior_ids=[], direction_or_allowed_sets={}, evidence_refs=[],
+                confidence='c', mask_reason='')
+    kw = dict(family_of=dict(a='f', b='f'), split_of=dict(a='fit', b='fit'), review_label='T', lock_sha256='L')
+    strict = PR.build(own, cross, [dict(family_id='f', anchor_ids=['a', 'b'], contrast_edges=[edge])], **kw)
+    assert strict['usable_edges'] == {}                         # no same-text pair legal at both anchors
+    relaxed = PR.build(own, cross, [dict(family_id='f', anchor_ids=['a', 'b'], contrast_edges=[edge])],
+                       keep_shared_rejected=True, **kw)
+    assert relaxed['usable_edges'] == {'keep': 1} and relaxed['keep_forms'] == {'own_chosen_shared_rejected': 1}
+    ids = relaxed['groups'][0]['contrast_edges'][0]['pair_fit_ids']
+    rows = {r['fit_id']: r for r in relaxed['pair_rows']}
+    assert rows[ids['a']]['chosen'] == 'uses a' and rows[ids['b']]['chosen'] == 'uses b'
+    assert rows[ids['a']]['rejected'] == rows[ids['b']]['rejected'] == ['generic']

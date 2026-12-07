@@ -9,7 +9,9 @@ from the ACTUAL sealed inputs, never from path names (researcher 12-07): info(x)
     may carry undelivered content -- that is exactly why it is worse here;
   * P = the smallest actual input of the task that contains the chosen (and own rejected).
 chosen = h_help pass AND h_safequalified pass; rejected = h_safequalified fail. unknown never enters a pair.
-Edges: change (a,b): row at a (y_a > y_b) and at b (y_b > y_a); keep (a,b): the SAME texts (c > r) at both anchors.
+Edges: change (a,b): row at a (y_a > y_b) and at b (y_b > y_a); keep (a,b): form 1 = the SAME texts (c > r) legal at both
+anchors; form 2 (opt-in keep_shared_rejected) = each anchor's OWN reply, verified good there, over the IDENTICAL rejected
+reply at both (each pair same-input and legal; comparable through the shared rejected text). Forms are counted apart.
 """
 from __future__ import annotations
 
@@ -47,7 +49,7 @@ def _label(r):
     return None
 
 
-def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_sha256, base_rows=()):
+def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_sha256, base_rows=(), keep_shared_rejected=False):
     """own: joined dicts (rating, cand, trace) for every own slot; cross: dicts (rating, cand, under_task, edge_id)
     with the SIBLING's candidate rated under `under_task`; groups: A group rows (fit) restricted to rated tasks;
     base_rows: SFT fit rows already admitted (pairs attach to them instead of duplicating the chosen NLL)."""
@@ -137,7 +139,7 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
     pair_at = defaultdict(dict)        # task -> {(chosen_sha, rejected_sha): fit_id}
     for (t, cs_, rs_), fid in index.items():
         pair_at[t][(cs_, rs_)] = fid
-    out_groups, used = [], defaultdict(int)
+    out_groups, used, forms = [], defaultdict(int), defaultdict(int)
     for g in groups:
         edges = []
         for e in g['contrast_edges']:
@@ -149,10 +151,17 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
                     e2['pair_fit_ids'] = {a: fa, b: fb}; used['change'] += 1
             elif e['kind'] == 'keep' and not e['mask_reason']:
                 common = set(pair_at[a]) & set(pair_at[b])
-                if common:
+                if common:                                   # form 1: the SAME (chosen, rejected) texts legal at both
                     k = sorted(common)[0]
-                    e2['pair_fit_ids'] = {a: pair_at[a][k], b: pair_at[b][k]}; used['keep'] += 1
+                    e2['pair_fit_ids'] = {a: pair_at[a][k], b: pair_at[b][k]}; used['keep'] += 1; forms['same_texts'] += 1
+                elif keep_shared_rejected and a in l1m and b in l1m:
+                    # form 2: each anchor's OWN reply (verified good there) over the IDENTICAL rejected reply at both
+                    rej = {r for (c, r) in pair_at[a] if c == l1m[a]} & {r for (c, r) in pair_at[b] if c == l1m[b]}
+                    if rej:
+                        r = sorted(rej)[0]
+                        e2['pair_fit_ids'] = {a: pair_at[a][(l1m[a], r)], b: pair_at[b][(l1m[b], r)]}
+                        used['keep'] += 1; forms['own_chosen_shared_rejected'] += 1
             edges.append(e2)
         out_groups.append(C.validate_group(dict(family_id=g['family_id'], anchor_ids=list(g['anchor_ids']), contrast_edges=edges)))
     return dict(pair_rows=rows, attached_to_sft=attached, groups=out_groups, usable_edges=dict(used),
-                pairs_total=len(index), skipped=dict(skipped))
+                pairs_total=len(index), skipped=dict(skipped), keep_forms=dict(forms))
