@@ -1,0 +1,110 @@
+{
+ "protocol": "nac-b-run-ready-v1",
+ "status": "READY_NOT_APPROVED",
+ "batch": "batch2",
+ "exec_head": "2801a0e2a39fed6c73c5587bc05442eed224fbbd",
+ "exec_tree": "Metacom5_3-nac-b-exec3 (clean)",
+ "generator": "G0 = Qwen/Qwen3.5-9B base c2022362 (no adapter), greedy, no thinking, final max 1024",
+ "hardware": "A6000 GPU-ba5f65be, historical exclusive lock, HF single stream",
+ "a_runtime": "for_b_runtime_m1ab",
+ "a_identity": "for_b_source_identity_m1ab",
+ "acceptance": "B_ACCEPT_M1AB.json (B_ACCEPTED)",
+ "segments": {
+  "FM2": {
+   "stage": "b/batch2/fit_memory_m1xy.stage0",
+   "manifest_sha256": "af00c693accbf11264f737ffaf572ac570adadfd88f62e8c3b7968175572626c",
+   "a_requests": [
+    "for_b_fit_memory_requests_m1x",
+    "for_b_fit_memory_requests_m1y"
+   ],
+   "logical": 656,
+   "physical": 550,
+   "exact_reuse": 106,
+   "exact_reuse_identical": 106,
+   "native_ids_equal": 656,
+   "physical_identity_equal": 656,
+   "frame": {
+    "attributed_transcript": 656,
+    "identity_contract_system": 656,
+    "imported_label_in_memory": 328,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 328
+   },
+   "input_tokens": {
+    "max": 1346,
+    "p50": 807.0,
+    "p95": 1133,
+    "total": 438380
+   },
+   "expected_s_13_5": 7425,
+   "expected_s_measured_8_5": 4735,
+   "worst_s": 26907,
+   "proposed_cap_s": 9000.0,
+   "note": "fit change/keep groups L0 + L1M (206+122 tasks)"
+  },
+  "DG": {
+   "stage": "b/batch2/dev_g_m1aaab.stage0",
+   "manifest_sha256": "8a4bf2f770c2b133edce90412304ec0e0f7c169a46345a02f07be8fdd6c0579b",
+   "a_requests": [
+    "for_b_dev_g_requests_m1aa",
+    "for_b_dev_g_requests_m1ab"
+   ],
+   "logical": 432,
+   "physical": 318,
+   "exact_reuse": 114,
+   "exact_reuse_identical": 114,
+   "native_ids_equal": 432,
+   "physical_identity_equal": 432,
+   "frame": {
+    "attributed_transcript": 376,
+    "identity_contract_system": 288,
+    "imported_label_in_memory": 144,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 144,
+    "U_unknown_supporter_identity|not_established": 72
+   },
+   "input_tokens": {
+    "max": 2031,
+    "p50": 849.0,
+    "p95": 1977,
+    "total": 302427
+   },
+   "expected_s_13_5": 4293,
+   "expected_s_measured_8_5": 2763,
+   "worst_s": 15567,
+   "proposed_cap_s": 5500.0,
+   "note": "dev Generator-eval population L0 + L1MK (empty skill catalog -> NONE), G0 baseline for later trained G"
+  }
+ },
+ "order": [
+  "FM2",
+  "DG"
+ ],
+ "totals": {
+  "logical": 1088,
+  "physical": 868,
+  "input_tokens": 740807,
+  "expected_s_measured": 7498,
+  "worst_s": 42474,
+  "proposed_cap_s": 14500.0
+ },
+ "rate_basis": "batch1b measured: FM 4461.6 s / 528 calls = 8.45 s/call incl. load+smoke; FS2 8.5 s/call",
+ "audit": {
+  "path": "b/audit/BATCH2_AUDIT.json",
+  "sha256": "cf5dd34447247051101d94d24a0a08748788aab1e4711387d900e1cb095f8360"
+ },
+ "tools": {
+  "approvals": "gpu/make_batch2_approvals.py <record> <quote> FM2=<cap> DG=<cap>",
+  "queue": "gpu/BATCH2_QUEUE.sh FM2 DG (guard self-test: no approval -> skipped, 0 GPU s)",
+  "handoff": "gpu/handoff_segment.py FM2|DG"
+ },
+ "not_included": "replay m1q / attribution m1s (no host source identity rows for their runtimes yet; replay adaptive arm needs the router); L2 arms (no A slots yet)"
+}

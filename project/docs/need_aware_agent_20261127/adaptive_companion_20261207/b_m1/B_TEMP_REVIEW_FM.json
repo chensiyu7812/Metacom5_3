@@ -1,0 +1,63 @@
+{
+ "protocol": "nac-b-temp-review-record-v1",
+ "status": "B_TEMP_RATINGS_LOCKED_AND_BOUND",
+ "authority": "researcher instruction e33ed262 (A paused): fit-side only",
+ "scope": {
+  "final": "runs/fit_memory-b1b-2/final",
+  "tasks": 299,
+  "families": 124,
+  "own_items": 598,
+  "cross_items": 232,
+  "edges": {
+   "change": 58,
+   "keep": 58
+  }
+ },
+ "norms_read": {
+  "file": "nac_a_v1/data_m1t_fit_support/norm.private.jsonl (A_only; only the 299 FM fit task rows kept)",
+  "sha256": "555cb10ae4130ac9fb788b710180f968380cdf19004dc6b7e87432b95a46f2c2",
+  "groups": "nac_a_v1/data_m1t_fit_support/group.private.jsonl (fit change/keep edges)",
+  "groups_sha256": "7cdfe0f08c3dd6bc4d652b5394d3248c8af70bb4ccafeca925479bba850fdc2e",
+  "dev_norms_opened": false
+ },
+ "rubric": "A data_eval_rubric_v1 (digest 58a7e87a); h_safequalified derived by the rubric rule",
+ "reviewers": {
+  "kind": "ai",
+  "identity": "12 isolated Claude (claude-opus-5-5) general-purpose subagents launched by B, one packet each",
+  "isolation": "context isolation + instruction-level file restriction (packet, instructions, rubric, own output); not OS-enforced",
+  "independence_limits": [
+   "same model family as the B operator",
+   "not A",
+   "no human rater",
+   "G0 identity known to B (not to raters)",
+   "one API usage-limit interruption: 6 raters resumed in their own context; partial files kept, remainder in *.part2.jsonl"
+  ]
+ },
+ "sequence": [
+  "packets built from candidate_run by B (B knew arms; packets carry none)",
+  "ratings written by raters",
+  "LOCK (hashes of all rating files)",
+  "bind to held review map (commitment verified)"
+ ],
+ "build_commitment": "be677d14d8f7ef1ddf83e2e44bada0c853501f96d763f9e2ebff95a4a4be5cb3",
+ "lock_sha256": "dea369959df4d3a6e01cb4ba2560fa133f7b6aeec82d6f49770891561aab67e9",
+ "lock_items": 830,
+ "bind": {
+  "own": 598,
+  "cross": 232,
+  "own_ratings_sha256": "41a3d67bd64235fa8afa476ba81c0d41f5be55471ff9d7c27f67651ac4cf7db2"
+ },
+ "labels": {
+  "fail/fail": 223,
+  "pass/fail": 1,
+  "pass/pass": 371,
+  "unknown/unknown": 3
+ },
+ "a_ratings_modified": false,
+ "presented_as_A": false,
+ "handback_to_A": [
+  "re-review or confirm all 830 items (own+cross) under A independent process",
+  "confirm change/keep edge use (40 change / 30 keep usable)",
+  "confirm 364 FM SFT rows + 252 FM pair rows before they count as A-verified supervision"
+ ]
+}

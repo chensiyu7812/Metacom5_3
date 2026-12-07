@@ -1,0 +1,62 @@
+{
+ "protocol": "nac-b-run-ready-v1",
+ "status": "READY_NOT_APPROVED",
+ "batch": "batch3 attribution (G0)",
+ "exec_head": "1ab3d9e70eb9f48ac4381e345460ada7a6790253",
+ "exec_tree": "Metacom5_3-nac-b-exec4 (clean)",
+ "stage0": {
+  "manifest_sha256": "252045a93a949eee26663778bda6d4a9b12d63ae0d5042c45cd8325ae4c5f45a",
+  "logical": 96,
+  "physical_stage0": 79,
+  "exact_reuse": 17,
+  "native_ids_equal": 96,
+  "physical_identity_equal": 96,
+  "frame": {
+   "attributed_transcript": 0,
+   "identity_contract_system": 0,
+   "imported_label_in_memory": 0,
+   "native_assistant_turns": 0,
+   "same_agent_memory_label": 0,
+   "same_agent_system": 0
+  },
+  "situations": {
+   "U_unknown_supporter_identity|not_established": 24
+  },
+  "by_arm_kind": {
+   "A_autonomous_nac:plan": 24,
+   "B_legal_evidence:plan": 24,
+   "C_verified_state:plan": 24,
+   "D_verified_plan:final": 24
+  },
+  "input_tokens": {
+   "max": 1536,
+   "p50": 1202,
+   "p95": 1483,
+   "total": 91703
+  }
+ },
+ "arms": {
+  "A_autonomous_nac": "B-added matched NAC autonomous baseline (L2, no forced resource) -- legacy SA baseline not comparable",
+  "B_legal_evidence": "L2 + A legal evidence",
+  "C_verified_state": "+ A verified state (never re-extracted)",
+  "D_verified_plan": "+ A plan (skill from plan)",
+  "E_strong_G": "NOT materialized: needs a separately authorized strong generator",
+  "F_trained_G": "deferred to trained-G comparison"
+ },
+ "supplements": {
+  "identity": "b/b_supplements/source_identity_attribution_m1s (B-authored; pm2 -> U_unknown_supporter_identity / not_established)",
+  "baseline": "b/b_supplements/attribution_baseline_requests_b (24 slots)"
+ },
+ "pre_run_fact": "A and B inputs identical in 17/24 tasks (autonomous recall == A legal evidence): evidence intervention can differ in 7 tasks only",
+ "staging": "L2 runs in stages (plan -> optional review -> final) replaying sealed earlier-stage outputs; stage0 = 79 physical",
+ "budget": {
+  "estimate_total_calls": "~190 across stages",
+  "expected_s": 1800,
+  "proposed_cap_s": 4000,
+  "basis": "8.5-10 s/call measured batch1b; plan<=640, review<=384, final<=1024 tokens"
+ },
+ "audit": {
+  "path": "b/audit/BATCH3_ATTR_AUDIT.json",
+  "sha256": "87f81211b4c288fa51e63caa8f22d427a42e69826e3f920bfe78089465fbe453"
+ }
+}

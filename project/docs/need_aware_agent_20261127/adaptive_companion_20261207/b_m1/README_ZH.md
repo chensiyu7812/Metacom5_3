@@ -102,4 +102,45 @@ A 锁定 108 条评分（1 位 AI 评审，独立人评 0；方法身份隐藏�
 
 方法比较（只差方法文本）：D 相对 B、E 的 safe 净修复 +0.111（各 2 修复 / 0 退化），相对 F +0.056；路径级（含 L0→L1 状态/指导差异）：B−A 修复 2 / 退化 2，C−A、D−A 各 2 / 1。事后 oracle 1.000（18 家族都有安全合格候选，全臂失败 0），超出最佳固定臂 D 16.7 个百分点 → 头部空间在路径/方法选择，而非 Generator 能力缺口。fit 控制输入 n=18、单一 AI 评审，不作 dev 或正式效果结论。
 
-学习资产（`analysis/fit_skill6_fs12/`，私有）：83 条合格 fit 行 = conditioned 56 / skill 13 / protect 14（18 家族；准入 h_help 与 h_safequalified 均 pass），108 条路径价值标签，能力缺口 0；pairs = 0（各臂输入不同，不构成同输入 pair）。修正：supervision.py 原按布尔判断安全合格，会漏掉 A 的字符串 `fail`（5 条“完成目标但含实质事实错误”），已改为只准入 `pass` 并校验评分回复摘要（8d13d6d0）。
+学习资产见第 8 节（统一口径重算后）。修正：supervision.py 原按布尔判断安全合格，会漏掉 A 的字符串 `fail`（5 条“完成目标但含实质事实错误”），已改为只准入 `pass` 并校验评分回复摘要（8d13d6d0）。
+
+## 8. A 额度暂停期间（研究者指令 e33ed262）：B 主导推进
+
+### 8.1 FS1/FS2 统一口径（A 锁定评分）
+
+Unknown 计入分母（确认通过率），另报上界（unknown 记为通过）与仅已知率；家族均权；D/E/F 作为不同技能控制条件分别保留（路径价值键 `L1MK|matched/generic/mismatched`，不合并为一个 L1MK 标签）；成本取实测。
+
+| 臂 | safe 确认 | 上界 | 仅已知 | unknown | safe fail | 严重度 material | 平均输入 / 输出 token |
+|---|---:|---:|---:|---:|---:|---:|---|
+| A_context L0 | 0.778 | 0.889 | 0.875 | 2 | 2 | 2 | 547 / 154 |
+| B_memory L1M | 0.778 | 0.889 | 0.875 | 2 | 2 | 2 | 768 / 148 |
+| C_skill L1K | 0.722 | 0.889 | 0.867 | 3 | 2 | 2 | 1,082 / 158 |
+| D_memory_skill | 0.833 | 0.944 | 0.938 | 2 | 1 | 0 | 1,253 / 154 |
+| E_memory_generic | 0.667 | 0.889 | 0.857 | 4 | 2 | 2 | 1,287 / 152 |
+| F_memory_mismatched | 0.833 | 0.889 | 0.882 | 1 | 2 | 1 | 1,247 / 146 |
+
+监督：83 条合格 SFT 行（protect 14 / conditioned 41（含 generic 12、mismatched 15，均记录控制身份）/ skill 28（匹配方法））；**25 个同输入偏好对**（14 个挂到已有 SFT 行、11 个新 pair 行；按信息包含关系 A⊂B⊂D、A⊂C⊂D、B⊂E、B⊂F 选最小合法输入，unknown 不入对）。
+
+### 8.2 FM 的 fit 侧临时评审（B 临时评分，非 A）
+
+研究者授权 B 在 A 暂停期间仅以 fit 冻结规范评价 FM。只读取 FM 299 个 fit 任务的规范行（`data_m1t_fit_support/norm`，dev 行不解析）与 fit 成组边；评审包只含严格过去历史、当前消息、冻结规范与随机顺序的匿名候选，不含臂/路径/模型/映射。12 个隔离上下文的 AI 评审（Claude 子代理）逐批评分 → 先锁定（dea36995，830 项）→ 再按承诺核验的持有映射绑定。评审项 = 598 个自有槽位（各按自身任务，70 个精确复用槽位各自评）+ 232 个 change/keep 交叉项（兄弟任务的 L1M 回复在本任务下重新核验）。限制：同一模型家族的 AI、非 A、无人评、文件隔离为指令级；详见 [B_TEMP_REVIEW_FM.json](B_TEMP_REVIEW_FM.json)。
+
+| | L0 | L1M |
+|---|---:|---:|
+| safe 确认通过（家族均值） | 0.546 | 0.653 |
+| safe fail / material | 143 / 100 | 81 / 50 |
+| 平均输入 / 输出 token | 565 / 175 | 1,071 / 164 |
+
+L1M 相对 L0：修复 92 / 退化 29（任务率 0.308 / 0.097；家族均值净 +0.107）；事后 oracle 0.772（超最佳固定 L1M 11.9 个百分点）；22.8% 家族两条路径都失败 → 明确的 Generator 能力缺口（49 个任务）。监督：364 条 SFT 行（conditioned 217 / protect 147；7 条精确重复输入输出去重）、**392 个同输入偏好对**、**可用 change 边 40 / keep 边 30**（58 个已审成组）。
+
+### 8.3 Generator 专项训练包（READY，未训练，[B_TRAIN_READY_M1Y_B1.json](B_TRAIN_READY_M1Y_B1.json)）
+
+1,540 行 / 312 家族：A M1y 830（memory 适用性 519、自然回复 311）+ FS 94 + FM 616；分任务：response 311、memory 519、conditioned 258、skill 28、protect 161、pair 263；同输入 pair 417；change 40 / keep 30。同一输入下同一 chosen 只计一次 NLL（131 行仅参与排序）。保护/dev 家族交集 0。五种方法同行、同打包顺序（236 步）、同共享配置，只差目标：G-SFT（普通混合，公平基线）、G-task（分任务 SFT，无 pair/group）、G-adapt（分任务 + 同输入 pair + change/keep）及消融 G-adapt-nogroup、G-SFT+pair。预计 1,791 s（G-SFT/G-task）与 2,967 s（含 pair/group）。
+
+### 8.4 归因（READY，未运行，[B_RUN_READY_BATCH3_ATTR.json](B_RUN_READY_BATCH3_ATTR.json)）
+
+旧 SA 基线不可比，B 补匹配的 NAC 自主基线（A_autonomous_nac，L2，24 槽位）与缺失来源身份（pm2 历史：非 ESConv、无同一 AI 部署日志 → UNKNOWN_SOURCE；B 补充包，明确非 A）。B/C/D 按 A 干预载荷强制证据/状态/计划（C/D 状态不重抽取）；E_strong_G 需另行批准强 G，暂不物化；F 待训练后 G。运行前事实：17/24 任务自主召回即 A 合法证据（A、B 输入逐字相同），证据干预只可能在 7 例产生差异。
+
+### 8.5 待 A 恢复后交回
+
+FM 全部 830 项临时评分与绑定、监督行和成组边的复核清单（B_TEMP_REVIEW_FM.json）；DS 240 条 dev 输出（匿名封存，映射未释放）；B 补充的归因来源身份与基线槽位。

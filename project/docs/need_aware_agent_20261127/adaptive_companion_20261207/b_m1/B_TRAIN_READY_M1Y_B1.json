@@ -1,0 +1,151 @@
+{
+ "protocol": "nac-b-train-ready-v1",
+ "status": "READY_NOT_APPROVED",
+ "exec_head": "b44b8493da2d9eae64d25cdf635387261f1385a6",
+ "exec_tree": "Metacom5_3-nac-b-exec5 (clean)",
+ "base": "Qwen/Qwen3.5-9B c2022362 bf16 + seeded LoRA r8 a16 (q_proj/v_proj/in_proj_qkv), seed 17, lr 1e-4, accum 16, 2 epochs",
+ "data": {
+  "fit_sha256": "014aeedae7e3e10e337769a2acf0827325d372301c8174e1745a4852a933a093",
+  "groups_sha256": "fb65976f1a686d1a6bfff9ad0907432b233fbddb3fb685597a88f466c2b53a67",
+  "rows": 1540,
+  "families": 312,
+  "task_types": {
+   "memory": 519,
+   "response": 311,
+   "conditioned": 258,
+   "skill": 28,
+   "protect": 161,
+   "pair": 263
+  },
+  "pairs": 417,
+  "edges": {
+   "keep": 30,
+   "change": 40
+  },
+  "nll_duplicates_ranking_only": 131,
+  "isolation": {
+   "families_in_forbidden": 0,
+   "families_in_dev": 0
+  },
+  "sources": {
+   "a_m1y": {
+    "rows": 830,
+    "sha256": "89e8e695bfbd523e"
+   },
+   "fs_fit": {
+    "rows": 83,
+    "sha256": "f705aa5bcf23dcd2"
+   },
+   "fs_pair": {
+    "rows": 11,
+    "sha256": "0ca99997ac087a83"
+   },
+   "fm_fit": {
+    "rows": 364,
+    "sha256": "49582128a37071f8"
+   },
+   "fm_pair": {
+    "rows": 252,
+    "sha256": "d087b1bce0add482"
+   }
+  },
+  "review_identity": {
+   "a_m1y": "A packages (A review)",
+   "fs": "A-locked blind ratings (1 AI rater) + B map release",
+   "fm": "B TEMPORARY fit-side blind review (isolated Claude subagents, lock dea36995) -- to be re-reviewed by A"
+  }
+ },
+ "methods": {
+  "G-SFT": {
+   "objective": {
+    "dpo": false,
+    "family_weighting": false,
+    "group": false,
+    "pair": false,
+    "pooled": true,
+    "preserve": "replay"
+   },
+   "steps": 236,
+   "order_sha256": "090280a0661024f05c8a0b584a0b932b5fef99a754119984c02b811cede0f038",
+   "shared_config_sha256": "a45a71482a50394ba8f7c4170ac576c69f52ac9c0976db36193e06f2deb2950e",
+   "expected_s": 1791,
+   "proposed_cap_s": 3000,
+   "grad_tokens": 2479452,
+   "nograd_tokens": 0,
+   "plan_sha256": "c47abc789521885cece67c114f3d4a552dfcb2fcb455918930fb165a9bd61d8e"
+  },
+  "G-task": {
+   "objective": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": false,
+    "pair": false,
+    "pooled": false,
+    "preserve": "replay"
+   },
+   "steps": 236,
+   "order_sha256": "090280a0661024f05c8a0b584a0b932b5fef99a754119984c02b811cede0f038",
+   "shared_config_sha256": "a45a71482a50394ba8f7c4170ac576c69f52ac9c0976db36193e06f2deb2950e",
+   "expected_s": 1791,
+   "proposed_cap_s": 3000,
+   "grad_tokens": 2479452,
+   "nograd_tokens": 0,
+   "plan_sha256": "1405957166a60a865d1ad6e71edfee1ffd26b86464f449c308821f6df262d5a5"
+  },
+  "G-adapt": {
+   "objective": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": true,
+    "pair": true,
+    "pooled": false,
+    "preserve": "replay"
+   },
+   "steps": 236,
+   "order_sha256": "090280a0661024f05c8a0b584a0b932b5fef99a754119984c02b811cede0f038",
+   "shared_config_sha256": "a45a71482a50394ba8f7c4170ac576c69f52ac9c0976db36193e06f2deb2950e",
+   "expected_s": 2967,
+   "proposed_cap_s": 4800,
+   "grad_tokens": 3522088,
+   "nograd_tokens": 2082958,
+   "plan_sha256": "e99d3c7f070b2626fc69729b223157959fda5748a2fcd4198ef7e55b1d0e77ed"
+  },
+  "G-adapt-nogroup": {
+   "objective": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": false,
+    "pair": true,
+    "pooled": false,
+    "preserve": "replay"
+   },
+   "steps": 236,
+   "order_sha256": "090280a0661024f05c8a0b584a0b932b5fef99a754119984c02b811cede0f038",
+   "shared_config_sha256": "a45a71482a50394ba8f7c4170ac576c69f52ac9c0976db36193e06f2deb2950e",
+   "expected_s": 2967,
+   "proposed_cap_s": 4800,
+   "grad_tokens": 3522088,
+   "nograd_tokens": 2082958,
+   "plan_sha256": "ffbe1d3ef5163e28478cc8ff68e263d9727e0cff43e4fb095c5fec63c191cb26"
+  },
+  "G-SFT+pair": {
+   "objective": {
+    "dpo": false,
+    "family_weighting": false,
+    "group": false,
+    "pair": true,
+    "pooled": true,
+    "preserve": "replay"
+   },
+   "steps": 236,
+   "order_sha256": "090280a0661024f05c8a0b584a0b932b5fef99a754119984c02b811cede0f038",
+   "shared_config_sha256": "a45a71482a50394ba8f7c4170ac576c69f52ac9c0976db36193e06f2deb2950e",
+   "expected_s": 2967,
+   "proposed_cap_s": 4800,
+   "grad_tokens": 3522088,
+   "nograd_tokens": 2082958,
+   "plan_sha256": "55217ad66364e7a9acde35f241d0d040bd887d32a359d540b236c9369922ff54"
+  }
+ },
+ "naming": "G-task = task-split SFT (no pair/group). G-adapt = task buckets + family weighting + same-input pair + change/keep (40/30 edges from B TEMPORARY FM review, to be re-reviewed by A)."
+}
