@@ -1,0 +1,39 @@
+{
+  "by_source": {
+    "Qwen35|e1|guide:H0": 5,
+    "Qwen35|e1|guide:H2": 7,
+    "Qwen35|guidance|guide:H0": 11,
+    "Qwen35|guidance|guide:H1": 12,
+    "Qwen35|guidance|guide:H2": 15,
+    "Teacher27B|h3|guide:H3": 20
+  },
+  "counts": {
+    "exact_duplicates": 0,
+    "logical_ready": 50,
+    "physical_unique": 50
+  },
+  "cpu_seconds": 3.7,
+  "executor_checkout_head": "675ca0e302888004e3c47a677d106171345b8b88",
+  "h3_input_tokens": {
+    "max": 1187,
+    "n": 20,
+    "p50": 746
+  },
+  "h3_requests_sha256": "b34f69a51996dafa3a4c9e1c4fc00d5057271edcb526024442a40c12f8be2f94",
+  "map_sha256": "8929e14e802c3d09fa3aad563dbe0513ab59889370679e26fc411dcfc65df6fd",
+  "protocol": "naa-v21-length-recovery-v1",
+  "qwen35": 50,
+  "qwen35_input_tokens": {
+    "max": 1187,
+    "n": 50,
+    "p50": 615
+  },
+  "requests_sha256": "0d6ff5ae0100918de710eed8cf5af9e29a3316ae203aab49402ec73bc0422bd7",
+  "runner_manifest_sha256": "48441f2f1d1c42f260ecaf0977c038b5f255d2798bc39f2e5787524ba5ddbfe0",
+  "statements": [
+    "only max_new_tokens 384 -> 1024 changes; messages / ids / binding / greedy / non-thinking / seed unchanged",
+    "one new attempt per output (no retry); the 384 outputs stay sealed and are never overwritten",
+    "normally ended replies are not regenerated; no second length cap"
+  ],
+  "teacher27b": 20
+}

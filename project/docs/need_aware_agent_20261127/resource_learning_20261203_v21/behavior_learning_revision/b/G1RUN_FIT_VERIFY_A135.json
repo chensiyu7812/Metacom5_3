@@ -1,0 +1,200 @@
+{
+ "by_category": {
+  "original80_context_complete|MemCalib": 80,
+  "restored_source_atom|MemCalib": 23,
+  "state_behavior_qa|ESConv": 4,
+  "state_behavior_qa|MemCalib": 16,
+  "state_behavior_qa|implicit": 12
+ },
+ "by_mode": {
+  "original80_context_complete": {
+   "pairs": 0,
+   "rows": 80,
+   "seq_tokens": {
+    "max": 1010,
+    "p50": 599,
+    "p95": 1004,
+    "sum": 52579
+   },
+   "share_of_all_target_tokens": 0.0386,
+   "target_tokens": {
+    "max": 2,
+    "p50": 2,
+    "p95": 2,
+    "sum": 160
+   }
+  },
+  "restored_source_atom": {
+   "pairs": 0,
+   "rows": 23,
+   "seq_tokens": {
+    "max": 1058,
+    "p50": 679,
+    "p95": 1007,
+    "sum": 16468
+   },
+   "share_of_all_target_tokens": 0.0111,
+   "target_tokens": {
+    "max": 2,
+    "p50": 2,
+    "p95": 2,
+    "sum": 46
+   }
+  },
+  "state_behavior_qa": {
+   "pairs": 0,
+   "rows": 32,
+   "seq_tokens": {
+    "max": 1455,
+    "p50": 762,
+    "p95": 1361,
+    "sum": 27092
+   },
+   "share_of_all_target_tokens": 0.9503,
+   "target_tokens": {
+    "max": 160,
+    "p50": 121,
+    "p95": 141,
+    "sum": 3935
+   }
+  }
+ },
+ "by_source_type": {
+  "L1": 123,
+  "L2": 12
+ },
+ "contract": {
+  "examples": 135,
+  "groups": 129,
+  "l2_groups": 6,
+  "l2_two_way_pair_groups": 0,
+  "owners": 40,
+  "rejected_per_row": {
+   "0": 135
+  },
+  "rows_sha256": "d9ce9aaa163fec49a00ccbeb8fb1d5f6cda6cbf2ac23b2faf2f2d1654756114e",
+  "schema": "naa-rl-train-fit-v1",
+  "source_type": {
+   "L1": 123,
+   "L2": 12
+  },
+  "split": {
+   "fit": 135
+  },
+  "valid_pairs": 0,
+  "with_rejected": 0
+ },
+ "cpu_seconds": 3.9,
+ "encode": {
+  "branch_tokens": 96139,
+  "chosen_len_max": 1455,
+  "chosen_len_p50": 685,
+  "ends_with_turn_end": 248046,
+  "prompt_equals_inference_chat_ids": true,
+  "rows": 135,
+  "turn_end_in_decode_eos": true
+ },
+ "executor_checkout_head": "009310c1335e1dc92dfb55777e2dffcc9de413a1",
+ "fit": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/mixed_supervision_v1/G1.fit.private.jsonl",
+ "fit_sha256": "c8125fcb9243bb1364849bd323a230696287bf3dd45cd7e9f73b1f6778dd4488",
+ "forwards_per_arm": 270,
+ "identity": {
+  "auxiliary|original80_context_complete": 80,
+  "auxiliary|restored_source_atom": 23,
+  "auxiliary|state_behavior_qa": 32
+ },
+ "inputs": {
+  "human_review": [],
+  "normal_inputs": {
+   "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/b/g1run_v1/e1_expansion48/NORMAL_INPUTS.private.jsonl": "f29d9d896fe0384b00776d1764af5b7a5a50329dd6b3e5002bc407cc8e9a6c5b",
+   "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/b/guidance48_v3/NORMAL_INPUTS.private.jsonl": "a613c2baba377f03f4975e3da9fceb3281f9fcaae064e26d5ddf788fe0b39f53"
+  },
+  "review_packets": [
+   "7d62ba290955d727dc48836afe8cf4d1b76f466116c38d7856815ec258ac136b",
+   "ca478436102778265f0cfbc0cec668a2c91374c19a4ae875f653577cb59fa814"
+  ],
+  "revisions": {
+   "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/mixed_supervision_v1/MINIMAL_REVISIONS8.private.jsonl": "f53798d34dfd825be06be2e03f252a60a85322cb5ac58b724930641c2c25ec0e"
+  },
+  "sealed_roots": [
+   "/opt/tokkio-data0/naa/20261129/handoff/B_V21_GUIDANCE_SEALED"
+  ],
+  "views": {
+   "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v3/GUIDANCE_VIEWS.private.jsonl": "85ca43b7beb97f84f576fec24227d01e8a42e55131dc60ea45c9291de22cd6fd",
+   "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/mixed_supervision_v1/NEW_CANDIDATE_VIEWS48.private.jsonl": "2bdf06b9a3647ea04ee1b35765341038a0bec59637498a7bbcc000f798dd64d0"
+  }
+ },
+ "max_seq_tokens": 1455,
+ "memory": {
+  "max_seq_tokens": 1455,
+  "peak_cap_GiB": 46,
+  "smoke8k_max_seq": 8330,
+  "smoke8k_peak_reserved_GiB": 24.86,
+  "within_smoke": true
+ },
+ "plan": {
+  "steps_per_epoch": 9,
+  "total_steps": 18,
+  "warmup_steps": 1
+ },
+ "plan_config": "naa-v2.1:601cafd646577d085f82eae817cd34d9fe0a549d687282b1128895cca6ec8ed8",
+ "protocol": "naa-v21-fit-verify-v1",
+ "rows": 135,
+ "smoke": {
+  "planned_steps": 18,
+  "rule": "no row cycling or duplication; numeric config unchanged; per-step finite / adapter-only / deadline / device / storage guards stay on",
+  "technical_smoke_steps": 20,
+  "verdict_source": "NOT_RUN: 18 < 20 planned steps; the trainer never reaches step 20; a post-run technical check of all planned steps is reported instead and never called the 20-step smoke"
+ },
+ "statements": [
+  "A fit verified as given (not recompiled); trainer core and --plan v21 numeric config unchanged",
+  "no model call, no GPU"
+ ],
+ "step_summary": {
+  "natural_sft_share": {
+   "max": 0,
+   "min": 0
+  },
+  "rows_per_step": [
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   7,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   7
+  ],
+  "steps_with_natural": 0
+ },
+ "t1_budget": {
+  "cap_s": 1200.0,
+  "covered": false,
+  "expected_s": 328,
+  "first_step_overhead_s": 171,
+  "forwards": 270,
+  "load_s": 26.0,
+  "rule": "expected = load + tokens/steady + first-step overhead + save; upper = tokens at steady/4 + 1 s per forward; worst = 1.25 x upper + 300; covered iff worst <= cap",
+  "smoke8k_max_seq": 8330,
+  "smoke8k_peak_reserved_GiB": 24.86,
+  "smoke_receipt": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/smoke8k/runs/smoke-1/out/TRAIN_RECEIPT.json",
+  "smoke_receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+  "steady_tokens_per_s": 1587.3,
+  "tokens_per_arm": 192278,
+  "upper_s": 962,
+  "worst_s": 1502
+ },
+ "tokens_per_arm": 192278,
+ "tokens_per_epoch": 96139,
+ "train_config_sha256": "5bf64dcc881b0bb5b55761e0954120f26d1bef11f21e0cf6238fe37d9ebb5729"
+}

@@ -1,0 +1,63 @@
+{
+ "protocol": "naa-v21-g1run-budget-actual-v1",
+ "researcher_record_verbatim_sha256": "2148e0f0dcba3795a49319109fb9e13b1646617406616779cc98944ebf198dd6",
+ "common_execution_sha": "009310c1335e1dc92dfb55777e2dffcc9de413a1",
+ "cpu_verify_sha": "fa904e64",
+ "segments": {
+  "E1": {
+   "cap_s": 2500,
+   "gpu_s": 1120.7,
+   "physical_calls": 96,
+   "call_cap": 96,
+   "completed": 96,
+   "failures": 0,
+   "retries": 0,
+   "length_stops": {
+    "guide:H0": 5,
+    "guide:H2": 7
+   },
+   "seal_sha256": "a04862ff0b46e80e1bd6408056fc7ebd9d410bda986c5330bddddded4f405360",
+   "requests_sha256": "47194d55867458ac9c80789c846195adac8c6b6caa4550af24f942d977cc83ae"
+  },
+  "E2": "NOT_RUN",
+  "D1": {
+   "cap_s": 3800,
+   "gpu_s": 1187.5,
+   "physical_calls": 104,
+   "call_cap": 104,
+   "logical_exported": 208,
+   "failures": 0,
+   "retries": 0,
+   "length_stops": 17,
+   "seal_sha256": "2f2538979793662c88650e6a2aaa467e8088cdbb35ceafe24dc0ac0cd5be899b",
+   "requests_sha256": "19c3825d2d7548449b872f2a8e757bc88eb8b4cc756d48a4a4cdf0f715f20907",
+   "held_until": "final fit frozen"
+  },
+  "T1": {
+   "status": "NOT_RUN: waiting for A final natural admission + fit freeze",
+   "approved_cap_s": 1200,
+   "a135_only": {
+    "expected_s": 328,
+    "upper_s": 962,
+    "worst_s": 1502,
+    "covered": false
+   },
+   "upper_if_all_candidates_admitted": {
+    "rows": 209,
+    "steps": 28,
+    "tokens_per_arm": 400190,
+    "forwards": 514,
+    "expected_s": 459,
+    "upper_s": 1729,
+    "worst_s": 2462
+   },
+   "reapplication": "T1 cap = frozen-fit worst rounded up to 100 s, <= 2,500 s; only T1; run never shortened"
+  },
+  "D2": {
+   "status": "NOT_RUN: after T1 complete + technical check",
+   "cap_s": 3900
+  }
+ },
+ "total_gpu_s": 2308.2,
+ "old_budget_transferred": false
+}

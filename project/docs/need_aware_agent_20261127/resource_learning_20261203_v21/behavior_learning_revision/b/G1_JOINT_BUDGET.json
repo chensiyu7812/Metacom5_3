@@ -1,0 +1,120 @@
+{
+ "protocol": "naa-v21-g1-joint-budget-v1",
+ "executor_checkout_head": "af7df2a7a9d8ba803a0cdbc360d6ae864e2737c2",
+ "basis": {
+  "qwen35_decode": "HF decode p50 21.4 / min 20.2 tok/s; TTFT <=2k p50 0.18 / p95 0.31 s, 8-10k p50 1.59 / p95 1.66 s (2.2 incl. outliers); load 30-51 s",
+  "guidance_actual": {
+   "calls": 143,
+   "gpu_s": 1877.7,
+   "load_s": 29.8,
+   "per_call_s": 12.92,
+   "note": "<=1.5k inputs, output p50 ~250 tokens, 38 length stops"
+  },
+  "teacher27b_actual": {
+   "calls": 48,
+   "gpu_s": 260.2,
+   "load_s": 84.3,
+   "peak_vram_MiB": 45503,
+   "note": "cached load; <=1.5k inputs; np 4"
+  },
+  "train_smoke8k": {
+   "receipt": "/opt/tokkio-data0/naa/20261202/resource_learning_20261202/agent_b/smoke8k/runs/smoke-1/out/TRAIN_RECEIPT.json",
+   "receipt_sha256": "011cec82752417b79b23f2b50bfa44534cef782bf27a1885ec3646079653b7a3",
+   "load_s": 26.0,
+   "steady_tok_s": 1587.3,
+   "first_step_overhead_s": 171,
+   "peak_reserved_GiB": 24.86,
+   "max_seq": 8330,
+   "caution": "8k rows; short-row per-token cost is NOT measured (MASTER_PLAN s6: 1,484 tok/s not extrapolated) -> conservative bound below"
+  },
+  "adapter_inference": "hf_worker merges the LoRA once at load: G1 decode = base decode rate"
+ },
+ "segments": [
+  {
+   "name": "E1 expansion 9B H0+H2",
+   "when": "after A freezes <=48 new fit views (hash-bound); no rerun of the 191",
+   "calls_max": 96,
+   "condition": "every new view: H0 (normal R1) + H2 (state+behaviour guidance), greedy, 384, seed 0, non-thinking; fixed before generation",
+   "expected_s": 1270,
+   "upper_s": 1946,
+   "worst_s": 2197,
+   "cap_s": 2500,
+   "physical_cap": 100,
+   "rule": "expected = GUIDANCE per-call rate; upper = every input 8k and every reply 384; worst = min decode + TTFT outliers + reserve"
+  },
+  {
+   "name": "E2 expansion 27B (optional, fixed subset)",
+   "when": "only views listed in A --h3-views before any generation",
+   "calls_max": 48,
+   "expected_s": 313,
+   "upper_s": 729,
+   "worst_s": 1371,
+   "cap_s": 1500,
+   "rule": "same H2 messages on Qwen3.5-27B-GPTQ-Int4 / vLLM np 4; cold load 264 s; worst 12 waves at 4.6 tok/s/request"
+  },
+  {
+   "name": "T1 G1 training (Qwen35 LoRA, --plan v21)",
+   "when": "after A admission -> compile-fit-v21 -> check-reader --plan v21 (hash-bound fit)",
+   "rows_upper": 125,
+   "steps_upper": 16,
+   "tokens_per_arm_upper": 86364,
+   "forwards_upper": 264,
+   "max_seq_upper": 1336,
+   "expected_s": 262,
+   "upper_s": 689,
+   "worst_s": 1161,
+   "cap_s": 1200,
+   "memory": "max seq 1,336 << 8,330 smoke (26.7 GB reserved) <= 46 GiB",
+   "smoke": "NOT_RUN as a separate step: planned 16 <= 20 steps; no cycling/duplication; the run keeps its per-step finite/adapter-only/deadline guards",
+   "rule": "expected = load + tokens/steady + first-step overhead + save; upper = tokens at 1/4 steady + 1 s fixed per forward; worst = 1.25 x upper + 300"
+  },
+  {
+   "name": "D1 G0 dev natural (base Qwen35)",
+   "when": "dev frozen before training (DEV_FAMILIES forbidden in fit)",
+   "open_dev60": {
+    "calls": 60,
+    "expected": 805,
+    "upper": 1155,
+    "worst": 1309
+   },
+   "with_A_complex_dev": {
+    "calls": 156,
+    "expected": 2180,
+    "upper": 3040,
+    "worst": 3375
+   },
+   "cap_s": 3800,
+   "rule": "Open-dev60 R0==R1 (60 unique); complex dev <=48 tasks x R0/R1 (<=96 unique) at the 8k TTFT bin"
+  },
+  {
+   "name": "D2 G1 dev natural (same input ids + merged adapter)",
+   "when": "after T1 complete full-scope adapter; manifest-adapted --methods G1",
+   "open_dev60": {
+    "calls": 60,
+    "expected": 805,
+    "upper": 1155,
+    "worst": 1309
+   },
+   "with_A_complex_dev": {
+    "calls": 156,
+    "expected": 2180,
+    "upper": 3040,
+    "worst": 3375
+   },
+   "cap_s": 3900,
+   "rule": "as D1 + adapter merge at load"
+  }
+ ],
+ "order": "E1 (+E2) -> A review/admission -> T1 -> D1 -> D2; serial, exclusive lock, each segment only with its own hash-bound approval",
+ "not_in_request": [
+  "G2 (NOT_RUN)",
+  "rerun of the 191 GUIDANCE outputs or of length stops",
+  "old 500 training",
+  "new weights",
+  "paid API",
+  "upload",
+  "formal test"
+ ],
+ "total_cap_s": 12900,
+ "total_cap_without_27B_s": 11400
+}

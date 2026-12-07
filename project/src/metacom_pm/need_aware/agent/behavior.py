@@ -130,11 +130,20 @@ def reglos_silence_view(units, store):
 
 
 # ------------------------------------------------------------------ W4-0 / W4-E MCQ (naa-short-mcq-v1, 64 tokens)
-def mcq_messages(condition, task, store, packed):
+def _views(view, notes):
+    """NAA v2.1 representations: 'raw' = R0 (default, byte-identical history), 'meta' = R1, 'rstar' = R* (diagnostic only)."""
+    if view not in ('raw', 'meta', 'rstar'):
+        raise ValueError('unknown representation view')
+    if (view == 'rstar') != (notes is not None):
+        raise ValueError('state notes go with the rstar view only')
+
+
+def mcq_messages(condition, task, store, packed, *, view='raw', notes=None):
     """Messages + trace for one W4 MCQ condition, in the WP3 layout (same system prompt, current turns,
     "Current request" + recall suffix + A's short instruction). U2/U3 return U0's exact messages."""
     if condition not in CONDITIONS:
         raise ValueError('unknown WP4 condition ' + condition)
+    _views(view, notes)
     units = list(packed.units) if packed is not None else []
     trace = dict(version=BEHAVIOR_VERSION, condition=condition, protocol=SP.PROTOCOL)
     if condition == 'OptOnly':
@@ -147,7 +156,9 @@ def mcq_messages(condition, task, store, packed):
         block, extra = rule_view(units, query=task.user_query, plus=condition == 'U1+')
         trace.update(extra)
     else:
-        block = R.render(units, 'raw')
+        block = R.render(units, view, notes)
+        if view != 'raw':
+            trace.update(view=view, metadata_coverage=R.metadata_coverage(units))
     return W3.messages(task, store, block), trace
 
 
@@ -184,7 +195,7 @@ def u1_messages(messages, *, plus=False):
                      cue_counts={k: sum(c[k] for c in cues) for k in ('third_party', 'forget', 'change')})
 
 
-def natural_messages(condition, task, store, packed, open_system):
+def natural_messages(condition, task, store, packed, open_system, *, view='raw', notes=None):
     """Natural open tasks in the layout of A's constructed rows: one system prompt (A's open JSON contract),
     one evidence turn (B's frozen delivery), one request turn (no recall suffix)."""
     units = list(packed.units)
@@ -196,12 +207,13 @@ def natural_messages(condition, task, store, packed, open_system):
     elif condition == 'NoMem':
         block, system = R.EMPTY_BLOCK, open_system
     else:
-        block, system = R.render(units, 'raw'), open_system
+        _views(view, notes)
+        block, system = R.render(units, view, notes), open_system
     return [dict(role='system', content=system), *[dict(m) for m in task.current_messages],
             dict(role='user', content=block), dict(role='user', content=task.user_query)]
 
 
-def build(condition, task, store, packed, *, recall_suffix=False, generator_id=BASE_GENERATOR):
+def build(condition, task, store, packed, *, recall_suffix=False, generator_id=BASE_GENERATOR, view='raw', notes=None):
     """WP2-layout messages + trace (training renderer). U0/U2/U3 share the input; only generator_id differs."""
     if condition not in CONDITIONS:
         raise ValueError('unknown WP4 condition')
@@ -218,7 +230,10 @@ def build(condition, task, store, packed, *, recall_suffix=False, generator_id=B
     elif condition == 'NoMem':
         block = R.EMPTY_BLOCK
     else:
-        block = R.render(units, 'raw')
+        _views(view, notes)
+        block = R.render(units, view, notes)
+        if view != 'raw':
+            trace.update(view=view, metadata_coverage=R.metadata_coverage(units))
     text = block + '\n\nCurrent request from the user:\n' + task.user_query + (WP2.RECALL_SUFFIX if recall_suffix else '')
     return [dict(role='system', content=WP2.system_prompt(store.situation)), *[dict(m) for m in task.current_messages],
             dict(role='user', content=text)], trace

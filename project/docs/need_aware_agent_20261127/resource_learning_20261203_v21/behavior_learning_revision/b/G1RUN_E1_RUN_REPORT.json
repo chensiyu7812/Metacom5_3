@@ -1,0 +1,56 @@
+{
+ "run": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/b/runs/e1-1",
+ "sessions": [
+  {
+   "status": "FINISHED",
+   "models": null,
+   "gpu_seconds_ledger_total": 1120.7,
+   "physical_calls": 96,
+   "completed_unique": 96,
+   "stop": null,
+   "pending": 0
+  }
+ ],
+ "gpu_seconds_by_model": {
+  "Qwen35": 1120.7
+ },
+ "events": {
+  "MODEL_BYTES_VERIFIED": 1,
+  "RUN_START": 1,
+  "LOAD_START": 1,
+  "LOAD_OK": 1,
+  "ATTEMPT_START": 96,
+  "ATTEMPT_RETURNED": 96,
+  "ATTEMPT_RESULT": 96,
+  "SMOKE_PASSED": 1,
+  "TEARDOWN_START": 1,
+  "MODEL_SESSION_END": 1,
+  "RUN_SUMMARY": 1
+ },
+ "not_evaluable": {},
+ "failures": {},
+ "model_stops": [],
+ "global_stops": [],
+ "exhausted": [],
+ "by_model_arm": {
+  "Qwen35|guide:H0": {
+   "calls": 48,
+   "input_tokens": 28019,
+   "gen_s_p50": 11.949,
+   "gen_s_p95": 17.823,
+   "output_tokens_p50": 256,
+   "length_stops": 5,
+   "strict_format_failures": 48
+  },
+  "Qwen35|guide:H2": {
+   "calls": 48,
+   "input_tokens": 36523,
+   "gen_s_p50": 9.606,
+   "gen_s_p95": 17.89,
+   "output_tokens_p50": 204,
+   "length_stops": 7,
+   "strict_format_failures": 48
+  }
+ },
+ "note": "technical only; strict_format_failures is meaningful for short-answer arms only; all scoring is A on the export"
+}

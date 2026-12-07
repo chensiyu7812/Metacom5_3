@@ -1,0 +1,5 @@
+Answer format (B execution contract v3; your final answer is constrained by a JSON schema after your reasoning). The program keeps the original sentence text by sentence number; do not restate unchanged sentences in "edits".
+kind: "repair" | "conditional" | "clarification" | "uncertainty" | "unknown";
+revised_target: the full revised reply (null only when kind is "unknown"); sentences not named in edits stay exactly as in the original;
+edits: for each changed original sentence number: the new text, the problem fixed, and up to 2 short verbatim quotes (10-160 characters) from the Gclean messages with their message_index;
+semantic_adaptation_candidate: true when the two evidence views imply genuinely different correct states or answers.

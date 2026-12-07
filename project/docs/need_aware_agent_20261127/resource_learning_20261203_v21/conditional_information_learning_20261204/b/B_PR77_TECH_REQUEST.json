@@ -1,0 +1,72 @@
+{
+ "protocol": "naa-pr77-b-tech-request-v1",
+ "status": "REQUEST_NOT_APPROVED",
+ "new_gpu_seconds_used": 0,
+ "researcher_record_verbatim_sha256": "4c260aff14575ad4fc587beae81a7efd763bbe23b448d550bd340f8be58767a8",
+ "segments": {
+  "J1": {
+   "device": "A4500 GPU-bb27e322-0c2a-fe7f-35a8-3ec5944fd243",
+   "engine": "llama.cpp b12900 (pinned build)",
+   "model": "Qwen3.5-27B-Q4_K_M 84b5f7f1 (non-thinking, T=0, json_schema)",
+   "technical_fallback_once": "CompassJudger-2-7B bf16 vLLM 0.19.1 only on load/OOM or debug strict-parse <98%",
+   "max_calls": 128,
+   "design": "debug32 -> <=1 bounded prompt revision -> debug32 -> lock -> validation64 once",
+   "np": 4,
+   "ctx_per_slot": 4608,
+   "max_output_tokens": 768,
+   "expected_s": 850,
+   "worst_s": 2900,
+   "cap_s": 3000,
+   "memory": "est 17.5-18.5 GiB; stop at 19.6 GiB or any foreign process"
+  },
+  "M0": {
+   "device": "A6000",
+   "groups_max": 24,
+   "adapters": [
+    "G0 (seeded init)",
+    "G1 (complete)"
+   ],
+   "forwards": 240,
+   "equivalence_forwards": 64,
+   "expected_s_at_p50_1300": 1030,
+   "worst_s_at_p50_1300": 4658,
+   "cap_rule": "frozen-material worst rounded up to 100 s, <=4700",
+   "memory": "<24.9 GiB"
+  },
+  "SAMPLING": {
+   "device": "A6000",
+   "prompts": 8,
+   "batches": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "max_new_tokens": 1024,
+   "calls": {
+    "greedy": 15,
+    "sample": 15
+   },
+   "expected_s": 1150,
+   "worst_s": 3800,
+   "cap_s": 3800,
+   "memory": "~30 GiB at b=8 (output_scores ~8.1 GB); guard 46 GiB"
+  }
+ },
+ "totals": {
+  "A4500": 3000,
+  "A6000_max": 8500
+ },
+ "parallel_two_cards": "separate approval requested; confirm digitalhuman-perception A4500 usage",
+ "not_requested": [
+  "M1",
+  "G2",
+  "online RL",
+  "R0",
+  "vLLM LoRA",
+  "download",
+  "paid API",
+  "upload",
+  "formal test"
+ ]
+}
