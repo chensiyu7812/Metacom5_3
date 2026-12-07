@@ -1,0 +1,159 @@
+{
+  "B_acceptance": "PENDING",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "checks": {
+    "CLI_help_entries": 15,
+    "WF_fit_dev_locked_family_overlap": 0,
+    "forbidden_overlap": 0,
+    "forbidden_owners": 12655,
+    "link_endpoint_type_counts": {
+      "exact:1": 177,
+      "near:2": 73
+    },
+    "status": "CPU_ACCEPTED",
+    "tests": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "73"
+    },
+    "tests_xml_sha256": "21b3fb84461611d90ce09569147290dad1626642ec3a7ce913fda84b6b57fc52"
+  },
+  "native_reader": {
+    "budget_status": "CPU encoding diagnostic only; not a training or model-run approval",
+    "encoded": 580,
+    "fit_sha256": "bb3ce43d3a32ec0dfaf1a646249d259ff5e2c6f295f33f4be5dcf5da4383694e",
+    "over_cap_refused": 0,
+    "prompt_equals_inference_chat_ids": true,
+    "receipt_sha256": "30264d015cfe89c617ea935d5ecb9cb55d667010452d080149b05efa2cdcff44",
+    "seq_tokens": {
+      "max": 1231,
+      "p50": 547,
+      "p95": 1093
+    },
+    "turn_end": 248046
+  },
+  "no_run": {
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "model_calls": 0,
+    "paid_calls": 0,
+    "training_steps": 0
+  },
+  "private_bundles": {
+    "audit_m1f": {
+      "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+      "files": 22,
+      "manifest_sha256": "958c5d2ccb8ce2472014e8bf84785e8dff19cfebd92b0f830f93e97314eb7dd2",
+      "producer_code_dirty": false
+    },
+    "data_m1f_wildfeedback": {
+      "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+      "files": 695,
+      "manifest_sha256": "21b7a0d685a4deaf50f2d1e6a324180703f682114ac23b1606560a8a183885ee",
+      "producer_code_dirty": false
+    },
+    "for_b_exclusions_m1f": {
+      "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+      "files": 2,
+      "manifest_sha256": "e72662b1a843172bd140c1e30601b75a16a8c7e4f1ee7b22bcba1526e7936116",
+      "producer_code_dirty": false
+    },
+    "for_b_train_m1f": {
+      "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+      "files": 4,
+      "manifest_sha256": "97b529045f7d5f3ba49da6c78e9ba96ad83f016d2fee166308dc6fedd73d1bd2",
+      "producer_code_dirty": false
+    },
+    "train_m1f": {
+      "code_commit": "8eca623684217e9442bcd591da8a949534deb83c",
+      "files": 5,
+      "manifest_sha256": "80d1402ebe17d160008aac18371c416c56f3dbd5de85fc4342ce91cb87434080",
+      "producer_code_dirty": false
+    }
+  },
+  "remaining": [
+    "D3 natural target expansion to first300–500 and subsequent1000–2000; auxiliary519 excluded from those counts",
+    "More actual support and fit condition-change/keep groups; actual B responses and pair labels",
+    "40-family skill6 coverage, attribution24, risk/cost/agreement, independent human evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION",
+  "schema_version": "nac-a-ready-v1",
+  "source_preparation": {
+    "card_sha256": "703961ead61ca303bc60626372bf5d8dc2b4a20519a7a11f3411fa99ed7d635e",
+    "eligible_source_components": 7947,
+    "exact_cross_source_links": 177,
+    "existing_family_split_changed": false,
+    "fit_candidate_families": 120,
+    "fit_candidates": 226,
+    "formal_test_opened": false,
+    "model_calls": 0,
+    "near_duplicate_audit": {
+      "algorithm": "rare-prefix candidate filter with exact token-5gram Jaccard",
+      "candidate_comparisons": 409,
+      "eligible_rows": 15724,
+      "input_rows": 20992,
+      "limitation": "short inputs below minimum and semantic/paraphrase overlap are not cleared by this check",
+      "links": 73,
+      "minimum_shingles": 100,
+      "threshold": 0.85
+    },
+    "new_family_splits": {
+      "dev": 20,
+      "fit": 120,
+      "locked": 11105
+    },
+    "pairs_admitted": 0,
+    "parent_manifest_sha256": "69d58f5514474cc47214f3e99f31c79187180bb7086ba420af11c71e592e9855",
+    "quarantined_source_rows": 4743,
+    "recovered_manifest_sha256": "35e51189b5ac567da2ddb15aa438f84a487ced7a509f894ad1b8596e122aa34f",
+    "revision": "8b1a3e530b949d6aacfad6ba8912e209a05bc846",
+    "runtime_changed": false,
+    "source_original_key_linkage": "required for every component member; incomplete/exposed/unresolved components locked",
+    "source_ranking_is_quality_gold": false,
+    "source_rows": 20281,
+    "source_sha256": "fac471a1983c3bc0c5f3f80b6fde915d58505bb89f9fa2e7c2c7d4e9b42fb391",
+    "status": "A_WILDFEEDBACK_FIT_CANDIDATES_READY_FOR_REVIEW",
+    "target_origin": "released preference responses may be model-generated; not human-authored targets",
+    "targets_admitted": 0
+  },
+  "source_reviews": {
+    "fail": 83,
+    "goals_frozen_before_targets": true,
+    "independent_human_reviews": 0,
+    "new_WF_fail": 18,
+    "new_WF_qualified": 17,
+    "new_WF_total": 48,
+    "new_WF_unknown": 13,
+    "qualified": 61,
+    "reviewer_kind": "ai",
+    "sampling": "Two convenience batches, one target per source family; not prevalence estimates",
+    "total": 202,
+    "unknown": 58
+  },
+  "stage": "M1f WildFeedback reviewed natural targets; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL",
+  "training": {
+    "ESConv_human_source_natural": 44,
+    "WildFeedback_released_model_source_natural": 17,
+    "actual_same_input_negative_pairs": 0,
+    "actual_training": "NOT_RUN",
+    "auxiliary_rows": 519,
+    "group_loss_eligible": 0,
+    "natural_rows": 61,
+    "natural_source_families": 61,
+    "original_source_targets_unchanged": true,
+    "previous_563_rows_preserved": true,
+    "rows": 580,
+    "source_families": 93
+  },
+  "unchanged": {
+    "Gpref": true,
+    "all_prior_seals": true,
+    "fit_memory_requests": "for_b_fit_memory_requests_m1e",
+    "runtime": "for_b_runtime_m1e",
+    "skill6_cases": "for_b_skill6_cases_m1c",
+    "skill6_families": 5,
+    "skill6_requests": "for_b_skill6_requests_m1c"
+  }
+}
