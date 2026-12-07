@@ -33,7 +33,7 @@ SCOPES = ('turn', 'session', 'topic', 'persistent', 'unknown')
 ASSERTION_KINDS = ('explicit', 'report', 'inferred', 'unknown')
 VALIDITY = ('active', 'historical', 'superseded', 'local_exception', 'unresolved', 'revoked')
 FEEDBACK = ('accept', 'reject', 'correct', 'update', 'report_result', 'unknown')
-TASK_TYPES = ('semantic', 'memory', 'skill', 'response', 'protect', 'pair')
+TASK_TYPES = ('semantic', 'memory', 'skill', 'response', 'conditioned', 'protect', 'pair')
 EDGE_KINDS = ('change', 'keep', 'ambiguous')
 CANDIDATE_STATUS = ('completed', 'failed', 'length', 'not_run', 'not_evaluable', 'capacity_exceeded', 'missing')
 
@@ -148,11 +148,12 @@ def write_json(path, obj):
 # ------------------------------------------------------------------ runtime task (A -> B)
 RUNTIME_FIELDS = ('schema_version', 'task_id', 'owner_id', 'cutoff', 'history_ref', 'history_sha256',
                   'current_messages', 'user_query', 'available_resource_catalog', 'allowed_scope', 'budget')
-CATALOG_KEYS = ('memory_records', 'skill_ids', 'skill_release_sha256')
-SCOPE_REQUIRED = ('owner_id', 'cutoff')
-SCOPE_OPTIONAL = ('permitted_source_ids', 'revoked_ids', 'skill_permission')
-SKILL_PERMISSION_KEYS = ('experiment', 'admit_statuses', 'permitted_skill_sources')
-BUDGET_OPTIONAL = ('max_level', 'max_model_calls', 'max_input_tokens', 'max_new_tokens')
+# Field names as IMPLEMENTED by A (adaptive_v1_data.contracts.validate_runtime, PR #88..#109): A is the producer of
+# record, B parses exactly the same allowlist so the two sides can never drift.
+SCOPE_FIELDS = ('owner_id', 'cutoff', 'source_ids', 'revoked_source_ids', 'skill_ids')
+CATALOG_FIELDS = ('memory_available', 'skill_ids')
+BUDGET_FIELDS = ('max_evidence_expansions', 'max_pre_calls')
+BUDGET_CAPS = dict(max_evidence_expansions=1, max_pre_calls=2)
 
 
 @dataclass(frozen=True)
@@ -162,7 +163,7 @@ class RuntimeTask:
     cutoff: int
     history_ref: str
     history_sha256: str
-    current_messages: tuple
+    current_messages: tuple          # visible dialogue; the LAST message is the current user turn (== user_query)
     user_query: str
     catalog: dict
     scope: dict
@@ -177,13 +178,23 @@ class RuntimeTask:
                     budget=dict(self.budget))
 
     @property
+    def digest(self):
+        """== A's runtime_sha256 (canonical JSON of the runtime row)."""
+        return sha(self.to_dict())
+
+    @property
     def observation_sha(self):
-        """What a pre-router may see: the visible request, recent messages and inventory -- nothing else."""
+        """What a pre-router may see: the visible dialogue and inventory -- nothing else."""
         return sha(dict(task_id=self.task_id, current_messages=[dict(m) for m in self.current_messages],
-                        user_query=self.user_query, catalog=self.catalog, budget=self.budget))
+                        catalog=self.catalog, budget=self.budget))
 
     def recent(self):
-        return [dict(m) for m in self.current_messages]
+        """Visible dialogue BEFORE the current user turn (native chat turns of every path, L0 included)."""
+        return [dict(m) for m in self.current_messages[:-1]]
+
+    @property
+    def max_level(self):
+        return 'L2' if self.budget['max_pre_calls'] > 0 else 'L1MK'
 
 
 def parse_runtime(row):
@@ -191,40 +202,42 @@ def parse_runtime(row):
     refuse_forbidden(row)
     if row['schema_version'] != RUNTIME_SCHEMA:
         raise ContractError('runtime schema_version')
-    for k in ('task_id', 'owner_id', 'history_ref', 'user_query'):
+    for k in ('task_id', 'owner_id', 'history_ref', 'history_sha256', 'user_query'):
         _str(row[k], 'runtime.' + k)
     if type(row['cutoff']) is not int or row['cutoff'] < 0:
         raise ContractError('runtime.cutoff: exclusive non-negative int')
     if row['history_ref'].startswith('/') or '..' in row['history_ref'].split('/'):
         raise ContractError('runtime.history_ref must stay inside the runtime root')
-    if not isinstance(row['history_sha256'], str) or len(row['history_sha256']) != 64:
+    if len(row['history_sha256']) != 64:
         raise ContractError('runtime.history_sha256')
     msgs = row['current_messages']
-    if not isinstance(msgs, list):
-        raise ContractError('runtime.current_messages: list')
+    if not isinstance(msgs, list) or not msgs:
+        raise ContractError('runtime.current_messages: non-empty list')
     for m in msgs:
         exact(m, ('role', 'content'), 'runtime.current_messages[]')
         if m['role'] not in ('user', 'assistant') or not isinstance(m['content'], str):
             raise ContractError('runtime.current_messages: user/assistant text only')
-    cat = row['available_resource_catalog']
-    allow(cat, (), CATALOG_KEYS, 'runtime.available_resource_catalog')
-    if 'memory_records' in cat and (type(cat['memory_records']) is not int or cat['memory_records'] < 0):
-        raise ContractError('catalog.memory_records')
-    if 'skill_ids' in cat:
-        _strs(cat['skill_ids'], 'catalog.skill_ids')
+    if msgs[-1] != dict(role='user', content=row['user_query']):
+        raise ContractError('runtime: the last visible message must be the current user turn == user_query')
     sc = row['allowed_scope']
-    allow(sc, SCOPE_REQUIRED, SCOPE_OPTIONAL, 'runtime.allowed_scope')
+    exact(sc, SCOPE_FIELDS, 'runtime.allowed_scope')
     if sc['owner_id'] != row['owner_id'] or sc['cutoff'] != row['cutoff']:
         raise ContractError('allowed_scope must name the task owner and cutoff (host-produced)')
-    if 'permitted_source_ids' in sc and sc['permitted_source_ids'] != 'all_prefix':
-        _strs(sc['permitted_source_ids'], 'allowed_scope.permitted_source_ids')
-    if 'revoked_ids' in sc:
-        _strs(sc['revoked_ids'], 'allowed_scope.revoked_ids')
-    if 'skill_permission' in sc:
-        allow(sc['skill_permission'], ('experiment',), SKILL_PERMISSION_KEYS[1:], 'allowed_scope.skill_permission')
-    allow(row['budget'], (), BUDGET_OPTIONAL, 'runtime.budget')
-    if row['budget'].get('max_level', 'L2') not in LEVELS:
-        raise ContractError('budget.max_level')
+    for k in ('source_ids', 'revoked_source_ids', 'skill_ids'):
+        if not isinstance(sc[k], list) or len(set(sc[k])) != len(sc[k]):
+            raise ContractError('allowed_scope.' + k)
+        _strs(sc[k], 'allowed_scope.' + k)
+    if set(sc['source_ids']) & set(sc['revoked_source_ids']):
+        raise ContractError('revoked evidence offered as permitted')
+    cat = row['available_resource_catalog']
+    exact(cat, CATALOG_FIELDS, 'runtime.available_resource_catalog')
+    if type(cat['memory_available']) is not bool or cat['skill_ids'] != sc['skill_ids']:
+        raise ContractError('catalog must equal the host skill permission; memory_available bool')
+    exact(row['budget'], BUDGET_FIELDS, 'runtime.budget')
+    for k, cap in BUDGET_CAPS.items():
+        v = row['budget'][k]
+        if type(v) is not int or not 0 <= v <= cap:
+            raise ContractError('budget.' + k + ' exceeds NAC limits')
     return RuntimeTask(task_id=row['task_id'], owner_id=row['owner_id'], cutoff=row['cutoff'],
                        history_ref=row['history_ref'], history_sha256=row['history_sha256'],
                        current_messages=tuple(dict(m) for m in msgs), user_query=row['user_query'], catalog=dict(cat),
@@ -356,7 +369,7 @@ def validate_fit(row, *, forbidden_families=()):
         raise ContractError(row['fit_id'] + ': rejected is [] or one reply')
     if bool(row['pair_mask']) != bool(row['rejected']):
         raise ContractError(row['fit_id'] + ': pair_mask iff a confirmed rejected reply exists')
-    if row['task_type'] in ('response', 'protect', 'pair') and any(k in row['chosen'] for k in MCQ_MARKERS[:2]):
+    if row['task_type'] in ('response', 'conditioned', 'skill', 'protect', 'pair') and any(k in row['chosen'] for k in MCQ_MARKERS[:2]):
         raise ContractError(row['fit_id'] + ': an MCQ answer is never a natural-reply target')
     if not row['train_only_authorization']:
         raise ContractError(row['fit_id'] + ': train-only authorization missing')

@@ -1,22 +1,30 @@
 #!/usr/bin/env python
-"""Materialise ONE stage of an experiment from an A bundle (CPU; never runs a model).
+"""Materialise ONE stage of an experiment (CPU; never runs a model).
 
-Stage k replays every arm's Turn with the sealed outputs of earlier stages (--prev) and writes the pending calls as an
-ordinary naa-wp2 manifest (requests.private.jsonl + MANIFEST.json, authorized=false) for run.py. When no arm has a
-pending call, it writes the FINAL export instead: candidate_run rows, a blind packet for A, the B-held map and its
-commitment. Budget fields are proposals for the researcher, never approvals."""
+Inputs: either A's sealed packages (--a-requests + --a-runtime [--skill6]) -- the production path -- or a B-format
+bundle (--bundle + --experiment; synthetic engineering fixtures). Stage k replays every arm's Turn with the sealed
+outputs of earlier stages (--prev) and writes the pending calls as an ordinary naa-wp2 manifest (requests.private.jsonl
++ MANIFEST.json, authorized=false) for run.py. When no arm has a pending call it writes the FINAL export instead:
+candidate_run rows (A's logical ids), traces, a blind packet for A, and the B-held map + commitment. Budget fields are
+proposals for the researcher, never approvals."""
 import argparse
 from collections import Counter
 from dataclasses import asdict
 import json
 import secrets
+import statistics
 import sys
 import time
 from pathlib import Path
 
 import _common as X
 from _common import AG, C
+from metacom_pm.need_aware.adaptive_v1 import apkg as AP
 from metacom_pm.need_aware.adaptive_v1 import run as RUN
+
+# Measured on this server (HF worker, A6000, greedy, Qwen3.5-9B bf16): D1K 104 calls 1,406.9 s (13.5 s/call, ~8k inputs,
+# max_new 1024); GUIDANCE H0-H2 143 calls 1,877.7 s (13.1 s/call); open-reply decode ~21 tok/s.
+DECODE_TOK_S, PREFILL_TOK_S, EXPECTED_CALL_S = 21.0, 5000.0, 13.5
 
 
 def load_prev(paths):
@@ -29,67 +37,50 @@ def load_prev(paths):
     return out
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--bundle', required=True)
-    ap.add_argument('--experiment', required=True, help='name of the arms file in the bundle (e.g. arms.skill6.private.jsonl)')
-    ap.add_argument('--out', required=True, help='new directory for this stage')
-    ap.add_argument('--prev', nargs='*', default=[], help='sealed stage_outputs.private.jsonl of earlier stages')
-    ap.add_argument('--generator', default='Qwen35', help='Qwen35 | G0e | MOCK (engineering only)')
-    ap.add_argument('--adapter-identity', help='ADAPTER_IDENTITY.json of a trained G (adapted binding)')
-    ap.add_argument('--retrieval', choices=['bm25', 'dense'], default='dense')
-    ap.add_argument('--embed-cache', help='private embedding cache dir (dense)')
-    ap.add_argument('--gpu-seconds', type=float, default=3600., help='PROPOSED stage cap (not an approval)')
-    ap.add_argument('--dry-run', action='store_true', default=True, help='always: this command never runs a model')
-    ap.add_argument('--blind-seed', type=int, default=20261207)
-    a = ap.parse_args(argv)
+def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
+                retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None):
     t0 = time.monotonic()
-    out = Path(a.out)
+    out = Path(out)
     if out.exists():
         raise SystemExit('stage directory exists; stages are immutable')
-    man, files, _ = X.bundle(a.bundle)
-    if a.experiment not in files or files[a.experiment]['role'] != 'arms':
-        raise SystemExit('unknown experiment arms file')
-    arms = [RUN.parse_arm(r) for r in C.read_jsonl(files[a.experiment]['path'])]
-    tasks = {t.task_id: t for e in X.by_role(files, 'runtime').values() for t in C.load_runtime(e['path'])}
-    runtime_root = next(e['path'] for e in files.values() if e['role'] == 'history_root')
     cfg = AG.NACConfig()
-    mock = a.generator == 'MOCK'
+    mock = generator == 'MOCK'
     count, native = X.counter('whitespace' if mock else 'native')
     if mock:
         binding, spec = X.mock_binding(), None
         chat_ids = lambda msgs: [len(m['content'].split()) for m in msgs]
     else:
-        binding, spec = X.real_binding(a.generator, a.adapter_identity)
+        binding, spec = X.real_binding(generator, adapter_identity)
         chat_ids = native.chat_ids
     encoder = cache = None
-    if a.retrieval == 'dense':
+    if retrieval == 'dense':
         from metacom_pm.need_aware.agent.retrieval import BGEEncoder, EmbeddingCache
         import naa_agent as NA
         encoder = BGEEncoder(NA.BGE_PATH)
-        cache = EmbeddingCache(a.embed_cache or (out.parent / 'embed_cache'), 'bge-small-en-v1.5@5c38ec7c')
-    ctxs = X.contexts([tasks[t] for t in sorted({r['task_id'] for r in arms})], runtime_root, X.library(files), count,
-                      cfg, retrieval=a.retrieval, encoder=encoder, cache=cache)
-    prev = load_prev(a.prev)
+        cache = EmbeddingCache(embed_cache or (out.parent / 'embed_cache'), 'bge-small-en-v1.5@5c38ec7c')
+    need = sorted({r['task_id'] for r in arms})
+    ctxs = {}
+    for tid in need:
+        ctxs.update(X.contexts([tasks[tid]], runtime_root, lib_of(tid), count, cfg, retrieval=retrieval,
+                               encoder=encoder, cache=cache))
+    prev_out = load_prev(prev)
     from metacom_pm.need_aware.runtime import models as M
-    capacity = M.capacity
     rows, finished = [], []
     for spec_row in arms:
         ctx = ctxs[spec_row['task_id']]
         ctx.forced = RUN.forced_for(spec_row)
-        turn, req, cid = RUN.replay(ctx, spec_row, prev, cfg)
+        turn, req, cid = RUN.replay(ctx, spec_row, prev_out, cfg)
         if req is None:
-            finished.append((spec_row, turn))
-            continue
-        r = RUN.request_row(cid, dict(spec_row, _owner=ctx.owner_id), req, binding=binding, chat_ids=chat_ids,
-                            decode_for=X.decode_for(binding), capacity=capacity)
-        rows.append(r)
+            finished.append((spec_row, turn)); continue
+        rows.append(RUN.request_row(cid, dict(spec_row, _owner=ctx.owner_id), req, binding=binding, chat_ids=chat_ids,
+                                    decode_for=X.decode_for(binding), capacity=M.capacity))
     out.mkdir(parents=True)
-    stage = dict(run_version=RUN.RUN_VERSION, experiment=a.experiment, bundle_manifest_sha256=C.file_sha(
-        Path(a.bundle) / 'manifest.json'), prev=[dict(path=p, sha256=C.file_sha(p)) for p in a.prev],
-        generator=binding['label'], g_id=binding['g_id'], agent_config=asdict(cfg), agent_config_sha256=cfg.identity(),
-        retrieval=a.retrieval, arms=len(arms), pending=len(rows), finished=len(finished),
-        code_head=X.git('rev-parse', 'HEAD'), cpu_seconds=None, result_kind='mock' if mock else 'model')
+    stage = dict(run_version=RUN.RUN_VERSION, provenance=provenance or {}, prev=[dict(path=str(p), sha256=C.file_sha(p))
+                 for p in prev], generator=binding['label'], g_id=binding['g_id'], agent_config=asdict(cfg),
+                 agent_config_sha256=cfg.identity(), retrieval=retrieval, arms=len(arms), pending=len(rows),
+                 finished=len(finished), code_head=X.git('rev-parse', 'HEAD'), result_kind='mock' if mock else 'model',
+                 situation_basis=sorted({c.meta.get('situation_basis', '') for c in ctxs.values()}),
+                 visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())))
     if rows:
         from metacom_pm.need_aware.runtime import requests as Q
         from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
@@ -98,7 +89,7 @@ def main(argv=None):
         C.write_jsonl(out / 'requests.private.jsonl', rows)
         index = [{k: r.get(k) for k in ('logical_id', 'task_id', 'arm', 'model_label', 'request_sha256', 'status')}
                  | ({'duplicate_of': r['duplicate_of']} if 'duplicate_of' in r else {}) for r in rows]
-        caps = default_caps(dedupe['physical_unique'], gpu_seconds=a.gpu_seconds)
+        caps = default_caps(dedupe['physical_unique'], gpu_seconds=gpu_seconds)
         caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
         variants = {k: X.decode_for(binding)(k, n) for k, n in (('final', cfg.final_max_new_tokens),
                     ('plan', cfg.plan_max_new_tokens), ('review', cfg.review_max_new_tokens),
@@ -109,34 +100,42 @@ def main(argv=None):
             import naa_agent as NA
             ck = NA.checkpoint_headers(spec)
             if binding.get('adapter'):
-                ident = json.loads(Path(a.adapter_identity).read_text())
+                ident = json.loads(Path(adapter_identity).read_text())
                 ck = dict(ck, adapter=dict(path=ident['adapter_path'], sha256=ident['adapter_sha256'],
                                            config_sha256=ident['adapter_config_sha256']))
             checkpoints, runtime = {binding['label']: ck}, NA.runtime_pins()
         manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
-                        scope=f'NAC v1 {a.experiment} stage (pending calls of replayed turns)', nac_stage=stage,
+                        scope='NAC v1 stage: pending calls of replayed turns', nac_stage=stage,
                         model_order=[binding['label']], bindings={binding['label']: binding}, checkpoints=checkpoints,
                         runtime=runtime, caps=caps, counts=dedupe, decode=variants,
                         requests_file='requests.private.jsonl', requests_sha256=C.file_sha(out / 'requests.private.jsonl'),
                         requests=index)
         manifest['scope_sha256'] = C.sha({k: manifest[k] for k in ('requests_sha256', 'model_order', 'caps')})
         X.jdump(out / 'MANIFEST.json', manifest)
-        toks = Counter()
-        for r in rows:
-            toks[r['kind'] + ':input'] += len(r['input_ids']); toks[r['kind'] + ':max_new'] += r['decode']['max_new_tokens']
-            toks[r['kind'] + ':calls'] += 1
-        stage.update(manifest_sha256=manifest_sha256(manifest), counts=dedupe, token_budget=dict(toks),
+        ready = [r for r in rows if r['status'] == 'ready' and 'duplicate_of' not in r]
+        ins = [len(r['input_ids']) for r in ready]
+        worst = sum(len(r['input_ids']) / PREFILL_TOK_S + r['decode']['max_new_tokens'] / DECODE_TOK_S for r in ready)
+        stage.update(manifest_sha256=manifest_sha256(manifest), counts=dedupe,
+                     by_arm_kind=dict(Counter(r['arm'] for r in rows)),
+                     native_input_tokens=dict(total=sum(ins), p50=statistics.median(ins) if ins else None,
+                                              p95=sorted(ins)[int(.95 * (len(ins) - 1))] if ins else None,
+                                              max=max(ins) if ins else None),
                      capacity_exceeded=sum(r['status'] != 'ready' for r in rows),
-                     proposed_gpu_seconds_cap=a.gpu_seconds, status='READY_NOT_APPROVED')
+                     budget=dict(physical_calls=len(ready), expected_s=round(EXPECTED_CALL_S * len(ready)),
+                                 worst_s=round(worst), proposed_cap_s=gpu_seconds,
+                                 basis='expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = '
+                                       'prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only'),
+                     status='READY_NOT_APPROVED')
     else:
-        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding,
-                                   result_kind='mock' if mock else 'model') for s, t in finished]
+        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind='mock' if mock else 'model')
+                 for s, t in finished]
         C.write_jsonl(out / 'candidate_run.private.jsonl', cands)
-        traces = [dict(logical_id=RUN.logical(s['task_id'], s['arm'], s['generator']), trace=t.trace(),
-                       plan=t.plan_row()) for s, t in finished]
-        C.write_jsonl(out / 'traces.private.jsonl', traces)
+        C.write_jsonl(out / 'traces.private.jsonl',
+                      [dict(logical_id=s.get('logical_id') or RUN.logical(s['task_id'], s['arm'], s['generator']),
+                            task_id=s['task_id'], arm=s['arm'], trace=t.trace(), plan=t.plan_row(),
+                            final_messages=t.final_messages()) for s, t in finished])
         salt = secrets.token_hex(16)
-        packet, mapping, commit = RUN.blind_packet(cands, seed=a.blind_seed, salt=salt)
+        packet, mapping, commit = RUN.blind_packet(cands, seed=blind_seed, salt=salt)
         C.write_jsonl(out / 'blind_packet.for_A.jsonl', packet)
         held = out / 'B_HELD'
         held.mkdir()
@@ -146,8 +145,53 @@ def main(argv=None):
                      blind_commitment=commit, blind_packet_sha256=C.file_sha(out / 'blind_packet.for_A.jsonl'))
     stage['cpu_seconds'] = round(time.monotonic() - t0, 2)
     X.jdump(out / 'STAGE.json', stage)
-    print(json.dumps({k: stage.get(k) for k in ('status', 'pending', 'finished', 'manifest_sha256', 'blind_commitment')},
-                     indent=1))
+    print(json.dumps({k: stage.get(k) for k in ('status', 'pending', 'finished', 'manifest_sha256', 'budget',
+                                               'blind_commitment')}, indent=1))
+    return stage
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--a-requests', nargs='+', help="A logical request package(s) (for_b_*_requests_*), one runtime")
+    ap.add_argument('--a-runtime', help="A runtime package (for_b_runtime_* or for_b_*skill6_cases_*)")
+    ap.add_argument('--skill6', action='store_true', help='the runtime package is a skill6 cases package')
+    ap.add_argument('--bundle', help='B-format bundle (synthetic fixtures)')
+    ap.add_argument('--experiment', help='B-format: arms file name inside the bundle')
+    ap.add_argument('--out', required=True, help='new directory for this stage')
+    ap.add_argument('--prev', nargs='*', default=[], help='sealed stage_outputs.private.jsonl of earlier stages')
+    ap.add_argument('--generator', default='Qwen35', help='Qwen35 | G0e | MOCK (engineering only)')
+    ap.add_argument('--adapter-identity', help='ADAPTER_IDENTITY.json of a trained G (adapted binding)')
+    ap.add_argument('--retrieval', choices=['bm25', 'dense'], default='dense')
+    ap.add_argument('--embed-cache', help='private embedding cache dir (dense)')
+    ap.add_argument('--gpu-seconds', type=float, default=3600., help='PROPOSED stage cap (not an approval)')
+    ap.add_argument('--blind-seed', type=int, default=20261207)
+    a = ap.parse_args(argv)
+    kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
+              embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed)
+    if a.a_requests:
+        rt = AP.skill6_cases(a.a_runtime) if a.skill6 else AP.runtime(a.a_runtime)
+        arms, reqs = [], []
+        for path in a.a_requests:
+            req = AP.requests(path)
+            reqs.append(dict(path=str(path), manifest_sha256=req['manifest_sha256'], rows=len(req['rows'])))
+            arms += AP.arm_specs(req, rt, generator='G')
+        if len({r['logical_id'] for r in arms}) != len(arms):
+            raise SystemExit('logical ids repeat across request packages')
+        lib = rt.get('library')
+        prov = dict(a_requests=reqs, a_runtime=str(a.a_runtime), a_runtime_manifest_sha256=rt['manifest_sha256'],
+                    arms=dict(Counter(r['arm'] for r in arms)), tasks=len({r['task_id'] for r in arms}))
+        materialize(arms, rt['tasks'], rt['root'], lambda tid: lib, a.out, provenance=prov, **kw)
+        return 0
+    man, files, _ = X.bundle(a.bundle)
+    if a.experiment not in files or files[a.experiment]['role'] != 'arms':
+        raise SystemExit('unknown experiment arms file')
+    arms = [RUN.parse_arm(r) for r in C.read_jsonl(files[a.experiment]['path'])]
+    tasks = {t.task_id: t for e in X.by_role(files, 'runtime').values() for t in C.load_runtime(e['path'])}
+    root = next(e['path'] for e in files.values() if e['role'] == 'history_root')
+    lib = X.library(files)
+    materialize(arms, tasks, root, lambda tid: lib, a.out,
+                provenance=dict(bundle=str(a.bundle), experiment=a.experiment,
+                                bundle_manifest_sha256=C.file_sha(Path(a.bundle) / 'manifest.json')), **kw)
     return 0
 
 

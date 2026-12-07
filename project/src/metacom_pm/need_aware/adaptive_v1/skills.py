@@ -88,17 +88,16 @@ class CardLibrary:
         self.release_id = release_id
 
     def permitted(self, card, scope):
-        perm = scope.get('skill_permission') if scope else None
-        if perm is None or card['skill_id'] in set(scope.get('revoked_ids', ())):
-            return False, 'no_skill_permission' if perm is None else 'revoked'
+        """Host permission = allowed_scope.skill_ids (A admits status/rights per experiment at case review); the card's
+        own rights must still allow inference use, and a retired card is never delivered."""
+        if not scope or card['skill_id'] not in set(scope.get('skill_ids', ())):
+            return False, 'not_in_allowed_scope'
+        if card['skill_id'] in set(scope.get('revoked_source_ids', ())):
+            return False, 'revoked'
         if card['rights']['inference'] != 'allowed':
             return False, 'rights_inference_not_allowed'
-        statuses = perm.get('admit_statuses') or ['reviewed_research_skill']
-        if card['status'] not in statuses:
-            return False, 'status_not_admitted'
-        srcs = perm.get('permitted_skill_sources')
-        if srcs is not None and card['source_locator'] not in srcs:
-            return False, 'source_not_permitted'
+        if card['status'] == 'retired':
+            return False, 'retired'
         return True, None
 
     def catalog(self, scope, available_ids=None):
@@ -137,6 +136,55 @@ class CardLibrary:
         if tokens > budget:
             return None, dict(trace, delivered=False, reason='over_budget')
         return dict(skill_id=skill_id, reading_text=text), dict(trace, delivered=True)
+
+
+class TextLibrary:
+    """A's sealed method texts (skill6 controls, PR #88+): skill_id -> verbatim file already in the method-view format
+    (Use only when / Needs to know / Steps / Do not use when / Stop ... / Done well when / Allowed changes). Delivered
+    byte-for-byte after SKILL_HEADER; permission = allowed_scope.skill_ids; text SHA checked against A's controls."""
+
+    def __init__(self, entries, *, release_id='a-skill6-controls'):
+        self.entries = {}
+        import hashlib
+        for sid, e in entries.items():
+            if hashlib.sha256(e['text'].encode('utf-8')).hexdigest() != e['file_sha256']:
+                raise C.ContractError('skill text differs from its sealed file SHA: ' + sid)
+            self.entries[sid] = dict(e)
+        self.release_sha256 = digest(sorted((k, v['file_sha256']) for k, v in self.entries.items()))
+        self.release_id = release_id
+
+    def permitted(self, sid, scope):
+        if sid not in self.entries:
+            return False, 'unknown_skill'
+        if not scope or sid not in set(scope.get('skill_ids', ())):
+            return False, 'not_in_allowed_scope'
+        return True, None
+
+    def shortlist(self, query, scope, *, available_ids=None, top_k=3):
+        ids = [s for s in sorted(self.entries) if self.permitted(s, scope)[0]
+               and (available_ids is None or s in available_ids) and not self.entries[s].get('control')]
+        if not ids:
+            return dict(candidates=[], none_allowed=True, applicability='unknown', catalog_size=0,
+                        query_sha256=text_hash(query), release_sha256=self.release_sha256)
+        bm = _BM25({s: self.entries[s]['text'] for s in ids}, _GE2Config())
+        scores = {s: bm.score(s, query) for s in ids}
+        ranked = [s for s in sorted(ids, key=lambda s: (-scores[s], s)) if scores[s] > 0][:top_k]
+        return dict(candidates=[dict(skill_id=s, score=scores[s], family=None) for s in ranked], none_allowed=True,
+                    applicability='unknown', catalog_size=len(ids), query_sha256=text_hash(query),
+                    release_sha256=self.release_sha256)
+
+    def render(self, sid, scope, *, count_tokens, budget):
+        ok, why = self.permitted(sid, scope)
+        if not ok:
+            raise C.ContractError('skill not deliverable: ' + why)
+        e = self.entries[sid]
+        text = e['text'].strip()
+        tokens = count_tokens(text)
+        trace = dict(skill_id=sid, ref=e['ref'], file_sha256=e['file_sha256'], rendered_sha256=text_hash(text),
+                     tokens=tokens, budget=budget, applicability='unknown', control=e.get('control'))
+        if tokens > budget:
+            return None, dict(trace, delivered=False, reason='over_budget')
+        return dict(skill_id=sid, reading_text=text), dict(trace, delivered=True)
 
 
 class RCLibrary:

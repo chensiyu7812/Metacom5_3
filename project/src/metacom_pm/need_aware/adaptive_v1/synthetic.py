@@ -60,16 +60,17 @@ def write_runtime(root, *, cutoff=None, extra_history=()):
 
 
 def task_row(root, task_id, query, *, recent=(), extra_history=(), skill_ids=('k-stress-plan', 'k-generic', 'k-denied'),
-             max_level='L2', **scope_extra):
+             max_pre_calls=2, revoked=()):
+    """A's implemented nac-runtime-v1 allowlist (adaptive_v1_data.contracts.validate_runtime)."""
     ref, sha, cutoff = write_runtime(root, extra_history=extra_history)
+    ids = [f'{FAMILY}:m{i}' for i in range(cutoff)]
     return dict(schema_version='nac-runtime-v1', task_id=task_id, owner_id=OWNER, cutoff=cutoff, history_ref=ref,
-                history_sha256=sha, current_messages=[dict(m) for m in recent], user_query=query,
-                available_resource_catalog=dict(memory_records=cutoff, skill_ids=list(skill_ids)),
-                allowed_scope=dict(owner_id=OWNER, cutoff=cutoff,
-                                   skill_permission=dict(experiment='nac-syn',
-                                                         admit_statuses=['reviewed_research_skill', 'control_generic']),
-                                   **scope_extra),
-                budget=dict(max_level=max_level))
+                history_sha256=sha, current_messages=[dict(m) for m in recent] + [dict(role='user', content=query)],
+                user_query=query,
+                available_resource_catalog=dict(memory_available=True, skill_ids=sorted(skill_ids)),
+                allowed_scope=dict(owner_id=OWNER, cutoff=cutoff, source_ids=[i for i in ids if i not in revoked],
+                                   revoked_source_ids=list(revoked), skill_ids=sorted(skill_ids)),
+                budget=dict(max_evidence_expansions=1, max_pre_calls=max_pre_calls))
 
 
 QUERIES = dict(

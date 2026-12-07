@@ -28,7 +28,9 @@ def _naa_task(task, source_family):
 
 
 def resolve(task, runtime_root):
-    """-> (records, meta). Hash, owner, cutoff and scope enforced by the host; never by the model."""
+    """-> (records, meta). Hash, owner, cutoff and scope enforced by the host; never by the model.
+    meta['visible_ids'] = prefix records that ARE the visible dialogue turns (current_messages[:-1], verified equal by
+    role and exact text): they already reach every path as native chat turns and are never re-delivered as memory."""
     root = Path(runtime_root).resolve()
     path = (root / task.history_ref).resolve()
     if not path.is_relative_to(root):
@@ -68,20 +70,29 @@ def resolve(task, runtime_root):
         if obj.get('owner_id') != task.owner_id or not isinstance(fam, str):
             raise C.ContractError('history belongs to another owner')
         records = HistoryResolver(root).resolve(_naa_task(task, fam))
-        meta.update(dataset=obj.get('dataset', 'PersonaMem-v2'), source_family=fam,
+        meta.update(dataset=obj.get('dataset', 'nac-continuation'), source_family=fam,
                     format=obj.get('schema_version', 'naa-v1'))
+    ids = {r.source_id for r in records}
+    if not set(task.scope['source_ids']) <= ids:
+        raise C.ContractError('allowed_scope names source ids that the history does not hold')
+    k = len(task.current_messages) - 1
+    tail = records[-k:] if k else []
+    meta['visible_ids'] = ([r.source_id for r in tail] if k and len(tail) == k and
+                           [(r.speaker, r.original_text) for r in tail] ==
+                           [(m['role'], m['content']) for m in task.current_messages[:-1]] else [])
+    meta['visible_check'] = 'tail_equals_visible_dialogue' if meta['visible_ids'] or not k else 'visible_not_in_prefix'
     return apply_scope(records, task.scope), meta
 
 
 def apply_scope(records, scope):
-    """permitted_source_ids (list or 'all_prefix') and revoked ids -> excluded, recorded, never silently dropped."""
-    permitted = scope.get('permitted_source_ids', 'all_prefix')
-    revoked = set(scope.get('revoked_ids', ()))
+    """Records outside allowed_scope.source_ids, or revoked, -> excluded (hash kept), never silently dropped."""
+    permitted = set(scope['source_ids'])
+    revoked = set(scope.get('revoked_source_ids', ()))
     out = []
     for r in records:
         if r.owner_id != scope['owner_id'] or r.order >= scope['cutoff']:
             raise C.ContractError('record outside owner/cutoff scope')
-        if (permitted != 'all_prefix' and r.source_id not in permitted) or r.source_id in revoked:
+        if r.source_id not in permitted or r.source_id in revoked:
             out.append(EvidenceRecord(**{**r.to_dict(), 'validity': 'excluded'}))
         else:
             out.append(r)
@@ -89,10 +100,25 @@ def apply_scope(records, scope):
 
 
 def build_store(records, task, meta):
-    """Verbatim units only (MemoryWriter); 'excluded' records keep only their hash in store.excluded."""
+    """Verbatim units only (MemoryWriter). The visible dialogue tail is not stored (already in every prompt);
+    'excluded' records keep only their hash. Speaker framing: earlier assistant turns are presented to the Generator
+    as its own turns in the native dialogue, so the store uses the SAME_AGENT experimental assumption (recorded)."""
+    from ...rl1v3.semcap import identity as I
     w = MemoryWriter(dataset=meta['dataset'])
-    fam = meta['source_family']
-    return w.write(records, owner_id=task.owner_id, source_family=fam, cutoff=task.cutoff)
+    src = I.classify_source(meta['dataset'], assume_same_agent=True)
+    w.situation, w.basis = src.situation, src.basis
+    visible = set(meta.get('visible_ids', ()))
+    keep = [r for r in records if r.source_id not in visible]
+    if keep:
+        store = w.write(keep, owner_id=task.owner_id, source_family=meta['source_family'], cutoff=task.cutoff)
+    else:                                            # every prefix message is visible dialogue: an empty legal store
+        from ..memory.writer import MemoryStore, WRITER_VERSION, store_identity
+        store = MemoryStore(store_id='', writer_version=WRITER_VERSION, owner_id=task.owner_id,
+                            source_family=meta['source_family'], cutoff=task.cutoff, situation=w.situation,
+                            situation_basis=w.basis, units=[], excluded=[], constraints=[])
+        store.store_id = store_identity(store)
+    meta['situation_basis'] = src.basis
+    return store
 
 
 class EvidencePool:

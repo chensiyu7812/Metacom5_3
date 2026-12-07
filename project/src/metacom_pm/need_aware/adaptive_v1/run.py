@@ -25,7 +25,7 @@ from . import contracts as C
 
 RUN_VERSION = 'nac-run-v1'
 ARM_REQUIRED = ('task_id', 'arm', 'level', 'generator')
-ARM_OPTIONAL = ('forced',)
+ARM_OPTIONAL = ('forced', 'logical_id')
 KINDS = ('route', 'plan', 'review', 'final')
 NAC_TRAIN_APPROVAL = 'nac-train-approval-v1'
 
@@ -59,7 +59,7 @@ def forced_for(spec, refs_hint=None):
 
 def replay(ctx, spec, outputs, cfg=AG.NACConfig()):
     """-> (turn, next_request or None, next_call_id or None). outputs: call_id -> result dict incl. request_sha256."""
-    base = logical(ctx.task_id, spec['arm'], spec['generator'])
+    base = spec.get('logical_id') or logical(ctx.task_id, spec['arm'], spec['generator'])
     t = AG.Turn(ctx, spec['level'], cfg)
     i = 0
     while True:
@@ -117,7 +117,7 @@ def candidate_row(ctx, spec, turn, *, binding, result_kind, status=None):
     st = status or ('not_run' if final is None else 'completed' if final['finish_reason'] == 'eos'
                     else 'length' if final['finish_reason'] == 'length' else 'failed')
     msgs = turn.final_messages() if turn.stage in ('final', 'done') else None
-    row = dict(logical_id=logical(ctx.task_id, spec['arm'], spec['generator']),
+    row = dict(logical_id=spec.get('logical_id') or logical(ctx.task_id, spec['arm'], spec['generator']),
                request_sha256=final['request_sha256'] if final else None, task_id=ctx.task_id, arm=spec['arm'],
                generator_id=binding['g_id'], base=binding.get('base_g_id') or binding['g_id'],
                adapter_sha=(binding.get('adapter') or {}).get('adapter_sha256'),

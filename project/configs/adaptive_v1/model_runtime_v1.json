@@ -29,9 +29,24 @@
   "thinking": false
  },
  "generator_training": {
+  "buckets": {
+   "conditioned": "conditioned",
+   "memory": "memory",
+   "pair": "reply",
+   "protect": "protect",
+   "response": "reply",
+   "semantic": "semantic",
+   "skill": "skill"
+  },
   "defaults": {
-   "alpha": 0.25,
    "beta": 0.1,
+   "bucket_weights": {
+    "conditioned": 1.0,
+    "memory": 0.25,
+    "reply": 1.0,
+    "semantic": 0.25,
+    "skill": 1.0
+   },
    "dpo_beta": 0.1,
    "epochs": 2,
    "eps": 0.1,
@@ -107,7 +122,8 @@
     "pooled": true,
     "preserve": "replay"
    }
-  }
+  },
+  "pooled_baseline": "G-SFT = ordinary mixed SFT (sum NLL / sum target tokens over every row) kept as the fair baseline"
  },
  "levels": [
   "L0",
@@ -159,6 +175,8 @@
   "features": "router.FEATURES (visible request / recent / inventory / budget only)",
   "selection": "minimal adequate path: cheapest legal; costlier only if (Q - lam C) gain >= tau and R <= delta"
  },
+ "runtime_schema": "A's implemented nac-runtime-v1 allowlist (allowed_scope source_ids/revoked_source_ids/skill_ids; catalog memory_available/skill_ids; budget max_evidence_expansions/max_pre_calls)",
  "schema": "nac-model-runtime-v1",
- "status": "configuration proposal; NOT an approval. Every model run / training needs its own researcher-bound approval."
+ "status": "configuration proposal; NOT an approval. Every model run / training needs its own researcher-bound approval.",
+ "visible_dialogue_rule": "history prefix records equal to current_messages[:-1] are not re-delivered as memory"
 }

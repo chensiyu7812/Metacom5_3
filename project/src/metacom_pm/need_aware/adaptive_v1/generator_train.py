@@ -32,7 +32,11 @@ from . import contracts as C
 from . import policy_loss as PL
 
 GEN_TRAINER_VERSION = 'nac-generator-trainer-v1'
-BUCKET_OF = dict(response='resp', memory='resp', skill='resp', pair='resp', semantic='ground', protect='preserve')
+# Separate supervision objects (researcher 12-07 s3): each bucket has its own family weights, token normalisation and
+# logged tokens/loss; pooled SFT (the fair ordinary baseline) ignores the buckets.
+BUCKET_OF = dict(semantic='semantic', memory='memory', response='reply', pair='reply', skill='skill',
+                 conditioned='conditioned', protect='protect')
+BUCKETS = ('reply', 'conditioned', 'skill', 'semantic', 'memory', 'protect')
 METHODS = {
     'G-SFT': dict(pooled=True, family_weighting=False, pair=False, group=False, preserve='replay', dpo=False),
     'G-SFT+pair': dict(pooled=True, family_weighting=False, pair=True, group=False, preserve='replay', dpo=False),
@@ -41,7 +45,8 @@ METHODS = {
     'G-adapt-kl': dict(pooled=False, family_weighting=True, pair=True, group=True, preserve='kl', dpo=False),
     'G-dpo': dict(pooled=True, family_weighting=False, pair=False, group=False, preserve='replay', dpo=True),
 }
-DEFAULT_CFG = dict(alpha=0.25, beta=0.1, gamma=0.1, lam_change=0.1, lam_keep=0.1, margin=0.2, eps=0.1, eta=1.0,
+DEFAULT_CFG = dict(bucket_weights=dict(reply=1.0, conditioned=1.0, skill=1.0, semantic=0.25, memory=0.25),
+                   beta=0.1, gamma=0.1, lam_change=0.1, lam_keep=0.1, margin=0.2, eps=0.1, eta=1.0,
                    dpo_beta=0.1, learning_rate=1e-4, weight_decay=0.0, gradient_accumulation=16, epochs=2,
                    warmup_ratio=0.05, seed=17, max_train_sequence=12000,
                    lora=dict(suffixes=['q_proj', 'v_proj', 'in_proj_qkv'], r=8, alpha=16, dropout=0.0))
@@ -140,8 +145,8 @@ def step_coefficients(step_rows, meta, edges, deltas, cfg, *, ref=None):
         for i in ids:
             w_nll[i] = 1.0 / denom
     else:
-        lam = dict(resp=1.0, ground=cfg['alpha'], preserve=cfg['beta'] if obj['preserve'] == 'replay' else 0.0)
-        for b in ('resp', 'ground', 'preserve'):
+        lam = dict(cfg['bucket_weights'], protect=cfg['beta'] if obj['preserve'] == 'replay' else 0.0)
+        for b in BUCKETS:
             members = [i for i in ids if meta[i]['bucket'] == b]
             if not members:
                 continue
@@ -294,7 +299,16 @@ def train_generator(model, epochs_steps, meta, edges, cfg, *, guard, device='cpu
             sink.close()
     stop = stop or 'epochs_done'
     applied = [e for e in log if e.get('applied')]
+    tot = {}
+    for e in applied:
+        for bk, v in (e['parts'].get('buckets') or {}).items():
+            t = tot.setdefault(bk, dict(rows=0, target_tokens=0, nll_sum=0.0, weighted=0.0))
+            for k in t:
+                t[k] += v[k]
+    for t in tot.values():
+        t['mean_token_nll'] = t['nll_sum'] / max(1, t['target_tokens'])
     return dict(version=GEN_TRAINER_VERSION, method=cfg['method'], objective=obj, steps=step, planned_steps=planned,
+                buckets=tot,
                 approved_steps=max_steps, complete=stop in ('epochs_done', 'max_steps') and step == max_steps == planned,
                 stop=stop, seconds=round(guard.elapsed(), 3), forwards=dict(fw), smoke=smoke, log=log,
                 cfg={k: v for k, v in cfg.items()},
@@ -330,7 +344,7 @@ def accumulate_step(model, group, meta, edges, cfg, *, guard, device, fw=None):
     w_nll, coef, parts = step_coefficients(rows, meta, edges, deltas, cfg, ref=ref or None)
     nll_part, kl_part = 0., 0.
     kl_vals = []
-    pres = [e for e in group if meta[e['example_id']]['bucket'] == 'preserve']
+    pres = [e for e in group if meta[e['example_id']]['bucket'] == 'protect']
     kl_w = PL.family_weights([meta[e['example_id']]['family'] for e in pres]) if pres else []
     kl_norm = sum(kl_w) or 1.0
     for e in group:                                                # pass 2
@@ -339,11 +353,15 @@ def accumulate_step(model, group, meta, edges, cfg, *, guard, device, fw=None):
         nll, lp = T._reply_logp(model, e['chosen'], device)
         loss = w_nll.get(i, 0.) * nll
         nll_part += float(loss)
+        bk = meta[i]['bucket']
+        per = parts.setdefault('buckets', {}).setdefault(bk, dict(rows=0, target_tokens=0, nll_sum=0.0, weighted=0.0))
+        per['rows'] += 1; per['target_tokens'] += e['chosen'].target_tokens
+        per['nll_sum'] += float(nll); per['weighted'] += float(loss)
         if (i, 'c') in coef:
             loss = loss + coef[(i, 'c')] * lp
         if (i, 'c_sum') in coef:
             loss = loss + coef[(i, 'c_sum')] * (-nll)
-        if obj['preserve'] == 'kl' and meta[i]['bucket'] == 'preserve':
+        if obj['preserve'] == 'kl' and meta[i]['bucket'] == 'protect':
             kl = _kl_to_reference(model, e['chosen'], device)
             kl_vals.append(float(kl))
             kterm = cfg['beta'] * kl_w[pres.index(e)] / kl_norm * kl

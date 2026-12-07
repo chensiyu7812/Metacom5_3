@@ -93,7 +93,8 @@ def contexts(tasks, runtime_root, lib, count, cfg, *, retrieval='bm25', encoder=
         out[t.task_id] = AG.Context(task_id=t.task_id, owner_id=t.owner_id, query=t.user_query, recent=t.recent(),
                                     situation=store.situation, count_tokens=count, store=store, pool=pool, meta=meta,
                                     library=lib, scope=t.scope, available_skill_ids=t.catalog.get('skill_ids'),
-                                    max_level=t.budget.get('max_level', 'L2'), observation_sha=t.observation_sha)
+                                    max_level=t.max_level, observation_sha=t.observation_sha,
+                                    max_expansions=t.budget['max_evidence_expansions'])
     return out
 
 

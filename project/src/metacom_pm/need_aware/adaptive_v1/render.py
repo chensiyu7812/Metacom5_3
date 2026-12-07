@@ -17,6 +17,12 @@ TEMPLATE = 'v2'
 REQUEST_HEADER = 'Current request from the user:\n'
 
 
+def skill_block(skill):
+    """A's sealed method texts already begin with the common header: never duplicate it, never alter the text."""
+    text = skill['reading_text']
+    return text if text.startswith(K.SKILL_HEADER) else K.SKILL_HEADER + '\n' + text
+
+
 def system_prompt(situation):
     return CMP.system_prompt(situation, TEMPLATE)
 
@@ -29,7 +35,7 @@ def final_messages(situation, recent, query, *, state_text=None, records_text=No
     if records_text:
         parts.append(records_text)
     if skill is not None:
-        parts.append(K.SKILL_HEADER + '\n' + skill['reading_text'])
+        parts.append(skill_block(skill))
     if plan_text:
         parts.append(plan_text)
     elif guidance:
@@ -47,7 +53,7 @@ def plan_messages(situation, recent, query, *, records_text, skill=None, state_t
     """L2 pre-call 1 = state lines + plan lines in ONE call (counted as one model call)."""
     body = [records_text]
     if skill is not None:
-        body.append(K.SKILL_HEADER + '\n' + skill['reading_text'])
+        body.append(skill_block(skill))
     if state_text:
         body.append(state_text)
     body.append('Current request (label NOW):\n' + query)
@@ -62,7 +68,7 @@ def review_messages(situation, recent, query, *, records_text, extra_text, first
     if extra_text:
         body.append(extra_text)
     if skill is not None:
-        body.append(K.SKILL_HEADER + '\n' + skill['reading_text'])
+        body.append(skill_block(skill))
     body.append('Current request (label NOW):\n' + query)
     body.append('Your first plan:\n' + (first_plan_text or '(empty)'))
     body.append(B.REVIEW_FORMAT + '\n\n' + B.PLAN_FORMAT.split('\n', 1)[1])

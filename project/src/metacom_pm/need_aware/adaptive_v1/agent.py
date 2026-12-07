@@ -71,6 +71,7 @@ class Context:
     max_level: str = 'L2'
     observation_sha: str = ''
     forced: dict = field(default_factory=dict)   # diagnostic arms only: evidence_ids / skill_id / state / plan
+    max_expansions: int = 1                       # runtime budget.max_evidence_expansions (0 or 1)
 
 
 def memory_query(ctx):
@@ -113,20 +114,39 @@ class Turn:
 
     # ------------------------------------------------------------------ deterministic resource stage
     def _resources(self):
+        """Fixed legal recall per resource class; diagnostic arms may FORCE a resource (A-named legal evidence, a named
+        skill text, a reviewed state, a written plan) -- legality is still enforced, and a forced resource replaces
+        only its own class (e.g. skill6 D/E/F force the method while memory keeps the fixed B1 recall)."""
         ctx, cfg = self.ctx, self.cfg
+        fz = dict(ctx.forced or {})
+        bad = set(fz) - {'evidence_ids', 'skill_id', 'state', 'plan'}
+        if bad:
+            raise C.ContractError('forced resources: ' + ','.join(sorted(bad)))
         units = []
-        fz = ctx.forced or {}
-        if fz:
-            return self._forced_resources(fz)
-        if NEEDS_M[self.level]:
+        if 'evidence_ids' in fz:
+            by = ctx.store.by_id()
+            excluded = {x['source_id'] for x in ctx.store.excluded}
+            for i in fz['evidence_ids']:
+                if i not in by or i in excluded:
+                    raise C.ContractError('forced evidence is not a legal record of this task: ' + i)
+            units = sorted((by[i] for i in fz['evidence_ids']), key=lambda u: u.order)
+        elif NEEDS_M[self.level]:
             self.packed, self.mstats = ctx.pool.read(memory_query(ctx), ctx.store)
             self.retrieval_calls += 1
             units = list(self.packed.units)
-            if not units and self.level in ('L1M',):
+            if not units and self.level == 'L1M':
                 self.fallbacks.append('memory_recall_empty'); self.level = 'L0'
             elif not units and self.level == 'L1MK':
                 self.fallbacks.append('memory_recall_empty'); self.level = 'L1K'
-        if NEEDS_K[self.level]:
+        if fz.get('skill_id'):
+            if not NEEDS_K[self.level]:
+                raise C.ContractError('a forced skill on a level without K')
+            self.skill, self.skill_trace = ctx.library.render(fz['skill_id'], ctx.scope, count_tokens=ctx.count_tokens,
+                                                              budget=cfg.skill_budget)
+            if self.skill is None:
+                raise C.ContractError('forced skill over budget (refused, not silently dropped)')
+            self.skill_trace = dict(self.skill_trace, forced=True)
+        elif NEEDS_K[self.level]:
             self.skill, self.skill_trace = K.select(
                 ctx.library, K.skill_query(ctx.query, ctx.recent), ctx.scope, available_ids=ctx.available_skill_ids,
                 count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
@@ -141,7 +161,7 @@ class Turn:
             if units else (None, {})
         self.new_claims = list((rule or {}).get('claims', []))
         merged, _ = S.update(ctx.cached_claims or [], self.new_claims)
-        self.withheld = AP.revoked_units(units, dict(claims=merged)) if cfg.withhold_revoked else []
+        self.withheld = AP.revoked_units(units, dict(claims=merged)) if (cfg.withhold_revoked and 'evidence_ids' not in fz) else []
         self.units = [u for u in units if u not in self.withheld]
         self.refs = EV.stable_refs(self.units)
         self.records_text, _ = EV.record_lines(self.units, ctx.meta, self.refs) if self.units else (None, {})
@@ -151,44 +171,14 @@ class Turn:
                           slow_refs=[c['claim_id'] for c in ctx.cached_claims or []], claims=merged,
                           source_status={}, parser_status='rule' if rule else 'none', model_id='host_rules',
                           version=S.STATE_VERSION)
-        self.state = base_state if self.level != 'L0' else None
-        self.stage = 'p1' if self.level == 'L2' else 'final'
-
-    def _forced_resources(self, fz):
-        """Attribution / skill-control arms: host-provided legal evidence, a named skill card, a reviewed state or a
-        written plan. Legality (owner, cutoff, exclusion, skill permission) is still enforced; never an autonomous test
-        input."""
-        ctx = self.ctx
-        allowed = {'evidence_ids', 'skill_id', 'state', 'plan'}
-        if set(fz) - allowed:
-            raise C.ContractError('forced resources: ' + ','.join(sorted(set(fz) - allowed)))
-        units = []
-        if 'evidence_ids' in fz:
-            by = ctx.store.by_id()
-            excluded = {x['source_id'] for x in ctx.store.excluded}
-            for i in fz['evidence_ids']:
-                if i not in by or i in excluded:
-                    raise C.ContractError('forced evidence is not a legal record of this task: ' + i)
-            units = sorted((by[i] for i in fz['evidence_ids']), key=lambda u: u.order)
-        if fz.get('skill_id'):
-            self.skill, self.skill_trace = ctx.library.render(fz['skill_id'], ctx.scope, count_tokens=ctx.count_tokens,
-                                                              budget=self.cfg.skill_budget)
-            if self.skill is None:
-                raise C.ContractError('forced skill over budget')
-        self.packed = None
-        self.withheld, self.units, self.new_claims = [], units, []
-        self.refs = EV.stable_refs(units)
-        self.records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
         if fz.get('state') is not None:
-            self.state = C.validate_state(dict(fz['state']), delivered_ids=[u.unit_id for u in units])
+            base_state = C.validate_state(dict(fz['state']), delivered_ids=[u.unit_id for u in self.units])
+        self.state = base_state if self.level != 'L0' else None
+        if fz.get('plan') is not None:
+            self.plan, self.forced_plan = fz['plan'], True
+            self.stage = 'final'
         else:
-            self.state = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha=ctx.observation_sha,
-                              fast=dict(goal='unknown', situation='unknown', affect='unknown', need=[], readiness='unknown',
-                                        constraints=[], gaps=[], unknowns=[]), slow_refs=[], claims=[], source_status={},
-                              parser_status='none', model_id='none', version=S.STATE_VERSION) if units or self.skill else None
-        self.plan = fz.get('plan')
-        self.forced_plan = self.plan is not None
-        self.stage = 'final'
+            self.stage = 'p1' if self.level == 'L2' else 'final'
 
     # ------------------------------------------------------------------ request / feed protocol
     def next_request(self):
@@ -265,7 +255,7 @@ class Turn:
         self.plan = None if (self.plan_receipt['empty'] or result.get('finish_reason') != 'eos') else plan
         if self.plan is None:
             self.fallbacks.append('plan_unusable_fallback_to_records')
-        more = (self.plan or {}).get('more')
+        more = (self.plan or {}).get('more') if ctx.max_expansions > 0 else None
         if more and more[0] == 'memory' and ctx.pool is not None and ctx.store is not None:
             q = (more[1] or '') + '\n' + ctx.query
             self.extra, info = ctx.pool.expand(q, [u.unit_id for u in self.units] +

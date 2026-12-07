@@ -1,0 +1,125 @@
+"""Adapter for A's sealed packages (adaptive_v1_data.artifacts.seal, nac-manifest-v1).
+
+B verifies ONLY files whose audience is for B (B_runtime / B_prepare_only / B_host_only / B_training / B_train_host)
+or public_sanitized; A_only files (norms, reviews, ratings) are listed but never opened or hashed. Logical requests
+keep A's logical_id so every B output joins A's population without a re-keying step. A request whose runtime_sha256
+differs from the canonical digest of the runtime row it names is refused (no silent rebinding).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import contracts as C
+from . import skills as K
+
+B_AUDIENCES = ('B_runtime', 'B_prepare_only', 'B_host_only', 'B_training', 'B_train_host', 'public_sanitized')
+
+# A's arm names (adaptive_v1_data.requests.ARMS) -> B path level + forced host resources.
+SKILL6 = {'A_context': ('L0', None), 'B_memory': ('L1M', None), 'C_skill': ('L1K', 'matched'),
+          'D_memory_skill': ('L1MK', 'matched'), 'E_memory_generic': ('L1MK', 'generic'),
+          'F_memory_mismatched': ('L1MK', 'mismatched')}
+GENERIC_ID = 'control:nac-generic-v1'
+LEVEL_ARMS = ('L0', 'L1M', 'L1K', 'L1MK', 'L2')
+
+
+def verify(root):
+    """-> (manifest, {rel: absolute path} of B-readable files, [A_only rels never opened])."""
+    root = Path(root).resolve()
+    man = json.loads((root / 'manifest.json').read_text())
+    if man.get('schema_version') != 'nac-manifest-v1' or man.get('no_run') is not True:
+        raise C.ContractError('not an A nac-manifest-v1 no_run package: ' + str(root))
+    readable, a_only = {}, []
+    for rel, ident in man['files'].items():
+        if ident.get('audience') not in B_AUDIENCES:
+            a_only.append(rel); continue
+        p = (root / rel).resolve()
+        if not p.is_relative_to(root) or (root / rel).is_symlink():
+            raise C.ContractError('unsafe package path ' + rel)
+        if p.stat().st_size != ident['bytes'] or C.file_sha(p) != ident['sha256']:
+            raise C.ContractError('A package file differs from its seal: ' + rel)
+        if ident.get('rows') is not None:
+            n = sum(1 for x in p.read_text().split('\n') if x.strip())
+            if n != ident['rows']:
+                raise C.ContractError('A package row count differs: ' + rel)
+        readable[rel] = p
+    return man, readable, a_only
+
+
+def rows(path):
+    return [json.loads(x) for x in Path(path).read_text().split('\n') if x.strip()]
+
+
+def runtime(root):
+    man, files, _ = verify(root)
+    tasks = {}
+    for t in (C.parse_runtime(r) for r in rows(files['runtime.private.jsonl'])):
+        if t.task_id in tasks:
+            raise C.ContractError('duplicate runtime task ' + t.task_id)
+        tasks[t.task_id] = t
+    return dict(root=Path(root), manifest_sha256=C.file_sha(Path(root) / 'manifest.json'), tasks=tasks, files=files)
+
+
+def requests(root):
+    man, files, _ = verify(root)
+    rs = rows(files['logical_requests.private.jsonl'])
+    if len({r['logical_id'] for r in rs}) != len(rs):
+        raise C.ContractError('duplicate logical_id')
+    return dict(root=Path(root), manifest_sha256=C.file_sha(Path(root) / 'manifest.json'), rows=rs,
+                parent=man['metadata'].get('parent_manifest_sha256'))
+
+
+def skill6_cases(root):
+    """Runtime + per-case arm resources + the text library (matched / generic / mismatched)."""
+    pkg = runtime(root)
+    files = pkg['files']
+    controls = {c['skill_id']: c for c in rows(files['controls.host.private.jsonl'])}
+    cases = {c['task_id']: c for c in rows(files['skill6_cases.host.private.jsonl'])}
+    entries = {}
+    for sid, c in controls.items():
+        entries[sid] = dict(ref=c['matched_ref'], file_sha256=c['matched_sha256'],
+                            text=files[c['matched_ref']].read_text(encoding='utf-8'), control=None)
+        g = c['generic_ref']
+        entries[GENERIC_ID] = dict(ref=g, file_sha256=c['generic_sha256'], text=files[g].read_text(encoding='utf-8'),
+                                   control='generic')
+    lib = K.TextLibrary(entries)
+    for tid, case in cases.items():
+        t = pkg['tasks'][tid]
+        if case['runtime_sha256'] != t.digest:
+            raise C.ContractError('skill6 case does not bind its runtime row: ' + tid)
+        want = {'matched': controls[case['matched_skill_id']]['matched_ref'], 'generic': controls[case['matched_skill_id']]['generic_ref'],
+                'mismatched': controls[case['mismatched_skill_id']]['matched_ref']}
+        for arm, (_, kind) in SKILL6.items():
+            refs = case['arm_resources'][arm]
+            if (kind is None and refs) or (kind is not None and refs != [want[kind]]):
+                raise C.ContractError(f'skill6 arm resources differ from controls: {tid} {arm}')
+    pkg.update(cases=cases, controls=controls, library=lib)
+    return pkg
+
+
+def arm_specs(req_pkg, rt_pkg, *, generator='G0'):
+    """A logical rows -> B arm specs (level + forced resources), runtime binding checked row by row."""
+    out = []
+    for r in req_pkg['rows']:
+        t = rt_pkg['tasks'].get(r['task_id'])
+        if t is None:
+            raise C.ContractError('request names a task absent from the runtime package: ' + r['task_id'])
+        if r['runtime_sha256'] != t.digest:
+            raise C.ContractError('request runtime_sha256 differs from the runtime row: ' + r['logical_id'])
+        if r['status'] != 'NOT_RUN':
+            raise C.ContractError('A request is not NOT_RUN: ' + r['logical_id'])
+        arm = r['arm']
+        if arm in SKILL6:
+            level, kind = SKILL6[arm]
+            forced = {}
+            if kind is not None:
+                case = rt_pkg['cases'][t.task_id]
+                forced['skill_id'] = (case['matched_skill_id'] if kind == 'matched' else GENERIC_ID if kind == 'generic'
+                                      else case['mismatched_skill_id'])
+        elif arm in LEVEL_ARMS:
+            level, forced = arm, {}
+        else:
+            raise C.ContractError('arm not yet wired in this adapter: ' + arm)
+        out.append(dict(task_id=t.task_id, arm=arm, level=level, generator=generator, logical_id=r['logical_id'],
+                        forced=forced))
+    return out

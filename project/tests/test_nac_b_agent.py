@@ -23,7 +23,7 @@ def ctx_for(tmp_path, query=F.QUERIES['x'], *, library=True, **kw):
     return AG.Context(task_id=task.task_id, owner_id=task.owner_id, query=task.user_query, recent=task.recent(),
                       situation=store.situation, count_tokens=F.count_tokens, store=store, pool=pool, meta=meta,
                       library=lib, scope=task.scope, available_skill_ids=task.catalog['skill_ids'],
-                      max_level=task.budget['max_level'], observation_sha=task.observation_sha), task, store
+                      max_level=task.max_level, observation_sha=task.observation_sha), task, store
 
 
 # ------------------------------------------------------------------ contracts / scope
@@ -34,6 +34,12 @@ def test_runtime_contract_refuses_gold_like_keys_and_foreign_scope(tmp_path):
     with pytest.raises(C.ContractError):
         C.parse_runtime(bad)
     bad = json.loads(json.dumps(row)); bad['budget'] = dict(max_level='L2', expected_level='L1M')
+    with pytest.raises(C.ContractError):
+        C.parse_runtime(bad)
+    bad = json.loads(json.dumps(row)); bad['current_messages'][-1]['content'] = 'something else'
+    with pytest.raises(C.ContractError):
+        C.parse_runtime(bad)
+    bad = json.loads(json.dumps(row)); bad['allowed_scope']['revoked_source_ids'] = [bad['allowed_scope']['source_ids'][0]]
     with pytest.raises(C.ContractError):
         C.parse_runtime(bad)
     bad = json.loads(json.dumps(row)); bad['allowed_scope']['owner_id'] = 'other'
@@ -60,7 +66,9 @@ def test_history_hash_owner_future_and_revocation(tmp_path):
     tampered = dict(row, history_sha256='0' * 64)
     with pytest.raises(C.ContractError):
         EV.resolve(C.parse_runtime(tampered), tmp_path)
-    rev = C.parse_runtime(dict(row, allowed_scope=dict(row['allowed_scope'], revoked_ids=[recs[5].source_id])))
+    rid = recs[5].source_id
+    rev = C.parse_runtime(dict(row, allowed_scope=dict(row['allowed_scope'], revoked_source_ids=[rid],
+                                                       source_ids=[i for i in row['allowed_scope']['source_ids'] if i != rid])))
     recs2, _ = EV.resolve(rev, tmp_path)
     store = EV.build_store(recs2, rev, meta)
     assert recs[5].source_id not in store.by_id() and store.excluded[0]['source_id'] == recs[5].source_id
@@ -174,6 +182,16 @@ def test_L1_subarms_deliver_only_their_resource(tmp_path, level, mem, skill):
         assert t.skill['skill_id'] == 'k-stress-plan' and 'k-stress-plan' not in body   # no ids to the Generator
     assert 'k-denied' not in json.dumps(t.trace()['skill'] or {})                      # rights deny inference
     C.validate_plan(t.plan_row())
+
+
+def test_visible_dialogue_tail_is_not_redelivered_as_memory(tmp_path):
+    from metacom_pm.need_aware.adaptive_v1 import synthetic as SY
+    tail = [dict(role=r, content=t) for r, t, _, _ in SY.HISTORY[-2:]]
+    task = C.parse_runtime(F.task_row(tmp_path, 't1', F.QUERIES['x'], recent=tail))
+    recs, meta = EV.resolve(task, tmp_path)
+    assert meta['visible_ids'] == [r.source_id for r in recs[-2:]]
+    store = EV.build_store(recs, task, meta)
+    assert not set(meta['visible_ids']) & set(store.by_id()) and len(store.units) == len(recs) - 2
 
 
 def test_L1_fallbacks_are_recorded_not_invented(tmp_path):
