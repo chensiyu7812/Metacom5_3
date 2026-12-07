@@ -37,6 +37,8 @@ def main(command=None):
     elif command=="analyze":
         parser.add_argument("--ratings",type=Path,required=True,help="sealed locked ratings directory")
         parser.add_argument("--map",type=Path,required=True);parser.add_argument("--release",type=Path,required=True)
+        parser.add_argument("--b-exchange",type=Path,help="sealed B packet import using its prior salted commitment")
+        parser.add_argument("--b-salt",type=Path,help="B-released SALT.private.json; used only with --b-exchange")
         parser.add_argument("--population",type=Path,required=True);parser.add_argument("--reviewer",required=True)
         parser.add_argument("--ours",required=True);parser.add_argument("--baseline",required=True)
         parser.add_argument("--replicates",type=int,default=10000)
@@ -85,7 +87,13 @@ def main(command=None):
     elif command=="analyze":
         from .evaluation import released_mapping,paired
         from .statistics import risk_summary,agreement,holm
-        mapping=released_mapping(args.ratings,args.map,args.release)
+        if bool(args.b_exchange) != bool(args.b_salt):
+            raise ValueError("--b-exchange and --b-salt must be supplied together")
+        if args.b_exchange:
+            from .b_exchange import released_b_mapping
+            mapping=released_b_mapping(args.ratings,args.b_exchange,args.map,args.b_salt,args.release)
+        else:
+            mapping=released_mapping(args.ratings,args.map,args.release)
         all_ratings=readl(args.ratings/"ratings.private.jsonl")
         ratings=[r for r in all_ratings if r["reviewer_id"]==args.reviewer]
         labels={}
@@ -122,7 +130,8 @@ def main(command=None):
             values=json.loads(args.secondary_pvalues.read_text())
             put(out/"secondary_holm.json",dict(planned_family=len(values),observed_tests=sum(v is not None for v in values.values()),
                 raw=values,adjusted=holm(values),scope='Declared secondary family only; primary comparison is separate.'))
-        paths={k:getattr(args,k) for k in ('map','release','population','weights','rating_assignments','secondary_pvalues')}
+        paths={k:getattr(args,k) for k in ('map','release','population','weights','rating_assignments','secondary_pvalues','b_salt')}
+        if args.b_exchange:paths['b_exchange_manifest']=args.b_exchange/'manifest.json'
         put(out/"analysis_bindings.json",dict(files={k:file_sha(v) for k,v in paths.items() if v is not None},
             locked_ratings_manifest_sha256=file_sha(args.ratings/'manifest.json'),reviewer=args.reviewer,
             ours=args.ours,baseline=args.baseline,replicates=args.replicates,seed=20261207,
