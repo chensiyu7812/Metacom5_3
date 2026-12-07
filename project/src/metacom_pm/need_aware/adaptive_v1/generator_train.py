@@ -95,11 +95,18 @@ def compile_data(fit_rows, groups=(), *, forbidden_families=()):
             edges.append(dict(kind=e['kind'], a=fa, b=fb, family_id=g['family_id']))
     reader = [C.fit_to_reader(r) for r in rows]
     T.validate_reply(reader)
+    seen = set()
+    nll_first = {}
+    for r in rows:                     # one chosen under one input carries ONE NLL term, however many rejected it has
+        k = digest([r['messages'], r['chosen']])
+        nll_first[r['fit_id']] = k not in seen
+        seen.add(k)
     meta = {r['fit_id']: dict(bucket=BUCKET_OF[r['task_type']], family=r['family_id'], task_type=r['task_type'],
-                              ranked=bool(r['rejected'])) for r in rows}
+                              ranked=bool(r['rejected']), nll=nll_first[r['fit_id']]) for r in rows}
     summary = dict(rows=len(rows), families=len({r['family_id'] for r in rows}),
                    task_types=dict(Counter(r['task_type'] for r in rows)), pairs=sum(bool(r['rejected']) for r in rows),
                    edges=dict(Counter(e['kind'] for e in edges)), edges_skipped=dict(skipped),
+                   nll_duplicates_ranking_only=sum(not v for v in nll_first.values()),
                    fit_rows_sha256=digest(rows), groups_sha256=digest(list(groups)))
     return reader, meta, edges, summary
 
@@ -143,14 +150,15 @@ def step_coefficients(step_rows, meta, edges, deltas, cfg, *, ref=None):
     tok = {r['example_id']: r['_target_tokens'] for r in step_rows}
     w_nll = {}
     parts = {}
+    nll_ids = [i for i in ids if meta[i].get('nll', True)]
     if obj['pooled']:
-        denom = sum(tok[i] for i in ids)
-        for i in ids:
+        denom = sum(tok[i] for i in nll_ids)
+        for i in nll_ids:
             w_nll[i] = 1.0 / denom
     else:
         lam = dict(cfg['bucket_weights'], protect=cfg['beta'] if obj['preserve'] == 'replay' else 0.0)
         for b in BUCKETS:
-            members = [i for i in ids if meta[i]['bucket'] == b]
+            members = [i for i in nll_ids if meta[i]['bucket'] == b]
             if not members:
                 continue
             fw = PL.family_weights([meta[i]['family'] for i in members]) if obj['family_weighting'] else [1.0] * len(members)

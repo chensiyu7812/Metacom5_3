@@ -393,3 +393,16 @@ def test_task_split_sft_has_no_pair_or_group_terms():
     assert not o['pair'] and not o['group'] and o['family_weighting'] and not o['pooled'] and o['preserve'] == 'replay'
     # identical rows / packing to the pooled baseline: only the objective differs
     assert set(G.METHODS['G-SFT']) == set(o)
+
+
+def test_duplicate_chosen_under_same_input_gets_one_nll_term():
+    from metacom_pm.need_aware.adaptive_v1 import generator_train as G
+    rows, _ = fit_rows()
+    r0 = next(r for r in rows if r['rejected'])
+    dup = dict(r0, fit_id=r0['fit_id'] + '-dup', rejected=['another worse reply'])
+    reader, meta, _, summ = G.compile_data(rows + [dup], [])
+    assert summ['nll_duplicates_ranking_only'] == 1 and meta[dup['fit_id']]['nll'] is False and meta[r0['fit_id']]['nll']
+    cfg = G.config('G-SFT', gradient_accumulation=8, epochs=1)
+    step = [dict(example_id=r0['fit_id'], _target_tokens=5), dict(example_id=dup['fit_id'], _target_tokens=5)]
+    w, _, _ = G.step_coefficients(step, meta, [], {}, cfg)
+    assert w == {r0['fit_id']: 0.2}
