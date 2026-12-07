@@ -1,4 +1,5 @@
 """A's fixed logical request population. B binds native prompts and physical budget."""
+from collections import Counter
 from .artifacts import digest, file_sha, put, readl, seal, unique, verify
 
 ARMS={"skill6":["A_context","B_memory","C_skill","D_memory_skill","E_memory_generic","F_memory_mismatched"],
@@ -32,6 +33,9 @@ def build_requests(bundle, experiment, out, *, split="dev", limit=None):
     put(out/"excluded.private.jsonl",excluded,lines=True)
     receipt=dict(status="A_LOGICAL_REQUESTS_READY" if rows else "NO_ADMITTED_REQUESTS",
         experiment=experiment,split=split,tasks=len(eligible),logical_outputs=len(rows),
+        independent_families=len({norms[tid]["family_id"] for tid in eligible}),
+        origins=dict(Counter(norms[tid]["origin_type"] for tid in eligible)),
+        use="development or fit preparation only; not formal evaluation clearance",
         physical_calls="B must bind renderer/model/control calls before run approval",
         excluded_count=len(excluded),run_authorized=False,actual_model_status="NOT_RUN",
         parent_manifest_sha256=file_sha(bundle/"manifest.json"))
