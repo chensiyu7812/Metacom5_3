@@ -11,6 +11,13 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
+Latest A material delivery: [M1d natural supervision](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1d/README_ZH.md).
+The current training package has 562 rows: 519 auxiliary plus 43 unchanged native
+replies, 75 source families, AI source review only. Use `for_b_train_m1d` under
+the specified shared run ID; preserve prior seals. M1b runtime and M1c skill
+packages remain unchanged. Continue natural target expansion, fit change/keep
+groups and skill controls; 43 natural replies are not completion of D3 or M1.
+
 No new model inference/training (including CPU models), GPU, weights, paid calls
 or formal-test access is authorized. READY is not APPROVED. Preserve Gpref,
 G1, frozen104, J1, M0, both 48-call plans and all historical seals. Old evaluation
