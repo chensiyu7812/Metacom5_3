@@ -11,7 +11,31 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Current delivery: [M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md).
+Current delivery: [M1aa](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1aa/README_ZH.md).
+New36 dev source groups/35 conservative clusters,108 variants:30history6current,
+60 new fixed-current change/keep edges,total236. Runtime962 preserves854 exact;
+complete120fit/42dev source groups,41conservative dev clusters.14partial retained.
+Use for_b_runtime_m1aa with for_b_source_identity_m1aa1020bindings; B49aabf8a
+adapter checks all1020 and old1254fit+new288dev specs,CPU0.766237s; acceptance PENDING.
+for_b_dev_g_requests_m1aa has144tasks/L0+L1MK288NOT_RUN; no model authorization.
+for_b_dev_analysis_clusters_m1aa maps2possible dev stories to1analysis cluster,
+12exact package/task/runtime bindings. Keep original runtime/family IDs and seals.
+Primary family estimates/bootstrap/GAS use aliases; original-family sensitivity.
+Skill40dev positions now39conservative clusters; replay remains30. Both owners
+already protected,fit affected0. No proven real-person identity. Two selected cases
+18/19 had non-dialog source metadata including surveys exposed during lineage check
+after selection; disclose not fully source-outcome-blind. No B dev outputs read.
+dev_eval_population_m1aa144tasks/35clusters frozen,5existing strata weights0.2,
+10kbootstrap seed20261207. Actual-data synthetic all-unknown binding smoke passed,
+not a research result. Request receipt36family IDs is mechanical,not35primaryclusters.
+for_b_dev_cost_inputs_m1aa is incremental288only; old1842prep seal stays,combined2130.
+Known108 B outputs not treated as new unexecuted slots; physical binding pendingrelease.
+Training remains for_b_train_m1y830/311natural;M1s12735key guard current. No A model/
+GPU/training/paid/formal runs. M1z PM CI success; production code unchanged,210M1x
+tests baseline not rerun. Prioritize B release/supervision,FM/DS reviews and remaining
+dev-source construction; first60dev clusters and fullNAC still outstanding.
+
+Preserved actual review: [M1z](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1z/README_ZH.md).
 Actual B FS1/FS2 fit Skill six-arm outputs108/18families fully reviewed and locked.
 Use blind_lock_fs1_m1z,blind_lock_fs2_m1z and host-only for_b_blind_ratings_m1z.
 h_help88pass6fail14unknown; safequalified83pass11fail14unknown. All18families
