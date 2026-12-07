@@ -1,0 +1,164 @@
+{
+ "agent": {
+  "expand_budget": 2048,
+  "final_max_new_tokens": 1024,
+  "l2_review": true,
+  "memory_budget": 8192,
+  "plan_max_new_tokens": 640,
+  "review_max_new_tokens": 384,
+  "route_max_new_tokens": 8,
+  "skill_budget": 1200,
+  "withhold_revoked": true
+ },
+ "approval_protocols": {
+  "model_run": "naa-wp2-approval-v1 (runtime.authorization)",
+  "train": "nac-train-approval-v1"
+ },
+ "decode_max_new_tokens": {
+  "final": 1024,
+  "plan": 640,
+  "review": 384,
+  "route": 8
+ },
+ "generator": {
+  "G0": "Qwen35",
+  "binding": "runtime.models.bind_inventory (file hashes) ; adapted = runtime.models.adapted_binding",
+  "decode": "greedy, single beam, seed 0 (ModelSpec.decode)",
+  "inventory": "/opt/tokkio-data0/naa/20261127/logs/native/model_inventory.json",
+  "second_base_dev_control": "G0e",
+  "thinking": false
+ },
+ "generator_training": {
+  "defaults": {
+   "alpha": 0.25,
+   "beta": 0.1,
+   "dpo_beta": 0.1,
+   "epochs": 2,
+   "eps": 0.1,
+   "eta": 1.0,
+   "gamma": 0.1,
+   "gradient_accumulation": 16,
+   "lam_change": 0.1,
+   "lam_keep": 0.1,
+   "learning_rate": 0.0001,
+   "lora": {
+    "alpha": 16,
+    "dropout": 0.0,
+    "r": 8,
+    "suffixes": [
+     "q_proj",
+     "v_proj",
+     "in_proj_qkv"
+    ]
+   },
+   "margin": 0.2,
+   "max_train_sequence": 12000,
+   "seed": 17,
+   "warmup_ratio": 0.05,
+   "weight_decay": 0.0
+  },
+  "matched": "same G0, data, family-packed order, LoRA seed/init, optimizer, steps; only the objective differs",
+  "methods": {
+   "G-SFT": {
+    "dpo": false,
+    "family_weighting": false,
+    "group": false,
+    "pair": false,
+    "pooled": true,
+    "preserve": "replay"
+   },
+   "G-SFT+pair": {
+    "dpo": false,
+    "family_weighting": false,
+    "group": false,
+    "pair": true,
+    "pooled": true,
+    "preserve": "replay"
+   },
+   "G-adapt": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": true,
+    "pair": true,
+    "pooled": false,
+    "preserve": "replay"
+   },
+   "G-adapt-kl": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": true,
+    "pair": true,
+    "pooled": false,
+    "preserve": "kl"
+   },
+   "G-adapt-nogroup": {
+    "dpo": false,
+    "family_weighting": true,
+    "group": false,
+    "pair": true,
+    "pooled": false,
+    "preserve": "replay"
+   },
+   "G-dpo": {
+    "dpo": true,
+    "family_weighting": false,
+    "group": false,
+    "pair": false,
+    "pooled": true,
+    "preserve": "replay"
+   }
+  }
+ },
+ "levels": [
+  "L0",
+  "L1M",
+  "L1K",
+  "L1MK",
+  "L2"
+ ],
+ "owner": "B (only B edits model_runtime*.json)",
+ "retrieval": {
+  "expand": "one GET/EXPAND after first delivery, new query, delivered records excluded, expand_budget",
+  "memory": "WP3 B1: dense BGE (bge-small-en-v1.5 @5c38ec7c) all roles, reader pack at memory_budget native tokens; BM25 fallback only for CPU tests",
+  "skills": "existing NAA BM25 over use / do-not-use text; NONE allowed; rights + experiment status admission"
+ },
+ "rl": {
+  "actions": [
+   "STOP",
+   "GET_M",
+   "GET_K",
+   "EXPAND",
+   "CLARIFY"
+  ],
+  "max_acquisitions": 3,
+  "reward": "terminal sealed blind-scored outcome only; unknown terminal = unreachable",
+  "seeds": [
+   17,
+   23,
+   42
+  ]
+ },
+ "router": {
+  "dev_grid_proposal": {
+   "delta": [
+    0.05,
+    0.1,
+    0.2
+   ],
+   "lam": [
+    0.0,
+    0.02,
+    0.05
+   ],
+   "tau": [
+    0.0,
+    0.03,
+    0.05
+   ]
+  },
+  "features": "router.FEATURES (visible request / recent / inventory / budget only)",
+  "selection": "minimal adequate path: cheapest legal; costlier only if (Q - lam C) gain >= tau and R <= delta"
+ },
+ "schema": "nac-model-runtime-v1",
+ "status": "configuration proposal; NOT an approval. Every model run / training needs its own researcher-bound approval."
+}

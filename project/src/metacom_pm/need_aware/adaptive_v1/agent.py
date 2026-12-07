@@ -1,0 +1,427 @@
+"""NAC agent: L0 DIRECT / L1 CONDITIONED (M, K, MK) / L2 DELIBERATE, as ONE deterministic turn state machine.
+
+`Turn` is replayable: given the same host context and the same model outputs it produces byte-identical requests, so
+the in-process agent (demo, multi-turn write-back) and the staged batch runner (run.py: stage manifests through the
+existing NAA runner/ledger/guards) execute exactly the same path logic.
+
+  L0   no Memory, no Skill, no state, no extra model call (routing cost is still recorded by the caller).
+  L1x  one fixed legal recall per resource class (M via the WP3 B1 path, K via the skill library) + host rule state
+       + cached slow state + fixed short guidance; ONE final generation. No legal candidate -> legal fallback
+       (L1MK->L1M/L1K->L0), recorded, never an invented resource.
+  L2   pre-call 1 = state lines + plan lines (one call); at most ONE GET/EXPAND after the first delivery (memory
+       expansion with a new query excluding delivered records, or a skill fetch); optional pre-call 2 reviews the
+       plan only when something was added; final generation with the plan as short natural language.
+Write-back (in-process only): user + assistant turns appended to the hash-chained live history, re-read from disk
+(reload_check) before the next turn may read it; extracted claims / feedback / assistant action appended to the state
+log (rebuildable). Assistant suggestions are logged as suggested, never as done or accepted.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import re
+import time
+
+from ..agent import companion as CMP
+from ..data.contracts import digest, text_hash
+from . import applicability as AP
+from . import behavior as B
+from . import contracts as C
+from . import evidence as EV
+from . import render as RD
+from . import skills as K
+from . import state as S
+
+AGENT_VERSION = 'nac-agent-v1'
+NEEDS_M = {'L1M': True, 'L1K': False, 'L1MK': True, 'L2': True, 'L0': False}
+NEEDS_K = {'L1M': False, 'L1K': True, 'L1MK': True, 'L2': True, 'L0': False}
+
+
+@dataclass(frozen=True)
+class NACConfig:
+    memory_budget: int = CMP.B1_BUDGET
+    expand_budget: int = 2048
+    skill_budget: int = 1200
+    plan_max_new_tokens: int = 640
+    review_max_new_tokens: int = 384
+    final_max_new_tokens: int = 1024
+    route_max_new_tokens: int = 8
+    l2_review: bool = True
+    withhold_revoked: bool = True
+
+    def identity(self):
+        return digest(self.__dict__)
+
+
+@dataclass
+class Context:
+    """Host side of one turn. Nothing here is a label, gold field or future message."""
+    task_id: str
+    owner_id: str
+    query: str
+    recent: list
+    situation: str
+    count_tokens: object
+    store: object = None              # MemoryStore (legal prefix [+ live turns]) or None
+    pool: object = None               # EvidencePool or None
+    meta: dict = field(default_factory=lambda: dict(sessions={}, reported={}))
+    library: object = None            # skills.CardLibrary / RCLibrary or None
+    scope: dict = field(default_factory=dict)
+    available_skill_ids: list = None
+    cached_claims: list = field(default_factory=list)
+    max_level: str = 'L2'
+    observation_sha: str = ''
+    forced: dict = field(default_factory=dict)   # diagnostic arms only: evidence_ids / skill_id / state / plan
+
+
+def memory_query(ctx):
+    return '\n'.join([m['content'] for m in ctx.recent if m['role'] == 'user'] + [ctx.query])
+
+
+def legal_level(level, ctx):
+    """Downgrade to what actually exists; reasons recorded."""
+    reasons = []
+    order = C.LEVELS
+    if order.index(level) > order.index(ctx.max_level) and not (level.startswith('L1') and ctx.max_level.startswith('L1')):
+        reasons.append(f'budget_max_level:{ctx.max_level}'); level = ctx.max_level
+    has_m = ctx.pool is not None and ctx.store is not None and bool(ctx.store.units)
+    has_k = ctx.library is not None
+    if level in ('L1M', 'L1MK') and not has_m:
+        reasons.append('no_legal_memory'); level = 'L1K' if level == 'L1MK' else 'L0'
+    if level in ('L1K', 'L1MK') and not has_k:
+        reasons.append('no_skill_library'); level = 'L1M' if level == 'L1MK' else 'L0'
+    return level, reasons
+
+
+class Turn:
+    def __init__(self, ctx, level, cfg=NACConfig()):
+        if level not in C.LEVELS:
+            raise ValueError('unknown level')
+        self.ctx, self.cfg, self.requested = ctx, cfg, level
+        self.level, self.fallbacks = legal_level(level, ctx)
+        self.t0 = time.perf_counter_ns()
+        self.calls, self.retrieval_calls = [], 0
+        self.packed = self.extra = None
+        self.skill = self.skill_trace = None
+        self.state = self.plan = None
+        self.plan_text = self.first_plan_raw = None
+        self.extract_receipt = self.plan_receipt = None
+        self.expansion = None
+        self.reply = None
+        self.forced_plan = False
+        self.stage = 'resources'
+        self._resources()
+
+    # ------------------------------------------------------------------ deterministic resource stage
+    def _resources(self):
+        ctx, cfg = self.ctx, self.cfg
+        units = []
+        fz = ctx.forced or {}
+        if fz:
+            return self._forced_resources(fz)
+        if NEEDS_M[self.level]:
+            self.packed, self.mstats = ctx.pool.read(memory_query(ctx), ctx.store)
+            self.retrieval_calls += 1
+            units = list(self.packed.units)
+            if not units and self.level in ('L1M',):
+                self.fallbacks.append('memory_recall_empty'); self.level = 'L0'
+            elif not units and self.level == 'L1MK':
+                self.fallbacks.append('memory_recall_empty'); self.level = 'L1K'
+        if NEEDS_K[self.level]:
+            self.skill, self.skill_trace = K.select(
+                ctx.library, K.skill_query(ctx.query, ctx.recent), ctx.scope, available_ids=ctx.available_skill_ids,
+                count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
+            self.retrieval_calls += 1
+            if self.skill is None and self.level == 'L1K':
+                self.fallbacks.append('no_legal_skill_candidate'); self.level = 'L0'
+            elif self.skill is None and self.level == 'L1MK':
+                self.fallbacks.append('no_legal_skill_candidate'); self.level = 'L1M'
+        if self.level == 'L0':
+            self.packed, self.skill, units = None, None, []
+        rule, self.rule_info = S.rule_state(ctx.task_id, ctx.query, units, ctx.store, observation_sha=ctx.observation_sha) \
+            if units else (None, {})
+        self.new_claims = list((rule or {}).get('claims', []))
+        merged, _ = S.update(ctx.cached_claims or [], self.new_claims)
+        self.withheld = AP.revoked_units(units, dict(claims=merged)) if cfg.withhold_revoked else []
+        self.units = [u for u in units if u not in self.withheld]
+        self.refs = EV.stable_refs(self.units)
+        self.records_text, _ = EV.record_lines(self.units, ctx.meta, self.refs) if self.units else (None, {})
+        base_state = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha=ctx.observation_sha,
+                          fast=dict(goal='unknown', situation='unknown', affect='unknown', need=[], readiness='unknown',
+                                    constraints=[], gaps=[], unknowns=[]),
+                          slow_refs=[c['claim_id'] for c in ctx.cached_claims or []], claims=merged,
+                          source_status={}, parser_status='rule' if rule else 'none', model_id='host_rules',
+                          version=S.STATE_VERSION)
+        self.state = base_state if self.level != 'L0' else None
+        self.stage = 'p1' if self.level == 'L2' else 'final'
+
+    def _forced_resources(self, fz):
+        """Attribution / skill-control arms: host-provided legal evidence, a named skill card, a reviewed state or a
+        written plan. Legality (owner, cutoff, exclusion, skill permission) is still enforced; never an autonomous test
+        input."""
+        ctx = self.ctx
+        allowed = {'evidence_ids', 'skill_id', 'state', 'plan'}
+        if set(fz) - allowed:
+            raise C.ContractError('forced resources: ' + ','.join(sorted(set(fz) - allowed)))
+        units = []
+        if 'evidence_ids' in fz:
+            by = ctx.store.by_id()
+            excluded = {x['source_id'] for x in ctx.store.excluded}
+            for i in fz['evidence_ids']:
+                if i not in by or i in excluded:
+                    raise C.ContractError('forced evidence is not a legal record of this task: ' + i)
+            units = sorted((by[i] for i in fz['evidence_ids']), key=lambda u: u.order)
+        if fz.get('skill_id'):
+            self.skill, self.skill_trace = ctx.library.render(fz['skill_id'], ctx.scope, count_tokens=ctx.count_tokens,
+                                                              budget=self.cfg.skill_budget)
+            if self.skill is None:
+                raise C.ContractError('forced skill over budget')
+        self.packed = None
+        self.withheld, self.units, self.new_claims = [], units, []
+        self.refs = EV.stable_refs(units)
+        self.records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
+        if fz.get('state') is not None:
+            self.state = C.validate_state(dict(fz['state']), delivered_ids=[u.unit_id for u in units])
+        else:
+            self.state = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha=ctx.observation_sha,
+                              fast=dict(goal='unknown', situation='unknown', affect='unknown', need=[], readiness='unknown',
+                                        constraints=[], gaps=[], unknowns=[]), slow_refs=[], claims=[], source_status={},
+                              parser_status='none', model_id='none', version=S.STATE_VERSION) if units or self.skill else None
+        self.plan = fz.get('plan')
+        self.forced_plan = self.plan is not None
+        self.stage = 'final'
+
+    # ------------------------------------------------------------------ request / feed protocol
+    def next_request(self):
+        ctx, cfg = self.ctx, self.cfg
+        if self.stage == 'p1':
+            msgs = RD.plan_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
+                                    'No earlier conversation records are provided for this request.', skill=self.skill,
+                                    state_text=S.render_state(self.state, self.refs))
+            return dict(kind='plan', messages=msgs, max_new_tokens=cfg.plan_max_new_tokens)
+        if self.stage == 'p2':
+            extra_text = (EV.record_lines(list(self.extra.units), ctx.meta, self.refs)[0].split('\n', 1)[1]
+                          if self.extra is not None and self.extra.units else None)
+            msgs = RD.review_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
+                                      'No earlier conversation records are provided for this request.',
+                                      extra_text=extra_text, first_plan_text=self.first_plan_raw,
+                                      skill=self.skill)
+            return dict(kind='review', messages=msgs, max_new_tokens=cfg.review_max_new_tokens)
+        if self.stage == 'final':
+            return dict(kind='final', messages=self.final_messages(), max_new_tokens=cfg.final_max_new_tokens)
+        return None
+
+    def final_messages(self):
+        ctx = self.ctx
+        if self.level == 'L0':
+            return RD.l0_messages(ctx.situation, ctx.recent, ctx.query)
+        units = self.units + (list(self.extra.units) if self.extra is not None else [])
+        records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
+        state_text = S.render_state(self.state, self.refs)
+        avoid = AP.avoid_items(self.state)
+        if self.level == 'L2' or getattr(self, 'forced_plan', False):
+            plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
+            plan['avoid'] = list(dict.fromkeys(list(plan.get('avoid', [])) + avoid))[:6]
+            return RD.final_messages(ctx.situation, ctx.recent, ctx.query, state_text=state_text,
+                                     records_text=records_text, skill=self.skill, plan_text=B.render_plan(plan))
+        guidance = B.L1_GUIDANCE + ''.join('\n- ' + a for a in avoid)
+        return RD.final_messages(ctx.situation, ctx.recent, ctx.query, state_text=state_text, records_text=records_text,
+                                 skill=self.skill, guidance=guidance)
+
+    def feed(self, kind, result):
+        """result: dict(text, finish_reason, input_tokens, output_tokens, generation_ns, ...) from the generator."""
+        req = self.next_request()
+        if req is None or req['kind'] != kind:
+            raise ValueError(f'unexpected {kind} result at stage {self.stage}')
+        self.calls.append(dict(kind=kind, messages_sha256=digest(req['messages']),
+                               **{k: result.get(k) for k in ('request_sha256', 'g_id', 'finish_reason', 'input_tokens',
+                                                             'output_tokens', 'generation_ns',
+                                                             'first_token_latency_ns')}))
+        if kind == 'plan':
+            self._after_plan(result)
+        elif kind == 'review':
+            plan, self.review_receipt = B.parse_plan(result.get('text'), self.refs, allow_more=False)
+            if result.get('finish_reason') == 'eos' and not self.review_receipt['empty']:
+                self.plan = dict(plan, goal=plan['goal'] or (self.plan or {}).get('goal'),
+                                 unknown=plan['unknown'] or (self.plan or {}).get('unknown', []))
+            self.stage = 'final'
+        elif kind == 'final':
+            self.reply = result.get('text') or ''
+            self.finish_reason = result.get('finish_reason')
+            self.stage = 'done'
+
+    def _after_plan(self, result):
+        ctx, cfg = self.ctx, self.cfg
+        text = result.get('text') or ''
+        self.first_plan_raw = text
+        st, self.extract_receipt = S.parse_extraction(text, self.refs, self.units, ctx.query,
+                                                      finish_reason=result.get('finish_reason'),
+                                                      model_id=result.get('g_id') or 'unknown', task_id=ctx.task_id,
+                                                      observation_sha=ctx.observation_sha)
+        if st['parser_status'] != 'fallback_raw':
+            self.new_claims += st['claims']
+            merged, self.update_log = S.update(self.state['claims'], st['claims'])
+            self.state = dict(st, claims=merged, slow_refs=self.state['slow_refs'])
+        plan, self.plan_receipt = B.parse_plan(text, self.refs, allow_more=True)
+        self.plan = None if (self.plan_receipt['empty'] or result.get('finish_reason') != 'eos') else plan
+        if self.plan is None:
+            self.fallbacks.append('plan_unusable_fallback_to_records')
+        more = (self.plan or {}).get('more')
+        if more and more[0] == 'memory' and ctx.pool is not None and ctx.store is not None:
+            q = (more[1] or '') + '\n' + ctx.query
+            self.extra, info = ctx.pool.expand(q, [u.unit_id for u in self.units] +
+                                               [u.unit_id for u in self.withheld], cfg.expand_budget, ctx.store)
+            self.retrieval_calls += 1
+            self.refs = EV.stable_refs(self.units, list(self.extra.units))
+            self.expansion = dict(kind='memory', query_sha256=text_hash(q), added=[u.unit_id for u in self.extra.units],
+                                  **info)
+        elif more and more[0] == 'method' and ctx.library is not None and self.skill is None:
+            self.skill, self.skill_trace = K.select(ctx.library, (more[1] or '') + '\n' + ctx.query, ctx.scope,
+                                                    available_ids=ctx.available_skill_ids,
+                                                    count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
+            self.retrieval_calls += 1
+            self.expansion = dict(kind='method', delivered=self.skill is not None)
+        added = self.expansion is not None and (self.expansion.get('added') or self.expansion.get('delivered'))
+        self.stage = 'p2' if (added and cfg.l2_review) else 'final'
+
+    # ------------------------------------------------------------------ outputs
+    def model_calls(self):
+        return len(self.calls)
+
+    def cost(self, *, control_calls=0, route_ns=0):
+        total_in = sum(c['input_tokens'] or 0 for c in self.calls)
+        total_out = sum(c['output_tokens'] or 0 for c in self.calls)
+        gen = sum(c['generation_ns'] or 0 for c in self.calls)
+        final = next((c for c in self.calls if c['kind'] == 'final'), None)
+        pre = sum(c['generation_ns'] or 0 for c in self.calls if c['kind'] != 'final')
+        first = (route_ns + pre + (final.get('first_token_latency_ns') or final.get('generation_ns') or 0)) if final else None
+        return dict(control_calls=control_calls, model_calls=len(self.calls), retrieval_calls=self.retrieval_calls,
+                    input_tokens=total_in, output_tokens=total_out,
+                    first_effective_ms=round(first / 1e6, 3) if first is not None else None,
+                    total_ms=round((route_ns + gen) / 1e6, 3))
+
+    def plan_row(self, route_features_sha=''):
+        return B.plan_row(self.ctx.task_id, self.level,
+                          memory_refs=[u.unit_id for u in self.units] + ([u.unit_id for u in self.extra.units]
+                                                                         if self.extra is not None else []),
+                          skill_ids=[self.skill['skill_id']] if self.skill else [],
+                          needs=(self.state or {}).get('fast', {}).get('need', []), plan=self.plan,
+                          route_features_sha=route_features_sha, reason_codes=[f'requested:{self.requested}'],
+                          legal=True, fallback_reason=';'.join(self.fallbacks) or None,
+                          model_call_count=sum(c['kind'] in ('plan', 'review') for c in self.calls))
+
+    def trace(self):
+        units = self.units + (list(self.extra.units) if self.extra is not None else [])
+        return dict(version=AGENT_VERSION, config=self.cfg.identity(), requested_level=self.requested, level=self.level,
+                    fallbacks=list(self.fallbacks), delivered_ids=[u.unit_id for u in units],
+                    delivered_hashes=[u.original_text_sha256 for u in units],
+                    withheld_revoked=[u.unit_id for u in self.withheld], evidence_sha=EV.units_sha(units),
+                    skill=self.skill_trace, skill_sha=digest(self.skill) if self.skill else None,
+                    state_sha=S.state_sha(self.state), plan_sha=digest(self.plan) if self.plan else None,
+                    extract=self.extract_receipt, plan_parse=self.plan_receipt, expansion=self.expansion,
+                    calls=self.calls)
+
+
+def run_turn(ctx, level, generate, cfg=NACConfig()):
+    """In-process execution: generate(messages, kind=..., max_new_tokens=...) -> result dict."""
+    t = Turn(ctx, level, cfg)
+    while True:
+        req = t.next_request()
+        if req is None:
+            return t
+        t.feed(req['kind'], generate(req['messages'], kind=req['kind'], max_new_tokens=req['max_new_tokens']))
+
+
+# ------------------------------------------------------------------ live agent with write-back / reload
+class NACAgent:
+    """Multi-turn text agent. history: companion.History (hash-chained, file-backed); statelog: state.StateLog."""
+
+    def __init__(self, history, generate, *, pool=None, library=None, scope=None, available_skill_ids=None,
+                 count_tokens, statelog=None, router=None, cfg=NACConfig(), recent_turns=2, meta=None, max_level='L2'):
+        self.h, self.generate, self.pool, self.library = history, generate, pool, library
+        self.scope, self.available, self.count = scope or {}, available_skill_ids, count_tokens
+        self.statelog, self.router, self.cfg, self.recent_k = statelog, router, cfg, recent_turns
+        self.meta, self.max_level = meta or dict(sessions={}, reported={}), max_level
+
+    def step(self, query, *, level=None, task_id=None):
+        h = self.h
+        t_start = time.perf_counter_ns()
+        recent = h.recent(self.recent_k)
+        visible_live = max(len(h.turns) - (self.recent_k or 0), 0)
+        store = h.store(visible_live) if (self.pool is not None) else None
+        cached = self.statelog.current()[0] if self.statelog else []
+        ctx = Context(task_id=task_id or f'{h.owner_id}:turn{len(h.turns) // 2}', owner_id=h.owner_id, query=query,
+                      recent=recent, situation=h.situation, count_tokens=self.count, store=store, pool=self.pool,
+                      meta=self.meta, library=self.library, scope=self.scope,
+                      available_skill_ids=self.available, cached_claims=cached, max_level=self.max_level)
+        route = dict(policy='fixed', level=level) if level else None
+        route_ns, control_calls = 0, 0
+        if level is None:
+            if self.router is None:
+                raise ValueError('no level and no router')
+            r0 = time.perf_counter_ns()
+            route = self.router(ctx)
+            route_ns = time.perf_counter_ns() - r0 + (route.get('call') or {}).get('generation_ns', 0)
+            control_calls = 1 if route.get('call') else 0
+            level = route['level']
+        turn = run_turn(ctx, level, self.generate, self.cfg)
+        u = h.add('user', query)
+        a = h.add('assistant', turn.reply, level=turn.level)
+        reload = (CMP.reload_check(h.path, owner_id=h.owner_id, base=h.base, expect_head=h.head(), new_turns=[u, a],
+                                   source_family=h.source_family, live_id=h.live_id) if h.path else None)
+        if self.statelog is not None:
+            if turn.new_claims:
+                self.statelog.add('claims', turn=a['turn_sha256'], claims=turn.new_claims)
+            for fb in (turn.extract_receipt or {}).get('feedback', []):
+                self.statelog.add('feedback', turn=u['turn_sha256'], **fb)
+            self.statelog.add('assistant_action', **S.assistant_action_record(
+                a['turn_sha256'], turn.level, [m for m, _ in (turn.plan or {}).get('do', [])],
+                [turn.skill['skill_id']] if turn.skill else []))
+        total = time.perf_counter_ns() - t_start
+        trace = dict(turn.trace(), route=route, cost=turn.cost(control_calls=control_calls, route_ns=route_ns),
+                     wall_ms=round(total / 1e6, 3), reload=reload, history_head=h.head(),
+                     plan_row=turn.plan_row(), followup_ready=reload is not None or h.path is None)
+        return dict(reply=turn.reply, trace=trace)
+
+
+# ------------------------------------------------------------------ deterministic MOCK generator (tests / receipts)
+_REC = re.compile(r'^\[(H\d+)\] \((.*?)\) (.*)$')
+
+
+class MockGenerator:
+    """Deterministic stand-in. Every output is labelled MOCK and never a model result."""
+    kind_result = 'mock'
+
+    def __init__(self, *, more='memory', g_id='mock-g'):
+        self.more, self.g_id, self.calls = more, g_id, []
+
+    def __call__(self, messages, *, kind, max_new_tokens):
+        self.calls.append(kind)
+        user = messages[-1]['content']
+        recs = [m.groups() for m in map(_REC.match, user.splitlines()) if m]
+        query = ''
+        for head in ('Current request from the user:\n', 'Current request (label NOW):\n', 'Current request from the user:\n'):
+            if head in user:
+                query = user.split(head, 1)[1].split('\n\n')[0].strip()
+                break
+        if kind == 'plan':
+            lines = ['GOAL: ' + ' '.join(query.split()[:8]), 'NEED: practical_help | asks for help']
+            for lab, head, body in recs[:2]:
+                if 'current user' in head:
+                    q = ' '.join(body.split()[:5])
+                    lines.append(f'CLAIM: user | said earlier | {q} | report | topic | active | {lab} "{q}"')
+            lines += ['DO: suggest | one concrete step', 'AVOID: treating old statements as current']
+            lines.append(f'MORE: memory: {query.split()[0] if query.split() else "earlier"}' if self.more == 'memory'
+                         and recs else 'MORE: none')
+            text = '\n'.join(lines)
+        elif kind == 'review':
+            text = 'USE: the earlier records where they fit [H1]\nDO: suggest | adapted to what was said'
+        elif kind == 'extract':
+            text = 'GOAL: ' + ' '.join(query.split()[:8])
+        elif kind == 'route':
+            text = 'L1M' if any(w in query.lower() for w in ('last time', 'remember', 'before', '上次')) else 'L0'
+        else:
+            text = f'MOCK reply ({len(recs)} records seen): ' + ' '.join(query.split()[:10])
+        n_in = sum(len(m['content'].split()) for m in messages)
+        return dict(text=text, finish_reason='eos', input_tokens=n_in, output_tokens=len(text.split()),
+                    generation_ns=1_000_000, first_token_latency_ns=100_000, g_id=self.g_id,
+                    request_sha256='mockreq:' + digest(dict(m=messages, k=kind, n=max_new_tokens)), mock=True)

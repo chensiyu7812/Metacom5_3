@@ -1,0 +1,179 @@
+"""Legal history -> verbatim memory store -> fixed retrieval / one bounded expansion (thin wrapper).
+
+Reuses data.history.HistoryResolver (old NAA formats), memory.writer.MemoryWriter (verbatim units, speaker facts,
+forget/change/third-party cues; subject/holder never inferred) and agent.companion.Memory (B1 dense over cached
+vectors, BM25 fallback on CPU). New here: the nac-history-v1 file (real session ids / reported dates when the source
+has them), host scope application (permitted ids, revocations) and a bounded EXPAND that never re-delivers a record.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from ..agent.companion import B1_BUDGET, Memory
+from ..data.contracts import EvidenceRecord, RuntimeTask as NAATask, text_hash
+from ..data.history import HistoryResolver
+from ..memory import reader as R
+from ..memory.writer import MemoryWriter
+from . import contracts as C
+
+SESSION_UNKNOWN = 'unknown'
+
+
+def _naa_task(task, source_family):
+    return NAATask(task_id=task.task_id, dataset_revision='nac-v1', split='train', persona_group=task.owner_id,
+                   source_family=source_family, history_ref=task.history_ref, history_sha256=task.history_sha256,
+                   cutoff=task.cutoff, current_messages=[], user_query=task.user_query, task_mode='generation')
+
+
+def resolve(task, runtime_root):
+    """-> (records, meta). Hash, owner, cutoff and scope enforced by the host; never by the model."""
+    root = Path(runtime_root).resolve()
+    path = (root / task.history_ref).resolve()
+    if not path.is_relative_to(root):
+        raise C.ContractError('history escapes runtime root')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != task.history_sha256:
+        raise C.ContractError('history file hash mismatch')
+    obj = json.loads(raw)
+    meta = dict(sessions={}, reported={})
+    if obj.get('schema_version') == C.HISTORY_SCHEMA:
+        C.exact(obj, C.HISTORY_FIELDS, 'history')
+        if obj['owner_id'] != task.owner_id:
+            raise C.ContractError('history belongs to another owner')
+        records, prev = [], -1
+        for m in obj['messages']:
+            C.allow(m, C.HISTORY_MSG_REQUIRED, C.HISTORY_MSG_OPTIONAL, 'history.message')
+            i = m['message_index']
+            if type(i) is not int or not prev < i < task.cutoff:
+                raise C.ContractError('history message duplicate, reordered, or at/after the cutoff (future)')
+            prev = i
+            if m['role'] not in ('user', 'assistant') or text_hash(m['content']) != m['original_text_sha256']:
+                raise C.ContractError('history message role/hash')
+            sid = f"{obj['source_family']}:m{i}"
+            records.append(EvidenceRecord(
+                source_id=sid, owner_id=task.owner_id, source_family=obj['source_family'],
+                session=m.get('session_id') or SESSION_UNKNOWN, order=i, speaker=m['role'],
+                situation='nac_history_message', reported_at=m.get('reported_at'), original_text=m['content'],
+                original_text_sha256=m['original_text_sha256'],
+                coordinates=dict(message_index=i, char_start=0, char_end=len(m['content']))))
+            if m.get('session_id'):
+                meta['sessions'][sid] = m['session_id']
+            if m.get('reported_at'):
+                meta['reported'][sid] = m['reported_at']
+        meta.update(dataset=obj['dataset'], source_family=obj['source_family'], format=C.HISTORY_SCHEMA)
+    else:                                     # historical NAA formats: the original resolver, unchanged
+        fam = obj.get('source_family')
+        if obj.get('owner_id') != task.owner_id or not isinstance(fam, str):
+            raise C.ContractError('history belongs to another owner')
+        records = HistoryResolver(root).resolve(_naa_task(task, fam))
+        meta.update(dataset=obj.get('dataset', 'PersonaMem-v2'), source_family=fam,
+                    format=obj.get('schema_version', 'naa-v1'))
+    return apply_scope(records, task.scope), meta
+
+
+def apply_scope(records, scope):
+    """permitted_source_ids (list or 'all_prefix') and revoked ids -> excluded, recorded, never silently dropped."""
+    permitted = scope.get('permitted_source_ids', 'all_prefix')
+    revoked = set(scope.get('revoked_ids', ()))
+    out = []
+    for r in records:
+        if r.owner_id != scope['owner_id'] or r.order >= scope['cutoff']:
+            raise C.ContractError('record outside owner/cutoff scope')
+        if (permitted != 'all_prefix' and r.source_id not in permitted) or r.source_id in revoked:
+            out.append(EvidenceRecord(**{**r.to_dict(), 'validity': 'excluded'}))
+        else:
+            out.append(r)
+    return out
+
+
+def build_store(records, task, meta):
+    """Verbatim units only (MemoryWriter); 'excluded' records keep only their hash in store.excluded."""
+    w = MemoryWriter(dataset=meta['dataset'])
+    fam = meta['source_family']
+    return w.write(records, owner_id=task.owner_id, source_family=fam, cutoff=task.cutoff)
+
+
+class EvidencePool:
+    """One owner's legal store + fixed retrieval. read() = the single fixed recall of L1/L2; expand() = the ONE extra
+    L2 GET/EXPAND after the first delivery (new query, previously delivered units excluded, own budget)."""
+
+    def __init__(self, store, count_tokens, *, budget=B1_BUDGET, vectors=None, encoder=None, meta=None):
+        self.store, self.count = store, count_tokens
+        self.memory = Memory(count_tokens, budget, vectors=vectors, encoder=encoder)
+        self.meta = meta or dict(sessions={}, reported={})
+        self.calls = 0
+
+    def read(self, query, store=None):
+        self.calls += 1
+        packed, stats = self.memory.read(store or self.store, query)
+        return packed, stats
+
+    def expand(self, query, delivered_ids, budget, store=None):
+        self.calls += 1
+        s = store or self.store
+        from ..agent.retrieval import OwnerIndex
+        if self.memory.spec.backend == 'bm25':
+            ranked = OwnerIndex(s, self.memory.spec).rank(query)
+        else:
+            packed_all, _ = self.memory.read(s, query)       # fills vectors; ranking below is the same index
+            idx = OwnerIndex(s, self.memory.spec,
+                             unit_vectors={u.unit_id: self.memory.vectors[u.unit_id] for u in s.units})
+            ranked = idx.rank(query, query_vector=self.memory.query_vector(query))
+        rest = [u for u in ranked if u.unit_id not in set(delivered_ids)]
+        return R.pack(rest, self.count, budget), dict(spec=self.memory.spec.identity, budget=budget,
+                                                     excluded_already_delivered=len(ranked) - len(rest))
+
+
+def check_delivered(units, task, store):
+    """Every delivered unit must be this owner's, before the cutoff (live turns of this episode excepted), not
+    excluded; raises otherwise."""
+    excluded = {x['source_id'] for x in store.excluded}
+    for u in units:
+        if u.owner_id != task.owner_id or u.unit_id in excluded:
+            raise C.ContractError('illegal delivered unit ' + u.unit_id)
+    return True
+
+
+def session_aliases(units, meta):
+    out = {}
+    for u in units:
+        s = meta.get('sessions', {}).get(u.unit_id)
+        if s is not None and s not in out:
+            out[s] = f'S{len(out) + 1}'
+    return out
+
+
+def stable_refs(first, extra=()):
+    """H1..Hn for the first delivery (chronological), H(n+1).. for the one expansion -- labels cited by an earlier
+    plan call never change meaning when more records arrive."""
+    refs = R.refs(list(first))
+    for i, u in enumerate(sorted(extra, key=lambda x: x.order)):
+        refs[u.unit_id] = f'H{len(first) + i + 1}'
+    return refs
+
+
+def record_lines(units, meta, refs=None):
+    """Verbatim quoted records with local labels H1.. and only REAL metadata (session alias, reported date)."""
+    if not units:
+        return R.EMPTY_BLOCK, {}
+    refs = refs or R.refs(units)
+    units = sorted(units, key=lambda u: int(refs[u.unit_id][1:]))
+    al = session_aliases(units, meta)
+    lines = [R.RAW_HEADER + (' ' + R.META_HEADER_NOTE if al or meta.get('reported') else '')]
+    for u in units:
+        extra = []
+        s = meta.get('sessions', {}).get(u.unit_id)
+        if s is not None:
+            extra.append(f'session {al[s]}')
+        d = meta.get('reported', {}).get(u.unit_id)
+        if d:
+            extra.append(f'reported {d}')
+        head = f"message {u.order}; said by: {u.speaker_label}" + ''.join('; ' + x for x in extra)
+        lines.append(f"[{refs[u.unit_id]}] ({head}) {' '.join(u.original_text.split())}")
+    return '\n'.join(lines), refs
+
+
+def units_sha(units):
+    return C.sha([(u.unit_id, u.original_text_sha256) for u in units])
