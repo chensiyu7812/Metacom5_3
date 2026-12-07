@@ -18,7 +18,7 @@ def make_families(inventory_root, out, *, fit_count=240, dev_count=60):
     put(out / "family_split.jsonl", allocation, lines=True)
     by_source = {s:row for row in allocation for s in row["connected_ids"]}
     natives = unique(readl(inventory_root / "esconv_train.private.jsonl"), "source_id")
-    runtime, norms, candidates, groups, selected_sources, skipped = [], [], [], [], [], []
+    runtime, norms, candidates, groups, selected_sources, skipped, task_index = [], [], [], [], [], [], []
     fresh_counts = Counter()
     for src in sources:
         a = by_source[src["source_id"]]
@@ -47,6 +47,8 @@ def make_families(inventory_root, out, *, fit_count=240, dev_count=60):
         # Previously fit sources contribute D3 source candidates, never new dev.
         if src["inherited_split"] is None:
             runtime.append(row)
+            task_index.append(dict(task_id=tid,family_id=family,split=a["split"],source_id=src["source_id"],
+                origin_type="native_human",exposure=src["exposure"],norm_status="unknown"))
             fresh_counts[a["split"]] += 1
             norms.append(dict(task_id=tid, family_id=family, origin_type="native_human", stratum="listening_support",
                 variant_kind="native", required_goals=[], necessary_facts=[], allowed_behavior_sets=[],
@@ -84,6 +86,7 @@ def make_families(inventory_root, out, *, fit_count=240, dev_count=60):
                     target_origin="unchanged_native_u_star",natural_reply_gold=False,synthetic_memory=True),
                 quality_review_id="native-label-integrity:"+digest(atom),train_only_authorization=AUTHORITY))
     for name,rows in (("runtime.private.jsonl",runtime),("norm.private.jsonl",norms),
+        ("task_index.host.private.jsonl",task_index),
         ("group.private.jsonl",groups),("native_candidates.private.jsonl",candidates),
         ("source_index.private.jsonl",selected_sources+aux_sources),("aux_family_split.jsonl",aux_alloc),
         ("fit.private.jsonl",fit),("reader_fit.private.jsonl",reader_rows(fit,aux_alloc))):
@@ -96,6 +99,7 @@ def make_families(inventory_root, out, *, fit_count=240, dev_count=60):
             "verified controlled variants", "skill6 fair controls and source review", "B actual fit outputs and blind ratings"])
     put(out/"receipt.json",receipt)
     audiences={"runtime.private.jsonl":"B_runtime","family_split.jsonl":"B_host_only",
+        "task_index.host.private.jsonl":"B_host_only",
         "aux_family_split.jsonl":"B_train_host","reader_fit.private.jsonl":"B_training",
         "fit.private.jsonl":"B_training","receipt.json":"public_sanitized"}
     for p in (out/"histories").glob("*.json"):
