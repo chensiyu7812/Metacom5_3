@@ -22,9 +22,16 @@ def recover_wildfeedback(rows,registry):
         raise ValueError('source row order does not match recovered anchors; do not guess windows')
     contacts={str(rows[i]['original_idx']) for i in contact_rows}
     detailed={r['original_key'] for r in known}
-    longest={}; prefixes=defaultdict(set)
+    longest={}; prefixes=defaultdict(set); invalid_rows=[];invalid_keys=set();invalid_by=defaultdict(list)
     for offset,row in enumerate(rows):
         original=str(row['original_idx']); messages=[]; normalized_messages=[]
+        invalid=[dict(turn_index=i,field=k,value_type=type(turn.get(k)).__name__)
+                 for i,turn in enumerate(row['history']) for k in ('User','Agent') if not isinstance(turn.get(k),str)]
+        if invalid:
+            invalid_rows.append(dict(source_row_index=offset,original_idx=original,invalid_fields=invalid))
+            invalid_by[original].append(invalid_rows[-1])
+            invalid_keys.add(original)
+            continue
         for turn in row['history']:
             if set(turn)!={'turn id','User','Agent'}:
                 raise ValueError('history schema drift')
@@ -39,19 +46,23 @@ def recover_wildfeedback(rows,registry):
         size=lambda ms:(len(ms),sum(len(m['content']) for m in ms))
         if previous is None or size(messages)>size(previous['messages']):longest[original]=candidate
     sources=[]
-    for original,native in sorted(longest.items()):
+    for original in sorted(keys):
+        native=longest.get(original)
         exposure='previously_exposed_development' if original in detailed else 'prior_screening_contact' if original in contacts else 'not_in_recovered_screening_keys'
         sources.append(dict(source_id='wildfeedback-original:'+original,original_idx=original,
             revision=WF_REVISION,config='user_preference',source_split='train',
-            original_locator=dict(source_row_index=native['source_row_index'],key=original),
-            exposure=exposure,content_sha256=digest(native['messages']),
+            original_locator=dict(source_row_index=native['source_row_index'] if native else None,key=original),
+            exposure=exposure,content_sha256=digest(native['messages']) if native else None,
+            incomplete_history_observed=original in invalid_keys,
+            invalid_history_records=invalid_by[original],
             family_basis='original_idx conversation; not a verified cross-conversation person',
             chosen_rejected_admitted=False))
     return sources,list(longest.values()),prefixes,dict(rows=len(rows),original_keys=len(keys),
         original_keys_recovered=len(detailed),coordinate_anchors_matched=len(known),
         screening_window_rows=len(contact_rows),screening_unique_original_keys=len(contacts),
         screen_window_validation='all30 recovered anchors match pinned file order; archived full720 server response unavailable; conservative contact registration',
-        known_exposure_original_keys=len(contacts|detailed))
+        known_exposure_original_keys=len(contacts|detailed),invalid_history_rows=len(invalid_rows),
+        keys_with_incomplete_history=len(invalid_keys),keys_without_complete_history=len(keys-set(longest)))
 
 
 def recover_sources(source_root,registry_path,out):

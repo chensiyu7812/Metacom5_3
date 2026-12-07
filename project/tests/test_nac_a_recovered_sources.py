@@ -21,3 +21,11 @@ def test_changed_row_order_refuses_window_guess(monkeypatch):
     rows=[dict(original_idx=7,history=[]),dict(original_idx=8,history=[])]
     with pytest.raises(ValueError,match='row order'):
         recover_wildfeedback(rows,[dict(source='WildFeedback',original_key='8',source_row_index='0')])
+
+
+def test_missing_history_is_not_silently_rewritten_or_cleared(monkeypatch):
+    monkeypatch.setattr('metacom_pm.need_aware.adaptive_v1_data.recovered_sources.WINDOWS',[(0,1)])
+    rows=[dict(original_idx=7,history=[{'turn id':'1','User':'Fixture','Agent':None}])]
+    index,natives,prefixes,receipt=recover_wildfeedback(rows,[dict(source='WildFeedback',original_key='7',source_row_index='0')])
+    assert not natives and not prefixes and index[0]['exposure']=='previously_exposed_development'
+    assert index[0]['content_sha256'] is None and receipt['keys_without_complete_history']==1
