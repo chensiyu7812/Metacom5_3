@@ -1,6 +1,8 @@
 # 2026-12-07：NAC v1 Codex A 持续实施
 
-[最新实际交付M1r](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md)：当前训练644条＝519辅助＋125自然回复，新增22条原始人类回复，旧622条精确保留。新增12个完整fit条件组，累计38 fit＋6 dev；其中11个新组固定当前消息，仅改较早条件。新增152个NOT_RUN fit请求，成本账本846槽位。177项CPU测试／19个CLI及644/644原生reader通过，保护owner重叠0。两段未审查fit故事已保守合并家族，未改原话或旧目标。
+[最新归因材料 M1s](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1s/README_ZH.md)：旧 dev 的12 fail＋12匹配pass，24位置／15来源家族，96个NOT_RUN干预请求；另24个旧A身份复用待B核对。新版排除表12,735 keys，当前644条训练无重叠且原封保留。192项CPU测试／20 CLI及644/644 reader通过，成本清单966槽位（含24个复用核对槽位）。M1r两项CI已成功。无新增自然目标或模型运行，NAC v1持续实施。
+
+[当前训练与成组数据M1r](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md)：当前训练644条＝519辅助＋125自然回复，新增22条原始人类回复，旧622条精确保留。新增12个完整fit条件组，累计38 fit＋6 dev；其中11个新组固定当前消息，仅改较早条件。新增152个NOT_RUN fit请求，成本账本846槽位。177项CPU测试／19个CLI及644/644原生reader通过，保护owner重叠0。两段未审查fit故事已保守合并家族，未改原话或旧目标。
 
 [M1q多轮材料](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1q/README_ZH.md)的30 dev家族／60检查点／120请求和两项成功CI保持；固定后续原文不作因果用户反馈，该版memory可用、Skill catalog为空。[M1p v2旧训练与修正封印](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1p/README_ZH.md)、[M1o六臂40家族／240请求](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1o/README_ZH.md)及全部历史资产保留。当前B训练使用`for_b_train_m1r`，模型／GPU／正式测试仍沿用既有授权。
 

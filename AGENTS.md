@@ -11,7 +11,33 @@ sole model/GPU executor. A uses `adaptive_v1_data/` and `adaptive_v1/a/`; do not
 modify B's `adaptive_v1/` implementation. Continue authorized CPU work and
 publish each substantive stage to an independent draft PR stacked on PR87.
 
-Latest A material delivery: [M1r natural support and condition groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md).
+Latest diagnostic delivery: [M1s attribution24](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1s/README_ZH.md).
+Use `for_b_attribution_cases_m1s` and `for_b_attribution_requests_m1s`:
+24 old WP2 dev positions,12 frozen SA fail+12 matched pass,15 source families,
+9 within-family pairs,96 NOT_RUN B/C/D/E generation slots. Outcome-enriched
+controlled requests over synthetic PersonaMem history; not24 new natural families.
+All old ratings/seals remain unchanged. Old A native identities are available,
+but baseline reuse requires B to reproduce the exact native identity and hold
+non-intervened components fixed; a changed pipeline needs a separately budgeted
+matched A. D/E share all intervention payloads; F stays deferred. Source review
+is AI-only, not human or autonomous state prediction. Do not send A-only norms,
+labels or host metadata to models. Interventions are diagnostic-only,never fit.
+Current host training guard is `for_b_exclusions_m1s`:12735 keys,old12711 kept
+plus24 known old WP2 dev owners missing from the old host list. Current train644
+has zero owner overlap and its original seal remains; no training rebuild needed.
+Use `for_b_cost_inputs_m1s`:966 slots,old846 exact plus96 new generation and24
+pending baseline-identity reuse slots. Nine generation packages have942 slots;
+24 additional A slots are not new generation authorization. Physical executions
+in NAC accounting remain0; old SA executions exist but reuse attribution is pending.
+192 CPU tests/20 CLI and644/644 native reader pass; both M1r remote CI succeeded.
+Old A texts/labels were already seen; append new same-rubric NAC reviews without
+changing old labels,and disclose retrospective recognition risk. Evaluation is
+24 tasks/120 review slots with15-family clustering,not a natural-test population.
+This phase adds0 natural targets and0 complete groups. Current training125natural
+plus519auxiliary,38fit/6dev complete groups,Skill40dev/18fit and replay30 families
+remain. Continue natural supervision and change/keep expansion; NAC is incomplete.
+
+Current training and group delivery: [M1r natural support and condition groups](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_m1r/README_ZH.md).
 Use `for_b_train_m1r`:644 rows,519 auxiliary plus125 natural replies
 (101 ESConv human-source,24 released WF model-source),157 source families.
 Old M1p v2 622 fit/reader rows remain exact prefixes. New48 source anchors
@@ -72,7 +98,7 @@ fairness, actual identities and physical budget await B. B remains sole executor
 Current fit Skill packets remain M1h plus M1l: 18 distinct fit families/108
 logical outputs, disjoint from all 40 dev families. No dev-to-fit transfer.
 
-Use the new `for_b_exclusions_m1o` host training guard: 12,655 inherited keys
+Preserve the earlier `for_b_exclusions_m1o` host training guard (current is M1s above): 12,655 inherited keys
 preserved plus 56 currently allocated ESConv dev owners, total 12,711.
 Preserve the previous signed `for_b_train_m1m`615-row package and guard versions;
 use the current M1r package described above for future training handoff.
