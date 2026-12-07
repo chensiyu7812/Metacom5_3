@@ -1,0 +1,138 @@
+{
+  "B_acceptance": "PENDING",
+  "authority_commit": "a6612fdbb1c83b4225f6732280298dd5e512fe2e",
+  "checks": {
+    "A_only_norms_exported_to_B": false,
+    "B_acceptance": "PENDING",
+    "CLI_help_entries": 15,
+    "actual_pairs": 0,
+    "actual_targets_added": 0,
+    "arm_counts": {
+      "A_context": 6,
+      "B_memory": 6,
+      "C_skill": 6,
+      "D_memory_skill": 6,
+      "E_memory_generic": 6,
+      "F_memory_mismatched": 6
+    },
+    "auxiliary_targets": 519,
+    "controlled_inputs": 6,
+    "dev_family_overlap": 0,
+    "dev_request_identity_overlap": 0,
+    "family_allocation_unchanged": true,
+    "forbidden_owner_overlap": 0,
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "group_loss_eligible": 0,
+    "group_semantics_unchanged": true,
+    "independent_human_reviews": 0,
+    "logical_outputs": 36,
+    "main_runtime_unchanged": true,
+    "model_calls": 0,
+    "native_human_inputs": 0,
+    "native_prompt_identity_and_output_reuse": "Not established; B must bind actual renderer/native IDs/stack before claiming reuse or physical-call reduction. Different resource inventories are explicit.",
+    "natural_targets": 61,
+    "new_independent_source_families": 0,
+    "new_user_edits": 0,
+    "owner_cutoff_history_resource_and_request_hash_checks": 6,
+    "paid_calls": 0,
+    "source_families": 6,
+    "source_norm_records": {
+      "controlled_skill_scope_added": 6,
+      "native": 68,
+      "total": 74
+    },
+    "source_tasks_shared_with_M1E_fit_requests": 6,
+    "split": "fit",
+    "status": "CPU_ACCEPTED",
+    "tests": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "75"
+    },
+    "tests_xml_sha256": "5e9ef6b0a5a70763497fdaaf48c700ef91c78577a1cd97655068f34b07a601c9",
+    "training_bundle_unchanged": "for_b_train_m1f",
+    "training_rows": 580,
+    "training_steps": 0
+  },
+  "controls": {
+    "actual_outputs": "NOT_RUN",
+    "manifest_sha256": "cdf0c81b4430ea0dd832f9c372be211cc77e90e9f570368829100585860c6e6c",
+    "matched_methods": {
+      "NHS": 3,
+      "TIP": 3
+    },
+    "mismatch_is_known_inferior": false,
+    "native_length_checks": "M1c controls reused, both tokenizer matched/generic ratios within 10 percent",
+    "source_inputs": "6 existing M1e controlled fit practical-help versions; not observed user turns",
+    "source_text_unchanged": true
+  },
+  "no_run": {
+    "formal_test_opened": false,
+    "gpu_calls": 0,
+    "model_calls": 0,
+    "paid_calls": 0,
+    "training_steps": 0
+  },
+  "private_bundles": {
+    "audit_m1h": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 9,
+      "manifest_sha256": "a9f034ba5ec533ee23cdb8f3c2fe80d87c19df811c7abc4f3f62ec99bcd2d351",
+      "producer_code_dirty": false
+    },
+    "data_m1h_fit_skill": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 695,
+      "manifest_sha256": "174bc7dbdc82845b565b67e40aac7259f0ee902e202575009ed6b994d407fa5c",
+      "producer_code_dirty": false
+    },
+    "fit_skill6_cases_m1h": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 19,
+      "manifest_sha256": "df9f765dcd2a2d3854145d46f6fd3492651a2acc2b5866fbdfdbf7d2f436ffd9",
+      "producer_code_dirty": false
+    },
+    "fit_skill6_requests_m1h": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 3,
+      "manifest_sha256": "6d129f4df0c5ce1c04cf62ad50f2c22529bda74e071b744b41b7698361d72b6a",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_skill6_cases_m1h": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 17,
+      "manifest_sha256": "03263048cea31fea9cee4ec70ac9199b8317901b5eabb9eb2f4df84e96007c21",
+      "producer_code_dirty": false
+    },
+    "for_b_fit_skill6_requests_m1h": {
+      "code_commit": "49f53bb9e760111138bf2e57e9539a734a7f1e01",
+      "files": 2,
+      "manifest_sha256": "a3375680a1bf631cd8175bc3e3a297ef43fa5f74418c28c0b18999435c0af4eb",
+      "producer_code_dirty": false
+    }
+  },
+  "remaining": [
+    "D3 natural response expansion, 40-family skill development target",
+    "Actual authorized fit outputs and source-grounded targets/pairs/group behavior",
+    "Attribution24, statistics and independent evaluation"
+  ],
+  "remote_ci": "PENDING_AFTER_PUBLICATION",
+  "schema_version": "nac-a-ready-v1",
+  "stage": "M1h fit-side support skill candidate preparation; M1 ongoing",
+  "status": "A_DATA_READY_PARTIAL",
+  "unchanged": {
+    "all_prior_seals": true,
+    "auxiliary_rows": 519,
+    "dev_families": 13,
+    "dev_logical_requests": 78,
+    "dev_skill_cases": "for_b_skill6_cases_m1g",
+    "dev_skill_requests": "for_b_skill6_requests_m1g",
+    "fit_memory_logical_requests": 60,
+    "fit_memory_requests": "for_b_fit_memory_requests_m1e",
+    "natural_rows": 61,
+    "training": "for_b_train_m1f",
+    "training_rows": 580
+  }
+}
