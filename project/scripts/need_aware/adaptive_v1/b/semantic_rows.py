@@ -257,7 +257,8 @@ def main():
         # ---------- skill applicability labels (CPU gate) + method need
         for card, j in v['skills'].items():
             applic.append(dict(task_id=task, family_id=fam, card=card, skill_id=CARD_IDS[card], fit=j['fit'],
-                               reason=j['reason'], method=(v['method'] or {}).get('value'), case_id=cid))
+                               reason=j['reason'], method=(v['method'] or {}).get('value'), case_id=cid,
+                               query=c['current_user_message']))
 
     # ---------- notes-conditioned + skill-protect rows from the bound safe-qualified fit rows
     seen_w = set()

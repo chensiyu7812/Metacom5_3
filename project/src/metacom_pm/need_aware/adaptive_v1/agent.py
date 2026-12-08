@@ -158,7 +158,7 @@ class Turn:
             self.retrieval_calls += 1
             if self.skill is not None and ctx.skill_gate is not None:
                 g0 = time.perf_counter_ns()
-                self.gate = ctx.skill_gate.decide(K.skill_query(ctx.query, ctx.recent), self.skill['skill_id'])
+                self.gate = ctx.skill_gate.decide(ctx.query, self.skill['skill_id'])   # same visible text as training
                 self.gate['ns'] = time.perf_counter_ns() - g0
                 if not self.gate['apply']:
                     self.skill_trace = dict(self.skill_trace, gate_veto=True, gate_p=self.gate['p'])
