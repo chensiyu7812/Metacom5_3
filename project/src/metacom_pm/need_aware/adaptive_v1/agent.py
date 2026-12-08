@@ -29,6 +29,7 @@ from . import behavior as B
 from . import contracts as C
 from . import evidence as EV
 from . import render as RD
+from . import semantic as SEM
 from . import skills as K
 from . import state as S
 
@@ -74,6 +75,7 @@ class Context:
     forced: dict = field(default_factory=dict)   # diagnostic arms only: evidence_ids / skill_id / state / plan
     max_expansions: int = 1                       # runtime budget.max_evidence_expansions (0 or 1)
     dialogue_situation: str = None                # framing of the visible turns (default: the source situation)
+    skill_gate: object = None                     # applicability.SkillGate or None (default: no veto, unchanged)
 
 
 def memory_query(ctx):
@@ -111,6 +113,7 @@ class Turn:
         self.expansion = None
         self.reply = None
         self.forced_plan = False
+        self.gate = None
         self.stage = 'resources'
         self._resources()
 
@@ -153,6 +156,14 @@ class Turn:
                 ctx.library, K.skill_query(ctx.query, ctx.recent), ctx.scope, available_ids=ctx.available_skill_ids,
                 count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
             self.retrieval_calls += 1
+            if self.skill is not None and ctx.skill_gate is not None:
+                g0 = time.perf_counter_ns()
+                self.gate = ctx.skill_gate.decide(K.skill_query(ctx.query, ctx.recent), self.skill['skill_id'])
+                self.gate['ns'] = time.perf_counter_ns() - g0
+                if not self.gate['apply']:
+                    self.skill_trace = dict(self.skill_trace, gate_veto=True, gate_p=self.gate['p'])
+                    self.skill = None
+                    self.fallbacks.append('skill_gate_none')
             if self.skill is None and self.level == 'L1K':
                 self.fallbacks.append('no_legal_skill_candidate'); self.level = 'L0'
             elif self.skill is None and self.level == 'L1MK':
@@ -165,6 +176,14 @@ class Turn:
         merged, _ = S.update(ctx.cached_claims or [], self.new_claims)
         self.withheld = AP.revoked_units(units, dict(claims=merged)) if (cfg.withhold_revoked and 'evidence_ids' not in fz) else []
         self.units = [u for u in units if u not in self.withheld]
+        # write-time slow state (semantic.SlowStateCache -> ctx.cached_claims): only claims bound to a delivered record
+        # or a visible turn reach the notes; forget/revoke control claims always stay (precedence)
+        visible = [u.unit_id for u in self.units] + list((ctx.meta or {}).get('visible_ids', []))
+        cached = ctx.cached_claims or []
+        vis = {id(c) for c in SEM.visible_claims(cached, visible)}
+        shown = [c for c in cached if id(c) in vis or any(r.get('kind') == 'revokes' for r in c.get('relations', []))]
+        self.cached_shown = (len(shown), len(cached))
+        merged = S.update(shown, self.new_claims)[0] if cached else merged
         self.refs = EV.stable_refs(self.units)
         self.records_text, _ = EV.record_lines(self.units, ctx.meta, self.refs) if self.units else (None, {})
         base_state = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha=ctx.observation_sha,
@@ -315,7 +334,10 @@ class Turn:
                     skill=self.skill_trace, skill_sha=digest(self.skill) if self.skill else None,
                     state_sha=S.state_sha(self.state), plan_sha=digest(self.plan) if self.plan else None,
                     extract=self.extract_receipt, plan_parse=self.plan_receipt, expansion=self.expansion,
-                    calls=self.calls)
+                    calls=self.calls,
+                    **(dict(slow_state_shown=self.cached_shown[0], slow_state_cached=self.cached_shown[1])
+                       if self.cached_shown[1] else {}),
+                    **(dict(skill_gate=self.gate) if self.gate else {}))
 
 
 def run_turn(ctx, level, generate, cfg=NACConfig()):
