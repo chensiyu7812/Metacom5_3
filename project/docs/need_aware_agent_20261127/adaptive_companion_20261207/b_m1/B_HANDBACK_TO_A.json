@@ -30,13 +30,14 @@
    "item": "attribution A/B/C/D (G0) + E (Gemma)",
    "slots": 120,
    "packets": [
-    "b/runs/attribution_m1s-ATTR-final/final/blind_packet.for_A.jsonl",
-    "b/runs/attr_E_g0e-b4/final/blind_packet.for_A.jsonl"
+    "b/runs/attribution_m1s-ATTR-final/final/blind_packet.for_A.jsonl (A,B,C,D)",
+    "b/runs/attr_E_g0e_v2-b4/final/blind_packet.for_A.jsonl (E, Gemma corrected)"
    ],
    "handoff": [
     "b/handoff/B_NAC_BATCH3_ATTR_FOR_A.json",
-    "b/handoff/B_NAC_BATCH4_GE_FOR_A.json"
-   ]
+    "b/handoff/B_NAC_BATCH4_GE2_FOR_A.json"
+   ],
+   "import_note": "A import_packet requires every planned slot of for_b_attribution_requests_m1s (B/C/D/E) in one packet: import ATTR-final + GE2 together (merge) -- E alone is refused by design; the failed GE run (b/runs/attr_E_g0e-b4, 0 completed) is a technical-failure record, not an output"
   }
  ],
  "fit_rereview": [
@@ -74,5 +75,12 @@
   "replay m1q",
   "ablations",
   "second training round"
- ]
+ ],
+ "run_cost_latency": "b/analysis/latency/RUN_STATS_GEVAL.json",
+ "hard_case_taxonomy": [
+  "b/analysis/hard_cases_fm/SUMMARY.json",
+  "b/analysis/hard_cases_fm2/SUMMARY.json"
+ ],
+ "next_round_candidate": "b/train_candidate_r2/CANDIDATE.json (not for training until approved)",
+ "preregistered_analysis": "b_m1/B_GEVAL_ANALYSIS_PLAN.json"
 }
