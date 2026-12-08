@@ -62,7 +62,11 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         chat_ids = lambda msgs: [len(m['content'].split()) for m in msgs]
     else:
         binding, spec = X.real_binding(generator, adapter_identity)
-        chat_ids = native.chat_ids
+        # native ids MUST come from the target generator's own tokenizer (the worker re-tokenises and refuses a
+        # mismatch); budget counting stays on the shared Qwen counter so selected evidence / skill text and therefore
+        # the frozen messages stay identical across generators
+        from metacom_pm.need_aware.runtime import models as M
+        chat_ids = native.chat_ids if spec.label == 'Qwen35' else M.NativeTokenizer(spec).chat_ids
     encoder = cache = None
     if retrieval == 'dense':
         from metacom_pm.need_aware.agent.retrieval import BGEEncoder, EmbeddingCache
