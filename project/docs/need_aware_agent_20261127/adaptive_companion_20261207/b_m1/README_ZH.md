@@ -235,4 +235,6 @@ L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 
 
 **P2 Skill 门控**（CPU logistic，仅否决，默认关闭；单类或样本不足的卡弃权）：family-grouped 5 折 CV，A 准确率 0.913（总是应用 0.587），B 0.849（0.524），C 单类弃权；ESConv 弱标签加入后 A 降至 0.635（负结果保留，原因：评分 4–5 占 82.1%，标签极度偏正）。
 
+**外部资产（f0bd400b）**：ESConv↔ESCA 1,300/1,300 双射映射、前缀核验（ESCA 标签只作写入时状态）、ESConv 真实反馈 6,992 点、ESCoT 1,708 条、四类候选与 8 项机制分析，见 [EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md)（SEAL 7c0fdee2）。
+
 **P4 评价执行工具**：跨模型混合匿名队列、整家族批次、续做与锁链、重复槽保留、ATTR+E 联合导入、合成数据验证的统计（cluster bootstrap 10,000，seed 20261207）；详见 B_HANDBACK_TO_A.json。B 未打开 dev 隐藏规范，未将方法身份与评分接合。

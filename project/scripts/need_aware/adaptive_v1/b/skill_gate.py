@@ -1,5 +1,6 @@
 """Train / evaluate the CPU skill-applicability gate (P2, ccf673b0). Labels: host-verified teacher fits/not_now
-judgments per (fit task, card) [+ optional weak ESConv source as a separate ablation]. Features: the current request
+judgments per (fit task, card) [+ optional weak ESConv source as a separate ablation; weak rows whose family (re-keyed to
+the fit family when the same conversation) is in the test fold are dropped from that fold's training]. Features: the current request
 text only (what the runtime gate sees). Evaluation: family-grouped K-fold (no family in both train and test), per card;
 compared with the no-gate runtime (always apply the retrieved card) and the majority label. No threshold is tuned on
 dev; the gate stays OFF in the runtime unless a later approval enables it.
@@ -35,7 +36,8 @@ def evaluate(rows, weak, k):
             res[card] = dict(n=len(rs), note='too few labels'); continue
         tp = fp = tn = fn = 0
         for f in range(k):
-            tr = [r for r in rs if fold_of(r['family_id'], k) != f] + [w for w in weak if w['card'] == card]
+            tr = [r for r in rs if fold_of(r['family_id'], k) != f] + [w for w in weak if w['card'] == card
+                                                                      and fold_of(w['family_id'], k) != f]
             te = [r for r in rs if fold_of(r['family_id'], k) == f]
             if not te or len({r['fit'] for r in tr}) < 2:
                 continue
