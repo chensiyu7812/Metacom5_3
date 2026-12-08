@@ -218,3 +218,21 @@ L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 
 **Keep 两种形式**：形式 1 = 两情境比较相同正负回复（适用相等型 keep loss）；形式 2 = 两情境各自正确回复 + 共享负例，不同正例的 log-prob 尺度不同，**不适用相等型 loss**，已提供独立接口（keep_form2 = off 默认 / hinge 单侧 / equal 仅消融），统计分开。下一轮候选（`train_candidate_r2`，未训练）：1,888 行 / 350 家族，同输入 pair 632，change 88，keep 50（形式 1 4、形式 2 46）；Skill 落实仅 28 行、语义状态 0 行，为明确缺口。
 
 **预注册分析方案**（[B_GEVAL_ANALYSIS_PLAN.json](B_GEVAL_ANALYSIS_PLAN.json)，在任何评分前冻结）与 A 恢复后的评价交接清单（[B_HANDBACK_TO_A.json](B_HANDBACK_TO_A.json)）已提交。
+
+## 13. P1–P5 专项学习（研究者指令 ccf673b0 / f0bd400b；无 GPU、无第二轮训练）
+
+**P1 语义状态监督（627 例全部完成，封存 `semantic_rows_v1/SEAL.json`）**：627 例、242 个 fit 家族（排除 forbidden），教师逐例写 ANNOTATE 行并经运行时同一验证器（精确引语绑定、支持者话语不得作为用户事实、tried/result 不得来自支持者、NOW 仅 explicit）。接受 claim 4,189 行，被拒 8 行；213 条来源为 H# 的 FEEDBACK 行为有效标注，但运行时 FEEDBACK 只接受 NOW，未进入请求时行（保留供历史反馈/证据关系使用）。
+
+| 行类型 | 行数 | 家族 | 学习对象 |
+|---|---:|---:|---|
+| semantic_request | 627 | 242 | 请求时 EXTRACT 状态行（L2 预调用 / extract_messages） |
+| semantic_write | 590 | 236 | 写入时慢状态 claim（离线、不见当前请求；SlowStateCache） |
+| notes_conditioned | 426 | 176 | 与运行时 L1M 完全一致的 notes 输入 → 同一回复（仅送达/可见单元） |
+| semantic_pairs | 484 | 205 | 类型化扰动（第三方误归 175、过时当现状 149、结果臆断 107、计划当完成 50、支持者话误归 3），独立消融文件 |
+| skill_protect | 267 | 108 | 教师判 not_now 且为 BM25 首位合法卡 → 同一回复 |
+
+运行时：L1 仅渲染已送达/可见单元的缓存 claim，请求时 0 次额外调用；notes 增加 native token p50 158 / p95 约 290，主机 CPU p50 10.9 µs；TTFT 需批准的 GPU 阶段才能测量。88 个困难案例全部覆盖（标签 hard_case_observed，为观察类别而非原因）。
+
+**P2 Skill 门控**（CPU logistic，仅否决，默认关闭；单类或样本不足的卡弃权）：family-grouped 5 折 CV，A 准确率 0.913（总是应用 0.587），B 0.849（0.524），C 单类弃权；ESConv 弱标签加入后 A 降至 0.635（负结果保留，原因：评分 4–5 占 82.1%，标签极度偏正）。
+
+**P4 评价执行工具**：跨模型混合匿名队列、整家族批次、续做与锁链、重复槽保留、ATTR+E 联合导入、合成数据验证的统计（cluster bootstrap 10,000，seed 20261207）；详见 B_HANDBACK_TO_A.json。B 未打开 dev 隐藏规范，未将方法身份与评分接合。
