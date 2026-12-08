@@ -80,7 +80,7 @@ class SkillGate:
         self.w, self.dim, self.threshold, self.min_rows, self.counts = weights, dim, threshold, min_rows, counts
 
     @classmethod
-    def fit(cls, rows, *, dim=4096, l2=1e-3, lr=0.5, epochs=200, threshold=0.5, min_rows=10, seed=17):
+    def fit(cls, rows, *, dim=4096, l2=1e-3, lr=0.5, epochs=200, threshold=0.5, min_rows=10, min_class=5, seed=17):
         import random
         by = {}
         for r in rows:
@@ -88,9 +88,10 @@ class SkillGate:
                 by.setdefault(r['card'], []).append((_feats(r['query'], dim), 1.0 if r['fit'] == 'fits' else 0.0))
         weights, counts = {}, {}
         for card, data in sorted(by.items()):
-            counts[card] = dict(n=len(data), fits=int(sum(y for _, y in data)))
-            if len(data) < min_rows:
-                continue
+            pos = int(sum(y for _, y in data))
+            counts[card] = dict(n=len(data), fits=pos)
+            if len(data) < min_rows or min(pos, len(data) - pos) < min_class:
+                continue                    # one-sided / too few labels -> abstain (never an always-veto card)
             rnd = random.Random(seed)
             w, b = {}, 0.0
             for _ in range(epochs):

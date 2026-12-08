@@ -29,6 +29,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from _common import ROOT  # noqa: F401
+from metacom_pm.need_aware.adaptive_v1 import applicability as AP
 from metacom_pm.need_aware.adaptive_v1 import behavior as B
 from metacom_pm.need_aware.adaptive_v1 import contracts as C
 from metacom_pm.need_aware.adaptive_v1 import render as RD
@@ -107,6 +108,7 @@ def main():
     ap.add_argument('--fit-rows', nargs='+', required=True)
     ap.add_argument('--skills', required=True)
     ap.add_argument('--forbidden', required=True)
+    ap.add_argument('--hard-cases', nargs='*', default=[])
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
     sem, held, out = Path(a.sem), Path(a.held), Path(a.out)
@@ -134,6 +136,8 @@ def main():
         for c in jl(Path(p) / 'candidate_run.private.jsonl'):
             cands[c['logical_id']] = c
     fit_rows = [r for p in a.fit_rows for r in jl(p)]
+    hard = {r['task_id']: dict(primary=r['primary'], categories=r['categories'], stratum=r.get('stratum'))
+            for p in a.hard_cases for r in jl(p)}       # OBSERVED categories (rule mapping of rater signals), not causes
     lib = {k: (Path(a.skills) / v).read_text() for k, v in CARD_FILES.items()}
     tl = K.TextLibrary({CARD_IDS[k]: dict(text=t, file_sha256=hashlib.sha256(t.encode()).hexdigest(), ref=CARD_FILES[k])
                         for k, t in lib.items() if k != 'G'})
@@ -295,9 +299,14 @@ def main():
                                        relations=[]))
             st = dict(fast=dict(goal='unknown', need=[], constraints=[], gaps=[]), claims=claims)
             text = S.render_state(st, relabel)
-            if text:
+            plain = '\n\n'.join([rec_text, B.L1_GUIDANCE, RD.REQUEST_HEADER + query])
+            if text and r['messages'][-1]['content'] != plain:
+                stats['notes_base_not_plain_L1M'] += 1
+            elif text:
+                # exactly what render.final_messages builds at L1 with these cached claims shown
+                guidance = B.L1_GUIDANCE + ''.join('\n- ' + x for x in AP.avoid_items(st))
                 msgs = [dict(m) for m in r['messages']]
-                msgs[-1]['content'] = text + '\n\n' + msgs[-1]['content']
+                msgs[-1]['content'] = '\n\n'.join([text, rec_text, guidance, RD.REQUEST_HEADER + query])
                 notes_rows.append(dict(r, fit_id='nacsem-n-' + digest(dict(f=r['fit_id'], s=text))[:24], messages=msgs,
                                        origin=dict(r['origin'], notes='write_time_teacher_verified_delivered_only',
                                                    notes_sha256=text_hash(text), reply_generated_without_notes=True,
@@ -333,6 +342,8 @@ def main():
                    semantic_pairs=pair_rows, skill_protect=protect_rows)
     for name, rows in allrows.items():
         for r in rows:
+            if r['task_id'] in hard:
+                r['origin'] = dict(r['origin'], hard_case_observed=hard[r['task_id']])
             C.validate_fit(r, forbidden_families=forbidden)
         wjl(out / f'{name}.private.jsonl', rows)
     wjl(out / 'skill_applicability.private.jsonl', applic)
@@ -341,6 +352,9 @@ def main():
                    annotations=len(ann), annotation_files=ann_files, stats=dict(stats), reject_reasons=dict(rej),
                    claim_kinds=dict(kinds), perturbations=dict(pert),
                    rows={n: len(r) for n, r in allrows.items()}, families=fams,
+                   hard_case_rows={n: dict(Counter(r['origin']['hard_case_observed']['primary'] for r in rows
+                                                   if 'hard_case_observed' in r['origin'])) for n, rows in allrows.items()},
+                   hard_case_tasks_covered=len({r['task_id'] for rows in allrows.values() for r in rows} & set(hard)),
                    families_any=len({r['family_id'] for rows in allrows.values() for r in rows}),
                    applicability=dict(Counter(x['card'] + ':' + x['fit'] for x in applic)),
                    method=dict(Counter(x['method'] for x in applic if x['card'] == 'G')),

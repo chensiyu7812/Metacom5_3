@@ -82,5 +82,62 @@
   "b/analysis/hard_cases_fm2/SUMMARY.json"
  ],
  "next_round_candidate": "b/train_candidate_r2/CANDIDATE.json (not for training until approved)",
- "preregistered_analysis": "b_m1/B_GEVAL_ANALYSIS_PLAN.json"
+ "preregistered_analysis": "b_m1/B_GEVAL_ANALYSIS_PLAN.json",
+ "evaluation_execution": {
+  "tool": "project/scripts/need_aware/adaptive_v1/b/eval_exec.py (plan / mix / status / lock / unmix / stats / joint-attr); tests test_nac_b_eval_exec.py (synthetic only)",
+  "generator_comparison": {
+   "plan": "b/batch8_eval_exec/PLAN.json",
+   "plan_sha256": "44eb252d4674838d791ddc6c2b2928ce2a9189bd9bcaf1587cd9f66605942398",
+   "frozen_utc": "2026-12-08T08:38:36Z",
+   "slots": 2688,
+   "populations": {
+    "DG-G0": 432,
+    "DG-G-SFT": 432,
+    "DG-G-task": 432,
+    "DG-G-adapt": 432,
+    "DS-G0": 240,
+    "DS-G-SFT": 240,
+    "DS-G-task": 240,
+    "DS-G-adapt": 240
+   },
+   "family_units": 58,
+   "unit_kind": "source family (A analysis aliases applied: 2)",
+   "batches": 10,
+   "mixed_review_items": 2456,
+   "duplicate_slots_reusing_one_rating": 232,
+   "queues": "b/batch8_eval_exec/queues/batch_XX.jsonl (review_id, task_id, response only; all 4 generators of a task mixed)",
+   "key": "b/batch8_eval_exec_HELD (B-held, salted commitment 37e2d1efa0c5a879; released only after A locks)",
+   "steps": [
+    "A rates queue items with A rubric into b/batch8_eval_exec/ratings/batch_XX.jsonl (append; resume any time)",
+    "eval_exec.py status --plan ... ; eval_exec.py lock --plan ... --batch batch_XX (immutable, hash-chained)",
+    "after all locks: B runs unmix -> per-population slot ratings keyed by ORIGINAL blind ids (A per-population lock/release unchanged)",
+    "after A BLIND_RATINGS_LOCKED + B map release: eval_exec.py stats (pre-registered B_GEVAL_ANALYSIS_PLAN.json; A groups/strata files passed by A)"
+   ],
+   "duplicate_rule": "same task (same evaluation input and norm) + identical response digest -> one rating copied to every slot (reused_from recorded); all 2,688 slots stay in the fixed denominator"
+  },
+  "attribution_joint": {
+   "dir": "b/batch7_joint_attr",
+   "candidates": 120,
+   "blind_commitment": "c79e75781da97f415fdac9f3d407caeeb99a9a28e777daf7830233eecfab993d",
+   "parts": [
+    {
+     "name": "ATTR",
+     "packet_sha256": "08087fb437fa6c835f26489647d22d091e6a79bf8d0ead859a4352c866940ce2",
+     "blind_commitment": "f3be75875090ff83b092f76882fb7180601333057aeef16a00755e0476af2aba"
+    },
+    {
+     "name": "GE2",
+     "packet_sha256": "02e175f3eabaef93bb3afc4c9b184100d0030e310e1c507567376b21504479f3",
+     "blind_commitment": "d19d60e606e9455687aacfe1a0123d23d9e995ab33dfd4bd35ca2643cd3bdf8b"
+    }
+   ],
+   "request_roots": [
+    "nac_a_v1/for_b_attribution_requests_m1s (B,C,D,E)",
+    "b/b_supplements/attribution_baseline_requests_b (A_autonomous)"
+   ],
+   "importer_check": "A b_exchange.import_packet (model mode) on the joint packet: B_BLIND_PACKET_IMPORTED, 120 rows, map_accessed False",
+   "release": "after A BLIND_RATINGS_LOCKED on this joint packet: B releases EACH part map + salt (gpu/release_map.py, per-part commitment check), then the joint hash over the part commitments is re-checked; original part seals and releases are unchanged"
+  },
+  "fit_rereview": "B temporary FM (830) / FM2 (904) ratings: A re-reviews with its own process; B never edits A ratings"
+ }
 }

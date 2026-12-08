@@ -111,3 +111,9 @@ def test_skill_gate_vetoes_only_when_trained_and_keeps_none_legal():
     assert not gate.decide('i only want to vent, no advice', 'A')['apply']
     assert gate.decide('anything', 'Q')['reason'] == 'card_not_in_gate'       # unknown card: gate abstains
     assert AP.SkillGate.from_dict(gate.to_dict()).decide('i only want to vent', 'A') == gate.decide('i only want to vent', 'A')
+
+
+def test_skill_gate_abstains_on_one_sided_cards():
+    rows = [dict(query=f'need help with thing {i}', card='C', fit='not_now') for i in range(30)]
+    gate = AP.SkillGate.fit(rows)
+    assert gate.decide('need help with thing 3', 'C') == dict(apply=True, p=None, reason='card_not_in_gate')

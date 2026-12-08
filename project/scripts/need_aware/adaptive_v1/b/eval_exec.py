@@ -73,6 +73,10 @@ def plan(a):
     for p in a.clusters or []:
         for r in jl(p):
             clusters[r['task_id']] = r['cluster_id']
+    alias = {}
+    for p in a.alias or []:                 # A analysis-cluster policy: source family -> conservative analysis family
+        alias.update(json.loads(Path(p).read_text())['aliases'])
+    fam = {t: alias.get(f, f) for t, f in fam.items()}
     slots, sources = [], {}
     for spec in a.pop:
         name, path = spec.split('=', 1)
@@ -94,7 +98,8 @@ def plan(a):
     body = dict(protocol='nac-b-eval-exec-plan-v1', frozen_utc=now(), sources=sources,
                 population=dict(slots=len(slots), by_pop=dict(Counter(s['pop'] for s in slots)),
                                 statuses=dict(Counter(s['status'] for s in slots)), units=len(units),
-                                unit_kind='A cluster' if clusters else 'source family'),
+                                unit_kind='A cluster' if clusters else 'source family (A analysis aliases applied: %d)'
+                                % len(alias)),
                 batches=dict(Counter(s['batch'] for s in slots)), slots_sha256=h(slots))
     wjl(out / 'slots.private.jsonl', slots)
     (out / 'PLAN.json').write_text(json.dumps(dict(body, plan_sha256=h(body)), indent=1))
@@ -315,10 +320,12 @@ def stats(a):
         name, path = spec.split('=', 1)
         for r in jl(path):
             maps[(name, r['blind_id'])] = r
-    fam = {}
+    fam, alias = {}, {}
+    for p in a.alias or []:
+        alias.update(json.loads(Path(p).read_text())['aliases'])
     for p in a.family_index:
         for r in jl(p):
-            fam[r['task_id']] = r.get('family_id')
+            fam[r['task_id']] = alias.get(r.get('family_id'), r.get('family_id'))
     G = defaultdict(dict)                  # generator -> (task, arm) -> outcome
     RISK = defaultdict(dict)
     pop_of = {}
@@ -439,7 +446,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('plan'); p.add_argument('--pop', action='append', required=True)
-    p.add_argument('--family-index', nargs='+'); p.add_argument('--clusters', nargs='*')
+    p.add_argument('--family-index', nargs='+'); p.add_argument('--clusters', nargs='*'); p.add_argument('--alias', nargs='*')
     p.add_argument('--families-per-batch', type=int, default=12); p.add_argument('--out', required=True)
     p = sub.add_parser('mix'); p.add_argument('--plan', required=True); p.add_argument('--held', required=True)
     p = sub.add_parser('status'); p.add_argument('--plan', required=True)
@@ -448,7 +455,8 @@ def main(argv=None):
     p = sub.add_parser('unmix'); p.add_argument('--plan', required=True); p.add_argument('--held', required=True)
     p.add_argument('--out', required=True)
     p = sub.add_parser('stats'); p.add_argument('--slots', required=True); p.add_argument('--map', action='append', required=True)
-    p.add_argument('--family-index', nargs='+', required=True); p.add_argument('--groups'); p.add_argument('--group-arm', default='L1MK')
+    p.add_argument('--family-index', nargs='+', required=True); p.add_argument('--alias', nargs='*')
+    p.add_argument('--groups'); p.add_argument('--group-arm', default='L1MK')
     p.add_argument('--contrast', nargs='*', default=['G-SFT=G0', 'G-task=G-SFT', 'G-adapt=G-task'])
     p.add_argument('--resource', nargs='*', default=['DG:L1MK-L0', 'DS:B_memory-A_context', 'DS:C_skill-A_context',
                                                      'DS:D_memory_skill-B_memory', 'DS:D_memory_skill-E_memory_generic',
