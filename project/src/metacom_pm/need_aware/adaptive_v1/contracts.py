@@ -391,7 +391,7 @@ def fit_to_reader(row):
 GROUP_REQUIRED = ('family_id', 'anchor_ids', 'contrast_edges')
 EDGE_REQUIRED = ('a', 'b', 'kind', 'comparable_behavior_ids', 'direction_or_allowed_sets', 'evidence_refs',
                  'confidence', 'mask_reason')
-EDGE_OPTIONAL = ('pair_fit_ids',)     # B extension (B_READY interface): anchor -> fit_id whose chosen is preferred there
+EDGE_OPTIONAL = ('pair_fit_ids', 'keep_form')  # B extensions: anchor -> fit_id preferred there; keep form (same_texts | own_chosen_shared_rejected)
 
 
 def validate_group(row):

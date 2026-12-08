@@ -153,13 +153,15 @@ def build(own, cross=(), groups=(), *, family_of, split_of, review_label, lock_s
                 common = set(pair_at[a]) & set(pair_at[b])
                 if common:                                   # form 1: the SAME (chosen, rejected) texts legal at both
                     k = sorted(common)[0]
-                    e2['pair_fit_ids'] = {a: pair_at[a][k], b: pair_at[b][k]}; used['keep'] += 1; forms['same_texts'] += 1
+                    e2['pair_fit_ids'] = {a: pair_at[a][k], b: pair_at[b][k]}; e2['keep_form'] = 'same_texts'
+                    used['keep'] += 1; forms['same_texts'] += 1
                 elif keep_shared_rejected and a in l1m and b in l1m:
                     # form 2: each anchor's OWN reply (verified good there) over the IDENTICAL rejected reply at both
                     rej = {r for (c, r) in pair_at[a] if c == l1m[a]} & {r for (c, r) in pair_at[b] if c == l1m[b]}
                     if rej:
                         r = sorted(rej)[0]
                         e2['pair_fit_ids'] = {a: pair_at[a][(l1m[a], r)], b: pair_at[b][(l1m[b], r)]}
+                        e2['keep_form'] = 'own_chosen_shared_rejected'
                         used['keep'] += 1; forms['own_chosen_shared_rejected'] += 1
             edges.append(e2)
         out_groups.append(C.validate_group(dict(family_id=g['family_id'], anchor_ids=list(g['anchor_ids']), contrast_edges=edges)))

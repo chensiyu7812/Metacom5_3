@@ -48,7 +48,8 @@ METHODS = {
     'G-adapt-kl': dict(pooled=False, family_weighting=True, pair=True, group=True, preserve='kl', dpo=False),
     'G-dpo': dict(pooled=True, family_weighting=False, pair=False, group=False, preserve='replay', dpo=True),
 }
-DEFAULT_CFG = dict(bucket_weights=dict(reply=1.0, conditioned=1.0, skill=1.0, semantic=0.25, memory=0.25),
+DEFAULT_CFG = dict(keep_form2='off',
+                   bucket_weights=dict(reply=1.0, conditioned=1.0, skill=1.0, semantic=0.25, memory=0.25),
                    beta=0.1, gamma=0.1, lam_change=0.1, lam_keep=0.1, margin=0.2, eps=0.1, eta=1.0,
                    dpo_beta=0.1, learning_rate=1e-4, weight_decay=0.0, gradient_accumulation=16, epochs=2,
                    warmup_ratio=0.05, seed=17, max_train_sequence=12000,
@@ -92,7 +93,8 @@ def compile_data(fit_rows, groups=(), *, forbidden_families=()):
                 raise C.ContractError('edge anchors belong to another family')
             if ra['task_id'] != e['a'] or rb['task_id'] != e['b']:
                 raise C.ContractError('pair_fit_ids must point at rows of the named anchors')
-            edges.append(dict(kind=e['kind'], a=fa, b=fb, family_id=g['family_id']))
+            edges.append(dict(kind=e['kind'], a=fa, b=fb, family_id=g['family_id'],
+                              keep_form=e.get('keep_form', 'same_texts') if e['kind'] == 'keep' else None))
     reader = [C.fit_to_reader(r) for r in rows]
     T.validate_reply(reader)
     seen = set()
@@ -106,6 +108,7 @@ def compile_data(fit_rows, groups=(), *, forbidden_families=()):
     summary = dict(rows=len(rows), families=len({r['family_id'] for r in rows}),
                    task_types=dict(Counter(r['task_type'] for r in rows)), pairs=sum(bool(r['rejected']) for r in rows),
                    edges=dict(Counter(e['kind'] for e in edges)), edges_skipped=dict(skipped),
+                   keep_forms=dict(Counter(e['keep_form'] for e in edges if e['kind'] == 'keep')),
                    nll_duplicates_ranking_only=sum(not v for v in nll_first.values()),
                    fit_rows_sha256=digest(rows), groups_sha256=digest(list(groups)))
     return reader, meta, edges, summary
@@ -197,10 +200,27 @@ def step_coefficients(step_rows, meta, edges, deltas, cfg, *, ref=None):
             v = PL.weighted_mean([PL.oriented_change(leaf[e['a']], leaf[e['b']], margin=cfg['margin'], eta=cfg['eta'])
                                   for e in ch], PL.family_weights([e['family_id'] for e in ch]))
             parts['change'] = float(v); total = total + cfg['lam_change'] * v
-        if kp:
-            v = PL.weighted_mean([PL.keep_loss(leaf[e['a']], leaf[e['b']], eps=cfg['eps']) for e in kp],
-                                 PL.family_weights([e['family_id'] for e in kp]))
+        # form 1 (same texts at both anchors): equality of the SAME pair's margin -> keep_loss.
+        # form 2 (own chosen at each anchor, shared rejected): different chosen texts have no common log-prob scale, so
+        # equality is NOT implied; cfg['keep_form2'] = 'off' (default, never silently used) | 'hinge' (both anchors prefer
+        # their own correct reply by >= margin) | 'equal' (ablation only).
+        k1 = [e for e in kp if e.get('keep_form', 'same_texts') == 'same_texts']
+        k2 = [e for e in kp if e.get('keep_form') == 'own_chosen_shared_rejected']
+        if k1:
+            v = PL.weighted_mean([PL.keep_loss(leaf[e['a']], leaf[e['b']], eps=cfg['eps']) for e in k1],
+                                 PL.family_weights([e['family_id'] for e in k1]))
             parts['keep'] = float(v); total = total + cfg['lam_keep'] * v
+        mode2 = cfg.get('keep_form2', 'off')
+        if k2 and mode2 != 'off':
+            if mode2 == 'hinge':
+                terms = [torch.relu(cfg['margin'] - leaf[e['a']]) + torch.relu(cfg['margin'] - leaf[e['b']]) for e in k2]
+            elif mode2 == 'equal':
+                terms = [PL.keep_loss(leaf[e['a']], leaf[e['b']], eps=cfg['eps']) for e in k2]
+            else:
+                raise ValueError('keep_form2 must be off | hinge | equal')
+            v = PL.weighted_mean(terms, PL.family_weights([e['family_id'] for e in k2]))
+            parts['keep_form2'] = float(v); total = total + cfg['lam_keep'] * v
+        parts['keep_edges_form1'], parts['keep_edges_form2'] = len(k1), len(k2)
         parts['edges_in_step'] = len(ch) + len(kp)
     if total.requires_grad:
         parts['ranking_value'] = float(cfg['gamma'] * total)

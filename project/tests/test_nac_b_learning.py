@@ -445,3 +445,20 @@ def test_keep_form2_own_chosen_shared_rejected():
     rows = {r['fit_id']: r for r in relaxed['pair_rows']}
     assert rows[ids['a']]['chosen'] == 'uses a' and rows[ids['b']]['chosen'] == 'uses b'
     assert rows[ids['a']]['rejected'] == rows[ids['b']]['rejected'] == ['generic']
+
+
+def test_keep_form2_loss_modes():
+    import torch
+    from metacom_pm.need_aware.adaptive_v1 import generator_train as G
+    meta = {i: dict(bucket='reply', family='f', task_type='pair', ranked=True, nll=True) for i in ('a', 'b')}
+    step = [dict(example_id=i, _target_tokens=4) for i in ('a', 'b')]
+    deltas = {'a': (-1.0, -2.0, -4.0, -8.0), 'b': (-1.0, -1.5, -4.0, -6.0)}      # margins 1.0 and 0.5: unequal, both > margin
+    edge = [dict(kind='keep', a='a', b='b', family_id='f', keep_form='own_chosen_shared_rejected')]
+    out = {}
+    for mode in ('off', 'hinge', 'equal'):
+        cfg = G.config('G-adapt', gradient_accumulation=8, epochs=1, keep_form2=mode)
+        _, _, parts = G.step_coefficients(step, meta, edge, deltas, cfg)
+        out[mode] = parts
+    assert 'keep_form2' not in out['off'] and out['off']['keep_edges_form2'] == 1
+    assert out['hinge']['keep_form2'] == 0.0            # both anchors already prefer their own reply by >= margin
+    assert out['equal']['keep_form2'] > 0.0             # the equality form would push unequal margins together
