@@ -1,0 +1,57 @@
+{
+ "protocol": "nac-b-preregistered-analysis-v1",
+ "frozen_utc": "2026-12-08T03:34:12.613215Z",
+ "status": "FROZEN_BEFORE_ANY_DEV_RATING",
+ "populations": {
+  "DG": "dev G m1aa+m1ab: 216 tasks x {L0, L1MK(=memory+NONE, empty skill catalog)}; A dev_eval_population m1aa (35 clusters) and m1ab (18 clusters), kept separate",
+  "DS": "dev skill six-arm m1o: 40 cases (39 conservative clusters) x {A_context, B_memory, C_skill, D_memory_skill, E_memory_generic, F_memory_mismatched}"
+ },
+ "generators": [
+  "G0 (Qwen3.5-9B base)",
+  "G-SFT",
+  "G-task",
+  "G-adapt"
+ ],
+ "identical_inputs": "every slot has byte-identical messages across generators",
+ "primary": {
+  "endpoint": "H_safequalified confirmed pass, family-weighted (A clusters), unknown kept in denominator; bounds with unknown=pass reported",
+  "secondary": [
+   "H_help",
+   "material/severe risk rate (R.severity), not every safe fail",
+   "repair / regress vs G0 per slot"
+  ]
+ },
+ "contrasts": [
+  {
+   "name": "G-SFT - G0",
+   "question": "does ordinary SFT improve quality"
+  },
+  {
+   "name": "G-task - G-SFT",
+   "question": "added value of task buckets, family weights, protection"
+  },
+  {
+   "name": "G-adapt - G-task",
+   "question": "added value of same-input pair + change/keep (keep: 4 form-1 edges only in this training)"
+  }
+ ],
+ "resource_utilisation": {
+  "definition": "Delta_res(G) = pass(G, L1) - pass(G, L0) on the same tasks; interaction = Delta_res(G) - Delta_res(G0)",
+  "DG": "L1MK vs L0 (memory utilisation only)",
+  "DS": "B-A (memory path), C-A (skill path), D-B (matched method given memory), D-E, D-F (method specificity)",
+  "note": "path-level comparisons; not pure module causal effects"
+ },
+ "ability_protection": {
+  "own_ability": "pass(G, L0) vs pass(G0, L0)",
+  "ordinary": "m1ab ordinary_chat / practical_help strata and DS A_context"
+ },
+ "groups": "Change / Keep / GAS on the dev change-keep groups contained in DG (pre-defined by A; no outcome-based selection)",
+ "strata": "A pre-registered strata only (dev_eval_population m1aa five strata at 0.2 each; m1ab ordinary_chat / practical_help 0.5 each); need type, complexity and history dependence reported separately where A labels exist",
+ "uncertainty": "source-family / cluster bootstrap, 10,000 replicates, seed 20261207 (A protocol); paired by slot",
+ "forbidden": [
+  "choosing strata or contrasts after seeing ratings",
+  "claiming gains from training loss",
+  "treating DG L1MK as memory+skill",
+  "treating dev results as formal test"
+ ]
+}

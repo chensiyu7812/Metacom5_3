@@ -1,0 +1,78 @@
+{
+ "protocol": "nac-b-handback-to-a-v1",
+ "status": "READY_FOR_A_ON_RETURN",
+ "note": "counts / paths only; private texts stay in the shared root; maps released only after A BLIND_RATINGS_LOCKED",
+ "dev_blind_rating": [
+  {
+   "priority": 1,
+   "item": "trained-G dev comparison DG x3 + DS x3 (G-SFT / G-task / G-adapt)",
+   "slots": 2016,
+   "packets": "b/runs/{dev_g,dev_skill6}_<G>-b6/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH6_*_FOR_A.json",
+   "compare_with": "G0 DG (b/runs/dev_g_m1aaab-b2) and G0 DS (b/runs/dev_skill6_m1o-b1b-2) on identical frozen messages"
+  },
+  {
+   "priority": 1,
+   "item": "G0 DG baseline",
+   "slots": 432,
+   "packet": "b/runs/dev_g_m1aaab-b2/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH2_DG_FOR_A.json"
+  },
+  {
+   "priority": 1,
+   "item": "G0 DS six-arm",
+   "slots": 240,
+   "packet": "b/runs/dev_skill6_m1o-b1b-2/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH1B_DS_FOR_A.json"
+  },
+  {
+   "priority": 2,
+   "item": "attribution A/B/C/D (G0) + E (Gemma)",
+   "slots": 120,
+   "packets": [
+    "b/runs/attribution_m1s-ATTR-final/final/blind_packet.for_A.jsonl",
+    "b/runs/attr_E_g0e-b4/final/blind_packet.for_A.jsonl"
+   ],
+   "handoff": [
+    "b/handoff/B_NAC_BATCH3_ATTR_FOR_A.json",
+    "b/handoff/B_NAC_BATCH4_GE_FOR_A.json"
+   ]
+  }
+ ],
+ "fit_rereview": [
+  {
+   "item": "FM B temporary review (lock dea36995)",
+   "items": 830,
+   "record": "b_m1/B_TEMP_REVIEW_FM.json",
+   "bound": "b/temp_review_fm_bound"
+  },
+  {
+   "item": "FM2 B temporary review (lock 0a341cbd)",
+   "items": 904,
+   "record": "b_m1/B_TEMP_REVIEW_FM2.json",
+   "bound": "b/temp_review_fm2_bound"
+  },
+  {
+   "item": "B-derived supervision in trained train_m1y_b2 (FM 616 rows, FS 94) and candidate r2 (adds FM2)",
+   "candidate": "b/train_candidate_r2/CANDIDATE.json",
+   "ask": "confirm positives / pairs / change+keep edges; keep form 2 (own chosen, shared rejected) suitability"
+  }
+ ],
+ "b_authored_supplements_to_confirm": [
+  "b/b_supplements/source_identity_attribution_m1s (pm2 -> UNKNOWN_SOURCE)",
+  "b/b_supplements/attribution_baseline_requests_b (24 A_autonomous_nac slots)",
+  "b/b_supplements/source_identity_replay_m1q (derived from A m1w identities of bound source tasks)"
+ ],
+ "analysis_after_lock": [
+  "H_help / H_safequalified; material errors; repair / regress (family-weighted, unknown bounds)",
+  "Change / Keep / GAS on dev groups",
+  "memory + skill utilisation: trained vs G0 resource increments and their interaction (L1 - L0) x (G - G0)",
+  "ordinary-chat / listening / high-intensity / history-dependent / practical / complex-change strata (pre-registered, not outcome-chosen)"
+ ],
+ "not_done_waiting": [
+  "Gemma full DS/DG",
+  "replay m1q",
+  "ablations",
+  "second training round"
+ ]
+}
