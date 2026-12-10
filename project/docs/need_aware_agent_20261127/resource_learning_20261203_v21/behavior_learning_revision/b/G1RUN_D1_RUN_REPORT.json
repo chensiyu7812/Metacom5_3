@@ -1,0 +1,48 @@
+{
+ "run": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/b/runs/d1-1",
+ "sessions": [
+  {
+   "status": "FINISHED",
+   "models": null,
+   "gpu_seconds_ledger_total": 1187.5,
+   "physical_calls": 104,
+   "completed_unique": 104,
+   "stop": null,
+   "pending": 0
+  }
+ ],
+ "gpu_seconds_by_model": {
+  "Qwen35": 1187.5
+ },
+ "events": {
+  "MODEL_BYTES_VERIFIED": 1,
+  "RUN_START": 1,
+  "LOAD_START": 1,
+  "LOAD_OK": 1,
+  "ATTEMPT_START": 104,
+  "ATTEMPT_RETURNED": 104,
+  "ATTEMPT_RESULT": 104,
+  "SMOKE_PASSED": 1,
+  "TEARDOWN_START": 1,
+  "MODEL_SESSION_END": 1,
+  "REUSE": 104,
+  "RUN_SUMMARY": 1
+ },
+ "not_evaluable": {},
+ "failures": {},
+ "model_stops": [],
+ "global_stops": [],
+ "exhausted": [],
+ "by_model_arm": {
+  "Qwen35|dev:R0": {
+   "calls": 104,
+   "input_tokens": 50202,
+   "gen_s_p50": 9.137,
+   "gen_s_p95": 17.986,
+   "output_tokens_p50": 196,
+   "length_stops": 17,
+   "strict_format_failures": 104
+  }
+ },
+ "note": "technical only; strict_format_failures is meaningful for short-answer arms only; all scoring is A on the export"
+}

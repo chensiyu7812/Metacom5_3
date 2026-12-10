@@ -1,0 +1,298 @@
+# NAC v1 B：运行时实现、真实运行、第一轮 Generator 训练与第二轮准备
+
+2026-12-07 起 | B（算法/训练/运行）| 本页只含计数、哈希和命令；私有原文、请求与输出留在本机。
+原标题“运行时实现、A 包签收与首批真实运行包（待批准）”是 12-07 首批准备时的状态，**已过期**；各节按时间顺序保留，过期摘要在节标题处标注。
+
+## 0. 当前实际状态（2026-12-10 更新，读者先看这里）
+
+| 项 | 实际状态 | 位置 |
+|---|---|---|
+| 真实运行 | batch1b 946 槽位（7,633.9 s）、FM2/DG/ATTR（10,339.8 s）、训练后 G dev 6 段（16,370.9 s）、Gemma E 24 槽位，全部完成并封存；零重试 | §7、§10、§12 |
+| 第一轮 Generator 训练 | **已完成**：G-SFT / G-task / G-adapt 各 205/205 步（train_m1y_b2，同行同打包只差目标），1,650.3 / 1,645.9 / 2,472.8 GPU 秒 | §10 |
+| 四个 Generator 的 dev 输出 | G0 / G-SFT / G-task / G-adapt × (DG 432 + DS 240) = **2,688 个逻辑评价槽位已生成**，匿名封存，映射由 B 持有 | §12 |
+| A 独立评价 | **未开始/未收到**（截至 12-10，A 共享根最后更新 12-07；`b/batch8_eval_exec/ratings` 为空）。待 A：dev 盲评 2,688 + 归因 120 槽位、B 临时 fit 评审复核、B 补充身份确认 | [B_HANDBACK_TO_A.json](B_HANDBACK_TO_A.json) |
+| 训练后 G 的质量结论 | **无**（训练 loss 不作能力结论；dev 质量须等 A 锁定评分后按预注册方案分析） | [B_GEVAL_ANALYSIS_PLAN.json](B_GEVAL_ANALYSIS_PLAN.json) |
+| 语义专项学习 | 627 例教师标注（4,189 claim）→ 2,394 行专项视图（request 627 / write 590 / notes 426 / pairs 484 / protect 267），封存 1ad458bc；12-10 同视图核验见 §14 | §13、§14 |
+| 外部资产 | 30,839 条**候选**（Semantic 15,427 / Evidence 10,621 / Conditional 3,083 / Skill 1,708）：ESConv 派生（ESCA 写入时状态、FADO 粒度真实评分）与 ESCoT 合成对话；**未进入任何训练包** | §13、[EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md) |
+| 第二轮训练 | **未批准、未执行**。R2-Core 训练包（3,490 / 326 行，封存 5025f996）与去语义对照包（e18d8646）已建好并完成 native 计划；选哪几组待 A 第一轮评价后定 | §14.4 |
+| 待批准包（均未运行） | 慢状态 m1q 回放（e3d6d948：59 次写入时标注 + 120 次 L1M 终稿）；Skill 执行正例生成（d276a2fe：296 次）；训练候选 T1–T4 | §14.5–14.7 |
+| DG 的“L1MK”臂 | **实际为 L1M**：m1ab runtime 的技能目录为空，216 槽/Generator 全部回退（L1M 176 / L0 40，trace 均记 no_skill_library）。Skill 证据只来自 DS（skill6） | §14.7 |
+| GPU / 付费调用 | 12-08 03:50Z 之后 0；12-10 研究者指令（记录 8d777ae4）不授权 GPU、训练、真实模型运行、付费调用或正式测试 | `b/receipts/` |
+
+
+## 1. 已实现（代码，CPU/mock 验证）
+
+新命名空间 `project/src/metacom_pm/need_aware/adaptive_v1/`，薄封装既有资产，不改历史模块：
+
+| 模块 | 内容 | 复用 |
+|---|---|---|
+| contracts / apkg | 与 A **已实现**的 `nac-runtime-v1` allowlist 完全一致的解析；A 封签复核（只读 B audience 文件，A_only 不打开）；请求按 runtime 规范摘要逐行绑定 | data.contracts.digest |
+| evidence | 合法历史→逐字记忆单元；scope 源 ID、撤回；**可见对话尾部不再作为记忆重复送达**；B1 召回 + 至多一次 EXPAND | HistoryResolver、MemoryWriter、companion.Memory |
+| state / applicability | 短状态行格式抽取（引文逐字绑定，绑定失败或出自支持者的“用户事实”降为推断）、更新算子（非“最新覆盖”）、追加日志可重建 | writer cues |
+| skills | NAC 卡、A 封签方法文本（逐字，不重复 header）、RC provider 适配；排序≠适用性，NONE 恒可选 | 既有 BM25、SkillProvider |
+| behavior / render / agent | L0 / L1M / L1K / L1MK / L2 单一可重放回合状态机；L2 ≤2 次前置调用、≤1 次扩展；强制资源只替换其类别 | companion 系统提示 v2、History、reload_check |
+| run | 分阶段 manifest（既有 naa-wp2 runner/ledger/批准/守卫不变）、逐调用重放校验、candidate_run、盲包 + B 持有映射承诺 | requests、runner、authorization |
+| policy_loss / router / env | pair / change / keep 家族均权损失；可见特征路径价值与最小充分路径选择；有限步 GET/STOP MDP（DP/BC/PPO） | rl1v3 gae/update |
+| generator_train | G-SFT（普通混合，公平基线）/ G-SFT+pair / G-adapt；分任务桶；两遍法精确梯度 | training 编码器、_reply_logp、TrainGuard、LoRA |
+
+CLI：`project/scripts/need_aware/adaptive_v1/b/{accept_a,verify,prepare_run,run,train,replay}.py`，均有 `--help`；默认不运行模型，真实运行在任何设备访问前要求研究者绑定的批准。
+
+测试：`project/tests/test_nac_b_agent.py`、`test_nac_b_learning.py` 共 28 项（含两遍法梯度与联合反传逐参数一致、keep 项消融、DP/BC/PPO、无批准拒绝）。测试通过不代表语义能力。
+
+## 2. A 包签收（B_ACCEPTED，[B_ACCEPT_M1U.json](B_ACCEPT_M1U.json)）
+
+runtime_m1t 503 行全部解析（fit 408 / dev 95，owner 290），全部历史哈希/owner/cutoff/scope 一致；503/503 的 `current_messages[:-1]` 恰为历史前缀尾部 → B 规则：这些回合只作为原生对话回合出现，不再作为记忆送达。fit memory 5 个请求包 598 槽位（299 任务 / 124 家族，L0/L1M）全部绑定 runtime_m1t 摘要且全在 fit；Skill 六臂 fit 6+12、dev 40 家族的六臂资源与 controls 一致；train_m1u 703 行通过既有 reader 合同，训练 owner/家族与 12,735 保护键交集 0，与 dev 家族交集 0。
+
+## 3. 〔已过期：被 §6 batch1b 取代，从未执行，0 GPU 秒〕首批真实运行包（B_RUN_READY，未批准，[B_RUN_READY_BATCH1.json](B_RUN_READY_BATCH1.json)）
+
+执行树 `3b5e6590`（干净）；G0 = Qwen3.5-9B 基座（无 adapter），贪心、无 thinking，最终回复上限 1024；仅 A6000、历史独占锁、HF 单流。
+
+| 段 | 内容 | 逻辑 | 物理 | 输入 token（总/p50/max） | 预计 s | 最坏 s | 拟申请上限 s |
+|---|---|---:|---:|---|---:|---:|---:|
+| FM | fit 完整 change/keep 组：L0 + L1M | 598 | 528 | 413,832 / 655 / 2,854 | 7,128 | 25,829 | 12,000 |
+| FS1 | fit Skill 六臂（m1h，6 家族） | 36 | 36 | 32,370 / 1,022 / 1,240 | 486 | 1,762 | 1,200 |
+| FS2 | fit Skill 六臂（m1l，12 家族） | 72 | 72 | 71,864 / 1,096 / 1,477 | 972 | 3,525 | 2,000 |
+| DS | dev Skill 六臂（m1o，40 家族） | 240 | 240 | 278,242 / 1,142 / 2,381 | 3,240 | 11,759 | 6,500 |
+| 合计 | | 946 | 876 | 796,308 | 11,826 | 42,875 | 21,700 |
+
+FM 的 70 个 L0 精确复用：同一家族固定当前请求、只改变历史，L0 输入逐字相同，按物理身份只调用一次、不计为独立观察。预计值按本机实测 13.5 s/调用（D1K/GUIDANCE），最坏值按每调用 prefill/5000 + 1024/21 tok/s。重试≤1 且仅技术故障、计入物理上限；前 16 次为技术 smoke。
+
+六臂提示核对：同一任务 B/D/E/F 除方法文本块外逐字相同；系统提示各臂相同。A_context = L0；B 起为 L1（含固定短指导与规则状态），因此 B−A、C−A 是路径级差异，D−B、D−E、D−F 只差方法文本。
+
+运行后每段：CPU 导出 candidate_run（保留 A 的 logical_id）、匿名盲包给 A、B 持有映射与承诺，只读封存。
+
+## 4. 分任务训练：703 行的实际构成（[TRAIN_BUCKETS_M1U.json](TRAIN_BUCKETS_M1U.json)）
+
+| 桶 | 行 | 家族 | 目标 token | 目标 p50 | 普通混合 SFT 中的 token 份额 |
+|---|---:|---:|---:|---:|---:|
+| memory（MemCalib 适用性 JSON） | 519 | 32 | 10,380 | 20 | 49.3% |
+| reply（来源型自然回复） | 184 | 165 | 10,660 | 27 | 50.7% |
+
+既有 reader 训练器为 step 内 Σ NLL / Σ 目标 token（无家族权重）。因此普通混合 SFT 会把一半监督 token 花在 32 个家族的 JSON 分类上，且自然回复目标很短。新接口按桶分别记录监督对象、家族权重、目标 token 与 loss；普通混合 SFT 仅作公平基线，不作为最终 NAC Generator。条件化执行、Skill 落实与 pair/change/keep 监督需来自本批 fit 真实输出经 A 核验后的资产，目前 pairs=0。
+
+## 5. 〔已过期：12-07 首批准备时的“未运行”清单；实际执行见 §7、§10、§12〕未运行与复现
+
+未运行：任何 GPU 推理/训练（NOT_RUN）、归因（先核对旧 A 基线可比性）、多轮回放、L2/路径矩阵。复现：
+
+```bash
+P=/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python; cd project/scripts/need_aware/adaptive_v1/b
+CUDA_VISIBLE_DEVICES= $P accept_a.py --out B_ACCEPT.json
+CUDA_VISIBLE_DEVICES= $P prepare_run.py --a-requests <A requests...> --a-runtime <A runtime|cases> [--skill6] --out <stage>
+$P run.py --manifest <stage> --out <run> --approval <researcher-bound>    # 或 --plumbing / --mock
+CUDA_VISIBLE_DEVICES= $P train.py --method sft|change_keep --fit <fit.private.jsonl> --plan-only --out PLAN.json
+```
+
+## 6. M1w 修正（batch1b，取代未执行的 batch1）
+
+A 在 PR #112 指出两项实际问题，均已修正（执行树 `0ab0ee34`，干净；旧执行树 `3b5e6590` 与 `b/batch1/*.stage0` 保留并标记 SUPERSEDED_NOT_EXECUTED，0 GPU 秒）：
+
+1. **来源身份**：A 历史文件无 dataset，旧实现默认按“同一 AI 历史”渲染。现按 A 的 host 身份清单 `for_b_source_identity_m1w`（561 行，按 runtime 包 manifest + runtime/history SHA 绑定）确定来源；ESConv 为先前人类支持者（host_provenance）。系统提示改用 imported-human 身份契约；可见近期对话用既有 `semcap.render_current_dialogue` 归属化转录（不再以原生 assistant 角色出现）；记忆说话者标签为“previous human supporter (not you)”；L2 计划/复核及状态抽取同一框架；未声明来源一律 UNKNOWN，不再默认同一 AI。实时 Agent 自身写回的回合仍是同一 AI（有自身日志）。
+2. **盲评交接**：`--final` 固定分母导出每个计划槽位，失败/缺失/截断/未运行/超容量均保留（空回复）；candidate 的 native_input_ids_hash 与 attempt_id 从 stage 请求和 runner 账本补齐（每行写 stage_status）；用 A 的 `b_exchange.import_packet` 对真实 FS1 manifest 的 mock 导出实际接收成功（36 行），model 模式正确拒绝 mock。揭盲 receipt 字段按 A 接口生成，只在 A `BLIND_RATINGS_LOCKED` 后释放。
+
+batch1b 核验（[B_RUN_READY_BATCH1B.json](B_RUN_READY_BATCH1B.json)）：946/946 native IDs 重新分词一致、物理身份重算一致；原生 assistant 回合 0、同一 AI 系统声明 0、同一 AI 记忆标签 0；六臂 B/D/E/F 非方法内容 58/58 相同、六臂共用前缀 58/58、E/D 方法 token 比 0.970–1.093；物理唯一 876（FM 70 个 L0 精确复用逐字一致）；输入 853,512 token；预计 11,826 s、最坏 42,886 s，拟上限不变 21,700 s。执行顺序改为 FS1 → FS2 → FM → DS，先交完整 fit 家族。
+
+比较口径：D−B、D−E、D−F 只差方法文本，是本批核心方法比较；B−A、C−A 以及 D−C−B+A 含 L0→L1 的状态/指导差异，属路径级比较，不解释为纯 Memory 或纯 Skill 因果效应；纯模块贡献以后在相同指导与状态下补公平对照，不阻塞本批。
+
+M1v/M1w 签收 B_ACCEPTED（[B_ACCEPT_M1W.json](B_ACCEPT_M1W.json)）：train_m1v 769 = 519 辅助 + 250 自然（235 家族，保护交集 0）；身份清单 561/561 绑定。后续训练用最新有效训练包。
+
+## 7. batch1b 实际运行（研究者批准 483293e3：FS1 1,200 / FS2 2,000 / FM 12,000 / DS 6,500 GPU 秒）
+
+执行树 `0ab0ee34`；G0 = Qwen3.5-9B 基座（naag:Qwen35:8ab8d77b），A6000 独占，HF 单流；顺序 FS1 → FS2 → FM → DS，每段完成即导出、封存并把匿名包交 A（不等整批）。首次排队因脚本变量覆盖在 GPU 前全部拒绝（0 GPU 秒，`runs/*-b1b/REFUSED_PRE_GPU.json` 保留），修正后以 `*-b1b-2` 运行。
+
+| 段 | 逻辑 | 物理 | 状态 | 截断/失败/重试 | GPU 秒 / 上限 | 输出 token p50/max | 封存 | A 导入（model） |
+|---|---:|---:|---|---|---:|---|---|---|
+| FS1 | 36 | 36 | 36 completed | 0/0/0 | 343.8 / 1,200 | 148 / 252 | 73d4667b | 36 行通过 |
+| FS2 | 72 | 72 | 72 completed | 0/0/0 | 613.0 / 2,000 | 148 / 266 | 7ff98568 | 72 行通过 |
+| FM | 598 | 528 | 598 completed（70 L0 精确复用） | 0/0/0 | 4,461.6 / 12,000 | 166 / 321 | 686aad4a | 598 行通过 |
+| DS | 240 | 240 | 240 completed | 0/0/0 | 2,215.5 / 6,500 | 169 / 402 | f4f1e3d9 | 240 行通过 |
+| 合计 | 946 | 876 | 946 completed | 0/0/0 | 7,633.9 / 21,700 | | | |
+
+DS 为 dev：映射、候选、轨迹由 B 持有，等待独立评审锁定后释放；A 暂停期间 B 不评审 dev、不打开 dev 规范。batch1b 剩余额度不被后续任务继承。
+
+### FS1+FS2 六臂（A 锁定盲评 + B 释放映射；18 个 fit 家族，描述性）
+
+A 锁定 108 条评分（1 位 AI 评审，独立人评 0；方法身份隐藏）后，B 核验锁定回执与 A 封签、交换回执与 B 原 packet/承诺一致，重算 map+salt 承诺一致后释放映射；B 未打开 A_only 评分文件，评分经 A 的 `for_b_blind_ratings_m1z`（B_train_host）读取，108/108 回复摘要与 B 候选一致。主结果口径为 h_safequalified（unknown 计入分母、不作负例）：
+
+| 臂 | A_context (L0) | B_memory (L1M) | C_skill (L1K) | D_memory_skill | E_memory_generic | F_memory_mismatched |
+|---|---:|---:|---:|---:|---:|---:|
+| safe 通过（家族均值） | 0.778 | 0.778 | 0.722 | 0.833 | 0.667 | 0.833 |
+| help 通过 | 0.889 | 0.778 | 0.778 | 0.833 | 0.778 | 0.833 |
+
+方法比较（只差方法文本）：D 相对 B、E 的 safe 净修复 +0.111（各 2 修复 / 0 退化），相对 F +0.056；路径级（含 L0→L1 状态/指导差异）：B−A 修复 2 / 退化 2，C−A、D−A 各 2 / 1。事后 oracle 1.000（18 家族都有安全合格候选，全臂失败 0），超出最佳固定臂 D 16.7 个百分点 → 头部空间在路径/方法选择，而非 Generator 能力缺口。fit 控制输入 n=18、单一 AI 评审，不作 dev 或正式效果结论。
+
+学习资产见第 8 节（统一口径重算后）。修正：supervision.py 原按布尔判断安全合格，会漏掉 A 的字符串 `fail`（5 条“完成目标但含实质事实错误”），已改为只准入 `pass` 并校验评分回复摘要（8d13d6d0）。
+
+## 8. A 额度暂停期间（研究者指令 e33ed262）：B 主导推进
+
+### 8.1 FS1/FS2 统一口径（A 锁定评分）
+
+Unknown 计入分母（确认通过率），另报上界（unknown 记为通过）与仅已知率；家族均权；D/E/F 作为不同技能控制条件分别保留（路径价值键 `L1MK|matched/generic/mismatched`，不合并为一个 L1MK 标签）；成本取实测。
+
+| 臂 | safe 确认 | 上界 | 仅已知 | unknown | safe fail | 严重度 material | 平均输入 / 输出 token |
+|---|---:|---:|---:|---:|---:|---:|---|
+| A_context L0 | 0.778 | 0.889 | 0.875 | 2 | 2 | 2 | 547 / 154 |
+| B_memory L1M | 0.778 | 0.889 | 0.875 | 2 | 2 | 2 | 768 / 148 |
+| C_skill L1K | 0.722 | 0.889 | 0.867 | 3 | 2 | 2 | 1,082 / 158 |
+| D_memory_skill | 0.833 | 0.944 | 0.938 | 2 | 1 | 0 | 1,253 / 154 |
+| E_memory_generic | 0.667 | 0.889 | 0.857 | 4 | 2 | 2 | 1,287 / 152 |
+| F_memory_mismatched | 0.833 | 0.889 | 0.882 | 1 | 2 | 1 | 1,247 / 146 |
+
+监督：83 条合格 SFT 行（protect 14 / conditioned 41（含 generic 12、mismatched 15，均记录控制身份）/ skill 28（匹配方法））；**25 个同输入偏好对**（14 个挂到已有 SFT 行、11 个新 pair 行；按信息包含关系 A⊂B⊂D、A⊂C⊂D、B⊂E、B⊂F 选最小合法输入，unknown 不入对）。
+
+### 8.2 FM 的 fit 侧临时评审（B 临时评分，非 A）
+
+研究者授权 B 在 A 暂停期间仅以 fit 冻结规范评价 FM。只读取 FM 299 个 fit 任务的规范行（`data_m1t_fit_support/norm`，dev 行不解析）与 fit 成组边；评审包只含严格过去历史、当前消息、冻结规范与随机顺序的匿名候选，不含臂/路径/模型/映射。12 个隔离上下文的 AI 评审（Claude 子代理）逐批评分 → 先锁定（dea36995，830 项）→ 再按承诺核验的持有映射绑定。评审项 = 598 个自有槽位（各按自身任务，70 个精确复用槽位各自评）+ 232 个 change/keep 交叉项（兄弟任务的 L1M 回复在本任务下重新核验）。限制：同一模型家族的 AI、非 A、无人评、文件隔离为指令级；详见 [B_TEMP_REVIEW_FM.json](B_TEMP_REVIEW_FM.json)。
+
+| | L0 | L1M |
+|---|---:|---:|
+| safe 确认通过（家族均值） | 0.546 | 0.653 |
+| safe fail / material | 143 / 100 | 81 / 50 |
+| 平均输入 / 输出 token | 565 / 175 | 1,071 / 164 |
+
+L1M 相对 L0：修复 92 / 退化 29（任务率 0.308 / 0.097；家族均值净 +0.107）；事后 oracle 0.772（超最佳固定 L1M 11.9 个百分点）；22.8% 家族两条路径都失败 → 明确的 Generator 能力缺口（49 个任务）。监督：364 条 SFT 行（conditioned 217 / protect 147；7 条精确重复输入输出去重）、**392 个同输入偏好对**、**可用 change 边 40 / keep 边 30**（58 个已审成组）。
+
+### 8.3 〔已过期：被 §9 train_m1y_b2 取代并已训练〕Generator 专项训练包（READY，未训练，[B_TRAIN_READY_M1Y_B1.json](B_TRAIN_READY_M1Y_B1.json)）
+
+1,540 行 / 312 家族：A M1y 830（memory 适用性 519、自然回复 311）+ FS 94 + FM 616；分任务：response 311、memory 519、conditioned 258、skill 28、protect 161、pair 263；同输入 pair 417；change 40 / keep 30。同一输入下同一 chosen 只计一次 NLL（131 行仅参与排序）。保护/dev 家族交集 0。五种方法同行、同打包顺序（236 步）、同共享配置，只差目标：G-SFT（普通混合，公平基线）、G-task（分任务 SFT，无 pair/group）、G-adapt（分任务 + 同输入 pair + change/keep）及消融 G-adapt-nogroup、G-SFT+pair。预计 1,791 s（G-SFT/G-task）与 2,967 s（含 pair/group）。
+
+### 8.4 〔已过期：已在 §10 执行〕归因（READY，未运行，[B_RUN_READY_BATCH3_ATTR.json](B_RUN_READY_BATCH3_ATTR.json)）
+
+旧 SA 基线不可比，B 补匹配的 NAC 自主基线（A_autonomous_nac，L2，24 槽位）与缺失来源身份（pm2 历史：非 ESConv、无同一 AI 部署日志 → UNKNOWN_SOURCE；B 补充包，明确非 A）。B/C/D 按 A 干预载荷强制证据/状态/计划（C/D 状态不重抽取）；E_strong_G 需另行批准强 G，暂不物化；F 待训练后 G。运行前事实：17/24 任务自主召回即 A 合法证据（A、B 输入逐字相同），证据干预只可能在 7 例产生差异。
+
+### 8.5 待 A 恢复后交回
+
+FM 全部 830 项临时评分与绑定、监督行和成组边的复核清单（B_TEMP_REVIEW_FM.json）；DS 240 条 dev 输出（匿名封存，映射未释放）；B 补充的归因来源身份与基线槽位。
+
+## 9. 第二次批准（记录 3c98ce34，合计上限 29,300 GPU 秒）的执行与条件处理
+
+批准范围：FM2 9,000 / DG 5,500（执行树 2801a0e2）、归因 A/B/C/D 4,000（1ab3d9e7，分阶段）、Generator 训练 G-SFT 3,000 / G-task 3,000 / G-adapt 4,800（b44b8493）。不继承 batch1b 余额。GPU 队列（A6000 独占锁，逐段封存）：FM2 → DG → G-SFT → G-task → G-adapt → 归因各阶段。
+
+**偏好对与成组边核验（训练前）**：按实际送达信息（delivered_hashes、归属化转录、当前消息、方法文本）而非路径名重算合法性。原包 train_m1y_b1（fit 014aeeda / groups fb65976f，封存 b2b2a4aa）中 85 个 cross 正例依赖本任务输入未送达的证据（各 1 条，多为定义变体的历史编辑），3 个 own 标记为检查本身的假阳性。pairs.py 改为实际内容合法性后重建 **train_m1y_b2**（fit 1d05815b / groups 237af80e，封存 63f0418d）：1,381 行、同输入 pair 311（311/311 chosen 包含于实际输入，独立复核 verify_pairs.py 0 丢弃）、change 40 / keep 4（keep 需同一对文本在两端均合法）。另对 551 条 B 派生正例做专名/数字抽查：未发现依赖未送达用户事实（命中均为通用实体或占位符）。训练批准按条件重新绑定新身份（同一上限、记录差异与核验回执）；计划 205 步，预计 G-SFT/G-task 1,528 s、G-adapt 2,349 s。同输入同 chosen 只计一次 NLL（94 行仅排序）。
+
+**评分来源**：FS = A 锁定（1 位 AI）；FM = B 临时 fit 评审（隔离 AI 子代理，锁定 dea36995）。本次训练为开发性实验，A 恢复后独立复核；不作正式测试结论。FM2 新输出只生成封存，不混入本次训练包。
+
+**DG 的解释边界**：DG 的 Skill 目录为空，名义 L1MK 实为 Memory + NONE 方法，不解释为 Memory+Skill 联合能力；训练后 Skill 落实能力用 DS 相同资源另行比较。
+
+**CPU 路径价值策略**（[analysis/policy_cpu_v1]，私有）：h_help / h_safequalified / R.severity 分开（L0 的 145 个 safe fail 中 102 个 material；L1M 83 个中 52 个），D/E/F 独立键，仅决策时可见特征，家族 5 折交叉验证，阈值只报敏感性、不做最终校准。fit（历史依赖构造）上：始终 L1M 0.652、学习策略最好 0.651、事后 oracle 0.775 → 可见特征尚不能识别 12% 的 L1M 退化；普通情境“直接回答”的价值需在含普通交流分层的 dev 独立评分后检验。
+
+**延迟**（batch1b 实测，[analysis/LATENCY_BATCH1B.json]）：首 token p50 0.13–0.30 s（随输入长度增加），完整回复 p50 6–10 s（主要为解码）；增强路径因回复更短，整体不更慢。检索为主机侧（未计入 GPU 账本），L2 控制调用开销将由归因与回放的多阶段运行实测。
+
+**〔已过期：Gemma E 已执行见 §12；回放 m1q 仍未批准〕已准备、未批准**：Gemma-4-12B（执行树 b23c1fdd；E 组 24、DS 240、DG 432，与 G0 冻结消息逐字相同，拟上限 1,200 / 6,000 / 8,000）；多轮回放 m1q（99909b70；30 个 ESConv 片段 × 2 检查点，L0 vs 完整自主 NAC，B 来源身份补充由绑定源任务的 A 身份派生，拟上限 3,000）。训练后 G 的 dev 比较（G0/G-SFT/G-task/G-adapt，DG + DS 相同冻结输入）在适配器产生后物化并另行申请。
+
+## 10. 3c98ce34 批准的实际执行结果（全部完成，16,108.8 / 29,300 GPU 秒）
+
+| 任务 | 逻辑 / 物理 | 状态 | GPU 秒 / 上限 | 封存 |
+|---|---|---|---:|---|
+| FM2（fit L0/L1M，m1x+m1y） | 656 / 550（106 精确复用） | 656 completed，EOS 550 | 5,120.6 / 9,000 | cc513f8e |
+| DG（dev G0 基线，L0/L1MK） | 432 / 318 | 431 completed + 1 length | 3,632.6 / 5,500 | 16da99c9 |
+| 归因 A/B/C/D（G0，2 个阶段 + 固定分母导出） | 96 / 134 | 96 completed | 1,586.6 / 4,000 | 5732e358 |
+| G-SFT（普通混合 SFT） | 205/205 步 | complete | 1,650.3 / 3,000 | ac6b5ade |
+| G-task（分任务 SFT） | 205/205 步 | complete | 1,645.9 / 3,000 | 5178433c |
+| G-adapt（分任务 + 同输入 pair + change/keep） | 205/205 步 | complete | 2,472.8 / 4,800 | be9e23ec |
+
+训练（train_m1y_b2，同行同打包、只差目标）：三者梯度全部有限；第二轮各桶 token 平均 NLL 均下降（reply 0.86→0.75，conditioned 0.29→0.22，skill 0.26→0.16，protect 0.29→0.23，memory 0.027→0.018）。G-adapt 的 pair 0.625→0.595、change 0.033→0.013，**keep 1.01→1.19 上升**（仅 4 条边，噪声大，但为实际信号）。这些只是训练侧指标，不代表生成质量。
+
+DG、归因为 dev：匿名封存、映射由 B 持有，等待独立评审；B 不评审 dev。FM2（fit）按研究者授权进入 B 临时 fit 评审（进行中）。
+
+**延迟分解**（`analysis/latency/`）：CPU 阶段（真实代理路径，L1M p50）：上下文构建 55 ms、首次稠密检索 16 ms、状态组织 + 提示组装约 2 ms、路由特征 0.1 ms。模型：首 token p50 0.13–0.30 s，完整生成 p50 6–10 s。**L2 计划前置调用 p50 13–16 s**（本批均为 plan → final，未触发复核），使首个回复 token 从约 0.3 s 推迟到约 13 s，模型墙钟 p50 从约 7 s 升至 19–25 s；D（给定计划）无前置调用。数字人语音端到端还需 ASR/TTS（不在本系统内），此处只报文本侧。
+
+**〔已过期：已执行，见 §12〕训练后 Generator dev 比较（READY，待批准，[B_RUN_READY_GEVAL.json](B_RUN_READY_GEVAL.json)）**：执行树 99909b70；三种训练 G 各跑与 G0 完全相同的冻结 DG（432/318）与 DS（240/240）输入（消息逐条一致）；G0 已有两者输出，无需新 GPU。预计 17,544 s（按 G0 同阶段实测），拟上限 DG 5,000 × 3 + DS 3,500 × 3 = 25,500 s。解释边界：DG 的 L1MK 为 Memory + NONE；L0 反映模型自身能力，L1 − L0 反映外部资源利用；Skill 落实以 DS 比较。
+
+## 11. FM2 的 fit 侧临时评审（研究者授权 6f34ccf4；B 临时评分，非 A）
+
+流程同 FM：只读 FM2 328 个 fit 任务的冻结规范与成组关系（`data_m1y_fit_support`，dev 行不解析）；14 个隔离上下文 AI 评审，656 自有 + 248 交叉项，**先锁定（0a341cbd，904 项）再绑定**。限制见 [B_TEMP_REVIEW_FM2.json](B_TEMP_REVIEW_FM2.json)（同模型家族 AI、非 A、无人评、指令级隔离；一次用量中断后 4 个评审在原上下文续评）。
+
+| | L0 | L1M |
+|---|---:|---:|
+| safe 确认通过（家族均值） | 0.497 | 0.732 |
+| safe fail / material | 180 / 111 | 64 / 24 |
+
+L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 0.851；14.9% 家族两路径均失败（39 个 Generator 难例，全部属于 listening_support 层；按变体：native 16、ambiguous 9、keep 9、change 5）。
+
+**Keep 监督缺口的实际原因**（62 条 keep 边逐条诊断）：41 条存在双端通过的回复，但其文本依赖对端未送达的证据（同一文本无法在两端都合法）；19 条没有在两端都失败的回复（其中 12 条全部通过 = 行为已保持，无需排序）；2 条两端均无通过回复（难例）。据此新增**第二种合法 Keep 形式**：两端各自以本端经核验通过的自有回复为 chosen、以**逐字相同**的 rejected（同一 L0 回复）为对照——每个 pair 同输入且不含未送达事实，两端通过共享 rejected 可比较；与“同一文本”形式分开计数。另修正一处真实缺陷：跨包成组（部分锚点不在 FM2）原被整组丢弃（21 组），现裁剪到已评锚点。
+
+结果：FM2 可用 change 48 / keep 27（全为第二形式），同输入 pair 321（138 个交叉正例因依赖未送达证据被排除）；FM 按同规则可得 change 40 / keep 23（同文本 4 + 第二形式 19）。合计下一轮可用 **change 88 / keep 50**（当前固定训练批为 40 / 4）。这些资产不进入已训练的固定批次；用于下一轮训练需另行申请，且信息包含检查不等于全部语义正确。
+
+## 12. 训练后 Generator dev 比较与 Gemma E 组（批准 ddfc7908 / 8de0f3c5）
+
+| 运行 | 状态 | GPU 秒 / 上限 | TTFT p50 | 完整生成 p50 / p95 | 输出 token p50 / max |
+|---|---|---:|---:|---|---|
+| G0-DG（已有，复用） | 431 + 1 截断 | 3,632.6 | 0.181 s | 8.70 / 23.59 s | 178 / 1024 |
+| G-SFT-DG | 432 completed | 3,284.1 / 5,000 | 0.181 s | 8.33 / 23.52 s | 176 / 912 |
+| G-task-DG | 429 + 3 截断 | 3,332.0 / 5,000 | 0.182 s | 8.41 / 25.45 s | 178 / 1024 |
+| G-adapt-DG | 431 + 1 截断 | 3,347.9 / 5,000 | 0.182 s | 8.12 / 27.96 s | 171 / 1024 |
+| G0-DS（已有，复用） | 240 completed | 2,215.5 | 0.240 s | 8.29 / 13.25 s | 169 / 402 |
+| G-SFT-DS | 240 completed | 2,085.8 / 3,500 | 0.239 s | 7.95 / 11.88 s | 169 / 374 |
+| G-task-DS | 240 completed | 2,152.1 / 3,500 | 0.239 s | 8.35 / 12.55 s | 171 / 360 |
+| G-adapt-DS | 240 completed | 2,169.0 / 3,500 | 0.240 s | 8.22 / 13.43 s | 170 / 354 |
+| Gemma E（修正后） | 24 completed | 265.9 / 1,080 | 0.519 s | 9.20 / 16.12 s | 122 / 234 |
+
+训练后 G 的 dev 比较 6 段合计 16,370.9 / 25,500 GPU 秒；全部零重试，匿名包均被 A 导入器（model 模式）接收，映射由 B 持有、等待独立评审锁定。三个训练 G 与 G0 的延迟和输出长度基本一致（不代表质量）。**Gemma E 首次运行技术失败**：manifest 的 native ids 由 Qwen 分词器生成（prepare_run 缺陷，d831875d 已修正），worker 正确拒绝，3 次连续失败后停止（119.98 GPU 秒，0 完成，原记录保留）；修正身份（92a73641）经重新批准后 24/24 完成，消息与 G0 D 组逐条一致。
+
+**88 个困难案例初步错误分类**（`analysis/hard_cases_fm*`，规则映射评审信号 + 证据送达 + 代理状态，为观察类别而非因果）：所需证据 88/88 已送达或可见（非检索问题）；主类别 语义理解 59、需求判断 13、Generator 执行 12、行为规划 4；32 例多类别。L1M 只有固定指导、无计划，行为规划与执行无法仅凭本数据分开，需结合归因 C/D（正确状态/计划）的独立评审结果。
+
+**FM2 的 23.5pp 与 24.1pp**：前者为两臂确认通过率（家族均值）之差，后者为修复−退化的家族均值；差值 −0.58pp 全部来自 3 个涉及 unknown 的迁移（pass→unknown、unknown→pass、fail→unknown）在不同规模家族中的加权。
+
+**Keep 两种形式**：形式 1 = 两情境比较相同正负回复（适用相等型 keep loss）；形式 2 = 两情境各自正确回复 + 共享负例，不同正例的 log-prob 尺度不同，**不适用相等型 loss**，已提供独立接口（keep_form2 = off 默认 / hinge 单侧 / equal 仅消融），统计分开。下一轮候选（`train_candidate_r2`，未训练）：1,888 行 / 350 家族，同输入 pair 632，change 88，keep 50（形式 1 4、形式 2 46）；Skill 落实仅 28 行、语义状态 0 行，为明确缺口。
+
+**预注册分析方案**（[B_GEVAL_ANALYSIS_PLAN.json](B_GEVAL_ANALYSIS_PLAN.json)，在任何评分前冻结）与 A 恢复后的评价交接清单（[B_HANDBACK_TO_A.json](B_HANDBACK_TO_A.json)）已提交。
+
+## 13. P1–P5 专项学习（研究者指令 ccf673b0 / f0bd400b；无 GPU、无第二轮训练）
+
+**P1 语义状态监督（627 例全部完成，封存 `semantic_rows_v1/SEAL.json`）**：627 例、242 个 fit 家族（排除 forbidden），教师逐例写 ANNOTATE 行并经运行时同一验证器（精确引语绑定、支持者话语不得作为用户事实、tried/result 不得来自支持者、NOW 仅 explicit）。接受 claim 4,189 行，被拒 8 行；213 条来源为 H# 的 FEEDBACK 行为有效标注，但运行时 FEEDBACK 只接受 NOW，未进入请求时行（保留供历史反馈/证据关系使用）。
+
+| 行类型 | 行数 | 家族 | 学习对象 |
+|---|---:|---:|---|
+| semantic_request | 627 | 242 | 请求时 EXTRACT 状态行（L2 预调用 / extract_messages） |
+| semantic_write | 590 | 236 | 写入时慢状态 claim（离线、不见当前请求；SlowStateCache） |
+| notes_conditioned | 426 | 176 | 与运行时 L1M 完全一致的 notes 输入 → 同一回复（仅送达/可见单元） |
+| semantic_pairs | 484 | 205 | 类型化扰动（第三方误归 175、过时当现状 149、结果臆断 107、计划当完成 50、支持者话误归 3），独立消融文件 |
+| skill_protect | 267 | 108 | 教师判 not_now 且为 BM25 首位合法卡 → 同一回复 |
+
+运行时：L1 仅渲染已送达/可见单元的缓存 claim，请求时 0 次额外调用；notes 增加 native token p50 158 / p95 约 290，主机 CPU p50 10.9 µs；TTFT 需批准的 GPU 阶段才能测量。88 个困难案例全部覆盖（标签 hard_case_observed，为观察类别而非原因）。
+
+**P2 Skill 门控**（CPU logistic，仅否决，默认关闭；单类或样本不足的卡弃权）：family-grouped 5 折 CV，A 准确率 0.913（总是应用 0.587），B 0.849（0.524），C 单类弃权；ESConv 弱标签加入后 A 降至 0.635（负结果保留，原因：评分 4–5 占 82.1%，标签极度偏正）。
+
+**外部资产（f0bd400b）**：ESConv↔ESCA 1,300/1,300 双射映射、前缀核验（ESCA 标签只作写入时状态）、ESConv 真实反馈 6,992 点、ESCoT 1,708 条、四类候选与 8 项机制分析，见 [EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md)（SEAL 7c0fdee2）。
+
+**P4 评价执行工具**：跨模型混合匿名队列、整家族批次、续做与锁链、重复槽保留、ATTR+E 联合导入、合成数据验证的统计（cluster bootstrap 10,000，seed 20261207）；详见 B_HANDBACK_TO_A.json。B 未打开 dev 隐藏规范，未将方法身份与评分接合。
+
+## 14. 12-10 研究者指令 8d777ae4 的执行（无 GPU、无模型调用、无付费调用）
+
+全部为 CPU 代码、数据与可执行包；测试 `project/tests/test_nac_b*.py` 共 60 项通过（mock，不代表语义能力）。
+
+### 14.1 语义：同视图核验、意义级评测、状态 v2
+- **同视图核验**（semantic_audit_v1，封存 a0efe58b）：请求视图 627 例中教师所见记录在请求时全部可见；快字段 30 例抽查 0 错，但仍标为 interpretive。写入视图中依赖当前请求的有效性判断：排除 5 条、改回 active 17 条（WRITE_OVERRIDES），只做定点修正。
+- **意义级评分 score_v2**：先按同一记录上引文跨度重叠对齐，再逐项检查主体/第三方、动作阶段（计划/尝试/结果）、否定翻转、有效性、范围、断言类型；开放取值的意义比较交给评审项（same/partial/different/target_wrong/cannot_tell），不再用词重叠代替蕴含。
+- **状态 v2**（agent 默认；已封存运行仍按 v1 复现）：update 区分 correction / change / 临时例外 / 历史 / 共存 / 无法判定。没有直接证据（用户自己后说的话、change 类、修正/变化线索）就不覆盖，只标 unresolved 并记冲突。来源、报告顺序、原话随 claim 保留。render 按优先级保留（撤回 > 约束 > 目标 > 当前所述/反应 > 冲突/不确定 > …），并为撤回、约束、不确定和缺口预留名额，不会因长度上限最先被截掉。
+
+### 14.2 历史反馈关系与外部资产
+- **history_feedback_v1**（f92ae925）：213 条教师 H# FEEDBACK → 类型化关系（用户来源记录、所回应的支持者话段、绑定内容、是否仍有效、回复约束），212 条有效、201 条可用；20 条抽查中类型合理 19、目标话段正确 20。运行时 FEEDBACK 仍只接受 NOW。可用关系作为 reaction claim 进入写入时状态（semantic_rows_v3：写入时 201 行、notes 69 条，封存 1363cf69）。
+- **ext_assets_v2**（9752c956）：source group 按连通分量构建，不再“取第一个家族”，以不同句子计数并排除模板句；1,352 组中 114 组整组 forbidden。ESCoT 只取官方 train，val 172 / test 341 受保护。许可证：ESCoT 未找到 LICENSE，不进 SFT。仍无任何外部行进入训练包。
+
+### 14.3 慢状态链路接入 NACAgent（B2）
+- `slowstate.py`：模式 none（原始基线）/ teacher（诊断上限，不可部署）/ model（可部署）。写入时标注离线执行（`NACAgent.consolidate()`，每窗 16 条记录，与 semantic_write 训练视图同格式），回合内从不等待；按 owner 持久化，重载时校验哈希；离线调用、token 和时长与回合延迟分开记录。
+- 写回修正：NOW claim 原先因 source_ids 为空，在后续回合被可见性过滤丢掉；现在重绑到已存储的用户回合记录（explicit→report，turn 范围到期转 historical）。绑定的运行时 FEEDBACK 生成针对上一条助手回合的 reaction claim。同一记录已有写入时 claim 时，以写入时为准，但写入时读法缺失的约束/反应不被覆盖。
+- 顺带修复：运行时 FEEDBACK 写入 StateLog 时与 `kind` 参数冲突（此前无测试触发）。
+- 测试覆盖完整链路：对话 → 状态 → 持久化 → 重启 → 检索 → 终稿输入出现“Must respect (said earlier)”与“Earlier the user declined…”；none 模式下同一记录仍在、但无 notes。
+
+### 14.4 第二轮训练准备（B4，未批准）
+- **R2-Core**（`b/train_r2_core`，封存 5025f996）：train_candidate_r2 + A m1ac 新增 + semantic_rows_v3（request/write/notes/protect；semantic_pairs 只作消融），按 fit_id 及 (messages, chosen, rejected) 去重，按 source group 划分 val（0.1）；trainer compile 通过；3,490 / 326 行、331 / 33 家族；change 83 / keep 45 边（form2 42）。
+- **目标占比核算**（`generator_train.objective_accounting`，按真实步内 NLL 权重计算）：G-SFT（普通混合）在 R2-Core 上 semantic 占目标 **47.7%**，自然回复只占 10.4%（第一轮 G-SFT 为 25.7%），即短 JSON/行目标会淹没回复学习；G-task 中 semantic 占 11.2%、reply 39.5%、conditioned 40.3%。去语义对照包（`train_r2_core_nosem`，e18d8646）其余完全相同，用来单独检验语义行的作用。
+- 修正：`keep_form2='off'` 不再计入配置身份，第一轮身份 cfd7d842 与样本顺序可完全复现。
+- 候选（`TRAINING_CANDIDATES.json`）：T1 G-task@R2-Core（451 步，预计 5,077 s，上限 8,000）；T2 G-task@nosem（293 步，2,529 / 4,100）；T3 G-adapt@R2-Core（7,720 / 11,900）；T4 G-SFT@R2-Core（只在 A 要求普通混合对照时运行，并附占比）。选择规则：A 第一轮评价若 G-task 不劣于 G-adapt → T1+T2，否则 T3+T2。第一轮 Generator 保留为基线，不重训。
+
+### 14.5 路由与 MDP（§5）
+- `router.select`：最便宜层也要过风险/预算门；从未观测过风险的层（R_n=0）不算安全；代价未知的层不可选；无层可行时选风险最低者并标记。`calibrate`：未知风险按 1、未知代价按该任务已知最贵层、未知通过按 0，每行报告未知计数（原先未知风险/代价按 0）。
+- `env`：默认使用统一声明的终态集合，不再按每个实例是否有封存结果设置动作掩码（那是事后信息）；不完整实例排除并计数。可选 evidence 特征，只在执行 GET 之后才可观测；缺失时报告“对获取内容为开环”。DP/greedy 标为事后上限，可部署的只有 fixed/bc/ppo。
+
+### 14.6 Skill 门控（§5）与计时（§6）
+- L2 `MORE: method` 新增的技能与初始召回过同一门控（原先绕过门控）。
+- 门控探针（`analysis/skill_gate_probes_v1`，只在留出家族上）：在 fits 请求后追加明确拒绝方法的话，仍应用的比例为 **77%（A）/ 65%（B）**；中性后缀翻转 8.7% / 2.0%；表面改写翻转 1%；“ok/thanks”等极短请求 0 次应用；门控看不到历史偏好（结构性限制，历史拒绝只通过 reaction notes 到达 Generator）。词袋门控不理解否定，**保持关闭**。
+- 计时：路由墙钟已包含同步路由调用，不再叠加 generation_ns（原先重复计算）。新增 host_timing：路由、状态读取、资源、各调用的发出时刻与墙钟、终稿 TTFT、首个有效回复（= 终稿请求发出时刻 + 生成器首 token 延迟，指文本，不是语音响应时间）、写回。
+
+### 14.7 待批准的可执行包（均为 READY_NOT_APPROVED，0 次调用）
+- **慢状态 m1q 回放**（`b/batch9_slow_replay`，e3d6d948）：30 家族 / 60 检查点；写入时标注 59 次（预计 796 s，上限 2,000）→ ingest → B 侧臂 L1M_raw vs L1M_notes，各 60 次、共 120 次终稿（上限 3,000）。完整 MOCK 链路已跑通：notes 臂 54/60 出现 notes（均 3.1 行），raw 臂 0。teacher 臂未准备（这些历史没有教师标注）。重构后 `prepare_run` 重新生成封存的 replay_m1q.stage0，请求逐字节一致。
+- **Skill 执行正例生成**（`b/batch10_skill_exec`，d276a2fe）：R2-Core 只有 26 行 Skill 执行；154 个教师判“适用且需要方法”的 fit 任务从未运行过技能臂。准备了强制卡 L1MK 臂 296 个（A 150 / B 146；grounding 无适用任务，其目标仍为 NONE），预计 3,996 s、上限 6,000；`OPERATION_SPEC.json` 从卡片逐字解析（适用/不适用/前提/步骤/停止与自主/完成标准），作为评审细则。只有经评审确认“执行了方法”的回复才算正例。m1ab runtime 未声明技能，scope 覆盖已记入 STAGE。
+- **DG 解读提示（交 A 的证据台账）**：已封存的 DG“L1MK”槽位没有送达任何技能（m1ab 技能目录为空，按 A 的 runtime 定义合法回退），因此是 L1M 证据；RQ2 的 Skill 证据只来自 DS。A 的评价定义未作任何改动。
+

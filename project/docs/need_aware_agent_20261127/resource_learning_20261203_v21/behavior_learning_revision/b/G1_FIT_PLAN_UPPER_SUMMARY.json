@@ -1,0 +1,169 @@
+{
+  "by_mode": {
+    "atom_label": {
+      "pairs": 0,
+      "rows": 80,
+      "seq_tokens": {
+        "max": 117,
+        "p50": 91,
+        "p95": 109,
+        "sum": 7209
+      },
+      "share_of_all_target_tokens": 0.0273,
+      "target_tokens": {
+        "max": 2,
+        "p50": 2,
+        "p95": 2,
+        "sum": 160
+      }
+    },
+    "natural": {
+      "pairs": 7,
+      "rows": 25,
+      "seq_tokens": {
+        "max": 1336,
+        "p50": 794,
+        "p95": 1189,
+        "sum": 21490
+      },
+      "share_of_all_target_tokens": 0.9021,
+      "target_tokens": {
+        "max": 362,
+        "p50": 203,
+        "p95": 341,
+        "sum": 5281
+      }
+    },
+    "support": {
+      "pairs": 0,
+      "rows": 20,
+      "seq_tokens": {
+        "max": 1158,
+        "p50": 343,
+        "p95": 875,
+        "sum": 8688
+      },
+      "share_of_all_target_tokens": 0.0706,
+      "target_tokens": {
+        "max": 52,
+        "p50": 17,
+        "p95": 36,
+        "sum": 413
+      }
+    }
+  },
+  "by_source": {
+    "atom_label|atom_label": 80,
+    "natural|ESConv": 4,
+    "natural|MemCalib": 11,
+    "natural|implicit": 10,
+    "support|support": 20
+  },
+  "by_source_type": {
+    "L1": 105,
+    "L3": 20
+  },
+  "candidates_dir": "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1",
+  "chosen_arm": {
+    "H0": 11,
+    "H1": 3,
+    "H2": 5,
+    "H3": 6
+  },
+  "contract": {
+    "examples": 125,
+    "groups": 121,
+    "l2_groups": 0,
+    "l2_two_way_pair_groups": 0,
+    "owners": 54,
+    "rejected_per_row": {
+      "0": 118,
+      "1": 7
+    },
+    "rows_sha256": "13a7129a2b91fbce85e48ebd940d8e6f94e4c306ea898846b81522ffacaae132",
+    "schema": "naa-rl-train-fit-v1",
+    "source_type": {
+      "L1": 105,
+      "L3": 20
+    },
+    "split": {
+      "fit": 125
+    },
+    "valid_pairs": 7,
+    "with_rejected": 7
+  },
+  "cpu_seconds": 3.7,
+  "encode": {
+    "branch_tokens": 43182,
+    "chosen_len_max": 1336,
+    "chosen_len_p50": 97,
+    "ends_with_turn_end": 248046,
+    "prompt_equals_inference_chat_ids": true,
+    "rows": 125,
+    "turn_end_in_decode_eos": true
+  },
+  "executor_checkout_head": "af7df2a7a9d8ba803a0cdbc360d6ae864e2737c2",
+  "fit_sha256": null,
+  "forwards_per_arm": 264,
+  "held": {
+    "pair_negative_length_stopped": 2
+  },
+  "inputs": {
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/a/pilot_release_v2/train/G1_G2.fit.private.jsonl": "8ee65c3139c147ba8b1968bcfbb3d8f67b2fcf774e07c1f7dc584ed111b08044",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance48_v3/GUIDANCE_VIEWS.private.jsonl": "85ca43b7beb97f84f576fec24227d01e8a42e55131dc60ea45c9291de22cd6fd",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1/ACTUAL_H0_ERROR_NEGATIVES.private.jsonl": "cf90d7a917bf5746c23e1d130e077bb70b75ea4411e595e846c542929e633ea2",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1/DIRECT_AUXILIARY_REUSE.private.jsonl": "c6a0f1a4517e1f83aef0d443ef3c2f4457b85083f47e1b0c5ac797f50f260263",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/a/guidance_results_v1/NATURAL_POSITIVE_CANDIDATES.private.jsonl": "e8a96e96b3da453c94d64ac73ec6a1ede31ac8a2ee38ea3c6c290c1c1fd12483",
+    "/opt/tokkio-data0/naa/resource_learning_20261203_v21/behavior_learning_revision/b/guidance48_v3/NORMAL_INPUTS.private.jsonl": "a613c2baba377f03f4975e3da9fceb3281f9fcaae064e26d5ddf788fe0b39f53"
+  },
+  "plan": {
+    "steps_per_epoch": 8,
+    "total_steps": 16,
+    "warmup_steps": 1
+  },
+  "plan_config": "naa-v2.1:601cafd646577d085f82eae817cd34d9fe0a549d687282b1128895cca6ec8ed8",
+  "plan_only": true,
+  "protocol": "naa-v21-fit-compile-v1",
+  "rows": 125,
+  "sealed_roots": [
+    "/opt/tokkio-data0/naa/20261129/handoff/B_V21_GUIDANCE_SEALED"
+  ],
+  "smoke": {
+    "planned_steps": 16,
+    "rule": "no row cycling or duplication to reach 20 steps; the real run keeps its per-step finite / adapter-only / deadline / device / storage guards; the 20-step smoke verdict is never claimed",
+    "separate_smoke": "NOT_RUN",
+    "technical_smoke_steps": 20
+  },
+  "statements": [
+    "student inputs: B NORMAL_INPUTS R1 / A messages as given; H1/H2/H3, R*, rubric answers, gold never enter",
+    "trainer core and --plan v21 numeric config unchanged",
+    "no model call, no GPU"
+  ],
+  "step_summary": {
+    "max_atom_label_sft_share": 0.0688,
+    "min_natural_sft_share": 0.6878,
+    "rows_per_step": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      13,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      13
+    ]
+  },
+  "support_fraction": 0.16,
+  "tokens_per_arm": 86364,
+  "tokens_per_epoch": 43182,
+  "train_config_sha256": "5bf64dcc881b0bb5b55761e0954120f26d1bef11f21e0cf6238fe37d9ebb5729",
+  "trainable": false
+}

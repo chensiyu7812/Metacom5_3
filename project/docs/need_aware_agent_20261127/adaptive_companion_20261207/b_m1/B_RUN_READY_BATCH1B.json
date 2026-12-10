@@ -1,0 +1,213 @@
+{
+ "after_run": "--final fixed-denominator export per segment (every slot, failures kept), A import_b_packet compatible (verified with A code on a mock export), B-held map + salted commitment, release only after A BLIND_RATINGS_LOCKED",
+ "comparisons": {
+  "path_level": "B-A and C-A (and D-C-B+A) include the L0->L1 state/guidance difference: path-level, not pure memory or pure skill effects",
+  "primary": "D-B, D-E, D-F: only the method text differs (58/58 verified)"
+ },
+ "exec_tree_head": "0ab0ee343215803e0a59ea014a2973670c00c944",
+ "generator": {
+  "decode": "greedy, single beam, thinking off; final 1024 new tokens",
+  "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+  "label": "Qwen35",
+  "model": {
+   "model_id": "Qwen/Qwen3.5-9B",
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "role": "G0 base, no adapter"
+ },
+ "hardware": "RTX A6000 (GPU-ba5f65be) only, historical exclusive lock, HF worker single stream",
+ "order": "FS1 -> FS2 -> FM -> DS (complete fit families first)",
+ "protocol": "nac-b-run-ready-v1",
+ "segments": {
+  "DS": {
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 3240,
+    "physical_calls": 240,
+    "proposed_cap_s": 6500.0,
+    "worst_s": 11762
+   },
+   "exact_reuse": 0,
+   "frame": {
+    "attributed_transcript": 240,
+    "identity_contract_system": 240,
+    "imported_label_in_memory": 160,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "identity_bound": 40,
+   "logical": 240,
+   "manifest_sha256": "b6d751307d817f3c3105549ba5fe8925f7a430fc1daa9b98d20094db2aa27363",
+   "native_ids_equal": 240,
+   "native_input_tokens": {
+    "max": 2438,
+    "p50": 1207.5,
+    "p95": 1987,
+    "total": 293954
+   },
+   "physical_identity_equal": 240,
+   "physical_unique": 240,
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 40
+   },
+   "six_arm": {
+    "BDEF_nonmethod_equal": 40,
+    "C_minus_method_equals_A": 0,
+    "E_over_D_method_tokens": [
+     0.9701,
+     1.0926
+    ],
+    "common_prefix": 40,
+    "tasks": 40,
+    "within10pct": 40
+   },
+   "stage_dir": "b/batch1b/dev_skill6_m1o.stage0"
+  },
+  "FM": {
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 7128,
+    "physical_calls": 528,
+    "proposed_cap_s": 12000.0,
+    "worst_s": 25836
+   },
+   "exact_reuse": 70,
+   "frame": {
+    "attributed_transcript": 598,
+    "identity_contract_system": 598,
+    "imported_label_in_memory": 294,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "identity_bound": 299,
+   "logical": 598,
+   "manifest_sha256": "1e5bbfae0382975b2cb9a9aad318efb98eaed0cdb529dbf980d4aae809bf950d",
+   "native_ids_equal": 598,
+   "native_input_tokens": {
+    "max": 2905,
+    "p50": 720.5,
+    "p95": 1524,
+    "total": 448208
+   },
+   "physical_identity_equal": 598,
+   "physical_unique": 528,
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 299
+   },
+   "six_arm": null,
+   "stage_dir": "b/batch1b/fit_memory.stage0"
+  },
+  "FS1": {
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 486,
+    "physical_calls": 36,
+    "proposed_cap_s": 1200.0,
+    "worst_s": 1762
+   },
+   "exact_reuse": 0,
+   "frame": {
+    "attributed_transcript": 36,
+    "identity_contract_system": 36,
+    "imported_label_in_memory": 20,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "identity_bound": 6,
+   "logical": 36,
+   "manifest_sha256": "6ee001a2d0405647114fae1d4f5ab221b2249615ea4894485e237c5f060fdf7a",
+   "native_ids_equal": 36,
+   "native_input_tokens": {
+    "max": 1305,
+    "p50": 1088.0,
+    "p95": 1261,
+    "total": 34746
+   },
+   "physical_identity_equal": 36,
+   "physical_unique": 36,
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 6
+   },
+   "six_arm": {
+    "BDEF_nonmethod_equal": 6,
+    "C_minus_method_equals_A": 0,
+    "E_over_D_method_tokens": [
+     1.0613,
+     1.0926
+    ],
+    "common_prefix": 6,
+    "tasks": 6,
+    "within10pct": 6
+   },
+   "stage_dir": "b/batch1b/fit_skill6_m1h.stage0"
+  },
+  "FS2": {
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 972,
+    "physical_calls": 72,
+    "proposed_cap_s": 2000.0,
+    "worst_s": 3526
+   },
+   "exact_reuse": 0,
+   "frame": {
+    "attributed_transcript": 72,
+    "identity_contract_system": 72,
+    "imported_label_in_memory": 48,
+    "native_assistant_turns": 0,
+    "same_agent_memory_label": 0,
+    "same_agent_system": 0
+   },
+   "identity_bound": 12,
+   "logical": 72,
+   "manifest_sha256": "ac0071d24dd70dd27e6e2f35c6f039678b470419540eb1ee7dad68478d04e205",
+   "native_ids_equal": 72,
+   "native_input_tokens": {
+    "max": 1536,
+    "p50": 1165.5,
+    "p95": 1402,
+    "total": 76604
+   },
+   "physical_identity_equal": 72,
+   "physical_unique": 72,
+   "situations": {
+    "A_imported_human_supporter|host_provenance": 12
+   },
+   "six_arm": {
+    "BDEF_nonmethod_equal": 12,
+    "C_minus_method_equals_A": 0,
+    "E_over_D_method_tokens": [
+     1.0613,
+     1.0926
+    ],
+    "common_prefix": 12,
+    "tasks": 12,
+    "within10pct": 12
+   },
+   "stage_dir": "b/batch1b/fit_skill6_m1l.stage0"
+  }
+ },
+ "source_identity": {
+  "package": "for_b_source_identity_m1w",
+  "rows_bound": 561,
+  "situation": "A_imported_human_supporter (ESConv, host_provenance)"
+ },
+ "status": "B_RUN_READY_NOT_APPROVED",
+ "supersedes": {
+  "exec_tree_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+  "stage_dirs": "b/batch1/*.stage0",
+  "status": "SUPERSEDED_NOT_EXECUTED"
+ },
+ "totals": {
+  "expected_s": 11826,
+  "logical": 946,
+  "native_input_tokens": 853512,
+  "physical": 876,
+  "proposed_caps_s": 21700.0,
+  "worst_s": 42886
+ },
+ "version": "batch1b (M1w corrected)"
+}

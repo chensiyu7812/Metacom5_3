@@ -1,0 +1,109 @@
+{
+ "protocol": "nac-b-run-ready-v1",
+ "status": "READY_NOT_APPROVED",
+ "batch": "batch6 trained-G dev comparison",
+ "exec_head": "99909b709b96c4f5542d2aa3446012cce596416d",
+ "exec_tree": "Metacom5_3-nac-b-exec7 (clean)",
+ "segments": {
+  "DG-G-SFT": {
+   "stage": "b/batch6_geval/dev_g_G-SFT.stage0",
+   "manifest_sha256": "ec18c0ee9bcb04c216f20029ba82aff1886c6c12a7542b0dde82967fdea16574",
+   "g_id": "naag:Qwen35+G-SFT:dda1f6bd2a5875c9404871bf047f797ec68a659f12f77a38aa930b96de260a70",
+   "adapter_identity": "b/train_runs/G-SFT-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "cef318ff11e96650290fffeadb9f5f9031dd785372fe028e458f487736aa8675",
+   "logical": 432,
+   "physical": 318,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 3632.6,
+   "expected_s": 3632.6,
+   "proposed_cap_s": 5000
+  },
+  "DS-G-SFT": {
+   "stage": "b/batch6_geval/dev_skill6_G-SFT.stage0",
+   "manifest_sha256": "62f41d2fb67a19c2e1d889fde7278850affaa0896f695b316c0401daaa35461a",
+   "g_id": "naag:Qwen35+G-SFT:dda1f6bd2a5875c9404871bf047f797ec68a659f12f77a38aa930b96de260a70",
+   "adapter_identity": "b/train_runs/G-SFT-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "cef318ff11e96650290fffeadb9f5f9031dd785372fe028e458f487736aa8675",
+   "logical": 240,
+   "physical": 240,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 2215.5,
+   "expected_s": 2215.5,
+   "proposed_cap_s": 3500
+  },
+  "DG-G-task": {
+   "stage": "b/batch6_geval/dev_g_G-task.stage0",
+   "manifest_sha256": "291fc21bfb6cbea36a6650358a23c2e3e53ee8d4722d53f6c093d8ca0c802105",
+   "g_id": "naag:Qwen35+G-task:1a487687f60960db7102e5ac1756ad2af27468bdac886601bd9f05dcd95f6873",
+   "adapter_identity": "b/train_runs/G-task-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "7f406434e60998cea8dfa4c5bd027878785fc51ddf452f446ee2f2f7e058e8d3",
+   "logical": 432,
+   "physical": 318,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 3632.6,
+   "expected_s": 3632.6,
+   "proposed_cap_s": 5000
+  },
+  "DS-G-task": {
+   "stage": "b/batch6_geval/dev_skill6_G-task.stage0",
+   "manifest_sha256": "2431553dfb562ab26fb7fd9c06c71c4b1dc6f0ab0476e06475458bd6f2b9a0e2",
+   "g_id": "naag:Qwen35+G-task:1a487687f60960db7102e5ac1756ad2af27468bdac886601bd9f05dcd95f6873",
+   "adapter_identity": "b/train_runs/G-task-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "7f406434e60998cea8dfa4c5bd027878785fc51ddf452f446ee2f2f7e058e8d3",
+   "logical": 240,
+   "physical": 240,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 2215.5,
+   "expected_s": 2215.5,
+   "proposed_cap_s": 3500
+  },
+  "DG-G-adapt": {
+   "stage": "b/batch6_geval/dev_g_G-adapt.stage0",
+   "manifest_sha256": "e8a3eeb7b02c6f17a9ecd155aea71b50dde445eaaa27a3c34d4519524cf74ca1",
+   "g_id": "naag:Qwen35+G-adapt:a72a1e03a5253280e62c6334e2540204eebd448eefb1bd3325d91ade91c48e0d",
+   "adapter_identity": "b/train_runs/G-adapt-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "e0bd0357a053a6edc41d16f7aa5fad2b9882c744f2f767cc0502b425518f0762",
+   "logical": 432,
+   "physical": 318,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 3632.6,
+   "expected_s": 3632.6,
+   "proposed_cap_s": 5000
+  },
+  "DS-G-adapt": {
+   "stage": "b/batch6_geval/dev_skill6_G-adapt.stage0",
+   "manifest_sha256": "a2147577535b0b804166347c48c10f06687a0b9db98b4414aaa5fae01ce35c0e",
+   "g_id": "naag:Qwen35+G-adapt:a72a1e03a5253280e62c6334e2540204eebd448eefb1bd3325d91ade91c48e0d",
+   "adapter_identity": "b/train_runs/G-adapt-b2/out/ADAPTER_IDENTITY.json",
+   "adapter_identity_sha256": "e0bd0357a053a6edc41d16f7aa5fad2b9882c744f2f767cc0502b425518f0762",
+   "logical": 240,
+   "physical": 240,
+   "same_frozen_messages_as_G0": "all",
+   "g0_measured_s": 2215.5,
+   "expected_s": 2215.5,
+   "proposed_cap_s": 3500
+  }
+ },
+ "order": [
+  "DG-G-SFT",
+  "DG-G-task",
+  "DG-G-adapt",
+  "DS-G-SFT",
+  "DS-G-task",
+  "DS-G-adapt"
+ ],
+ "g0_baseline": "G0 outputs already exist on the identical frozen inputs: DG (batch2, 3,632.6 s) and DS (batch1b, 2,215.5 s); no new G0 GPU",
+ "totals": {
+  "physical": 1674,
+  "expected_s": 17544.3,
+  "proposed_cap_s": 25500
+ },
+ "budget_basis": "expected = G0 measured on the same stage (LoRA merged at load; same decode); cap DG 5,000 (1.38x) / DS 3,500 (1.58x)",
+ "interpretation": [
+  "DG L1MK has an empty skill catalog: memory + NONE method, not joint memory+skill",
+  "DS (six-arm, same resources) carries the Support-Skill comparison",
+  "L0 arm = model own ability; L1 minus L0 = external-resource utilisation",
+  "dev outputs stay anonymous and sealed for independent rating; no B review of dev"
+ ],
+ "superseded_not_approved": "b/batch6_geval/superseded_cap4500_not_approved (DG cap 4,500 manifests; never approved or run)"
+}

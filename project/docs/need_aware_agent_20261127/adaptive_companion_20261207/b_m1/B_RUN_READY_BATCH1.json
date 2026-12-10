@@ -1,0 +1,273 @@
+{
+ "after_run": "CPU final export per segment: candidate_run (A logical ids), blind packet for A, B-held map + commitment, read-only seal",
+ "date": "2026-12-07",
+ "exec_tree_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+ "generator": {
+  "decode": "greedy, single beam, thinking off; final 1024 new tokens",
+  "label": "Qwen35",
+  "model": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "role": "G0 (base, no adapter)"
+ },
+ "hardware": "RTX A6000 (GPU-ba5f65be) only, historical exclusive lock limited-g0e-exclusive.lock, HF worker single stream",
+ "not_included": [
+  "attribution 96 (old-A comparability check pending)",
+  "multi-turn replay 120",
+  "L2 / route matrix",
+  "any training"
+ ],
+ "protocol": "nac-b-run-ready-v1",
+ "retries": "<=1 per request, technical failures only, counted in the physical cap",
+ "segments": {
+  "DS": {
+   "a_inputs": {
+    "a_requests": [
+     {
+      "manifest_sha256": "61e05d97d795b1d90beb1bd0b16f59eb555629a1b8b15d5a815411b4de32e18a",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_skill6_requests_m1o",
+      "rows": 240
+     }
+    ],
+    "a_runtime": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_skill6_cases_m1o",
+    "a_runtime_manifest_sha256": "64713f5d69010e0eb79ce92e3482ab5dcd187f7a9b6aceb047490fc10638a98d",
+    "arms": {
+     "A_context": 40,
+     "B_memory": 40,
+     "C_skill": 40,
+     "D_memory_skill": 40,
+     "E_memory_generic": 40,
+     "F_memory_mismatched": 40
+    },
+    "tasks": 40
+   },
+   "arms": {
+    "A_context:final": 40,
+    "B_memory:final": 40,
+    "C_skill:final": 40,
+    "D_memory_skill:final": 40,
+    "E_memory_generic:final": 40,
+    "F_memory_mismatched:final": 40
+   },
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 3240,
+    "physical_calls": 240,
+    "proposed_cap_s": 6500.0,
+    "worst_s": 11759
+   },
+   "capacity_exceeded": 0,
+   "code_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+   "exact_reuse": 0,
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "logical": 240,
+   "manifest_sha256": "6001c87c408d229f14c3ae55986fa01ae2e338b93f6b201881d8fe0f7d502a88",
+   "native_input_tokens": {
+    "max": 2381,
+    "p50": 1142.0,
+    "p95": 1927,
+    "total": 278242
+   },
+   "physical_unique": 240,
+   "situation_basis": [
+    "experimental_assumption"
+   ],
+   "stage_dir": "b/batch1/dev_skill6_m1o.stage0",
+   "visible_tail": {
+    "tail_equals_visible_dialogue": 40
+   }
+  },
+  "FM": {
+   "a_inputs": {
+    "a_requests": [
+     {
+      "manifest_sha256": "97ea77f02293b5f11f65ac7c3daea5805e10cf42dddcf7982e077831968af376",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_memory_requests_m1e",
+      "rows": 60
+     },
+     {
+      "manifest_sha256": "50dc1aeb9c4b41e0ac85a94aad7d4dd0eaa76463bb9d6e0ecdd8792a553b57ff",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_memory_requests_m1k",
+      "rows": 104
+     },
+     {
+      "manifest_sha256": "49cdfa4cc84ef5ff9ecc7dc9eee846b2372f267f4b2b01d0bc220dddad066155",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_memory_requests_m1m",
+      "rows": 62
+     },
+     {
+      "manifest_sha256": "b65a734bc9fd297f3748cfb190043eba5d0e96f2d60e99856def76ca441f2fab",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_memory_requests_m1r",
+      "rows": 152
+     },
+     {
+      "manifest_sha256": "cc543a482669946610fcc839103ab7a00b39c8a403a7b7e0b477d7ebfff722ad",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_memory_requests_m1t",
+      "rows": 220
+     }
+    ],
+    "a_runtime": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_runtime_m1t",
+    "a_runtime_manifest_sha256": "2f0f3c2f7cd779a62e5921eea52cf72d503108862ae3f8c08a64af42e66b80e9",
+    "arms": {
+     "L0": 299,
+     "L1M": 299
+    },
+    "tasks": 299
+   },
+   "arms": {
+    "L0:final": 299,
+    "L1M:final": 299
+   },
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 7128,
+    "physical_calls": 528,
+    "proposed_cap_s": 12000.0,
+    "worst_s": 25829
+   },
+   "capacity_exceeded": 0,
+   "code_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+   "exact_reuse": 70,
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "logical": 598,
+   "manifest_sha256": "01a70e9e8d6d535759f38452859911b0e91db176efb0d6af66e16c55be44865c",
+   "native_input_tokens": {
+    "max": 2854,
+    "p50": 654.5,
+    "p95": 1466,
+    "total": 413832
+   },
+   "physical_unique": 528,
+   "situation_basis": [
+    "experimental_assumption"
+   ],
+   "stage_dir": "b/batch1/fit_memory.stage0",
+   "visible_tail": {
+    "tail_equals_visible_dialogue": 299
+   }
+  },
+  "FS1": {
+   "a_inputs": {
+    "a_requests": [
+     {
+      "manifest_sha256": "a3375680a1bf631cd8175bc3e3a297ef43fa5f74418c28c0b18999435c0af4eb",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_skill6_requests_m1h",
+      "rows": 36
+     }
+    ],
+    "a_runtime": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_skill6_cases_m1h",
+    "a_runtime_manifest_sha256": "03263048cea31fea9cee4ec70ac9199b8317901b5eabb9eb2f4df84e96007c21",
+    "arms": {
+     "A_context": 6,
+     "B_memory": 6,
+     "C_skill": 6,
+     "D_memory_skill": 6,
+     "E_memory_generic": 6,
+     "F_memory_mismatched": 6
+    },
+    "tasks": 6
+   },
+   "arms": {
+    "A_context:final": 6,
+    "B_memory:final": 6,
+    "C_skill:final": 6,
+    "D_memory_skill:final": 6,
+    "E_memory_generic:final": 6,
+    "F_memory_mismatched:final": 6
+   },
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 486,
+    "physical_calls": 36,
+    "proposed_cap_s": 1200.0,
+    "worst_s": 1762
+   },
+   "capacity_exceeded": 0,
+   "code_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+   "exact_reuse": 0,
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "logical": 36,
+   "manifest_sha256": "e99ae21a0fd585ac2abf57d3250dc9518c5d2932f851ab5e8fab4b806188142a",
+   "native_input_tokens": {
+    "max": 1240,
+    "p50": 1021.5,
+    "p95": 1196,
+    "total": 32370
+   },
+   "physical_unique": 36,
+   "situation_basis": [
+    "experimental_assumption"
+   ],
+   "stage_dir": "b/batch1/fit_skill6_m1h.stage0",
+   "visible_tail": {
+    "tail_equals_visible_dialogue": 6
+   }
+  },
+  "FS2": {
+   "a_inputs": {
+    "a_requests": [
+     {
+      "manifest_sha256": "43f268460ec99b06d91fa88057c7082e617d32605781e55f3542ad71c7e9a1f9",
+      "path": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_skill6_requests_m1l",
+      "rows": 72
+     }
+    ],
+    "a_runtime": "/opt/tokkio-data0/naa/20261207/nac_a_v1/for_b_fit_skill6_cases_m1l",
+    "a_runtime_manifest_sha256": "824c00057d26d4c960194100d66f74adf0736581d3c86a6ba7979b13160bf4ac",
+    "arms": {
+     "A_context": 12,
+     "B_memory": 12,
+     "C_skill": 12,
+     "D_memory_skill": 12,
+     "E_memory_generic": 12,
+     "F_memory_mismatched": 12
+    },
+    "tasks": 12
+   },
+   "arms": {
+    "A_context:final": 12,
+    "B_memory:final": 12,
+    "C_skill:final": 12,
+    "D_memory_skill:final": 12,
+    "E_memory_generic:final": 12,
+    "F_memory_mismatched:final": 12
+   },
+   "budget": {
+    "basis": "expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only",
+    "expected_s": 972,
+    "physical_calls": 72,
+    "proposed_cap_s": 2000.0,
+    "worst_s": 3525
+   },
+   "capacity_exceeded": 0,
+   "code_head": "3b5e65909806d34565313e47bb3e3ec83b3f1a4e",
+   "exact_reuse": 0,
+   "g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "logical": 72,
+   "manifest_sha256": "b9d49158aa7978a48c3445292489dc0b8296f7518568e854a600b1c74bdbbee2",
+   "native_input_tokens": {
+    "max": 1477,
+    "p50": 1095.5,
+    "p95": 1343,
+    "total": 71864
+   },
+   "physical_unique": 72,
+   "situation_basis": [
+    "experimental_assumption"
+   ],
+   "stage_dir": "b/batch1/fit_skill6_m1l.stage0",
+   "visible_tail": {
+    "tail_equals_visible_dialogue": 12
+   }
+  }
+ },
+ "smoke": "first 16 calls technical smoke (transport/EOS only)",
+ "status": "B_RUN_READY_NOT_APPROVED",
+ "totals": {
+  "expected_s": 11826,
+  "logical": 946,
+  "native_input_tokens": 796308,
+  "physical": 876,
+  "proposed_caps_s": 21700.0,
+  "worst_s": 42875
+ }
+}

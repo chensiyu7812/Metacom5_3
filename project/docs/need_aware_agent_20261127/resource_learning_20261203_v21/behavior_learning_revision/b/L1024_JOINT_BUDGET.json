@@ -1,0 +1,97 @@
+{
+ "protocol": "naa-v21-l1024-joint-budget-v1",
+ "researcher_record_verbatim_sha256": "2c0197b000fcd26a981633e9c11545d78732cb9d8e2d0531c027b56fecc7d575",
+ "execution_sha": "675ca0e302888004e3c47a677d106171345b8b88",
+ "measured": {
+  "qwen35_9b": {
+   "decode_p50": 21.4,
+   "decode_min": 17.9,
+   "ttft_p50": 0.16,
+   "first_call_ttft_max": 34.0,
+   "load_s": 39.0,
+   "session_overhead_s": 25.0
+  },
+  "teacher27b": {
+   "per_request_p50": 19.9,
+   "per_request_min": 15.7,
+   "aggregate_np4": 77.0,
+   "load_cached": 84.3,
+   "load_cold": 264.0,
+   "overhead": 20.0
+  },
+  "basis": "9B: GUIDANCE/E1/D1 ledgers (343 calls; decode p50 21.4, min 17.9 tok/s; first-call TTFT <= 34 s; load 30-39 s; session overhead ~25 s). 27B: h3-1 ledger (48 calls np 4; per-request 19.9 p50 / 15.7 min tok/s; aggregate ~77 tok/s; cached load 84 s; cold 264 s; peak 45,503 MiB).",
+  "expected_length_assumption": "a length-stopped output re-run at 1024 averages 704 tokens (midpoint 384..1024); greedy EOS replies repeat unchanged"
+ },
+ "capacity": {
+  "qwen35": "input <= 1,187 + 1,024 <= backend 16,384; HF peak at 9.2k inputs was 20.0 GiB",
+  "teacher27b": "input <= 1,187 + 1,024 = 2,211 <= max_model_len 12,288; vLLM preallocation (0.92) unchanged by the output cap, peak 44.4 GiB as measured; 4 x 2.2k KV trivial -> 27B can safely hold 1024"
+ },
+ "segments": {
+  "L1": {
+   "calls": 50,
+   "expected_s": 1751,
+   "worst_s": 2973,
+   "cap_s": 3100
+  },
+  "L2": {
+   "calls": 20,
+   "np": 4,
+   "expected_s": 287,
+   "worst_s": 620,
+   "cap_s": 800
+  },
+  "D1_1024": {
+   "calls": 104,
+   "expected_s": 1478,
+   "worst_greedy_repeat_s": 2057,
+   "worst_physical_s": 6079,
+   "cap_s": 2800
+  },
+  "T1": {
+   "rule": "expected = load + tokens/steady + first-step overhead + save; upper = tokens at steady/4 + 1 s per forward; worst = 1.25 x upper + 300; cap = worst rounded up to 100 s (final real fit)",
+   "upper_all_77_views_expected_lengths": {
+    "rows": 219,
+    "steps": 28,
+    "tokens_per_arm": 343248,
+    "forwards": 438,
+    "expected_s": 423,
+    "worst_s": 2187,
+    "cap_s": 2200
+   },
+   "upper_all_77_views_1024_targets": {
+    "rows": 219,
+    "steps": 28,
+    "tokens_per_arm": 447672,
+    "forwards": 438,
+    "expected_s": 489,
+    "worst_s": 2516,
+    "cap_s": 2600
+   },
+   "cap_s": 2600,
+   "note": "previous 2,500 s suggestion is insufficient for the 1024 upper bound; actual cap = frozen-fit worst (<= 2,600)",
+   "memory": "max sequence <= 1,187 input + 1,024 target + template < 8,330 (8k smoke 24.9 GiB reserved, guard 46 GiB)",
+   "smoke": ">= 145 rows -> >= 20 steps -> trainer evaluates the technical smoke at step 20 of the real run; no duplication"
+  },
+  "D2_1024": {
+   "calls": 104,
+   "expected_s": 1784,
+   "worst_s": 6109,
+   "cap_s": 6300
+  }
+ },
+ "total_cap_s": 15600,
+ "total_expected_s": 5723,
+ "order": [
+  "L1 (9B 50)",
+  "L2 (27B 20)",
+  "D1-1024 (G0 104, B-held)",
+  "A review of recovered outputs + final fit -> B verify-fit-v21 + check-reader -> freeze",
+  "T1",
+  "D2-1024"
+ ],
+ "rules": [
+  "one attempt per request, no retry (physical cap = requests)",
+  "hard cap stops a segment; unfinished calls recorded NOT_EXECUTED, never claimed complete",
+  "unused budget not transferred"
+ ]
+}

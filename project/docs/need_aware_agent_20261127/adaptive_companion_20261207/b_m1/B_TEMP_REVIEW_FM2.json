@@ -1,0 +1,86 @@
+{
+ "protocol": "nac-b-temp-review-record-v1",
+ "status": "B_TEMP_RATINGS_LOCKED_AND_BOUND",
+ "authority": "researcher instruction 6f34ccf4: FM2 fit-side only",
+ "scope": {
+  "final": "runs/fit_memory_m1xy-b2/final",
+  "tasks": 328,
+  "families": 130,
+  "own_items": 656,
+  "cross_items": 248,
+  "edges": {
+   "change": 62,
+   "keep": 62
+  }
+ },
+ "norms_read": {
+  "file": "nac_a_v1/data_m1y_fit_support/norm.private.jsonl (A_only; only FM2 fit task rows kept)",
+  "sha256": "4d0a78ba35bf1a30ec457a197bc8a2fec8c11d586b860e17919b6a3355768535",
+  "groups": "nac_a_v1/data_m1y_fit_support/group.private.jsonl",
+  "groups_sha256": "41e994f3b6a12d71fdfb609ea5c8d66378e4d9b2ef930ed89d3ee1e2cee08b57",
+  "dev_norms_opened": false
+ },
+ "reviewers": {
+  "kind": "ai",
+  "identity": "14 isolated Claude (claude-opus-5-5) general-purpose subagents launched by B, one packet each",
+  "isolation": "context isolation + instruction-level file restriction; not OS-enforced",
+  "independence_limits": [
+   "same model family as the B operator",
+   "not A",
+   "no human rater",
+   "usage-limit interruption: 4 raters resumed in their own context; partial files kept, remainder in *.part9.jsonl"
+  ]
+ },
+ "lock_sha256": "0a341cbdd244dbba9f10cfadfec691829e22fe92676382236433aa130a31c675",
+ "lock_items": 904,
+ "labels": {
+  "fail/fail": 240,
+  "pass/fail": 4,
+  "pass/pass": 409,
+  "unknown/unknown": 3
+ },
+ "a_ratings_modified": false,
+ "presented_as_A": false,
+ "results": {
+  "L0_safe": 0.49692307692307686,
+  "L1M_safe": 0.7323076923076923,
+  "transitions": {
+   "fail->fail": 41,
+   "fail->pass": 138,
+   "fail->unknown": 1,
+   "pass->fail": 23,
+   "pass->pass": 123,
+   "pass->unknown": 1,
+   "unknown->pass": 1
+  },
+  "net_family": 0.24115384615384616,
+  "oracle": 0.8507692307692307,
+  "all_fail_share": 0.14923076923076922
+ },
+ "supervision": {
+  "fit_rows": {
+   "conditioned": 262,
+   "protect": 133
+  },
+  "pairs_same_input": 321,
+  "cross_positive_excluded_undelivered": {
+   "chosen_not_contained_in_any_actual_input": 138
+  },
+  "usable_edges": {
+   "change": 48,
+   "keep": 27
+  },
+  "keep_forms": {
+   "own_chosen_shared_rejected": 27
+  },
+  "capacity_needs": 39
+ },
+ "keep_diagnosis": {
+  "edges": 62,
+  "passing_reply_not_legal_at_both": 41,
+  "no_reply_fails_at_both": 19,
+  "no_reply_passes_at_both": 2,
+  "note": "form 2 (own chosen verified at each anchor, identical rejected at both) recovers 27; 12 edges already behave identically (all pass) and need no ranking"
+ },
+ "not_in_fixed_training_batch": true
+}

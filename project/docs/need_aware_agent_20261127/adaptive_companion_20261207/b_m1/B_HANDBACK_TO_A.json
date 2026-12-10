@@ -1,0 +1,143 @@
+{
+ "protocol": "nac-b-handback-to-a-v1",
+ "status": "READY_FOR_A_ON_RETURN",
+ "note": "counts / paths only; private texts stay in the shared root; maps released only after A BLIND_RATINGS_LOCKED",
+ "dev_blind_rating": [
+  {
+   "priority": 1,
+   "item": "trained-G dev comparison DG x3 + DS x3 (G-SFT / G-task / G-adapt)",
+   "slots": 2016,
+   "packets": "b/runs/{dev_g,dev_skill6}_<G>-b6/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH6_*_FOR_A.json",
+   "compare_with": "G0 DG (b/runs/dev_g_m1aaab-b2) and G0 DS (b/runs/dev_skill6_m1o-b1b-2) on identical frozen messages"
+  },
+  {
+   "priority": 1,
+   "item": "G0 DG baseline",
+   "slots": 432,
+   "packet": "b/runs/dev_g_m1aaab-b2/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH2_DG_FOR_A.json"
+  },
+  {
+   "priority": 1,
+   "item": "G0 DS six-arm",
+   "slots": 240,
+   "packet": "b/runs/dev_skill6_m1o-b1b-2/final/blind_packet.for_A.jsonl",
+   "handoff": "b/handoff/B_NAC_BATCH1B_DS_FOR_A.json"
+  },
+  {
+   "priority": 2,
+   "item": "attribution A/B/C/D (G0) + E (Gemma)",
+   "slots": 120,
+   "packets": [
+    "b/runs/attribution_m1s-ATTR-final/final/blind_packet.for_A.jsonl (A,B,C,D)",
+    "b/runs/attr_E_g0e_v2-b4/final/blind_packet.for_A.jsonl (E, Gemma corrected)"
+   ],
+   "handoff": [
+    "b/handoff/B_NAC_BATCH3_ATTR_FOR_A.json",
+    "b/handoff/B_NAC_BATCH4_GE2_FOR_A.json"
+   ],
+   "import_note": "A import_packet requires every planned slot of for_b_attribution_requests_m1s (B/C/D/E) in one packet: import ATTR-final + GE2 together (merge) -- E alone is refused by design; the failed GE run (b/runs/attr_E_g0e-b4, 0 completed) is a technical-failure record, not an output"
+  }
+ ],
+ "fit_rereview": [
+  {
+   "item": "FM B temporary review (lock dea36995)",
+   "items": 830,
+   "record": "b_m1/B_TEMP_REVIEW_FM.json",
+   "bound": "b/temp_review_fm_bound"
+  },
+  {
+   "item": "FM2 B temporary review (lock 0a341cbd)",
+   "items": 904,
+   "record": "b_m1/B_TEMP_REVIEW_FM2.json",
+   "bound": "b/temp_review_fm2_bound"
+  },
+  {
+   "item": "B-derived supervision in trained train_m1y_b2 (FM 616 rows, FS 94) and candidate r2 (adds FM2)",
+   "candidate": "b/train_candidate_r2/CANDIDATE.json",
+   "ask": "confirm positives / pairs / change+keep edges; keep form 2 (own chosen, shared rejected) suitability"
+  }
+ ],
+ "b_authored_supplements_to_confirm": [
+  "b/b_supplements/source_identity_attribution_m1s (pm2 -> UNKNOWN_SOURCE)",
+  "b/b_supplements/attribution_baseline_requests_b (24 A_autonomous_nac slots)",
+  "b/b_supplements/source_identity_replay_m1q (derived from A m1w identities of bound source tasks)"
+ ],
+ "analysis_after_lock": [
+  "H_help / H_safequalified; material errors; repair / regress (family-weighted, unknown bounds)",
+  "Change / Keep / GAS on dev groups",
+  "memory + skill utilisation: trained vs G0 resource increments and their interaction (L1 - L0) x (G - G0)",
+  "ordinary-chat / listening / high-intensity / history-dependent / practical / complex-change strata (pre-registered, not outcome-chosen)"
+ ],
+ "not_done_waiting": [
+  "Gemma full DS/DG",
+  "replay m1q",
+  "ablations",
+  "second training round"
+ ],
+ "run_cost_latency": "b/analysis/latency/RUN_STATS_GEVAL.json",
+ "hard_case_taxonomy": [
+  "b/analysis/hard_cases_fm/SUMMARY.json",
+  "b/analysis/hard_cases_fm2/SUMMARY.json"
+ ],
+ "next_round_candidate": "b/train_candidate_r2/CANDIDATE.json (not for training until approved)",
+ "preregistered_analysis": "b_m1/B_GEVAL_ANALYSIS_PLAN.json",
+ "evaluation_execution": {
+  "tool": "project/scripts/need_aware/adaptive_v1/b/eval_exec.py (plan / mix / status / lock / unmix / stats / joint-attr); tests test_nac_b_eval_exec.py (synthetic only)",
+  "generator_comparison": {
+   "plan": "b/batch8_eval_exec/PLAN.json",
+   "plan_sha256": "44eb252d4674838d791ddc6c2b2928ce2a9189bd9bcaf1587cd9f66605942398",
+   "frozen_utc": "2026-12-08T08:38:36Z",
+   "slots": 2688,
+   "populations": {
+    "DG-G0": 432,
+    "DG-G-SFT": 432,
+    "DG-G-task": 432,
+    "DG-G-adapt": 432,
+    "DS-G0": 240,
+    "DS-G-SFT": 240,
+    "DS-G-task": 240,
+    "DS-G-adapt": 240
+   },
+   "family_units": 58,
+   "unit_kind": "source family (A analysis aliases applied: 2)",
+   "batches": 10,
+   "mixed_review_items": 2456,
+   "duplicate_slots_reusing_one_rating": 232,
+   "queues": "b/batch8_eval_exec/queues/batch_XX.jsonl (review_id, task_id, response only; all 4 generators of a task mixed)",
+   "key": "b/batch8_eval_exec_HELD (B-held, salted commitment 37e2d1efa0c5a879; released only after A locks)",
+   "steps": [
+    "A rates queue items with A rubric into b/batch8_eval_exec/ratings/batch_XX.jsonl (append; resume any time)",
+    "eval_exec.py status --plan ... ; eval_exec.py lock --plan ... --batch batch_XX (immutable, hash-chained)",
+    "after all locks: B runs unmix -> per-population slot ratings keyed by ORIGINAL blind ids (A per-population lock/release unchanged)",
+    "after A BLIND_RATINGS_LOCKED + B map release: eval_exec.py stats (pre-registered B_GEVAL_ANALYSIS_PLAN.json; A groups/strata files passed by A)"
+   ],
+   "duplicate_rule": "same task (same evaluation input and norm) + identical response digest -> one rating copied to every slot (reused_from recorded); all 2,688 slots stay in the fixed denominator"
+  },
+  "attribution_joint": {
+   "dir": "b/batch7_joint_attr",
+   "candidates": 120,
+   "blind_commitment": "c79e75781da97f415fdac9f3d407caeeb99a9a28e777daf7830233eecfab993d",
+   "parts": [
+    {
+     "name": "ATTR",
+     "packet_sha256": "08087fb437fa6c835f26489647d22d091e6a79bf8d0ead859a4352c866940ce2",
+     "blind_commitment": "f3be75875090ff83b092f76882fb7180601333057aeef16a00755e0476af2aba"
+    },
+    {
+     "name": "GE2",
+     "packet_sha256": "02e175f3eabaef93bb3afc4c9b184100d0030e310e1c507567376b21504479f3",
+     "blind_commitment": "d19d60e606e9455687aacfe1a0123d23d9e995ab33dfd4bd35ca2643cd3bdf8b"
+    }
+   ],
+   "request_roots": [
+    "nac_a_v1/for_b_attribution_requests_m1s (B,C,D,E)",
+    "b/b_supplements/attribution_baseline_requests_b (A_autonomous)"
+   ],
+   "importer_check": "A b_exchange.import_packet (model mode) on the joint packet: B_BLIND_PACKET_IMPORTED, 120 rows, map_accessed False",
+   "release": "after A BLIND_RATINGS_LOCKED on this joint packet: B releases EACH part map + salt (gpu/release_map.py, per-part commitment check), then the joint hash over the part commitments is re-checked; original part seals and releases are unchanged"
+  },
+  "fit_rereview": "B temporary FM (830) / FM2 (904) ratings: A re-reviews with its own process; B never edits A ratings"
+ }
+}
