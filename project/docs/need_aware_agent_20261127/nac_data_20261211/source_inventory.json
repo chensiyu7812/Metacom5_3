@@ -1,0 +1,467 @@
+{
+  "stage": "Data-R0",
+  "sources": [
+    {
+      "files": [
+        {
+          "bytes": 29915720,
+          "name": "ThoughtTrace.jsonl",
+          "sha256": "6ee409aeb6e9523c551452fd9ed5b0ffbdd999fe59f9f333c296ab9b97b80dab"
+        },
+        {
+          "bytes": 5630,
+          "name": "README.md",
+          "sha256": "b52cbeae62e3c3e8a716d570ceef141a90035b4cb12d0e6f9e4579ddbdf203be"
+        }
+      ],
+      "origin": "human user with model assistant; private annotations and ratings are external evidence",
+      "overlap": "Data-R0 joins source users and long exact openings; known exposure excluded; incomplete historic previews prevent certified-unseen claim",
+      "possible_tasks": [
+        "request",
+        "feedback_candidate",
+        "response_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "id/messages/type/content/reasons/reactions"
+      ],
+      "revision": "0420f3d8499e477098aac7771fe9c066f2340fb3",
+      "source": "thoughttrace",
+      "terms": {
+        "attribution": "SCAI-JHU/ThoughtTrace",
+        "human": "CC-BY-4.0",
+        "model": "PRISM CC-BY-NC-4.0 plus provider terms; ThoughtTrace provider terms not independently cleared",
+        "review_basis": "pinned downloaded dataset card; not commercial deployment clearance"
+      },
+      "training_status": "100 first-user current-goal silver rows admitted per source; model replies not newly admitted",
+      "units": {
+        "root_conversations": 2155,
+        "source_users": 1058
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 60331783,
+          "name": "conversations.jsonl",
+          "sha256": "55ec67a194ca59d567b57acaeab813cb30abe801e73f9e495597a77ab674d638"
+        },
+        {
+          "bytes": 10374,
+          "name": "README.md",
+          "sha256": "5cfc798de48c958f16605743101c9aee4fc52a5c45a591eed2bb09b417349199"
+        }
+      ],
+      "origin": "human user with model assistant; private annotations and ratings are external evidence",
+      "overlap": "Data-R0 joins source users and long exact openings; known exposure excluded; incomplete historic previews prevent certified-unseen claim",
+      "possible_tasks": [
+        "request",
+        "feedback_candidate",
+        "response_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "user_id/conversation_id/conversation_history/turn/role/if_chosen/score"
+      ],
+      "revision": "18ab5cfb37456f4ec8cbc00212ce54cf7b1239f6",
+      "source": "prism",
+      "terms": {
+        "attribution": "HannahRoseKirk/prism-alignment",
+        "human": "CC-BY-4.0",
+        "model": "PRISM CC-BY-NC-4.0 plus provider terms; ThoughtTrace provider terms not independently cleared",
+        "review_basis": "pinned downloaded dataset card; not commercial deployment clearance"
+      },
+      "training_status": "100 first-user current-goal silver rows admitted per source; model replies not newly admitted",
+      "units": {
+        "root_conversations": 8011,
+        "source_users": 1396
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 51116516,
+          "name": "msc_v0.1.tar.gz",
+          "sha256": "e640e37cf4317cd09fc02a4cd57ef130a185f23635f4003b0cee341ffcb45e60"
+        }
+      ],
+      "origin": "human-human role-play, recurring personas; not verified real longitudinal lives",
+      "overlap": "Session roots and persona reuse must be joined; Personal Facts is derivative; old MSC62 provenance incomplete",
+      "possible_tasks": [
+        "state",
+        "time",
+        "applicability",
+        "ordinary_chat"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "metadata.initial_data_id",
+        "metadata.session_id",
+        "personas",
+        "init_personas",
+        "dialog",
+        "previous_dialogs"
+      ],
+      "revision": "ParlAI msc_v0.1 archive by SHA256",
+      "source": "MSC",
+      "terms": {
+        "data_license": "UNRESOLVED in original release; code MIT is not a data grant",
+        "url": "https://parl.ai/projects/msc/"
+      },
+      "training_status": "HELD before semantic admission",
+      "units": {
+        "independent_people": null,
+        "known_exposed_roots_recovered": 12,
+        "metadata_screened_roots": 50,
+        "train_root_ids": 4000,
+        "train_session_rows": 9001
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 9017487,
+          "name": "ESConv.json",
+          "sha256": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af"
+        },
+        {
+          "bytes": 6637423,
+          "name": "esconv_train.private.jsonl",
+          "sha256": "6b6a4f0d35fea39812ab62be5bf31e78ab7dc96303ab103a59abb77eadb5c2ed"
+        }
+      ],
+      "origin": "human support conversation; role-play/coached context",
+      "overlap": "Existing native splits, family graph, ESCA/ESCoT source links and B validation retained",
+      "possible_tasks": [
+        "request",
+        "behavior",
+        "response",
+        "feedback",
+        "controlled_change_keep"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "dialog.speaker/content/annotation.strategy/annotation.feedback",
+        "situation (privileged; excluded from runtime)"
+      ],
+      "revision": "aa0556c5b330562ba009c1cd5137486bfa2a7255f33225a6524cd58f7efdd9af",
+      "source": "ESConv",
+      "terms": {
+        "scope": "academic noncommercial research; upstream attribution; no deployment clearance",
+        "url": "https://github.com/thu-coai/Emotional-Support-Conversation"
+      },
+      "training_status": "Previously reviewed fit admissions reused with exact hashes; source ratings are not outcome truth",
+      "units": {
+        "original_allowed_train_roots": 835,
+        "root_dialogues": 1300
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 10189807,
+          "name": "annotated_esconv_with_states.json",
+          "sha256": "d2688c689dded9add5e8ca18314524cce93ea0c924b4bcadf22c53e762bcf177"
+        }
+      ],
+      "origin": "ESConv-derived model/state annotations; not new independent humans",
+      "overlap": "Same ESConv roots; ext_assets_v2 links retained",
+      "possible_tasks": [
+        "state_candidate",
+        "need_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "index",
+        "dialog",
+        "situation",
+        "turn_sum"
+      ],
+      "revision": "04984f1df04876182816ddfda7ad5e0cfe612b41",
+      "source": "ESCA",
+      "terms": {
+        "code": "MIT",
+        "source_data": "ESConv academic noncommercial conditions"
+      },
+      "training_status": "Candidate only; retrospective states not prefix gold",
+      "units": {
+        "annotated_ESConv_roots": 1300
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 7456404,
+          "name": "train.json",
+          "sha256": "8a04d3928a74a572bd18829aae07bf0760a6059eca672922364905dfef193b91"
+        }
+      ],
+      "origin": "ESConv-derived cognitive annotations",
+      "overlap": "Join ESConv roots; do not count annotation rows as new families",
+      "possible_tasks": [
+        "state_candidate",
+        "behavior_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "id",
+        "original_data",
+        "cot_data"
+      ],
+      "revision": "97926a05509fe003de832a066af8a268231813b2",
+      "source": "ESCoT",
+      "terms": {
+        "data_license": "UNRESOLVED"
+      },
+      "training_status": "HELD",
+      "units": {
+        "protected_val_test_rows": 513,
+        "train_rows": 1195
+      }
+    },
+    {
+      "attempts": [
+        {
+          "result": "GitHub API 404 and git clone exit 128 repository not found",
+          "url": "https://github.com/Thedatababbler/FADO"
+        }
+      ],
+      "files": [],
+      "independent_families_added": 0,
+      "lawful_fallback": "Existing ESConv feedback annotations acquired and source-linked; no separate FADO corpus assumed",
+      "public_raw_redistribution": false,
+      "revision": null,
+      "source": "FADO",
+      "training_status": "UNAVAILABLE"
+    },
+    {
+      "files": [
+        {
+          "bytes": 157116318,
+          "name": "train.csv",
+          "sha256": "62abb042f529818a22be4ced84b683364f000af68608008c20186527740276d6"
+        },
+        {
+          "bytes": 120504,
+          "name": "source_manifest.json",
+          "sha256": "8d612f073f886ac2f8fabf0d360f040222346e8b7a73176e689c03e6c610b525"
+        }
+      ],
+      "origin": "LLM synthetic histories/personas and targets",
+      "overlap": "Native train personas are not globally disjoint from val/test; 78 overlap previously found",
+      "possible_tasks": [
+        "preference",
+        "revision",
+        "applicability"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "persona_id",
+        "chat_history_32k_link",
+        "chat_history_128k_link",
+        "raw_persona_file",
+        "short_persona",
+        "expanded_persona",
+        "user_query",
+        "correct_answer",
+        "incorrect_answers",
+        "topic_query",
+        "preference",
+        "topic_preference",
+        "conversation_scenario",
+        "pref_type",
+        "related_conversation_snippet",
+        "who",
+        "updated",
+        "prev_pref",
+        "sensitive_info",
+        "total_tokens_in_chat_history_32k",
+        "total_tokens_in_chat_history_128k",
+        "distance_from_related_snippet_to_query_32k",
+        "distance_from_related_snippet_to_query_128k",
+        "num_persona_relevant_tokens_32k",
+        "num_persona_irrelevant_tokens_32k",
+        "num_persona_relevant_tokens_128k",
+        "num_persona_irrelevant_tokens_128k"
+      ],
+      "revision": "ed956dea41521fc4499acbc63f966e0fd3c053ba",
+      "source": "PersonaMem-v2",
+      "terms": {
+        "license": "CC-BY-4.0 per pinned source card"
+      },
+      "training_status": "No newly admitted rows; prior train/val/persona78 exposure guards required",
+      "units": {
+        "native_train_personas": 800,
+        "native_train_rows": 18549
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 175852867,
+          "name": "WildFeedback.wildfeedback.json",
+          "sha256": "fac471a1983c3bc0c5f3f80b6fde915d58505bb89f9fa2e7c2c7d4e9b42fb391"
+        }
+      ],
+      "origin": "real user feedback/prefixes; chosen/rejected are released model replies",
+      "overlap": "Recovered original-key links required; 3127 preference rows unresolved; no real user isolation claim",
+      "possible_tasks": [
+        "feedback",
+        "request",
+        "response_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "conversations",
+        "chosen",
+        "rejected"
+      ],
+      "revision": "8b1a3e530b949d6aacfad6ba8912e209a05bc846",
+      "source": "WildFeedback",
+      "terms": {
+        "license": "ODC-By; retain upstream attributions"
+      },
+      "training_status": "24 historically quality-reviewed model responses retained across fit/validation",
+      "units": {
+        "historical_prefix_components": 14099,
+        "release_rows": 20281,
+        "verified_user_ids": null
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 76724555,
+          "name": "pmr_bench_w_history_final.json",
+          "sha256": "1dff344d0c6c69e63cbf9be2b1468cd118fa6ca37e1786150b4325f5f6b87b9d"
+        }
+      ],
+      "origin": "constructed persona/need/memory benchmark",
+      "overlap": "Benchmark protected; incorrect xingqgw URL in prior plan corrected to actual xingqwq repository",
+      "possible_tasks": [
+        "need_memory_relation_candidate"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "基本信息",
+        "人格特质",
+        "日常习惯与作息",
+        "社交关系",
+        "情绪模式",
+        "个人目标",
+        "沟通风格",
+        "preference",
+        "id",
+        "persona",
+        "big_event",
+        "relationship",
+        "power",
+        "goal",
+        "highlight",
+        "dialog",
+        "memory_bank",
+        "memory_bank_to_id"
+      ],
+      "revision": "f46921bc42c14c1cc57d68a364bee7a3a7dcc1d2",
+      "source": "ENPMR-Bench",
+      "terms": {
+        "license": "No explicit LICENSE located",
+        "url": "https://github.com/xingqwq/ENPMR-Bench"
+      },
+      "training_status": "HELD: permission and target as-of time unresolved",
+      "units": {
+        "dialogues": 2692,
+        "memories": 11846,
+        "personas": 50
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 800756,
+          "name": "MEMCALIB_SOURCE_RECORDS.private.jsonl",
+          "sha256": "a9553d3f5b135552a2d95c535722d08232038d792be75848b1f32d7d4ba9ab90"
+        }
+      ],
+      "origin": "synthetic memory perturbation/native u_star labels; source person identity not verified",
+      "overlap": "All old protected and reserve keys remain excluded",
+      "possible_tasks": [
+        "memory_influence",
+        "over_under_use"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "source_record",
+        "query",
+        "memory",
+        "u_star (via inherited record)"
+      ],
+      "revision": "70050dd3fe824ad66c156a5bf67f87944ef38cd7",
+      "source": "MemCalib",
+      "terms": {
+        "license": "CC-BY-SA-4.0 plus upstream MIT/Apache-2.0 attribution per inherited record"
+      },
+      "training_status": "519 historical atoms retained; 432 fit and 87 B validation; label integrity, not new semantic audit",
+      "units": {
+        "inherited_fit_families": 32,
+        "inherited_native_atoms": 519
+      }
+    },
+    {
+      "files": [
+        {
+          "bytes": 9372,
+          "name": "README.md",
+          "sha256": "e55214ca5e389e336d006bd1ec8e876e04056123614f605b83c4d72824b3ea9a"
+        },
+        {
+          "bytes": 254193,
+          "name": "train-00000-of-00001.parquet",
+          "sha256": "f7f7fab70fcfc949abc743480fbf189d5956fc2d05cbd0628147aa76d1551b8b"
+        }
+      ],
+      "origin": "manual fact annotation derived from MSC role-play",
+      "overlap": "Not new independent families; original MSC roots need linkage",
+      "possible_tasks": [
+        "subject",
+        "time",
+        "validity",
+        "scope"
+      ],
+      "public_raw_redistribution": false,
+      "raw_fields": [
+        "main_category",
+        "time",
+        "referent",
+        "duration",
+        "broken",
+        "broken_reason",
+        "followup",
+        "context",
+        "text",
+        "element"
+      ],
+      "revision": "22854562a2934ea07983ecda4f4fd8ff3aef2e85",
+      "source": "Personal Facts (MSC)",
+      "terms": {
+        "license": "CC-BY-SA-4.0 annotation card; original MSC source rights remain separately unresolved"
+      },
+      "training_status": "HELD pending source-root linkage and MSC exposure closure",
+      "units": {
+        "full_annotation_rows_card": 2779,
+        "native_train_rows": 2223
+      }
+    },
+    {
+      "evidence": "Existing resource_learning_run.py bridge and B_W3_DECISION3; not an additional source corpus",
+      "files": [],
+      "independent_families_added": 0,
+      "source": "MemAdapter",
+      "terms": {
+        "data_code_permission": "prior B record unresolved; no new training data admitted"
+      },
+      "training_status": "REFERENCE_ONLY"
+    }
+  ],
+  "scope": "Actual acquired/reused source bytes; training admission requires separate source-bound review. Canonical file locations remain in private source inventory."
+}
