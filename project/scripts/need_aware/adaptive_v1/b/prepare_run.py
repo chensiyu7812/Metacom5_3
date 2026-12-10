@@ -100,7 +100,7 @@ def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mo
 
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
                 retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
-                identity=None, final=False, state_version=None, slow_dir=None):
+                identity=None, final=False, state_version=None, slow_dir=None, skill_scope_override=None):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
@@ -130,6 +130,10 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     for tid in need:
         ctxs.update(X.contexts([tasks[tid]], runtime_root, lib_of(tid), count, cfg, retrieval=retrieval,
                                encoder=encoder, cache=cache, identity=identity))
+    if skill_scope_override:      # B-side training generation only (fit tasks): recorded in STAGE.json, never evaluation
+        for c in ctxs.values():
+            c.scope = dict(c.scope or {}, skill_ids=list(skill_scope_override))
+            c.available_skill_ids = list(skill_scope_override)
     prev_out = load_prev(prev)
     prev_status = load_status(prev)
     from metacom_pm.need_aware.runtime import models as M
@@ -164,6 +168,9 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
                  situations=dict(Counter(f"{c.situation}|{c.meta.get('situation_basis')}" for c in ctxs.values())),
                  identity_bound=sum(bool(c.meta.get('identity_bound')) for c in ctxs.values()),
                  visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())))
+    if skill_scope_override:
+        stage['skill_scope_override'] = dict(skill_ids=list(skill_scope_override),
+                                             why='B-side fit-split training generation; A runtime declares no skills')
     if slows:
         stage['slow_caches'] = {f'{o}|{m}': dict(sha=v.sha(), annotator_id=v.cache.annotator_id,
                                                  offline=v.offline_cost()) for (o, m), v in sorted(slows.items())}
@@ -230,6 +237,8 @@ def main(argv=None):
     ap.add_argument('--b-arms', help="B arms jsonl (task_id/arm/level/generator[/slow]) over --a-runtime: B-side "
                                      "engineering replay arms, never A's evaluation arms")
     ap.add_argument('--slow-cache', help='directory of per-owner slow-state files (slow_replay.py ingest)')
+    ap.add_argument('--skills-dir', help="A's sealed card texts (fit_skill6 skills/) as the library of B-side arms; with "
+                                         "--b-arms only; the runtime skill scope is overridden (recorded)")
     ap.add_argument('--state-version', choices=('v1', 'v2'), default=None,
                     help='state update/render semantics (default: v1 when continuing --prev stages, else v2)')
     a = ap.parse_args(argv)
@@ -264,6 +273,17 @@ def main(argv=None):
         if len({r['logical_id'] for r in arms}) != len(arms):
             raise SystemExit('logical ids repeat across request packages')
         lib = rt.get('library')
+        if a.skills_dir:
+            if not a.b_arms:
+                raise SystemExit('--skills-dir only with --b-arms (never on A evaluation arms)')
+            import hashlib
+            from semantic_rows import CARD_FILES, CARD_IDS
+            from metacom_pm.need_aware.adaptive_v1 import skills as K
+            txt = {k: (Path(a.skills_dir) / v).read_text() for k, v in CARD_FILES.items() if k != 'G'}
+            lib = K.TextLibrary({CARD_IDS[k]: dict(text=t, file_sha256=hashlib.sha256(t.encode()).hexdigest(),
+                                                   ref=CARD_FILES[k]) for k, t in txt.items()})
+            kw['skill_scope_override'] = sorted(lib.entries)
+            reqs.append(dict(skills_dir=str(a.skills_dir), library_release_sha256=lib.release_sha256))
         prov = dict(**({'b_arms': reqs} if a.b_arms else {'a_requests': reqs}), a_runtime=str(a.a_runtime), a_runtime_manifest_sha256=rt['manifest_sha256'],
                     a_identity=str(a.a_identity), a_identity_manifest_sha256=rt['identity_manifest_sha256'],
                     arms=dict(Counter(r['arm'] for r in arms)), tasks=len({r['task_id'] for r in arms}))
