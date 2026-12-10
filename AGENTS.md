@@ -1,3 +1,18 @@
+# 2026-12-10 NAC A priority continuation after accepted PR118
+
+Read [current stage](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_priority_20261210/README_ZH.md)
+and the appended execution record before resuming. ATTR120 and all10 GEVAL batches
+(2456 unique ratings,2688 logical slots) are completely blind-rated and locked.
+B original ATTR96/GE2-E24 releases and GEVAL unmix remain pending. Never read HELD.
+Preserve PR118's303 ratings,FS108 and prior semantic reviews. No regeneration.
+Five independently reviewed AI-authored skill demonstrations,eight historical
+feedback relations/seven write replacements,and13 targeted FM/FM2 pair reviews
+are delivered privately. Five FM replacements retain3 confirmed pairs;3 R2 train
+edges masked in the new view only. B original scores and frozen dev norms stay intact.
+M1ac844/325natural all verified unchanged in B's untrained R2-Core candidate.
+No new model/GPU/paid/formal-test execution. No E3/E4 conclusion before valid analysis.
+Historical stage entries below retain their original dates and counts.
+
 # 2026-12-10 NAC A continuation: independent evaluation in progress
 
 PR87 remains the research authority. Read the incremental

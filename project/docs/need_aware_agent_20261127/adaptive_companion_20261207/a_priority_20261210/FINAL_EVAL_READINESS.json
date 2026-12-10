@@ -1,0 +1,56 @@
+{
+  "status": "FINAL_NATURAL_EVAL_PREPARATION_ONLY",
+  "authority": "PR87 a6612fdb DATA_EVAL §§3–5; unchanged",
+  "current_dev": {
+    "DG_m1aa": {
+      "tasks": 144,
+      "clusters": 35,
+      "native_human_inputs": 36,
+      "controlled": 108,
+      "weights": "five existing strata,0.2 each"
+    },
+    "DG_m1ab": {
+      "tasks": 72,
+      "clusters": 18,
+      "native_released_inputs": 16,
+      "credential_redacted_inputs": 2,
+      "controlled": 54,
+      "weights": "ordinary_chat/practical_help,0.5 each"
+    },
+    "DS": {
+      "tasks": 40,
+      "conservative_clusters": 39,
+      "arms": 6
+    },
+    "mixed_Geval_union_clusters": 58,
+    "note": "Overlapping source families across DG/DS are not additive. Controlled inputs are75% of DG; report native/redacted separately. Current development coverage does not establish natural-test coverage."
+  },
+  "formal": {
+    "natural_target": "300–500 independent source families; initial five categories60 each",
+    "controlled_target": "80–120 families,2–4 variants; count same roots once and cluster",
+    "five_categories": [
+      "ordinary conversation",
+      "listening/emotional support",
+      "personal memory/continuity",
+      "personalized feasible help",
+      "complex needs/change/conflict"
+    ],
+    "primary": "H_help",
+    "constraints": [
+      "H_safequalified",
+      "risk",
+      "preservation/change",
+      "cost"
+    ],
+    "existing_formal_untouched_set_verified_this_stage": false,
+    "formal_samples_opened": 0,
+    "formal_runs": 0
+  },
+  "human_review": {
+    "independent_humans_available_confirmed": 0,
+    "required_design": "Two independent people, randomized anonymous paired displays, ties/unknown, shared subset for agreement and independent adjudication of disagreements/severe cases.",
+    "minimum_workload_if_300_cases": "600 pair assessments by two raters;1200 response readings before repeats/adjudication. Duration and recruitment unmeasured, not a staffing commitment.",
+    "current_AI_review": "Separate instruction-isolated contexts, same provider family; no human-equivalence claim."
+  },
+  "next": "Complete frozen dev analysis after B release; then choose/freeze strongest deployable same-model baseline under original rule. Prepare unexposed source-family sampling and human logistics without expanding this dev set or changing the formal endpoint."
+}
