@@ -117,3 +117,35 @@ def test_skill_gate_abstains_on_one_sided_cards():
     rows = [dict(query=f'need help with thing {i}', card='C', fit='not_now') for i in range(30)]
     gate = AP.SkillGate.fit(rows)
     assert gate.decide('need help with thing 3', 'C') == dict(apply=True, p=None, reason='card_not_in_gate')
+
+
+def test_score_v2_checks_meaning_fields_not_just_location():
+    from metacom_pm.need_aware.adaptive_v1 import semantic as SEM
+    recs = [SEM.Rec('H1', 'u1', 'user', 'I am planning to call my sister tomorrow about the rent.', 1),
+            SEM.Rec('H2', 'u2', 'user', 'My mother cannot drive anymore, so I do the shopping.', 2),
+            SEM.Rec('H3', 'u3', 'user', 'I used to run every morning before work.', 3)]
+    target = ['GOAL: a way to raise the rent', 'NEED: practical_help | asks how',
+              'CLAIM: user | plan: call sister | call her tomorrow about the rent | report | topic | active | H1 "planning to call my sister tomorrow"',
+              "CLAIM: user's mother | situation: driving | cannot drive | report | persistent | active | H2 \"My mother cannot drive anymore\"",
+              'CLAIM: user | preference: exercise | ran every morning | report | persistent | historical | H3 "I used to run every morning"',
+              'CONSTRAINT: user does the shopping | H2 "so I do the shopping"']
+    pred = ['GOAL: talk about the rent', 'NEED: practical_help | asks',
+            'CLAIM: user | tried: call sister | called her about the rent | report | topic | active | H1 "call my sister tomorrow"',
+            'CLAIM: user | situation: driving | can drive | report | persistent | active | H2 "My mother cannot drive anymore"',
+            'CLAIM: user | preference: exercise | runs every morning | report | persistent | active | H3 "run every morning before work"',
+            'CONSTRAINT: shopping is on the user | H2 "I do the shopping"']
+    out = SEM.score_v2('\n'.join(pred), target, recs, 'how do I raise the rent?')
+    k = out['counts']
+    assert k['aligned'] == 3 and k['plan_as_done'] == 1 and k['third_party_to_user'] == 1
+    assert k['polarity_flip'] == 1 and k['past_as_current'] == 1 and k['need_agree'] is True
+    assert k['value_judge'] == 3 and k['constraint_aligned'] == 1
+    types = sorted(i['type'] for i in out['judge_items'])
+    assert types == ['claim_value', 'claim_value', 'claim_value', 'constraint', 'goal_interpretive']
+    # the legacy score cannot see any of these errors: same label/kind/subject is a "match"
+    old = SEM.score('\n'.join(pred), target, recs, 'how do I raise the rent?')
+    assert old['claims_matched'] == 1
+    j = SEM.apply_judgments(k, out['judge_items'], {out['judge_items'][0]['item_id']: 'different'})
+    assert j['claim_value_different'] == 1 and j['claim_value_unjudged'] == 2
+    # identical prediction: everything deterministic agrees, nothing left to judge
+    same = SEM.score_v2('\n'.join(target), target, recs, 'how do I raise the rent?')['counts']
+    assert same['value_equal'] == 3 and same['polarity_flip'] == 0 and same['stage_ok'] == same['stage_pairs'] == 1

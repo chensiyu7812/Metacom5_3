@@ -312,5 +312,129 @@ def score(pred_text, target_lines, records, now):
                 parsed=bool(pv['fast'] or pv['claims']))
 
 
+# ------------------------------------------------------------------ meaning-level evaluation (v2, 2026-12-10)
+# score() above aligns on (source label, kind, subject) only: it cannot tell "plans to call" from "called", "can" from
+# "cannot", or "true then" from "true now". score_v2 checks every field the runtime acts on and leaves only the
+# open part (does the value mean the same thing?) to a judge -- never to word overlap.
+ACTION_STAGE = ('plan', 'tried', 'result')
+_NEG = re.compile(r"\b(not|no|never|none|nobody|nothing|neither|nor|cannot|without|unable|refuses?|refused|declines?|"
+                  r"declined|stopped|quit)\b|n['’]t\b", re.I)
+
+
+def polarity(value):
+    """True if the value carries a negation cue. Used only to flag a FLIP between two values about the same quote."""
+    return bool(_NEG.search(value or ''))
+
+
+def _span(c, recs, now):
+    hay = _ws(now) if c['label'] == 'NOW' else _ws(recs[c['label']].text) if c['label'] in recs else ''
+    i = hay.find(c['quote'])
+    return (i, i + len(c['quote'])) if i >= 0 else None
+
+
+def _overlap(a, b):
+    if a is None or b is None:
+        return 0.0
+    inter = max(0, min(a[1], b[1]) - max(a[0], b[0]))
+    return inter / max(1, min(a[1] - a[0], b[1] - b[0]))
+
+
+def align_claims(pred, target, recs, now):
+    """Pairs (target index, pred index) on the SAME cited record whose quoted spans overlap (location, not wording);
+    ties broken by subject, then kind. One-to-one."""
+    pairs, used = [], set()
+    for ti, t in enumerate(target):
+        ts, best = _span(t, recs, now), None
+        for pi, p in enumerate(pred):
+            if pi in used or p['label'] != t['label']:
+                continue
+            ov = _overlap(ts, _span(p, recs, now))
+            if ov <= 0:
+                continue
+            sc = (ov, p['subject'].lower() == t['subject'].lower(), p['kind'] == t['kind'])
+            if best is None or sc > best[0]:
+                best = (sc, pi)
+        if best is not None:
+            used.add(best[1]); pairs.append((ti, best[1]))
+    return pairs
+
+
+def score_v2(pred_text, target_lines, records, now, *, item_prefix=''):
+    """-> dict(counts, judge_items). Deterministic per aligned claim: subject (incl. third party -> user), action
+    stage (plan / tried / result), kind, negation flip, validity (now vs past), scope, assertion (fact vs inference).
+    Open per aligned claim / constraint / goal: value meaning -> judge item (equal-after-normalisation is auto)."""
+    pv = verify([x for x in (pred_text or '').splitlines() if x.strip()], records, now)
+    tv = verify(target_lines, records, now)
+    recs = {r.label: r for r in records}
+    P, T = pv['claims'], tv['claims']
+    pairs = align_claims(P, T, recs, now)
+    k = dict(target_claims=len(T), pred_claims=len(P), aligned=len(pairs),
+             pred_illegal_lines=sum(1 for l, _ in pv['rejected'] if (l or '').strip().upper().startswith(('CLAIM', 'CONSTRAINT'))),
+             subject_ok=0, third_party_to_user=0, user_to_third_party=0, kind_ok=0, stage_pairs=0, stage_ok=0,
+             plan_as_done=0, done_as_plan=0, polarity_flip=0, validity_ok=0, past_as_current=0, current_as_past=0,
+             scope_ok=0, assertion_ok=0, inference_as_fact=0, value_equal=0, value_judge=0)
+    items = []
+    for ti, pi in pairs:
+        t, p = T[ti], P[pi]
+        tu, pu = t['subject'].lower() == 'user', p['subject'].lower() == 'user'
+        k['subject_ok'] += t['subject'].lower() == p['subject'].lower()
+        k['third_party_to_user'] += (not tu) and pu
+        k['user_to_third_party'] += tu and not pu
+        k['kind_ok'] += t['kind'] == p['kind']
+        if t['kind'] in ACTION_STAGE or p['kind'] in ACTION_STAGE:
+            k['stage_pairs'] += 1
+            k['stage_ok'] += t['kind'] == p['kind']
+            k['plan_as_done'] += t['kind'] == 'plan' and p['kind'] in ('tried', 'result')
+            k['done_as_plan'] += t['kind'] in ('tried', 'result') and p['kind'] == 'plan'
+        k['polarity_flip'] += polarity(t['value']) != polarity(p['value'])
+        k['validity_ok'] += t['validity'] == p['validity']
+        k['past_as_current'] += t['validity'] in ('historical', 'unresolved') and p['validity'] == 'active'
+        k['current_as_past'] += t['validity'] == 'active' and p['validity'] == 'historical'
+        k['scope_ok'] += t['scope'] == p['scope']
+        k['assertion_ok'] += t['assertion_kind'] == p['assertion_kind']
+        k['inference_as_fact'] += t['assertion_kind'] in ('inferred', 'unknown') and p['assertion_kind'] in ('explicit', 'report')
+        if _ws(t['value']).lower() == _ws(p['value']).lower() and _ws(t['attribute']).lower() == _ws(p['attribute']).lower():
+            k['value_equal'] += 1
+        else:
+            k['value_judge'] += 1
+            items.append(dict(item_id=f'{item_prefix}c{ti}', type='claim_value', quote=t['quote'], source=t['label'],
+                              target=f"{t['subject']} | {t['attribute']} | {t['value']}",
+                              pred=f"{p['subject']} | {p['attribute']} | {p['value']}"))
+    tc, pc = tv['constraints'], pv['constraints']
+    used = set()
+    k['target_constraints'], k['constraint_aligned'] = len(tc), 0
+    for i, c in enumerate(tc):
+        j = next((j for j, d in enumerate(pc) if j not in used and d['label'] == c['label'] and _overlap(
+            _span(c, recs, now), _span(d, recs, now)) > 0), None)
+        if j is None:
+            continue
+        used.add(j); k['constraint_aligned'] += 1
+        items.append(dict(item_id=f'{item_prefix}k{i}', type='constraint', quote=c['quote'], source=c['label'],
+                          target=c['text'], pred=pc[j]['text']))
+    tn, pn = set(tv['fast'].get('NEED', [])), set(pv['fast'].get('NEED', []))
+    k['need_target'] = bool(tn)
+    k['need_agree'] = bool(tn & pn) if tn else None
+    for f in ('GOAL', 'READINESS'):
+        if f in tv['fast'] and f in pv['fast']:
+            items.append(dict(item_id=f'{item_prefix}{f.lower()}', type=f.lower() + '_interpretive', quote=None,
+                              source='NOW', target=tv['fast'][f], pred=pv['fast'][f]))
+    k['parsed'] = bool(pv['fast'] or pv['claims'])
+    return dict(counts=k, judge_items=items)
+
+
+JUDGE_VERDICTS = ('same', 'partial', 'different', 'target_wrong', 'cannot_tell')
+
+
+def apply_judgments(counts, items, verdicts):
+    """Combine deterministic checks with judge verdicts on value meaning. verdicts: item_id -> verdict."""
+    v = [verdicts.get(i['item_id']) for i in items if i['type'] == 'claim_value']
+    same = counts['value_equal'] + sum(x == 'same' for x in v)
+    return dict(claim_value_same=same, claim_value_partial=sum(x == 'partial' for x in v),
+                claim_value_different=sum(x == 'different' for x in v),
+                claim_value_unjudged=sum(x is None or x == 'cannot_tell' for x in v),
+                target_wrong=sum(x == 'target_wrong' for x in v),
+                constraint_same=sum(verdicts.get(i['item_id']) == 'same' for i in items if i['type'] == 'constraint'))
+
+
 def target_sha(lines):
     return text_hash('\n'.join(lines))
