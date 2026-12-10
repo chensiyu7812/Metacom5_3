@@ -1,0 +1,815 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assessment 与 Evaluation：双 Codex 期刊研究执行方案</title><style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:#233347;background:#f2f5f7;font:16px/1.9 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}.top{background:#133d43;color:#fff;padding:18px 30px;font-size:14px;letter-spacing:.04em}.layout{max-width:1550px;margin:auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:28px}aside{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}aside p{font-size:12px;color:#536874}nav a{display:block;padding:9px 10px;font-size:13px;text-decoration:none;border-left:3px solid transparent;line-height:1.6;color:#345463}nav a:hover{background:#e3eef0;border-left-color:#237b7b}main{min-width:0;background:white;padding:38px 48px;border:1px solid #dce4e8;border-radius:10px}h1{font-size:32px;line-height:1.45;color:#133d43;margin:0 0 25px}h2{font-size:24px;color:#154c52;margin:44px 0 20px;padding-top:18px;border-top:2px solid #d2e2e4;scroll-margin-top:18px}h3{font-size:19px;color:#25616a;margin:28px 0 15px;scroll-margin-top:18px}p{margin:15px 0}strong{font-weight:680;color:#152f37}a{color:#006d86;text-underline-offset:3px;overflow-wrap:anywhere}li{margin:8px 0}ul,ol{padding-left:26px}.table-wrap{overflow:auto;margin:22px 0;border:1px solid #d5e2e6;border-radius:7px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.8}th,td{padding:12px 13px;border-bottom:1px solid #dce5e9;vertical-align:top;min-width:100px}th{text-align:left;background:#eaf2f3;color:#214b54}td:first-child{min-width:130px;font-weight:560}tbody tr:nth-child(even){background:#fafcfc}tr:last-child td{border-bottom:0}pre{background:#16313c;color:#eaf4f7;padding:20px;overflow:auto;border-radius:7px;font-size:12px;line-height:1.6}code{font-family:Consolas,monospace;overflow-wrap:anywhere}blockquote{border-left:4px solid #558c91;background:#edf5f5;padding:10px 20px;margin:22px 0}footer{border-top:1px solid #d6e3e6;margin-top:40px;padding-top:20px;color:#526a75;font-size:13px}@media(max-width:1050px){.layout{grid-template-columns:1fr;padding:18px;gap:16px}aside{position:static;max-height:210px;background:#fff;border:1px solid #dce4e8;border-radius:7px;padding:12px}nav{display:grid;grid-template-columns:1fr 1fr}main{padding:30px}}@media(max-width:600px){.layout{padding:10px}main{padding:23px 18px}body{font-size:15px}h1{font-size:26px}h2{font-size:21px}nav{grid-template-columns:1fr}}@media print{.top,aside{display:none}.layout{display:block;padding:0}body{background:#fff;font-size:10.5pt}main{border:0;padding:0}.table-wrap{overflow:visible}table{font-size:9pt}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#111;background:#f4f4f4}}</style></head><body><div class="top">数字人研究 · ASSESSMENT / EVALUATION / JOURNAL EXECUTION · 2026-12-10</div><div class="layout"><aside><p>执行主方案 · 16 节</p><nav><a href="#section-1">1. 研究决定：现在应当做什么</a><a href="#section-4">2. 最新断点：先收回已有实验的价值</a><a href="#section-5">3. 历史瓶颈、错误与修复顺序</a><a href="#section-6">4. 系统职责与实现边界</a><a href="#section-9">5. 数据和金标准：先定义正确，再谈训练</a><a href="#section-15">6. 训练：把有用信号引入，而不是放大噪声</a><a href="#section-22">7. 有顺序的实验矩阵</a><a href="#section-29">8. Evaluation：测量、可靠性和因果边界</a><a href="#section-34">9. 样本量与成本：让成功条件与资源相匹配</a><a href="#section-37">10. 双 Codex 的协作合同</a><a href="#section-38">11. 有终点的阶段计划</a><a href="#section-39">12. 决策树：负结果出现时怎么办</a><a href="#section-40">13. 期刊应交付的证据，而非模块数量</a><a href="#section-41">14. 两个 Codex 的第一轮任务</a><a href="#section-42">15. 本轮新增核验与适用限制</a><a href="#section-43">16. 主要来源与复用理由</a></nav><p>已观测结果、条件计算、未来计划分别标明。<br>本页离线可读。</p></aside><main><h1>从 Assessment 与 Evaluation 到期刊完成：双 Codex 执行主方案</h1>
+<p>版本：2026-12-10，v1.0。适用项目：数字人 / Need-Adaptive Companion（NAC）。</p>
+<p>本方案基于 PR87 研究设计、B <code>e1dbbe7496168237e6535c2b6bd8997b95e79074</code>、A <code>aaa8687b10ea86f41826f147cdfb38d92b9eb132</code>，并继承此前 Assessment 的代码、数据和论文审计。它是一套待执行的研究方案，不是新增实验已取得正结果的声明。本文的数字分别标为“已观测”“规划”或“条件计算”。</p>
+<h2 id="section-1">1. 研究决定：现在应当做什么</h2>
+<p><strong>建议固定主线：从可追溯的对话证据判断当前任务、条件与需求，正确修订状态，并让回复在需要时改变、在无需改变时保持合适行为。</strong> 第一篇期刊的技术核心是 Assessment 与行为适应之间可检验的联系；记忆、检索、技能和 Generator 服务于这条联系。</p>
+<p>研究问题不是“能否准确读出用户内心”，也不是“多加几个 Agent 是否更好”。目标是：在系统实际能够看到的证据范围内，减少主体、时间、范围、反馈和需求判断错误，并验证这种改善能否转化为更有帮助的回复。普通闲聊、事实问答、生活事务、倾听和可行建议都属于任务范围。</p>
+<p>可以主动控制的是数据质量、比较公平性、实验可复现性、成本和停止规则。真实效应、他人需求及审稿决定无法由方案保证。完成标准必须允许“有效”“只在某条件有效”“没有足够证据”“核心假设被否定”四种结论；不能把继续试到显著当作成功。</p>
+<h3 id="section-2">1.1 拟验证的三个研究问题</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>研究问题</th>
+<th>方法假设</th>
+<th>必须取得的证据</th>
+<th>否定条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RQ1：判断能否更可靠？</td>
+<td>来源、主体、事件、范围和不确定性约束的 Assessment，优于强提示的直接判断</td>
+<td>独立家族上的命题证据、状态操作、需求与适用性、拒判风险；按字段报告</td>
+<td>只改善格式，或同证据强基线同样好</td>
+</tr>
+<tr>
+<td>RQ2：判断改善能否帮助行为？</td>
+<td>经核验的状态和有依据的改变/保持监督，可以提高实际帮助</td>
+<td>同证据、同 Generator 的模块比较；再做 Assessment × Generator 交叉比较；自然任务主终点</td>
+<td>状态更准但回复没有收益，或收益完全来自更多算力/不同 Generator</td>
+</tr>
+<tr>
+<td>RQ3：收益能否跨时间与任务保留？</td>
+<td>有范围的更新和记忆影响控制，减少过时信息、过度个性化和无必要追问</td>
+<td>严格前缀回放、跨来源留出、change/keep 两类、成本与风险</td>
+<td>仅在合成变化例上改善，普通任务退化，或多轮状态持续漂移</td>
+</tr>
+</tbody></table></div>
+<p>标题可暂用 <strong>Evidence-Grounded Assessment and Behavioral Adaptation for Long-Term Companion Agents</strong>。标题不是创新性证明。真正的贡献应是经过验证的状态修订/适用性机制、合法且有区分力的训练信号，以及能区分“判断对了”和“帮助到了”的评价设计。</p>
+<h3 id="section-3">1.2 期刊范围与长期目标</h3>
+<p>保留长期陪伴作为总体目标。这一期刊可以验证文本条件下的多会话状态与行为适应，但不能仅凭回放宣称已经提升真实用户长期福祉。日程提醒、天气与行动回执在 schema 中有输入位置；没有接入真实工具时，只评价理解与回复，不冒称任务已执行。多模态感知、自动日程操作和大规模在线 RL 不作为本期完成的前置条件。</p>
+<p>Generator 不是永远冻结。先固定它以定位 Assessment 的作用，再让它接受有依据的训练，并通过交叉实验区分两者贡献。真实用户纵向研究是强化论文外部效度的独立工作包；若论文要声称实际长期收益，则它成为必要证据，不能由模拟替代。</p>
+<h2 id="section-4">2. 最新断点：先收回已有实验的价值</h2>
+<p>本节覆盖旧报告里已经过时的完成状态。仓库保留时间顺序记录，必须读最新追加，不能只读旧摘要。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>资产</th>
+<th>当前已核对状态</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GEVAL</td>
+<td>2,688 逻辑槽、2,456 唯一匿名项、232 精确复用；10 批全部盲评锁定</td>
+<td>B 原承诺 unmix；A 核验复用并锁定 8 个原人口；B 再释放原映射；A 计算分人口配对结果</td>
+</tr>
+<tr>
+<td>ATTR</td>
+<td>24 个位置 / 15 来源族 / 120 槽全部锁定</td>
+<td>B 释放原 ATTR96 与 GE2/E24；验证联合承诺后计算 B−A、C−B、D−C、E−D</td>
+</tr>
+<tr>
+<td>评价身份</td>
+<td>全部仍为 AI 评审，独立真人 0</td>
+<td>原评分原样保留；另建有抽样规则的人评校准，不把 AI 的相互一致当准确性</td>
+</tr>
+<tr>
+<td>G-SFT / G-task / G-adapt</td>
+<td>第一轮各 205 步训练完成，四个 G 的 dev 输出已生成</td>
+<td>先看释放后的质量、风险和退化，暂不预选 G-adapt 为赢家</td>
+</tr>
+<tr>
+<td>R2-Core</td>
+<td>3,490 train / 326 val 行候选，尚未训练</td>
+<td>先验收修正、同目标消融与数据分区，再生成新的训练计划</td>
+</tr>
+<tr>
+<td>最新修正</td>
+<td>7 个 write 目标替换、5 个 FM 正例替换、5 个 Skill 新示范；另 3 条 group 替换/mask</td>
+<td>12 条按父行与输入/目标哈希替换，5 条 Skill 去重后新增；联动22个输入—正例依赖及3组mask；17 行已过 CPU compiler，不等于模型分词和训练验证</td>
+</tr>
+<tr>
+<td>M1ac</td>
+<td>844 行（519 辅助 + 325 自然）均已在 Core 候选中，较 M1y 仅新增 14 行</td>
+<td>不把 325 条再加一次；保留现有 family 分区</td>
+</tr>
+<tr>
+<td>多轮回放</td>
+<td>m1q 30 家族/60 检查点，59 次写调用 + 120 final 的计划未真实运行</td>
+<td>修复续跑身份后，按合法新批次执行并报告实际状态，不用 mock 结果替代</td>
+</tr>
+<tr>
+<td>Skill Gate</td>
+<td>拒绝后缀探针仍应用 77% / 65%；目前关闭</td>
+<td>保持关闭；只有匹配任务的独立证据才可重新选择</td>
+</tr>
+</tbody></table></div>
+<p>来源：<a href="https://github.com/chensiyu7812/Metacom5_3/blob/aaa8687b10ea86f41826f147cdfb38d92b9eb132/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_priority_20261210/README_ZH.md">A 最新交接</a>、<a href="https://github.com/chensiyu7812/Metacom5_3/blob/e1dbbe7496168237e6535c2b6bd8997b95e79074/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/b_m1/README_ZH.md">B 实际运行与训练记录</a>。B 页“尚未收到 A 评分”的旧摘要已被 A 最新锁定记录更新；模型效应仍待原映射释放，当前不能推断胜负。</p>
+<p><strong>统计人口不得合并错位。</strong> DG m1aa 是 144 任务/35 簇、五层等权；DG m1ab 是 72 任务/18 簇、两层等权；DS 是 40 位置/39 簇。跨三者仅 58 个保守来源簇，不能把 35+18+39 当独立样本。两 DG 人口各有 75% 受控输入，不能改称自然场景测试。</p>
+<p><strong>ATTR 的解释范围也有限。</strong> 17/24 位置的 A/B 输入本来相同，证据干预只在 7 例改变实际输入；24 位置来自旧 dev 的成功/失败富集。它估计这些位置在给定干预顺序下的可修复空间，不能直接估计自然人口的检索错误比例，不能把累计干预差解释成唯一根因。</p>
+<h2 id="section-5">3. 历史瓶颈、错误与修复顺序</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>已有证据或认识边界</th>
+<th>修复动作</th>
+<th>用什么验收</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>研究主张在资源调度、理解、生成间游移</td>
+<td>早期 PM 和当前 NAC 的问题、指标与权限不同</td>
+<td>新建 NAC 期刊协议，保留 Paper-1 旧结果和作用域；每个实验指向 RQ</td>
+<td>claim-to-evidence 表</td>
+</tr>
+<tr>
+<td>将记忆/资源低收益解释成能力没价值</td>
+<td>效应同时受检索、表达、消费、Generator 和评价影响</td>
+<td>同证据比较读与判断，再放开检索比较完整路径</td>
+<td>delivered-evidence 清单 + 配对效应</td>
+</tr>
+<tr>
+<td>对短上下文强基线估计不足</td>
+<td>旧研究中 Context Only 很强；新增模块并非天然有优势</td>
+<td>强直接 G、强单体读证据、固定获取、多调用算力对照</td>
+<td>预先冻结的最强可部署基线</td>
+</tr>
+<tr>
+<td>Assessment 存在但没有完整进入主路径</td>
+<td>L1 无当前语义判断；L2 取证先于判断，扩展后只改 plan</td>
+<td>pre/post 分阶段接线；新证据后重算状态</td>
+<td>字段消费 trace + 语义例 + 下游效果</td>
+</tr>
+<tr>
+<td>证据格式通过被当语义正确</td>
+<td>引文绑定不能判断主体、条件和意义</td>
+<td>引文→命题蕴含、主体与范围分别标注/评价</td>
+<td>确定性引用检查 + 独立语义审查</td>
+</tr>
+<tr>
+<td>历史与当前约束混同</td>
+<td>旧抽取可将历史约束变成现在硬约束</td>
+<td>report_time/event_time/scope 分开；当前明确要求优先但不擦掉历史</td>
+<td>局部例外、撤回、状态变化测试</td>
+</tr>
+<tr>
+<td>不同事件或同义槽位处理不当</td>
+<td>先前 CPU 探针有错误覆盖、错误反馈连接等</td>
+<td>issue/entity 绑定；无法确定同一事件时 unresolved</td>
+<td>事件误合并率与漏合并率</td>
+</tr>
+<tr>
+<td>全局 trust/readiness 被当心理真值</td>
+<td>不能从一句话稳定得知；并非每轮都适用</td>
+<td>针对具体行动的 readiness，可 N/A；trust 仅明确报告或假设</td>
+<td>可观测性和未知标签</td>
+</tr>
+<tr>
+<td>把 Need、策略、情绪混为一体</td>
+<td>喜欢倾听不等于某情绪；clarify 是动作</td>
+<td>分离任务、互动方式、需要假设、计划与表达</td>
+<td>分字段标注，不强制八类互斥</td>
+</tr>
+<tr>
+<td>Teacher 看到特权 norm</td>
+<td>teacher 的 norm_hint 比实际输入丰富</td>
+<td>逐目标检查 visible prefix 是否足够；重标/降级/遮罩</td>
+<td>observation_sufficient 与证据链</td>
+</tr>
+<tr>
+<td>“用户说错了”直接成为事实标签</td>
+<td>旧 60 家族核查中引号投诉未对应存储文本错误</td>
+<td>区分用户报告、系统缺陷证据、显示层未知</td>
+<td>反馈目标、类型与事实核验</td>
+</tr>
+<tr>
+<td>真实长期纠正数据稀少</td>
+<td>旧 60 家族定向核查仅 5 清楚候选、2 支持相关，未确认跨会话支持正例；非随机总体估计</td>
+<td>不把“只从真实长期纠正学习”当唯一数据前提；保留真实/受控/合成三套身份</td>
+<td>分来源结果、补真实纵向采集</td>
+</tr>
+<tr>
+<td>条件改变被强制标为行为改变</td>
+<td>5 分钟上限改 20 分钟，3 分钟行动仍合法</td>
+<td>用可接受行动集合决定 change/keep，而非字符串改变</td>
+<td>不相容动作才作必改监督</td>
+</tr>
+<tr>
+<td>坏 rejected 被当作 chosen 合格证明</td>
+<td>A 定向复核找到错误/未知正例</td>
+<td>chosen 独立过帮助、事实、可行性审核</td>
+<td>同输入、正例证据、pair 资格</td>
+</tr>
+<tr>
+<td>跨视图正例偷用隐藏条件</td>
+<td>旧训练前排除了大量未送达事实依赖</td>
+<td>使用实际 prompt 信息包含检查 + 语义复核</td>
+<td>pair 输入绑定与引用依赖</td>
+</tr>
+<tr>
+<td>Keep 标签不足与强制不变</td>
+<td>第一轮仅 4 条 keep 边，loss 上升；文本相同不等于行为稳定</td>
+<td>保留两种合法 keep 形式；不为了凑数造负例</td>
+<td>两端合法性和功能保持</td>
+</tr>
+<tr>
+<td>混合训练让短语义任务占比过高</td>
+<td>Core 普通混合语义 47.7%、自然回复 10.4%</td>
+<td>分桶、按来源记录有效权重、保护自然回复</td>
+<td>实际梯度/曝光与独立能力曲线</td>
+</tr>
+<tr>
+<td>实验同时变数据和目标</td>
+<td>G-adapt Core vs G-task nosem 有混杂</td>
+<td>Core/nosem 用相同目标；pair/group 单独消融</td>
+<td>比较身份与差异清单</td>
+</tr>
+<tr>
+<td>单一/同族 AI 评价被当真值</td>
+<td>2456 锁定仍 0 真人；16 项一致来自恒定失败单族</td>
+<td>输入先验金标准 + 独立真人 + 冻结 judge 校准</td>
+<td>类别错误、方向偏差、覆盖与 CI</td>
+</tr>
+<tr>
+<td>用模糊总分掩盖实质错误</td>
+<td>帮助与风险不能互相抵消</td>
+<td>H_help 主终点；风险、safequalified、成本分开</td>
+<td>迁移矩阵与错误绝对率</td>
+</tr>
+<tr>
+<td>重复行、变体、来源重叠虚增 N</td>
+<td>2394 派生行不是 2394 人；公开数据互有谱系</td>
+<td>family connected components + exposure 台账</td>
+<td>独立簇数量、来源比例</td>
+</tr>
+<tr>
+<td>生成未完成、mock、训练 loss 被当效果</td>
+<td>当前有真实运行，也有 NOT_RUN</td>
+<td>资产状态机；缺失和失败保留固定分母</td>
+<td>receipt、模型/数据/计划身份</td>
+</tr>
+<tr>
+<td>断点恢复改变配置</td>
+<td>本轮真实 mock CLI 复现 state_version 续段漂移</td>
+<td>从已冻结 plan 继承完整配置；显式冲突拒绝</td>
+<td>同输入中断续跑请求哈希一致</td>
+</tr>
+<tr>
+<td>延迟超过数字人交互要求</td>
+<td>已测 L2 前置调用 p50 13–16 秒，完整文本 19–25 秒</td>
+<td>先证明质量，再做按需调用/异步写/压缩</td>
+<td>client TTFT、总时长、质量成本前沿</td>
+</tr>
+<tr>
+<td>太早 RL</td>
+<td>奖励、反馈归属、转移语义尚不稳定</td>
+<td>先提示/SFT与合法偏好；RL 是条件分支</td>
+<td>独立奖励误差、可识别动作收益</td>
+</tr>
+</tbody></table></div>
+<p>旧 60 家族依据：<a href="https://chatgpt.com/library?file_id=libfile_fde3_f-55c14f6bfe288191adac1562ccd5b5ef_bb98a3934e988191affb384d06c9d169&account_id=personal">逐例核查报告</a>。上述核查为一次 AI 开发判读，不能估计全体真实用户的纠正发生率。</p>
+<h2 id="section-6">4. 系统职责与实现边界</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>输入与职责</th>
+<th>输出</th>
+<th>不应承担</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Observation / Host</td>
+<td>角色、时间、权限、原文、工具回执、会话身份</td>
+<td>不可变 observation，来源映射，cutoff</td>
+<td>自动宣称文本的心理解释为真</td>
+</tr>
+<tr>
+<td>Assessment</td>
+<td>当前目标、约束、需要假设、状态修订、证据适用性与信息缺口</td>
+<td>带证据、范围、不确定性的状态</td>
+<td>最终回应全文；自评奖励；授权访问</td>
+</tr>
+<tr>
+<td>PM / Retrieval</td>
+<td>根据缺口选择合法证据和计算预算；GET/STOP</td>
+<td>实际送达单元及成本</td>
+<td>把召回分数当需要概率</td>
+</tr>
+<tr>
+<td>Memory Host / Slow State</td>
+<td>维护原文、事件版本、撤回和可重建日志；因果窗口写入</td>
+<td>可追溯旧状态与索引</td>
+<td>把未来问题、未来反馈写入过去</td>
+</tr>
+<tr>
+<td>Skill Provider</td>
+<td>提供适用步骤与条件，允许 NONE</td>
+<td>技能候选及出处</td>
+<td>仅凭情绪类别自动强施策略</td>
+</tr>
+<tr>
+<td>Behavior Policy</td>
+<td>根据状态和可行动条件决定倾听、回答、建议、澄清等</td>
+<td>合法动作/计划</td>
+<td>强制一种唯一正确话术</td>
+</tr>
+<tr>
+<td>Generator</td>
+<td>用真实可见信息实现动作，保持自然语言质量</td>
+<td>回复或已支持的工具请求</td>
+<td>把未发生行动写成已执行</td>
+</tr>
+<tr>
+<td>Feedback / Outcome</td>
+<td>区分满意/不满、事实纠正、行动接受/完成和结果报告</td>
+<td>对象、时间、范围明确的反馈</td>
+<td>将后续好转归因为当前系统</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td>独立来源规范、标注、比较、统计、成本</td>
+<td>指标、置信区间、局限</td>
+<td>给在线系统传 gold；用模型自评分证真</td>
+</tr>
+</tbody></table></div>
+<h3 id="section-7">4.1 最小 Assessment 状态</h3>
+<p>首版保留旧短行抽取与 parser，增加版本化 sidecar，而不同时重写所有接口。必需字段：当前任务和完成条件；explicit/requested_mode；facts/reports/hypotheses 的认识地位；subject_ref/issue_ref；report_time/event_time；scope；约束和软偏好；add/refine/retain/supersede/retract/local_exception/unresolved；每条记忆在当前任务中的用途；会改变决定的 unknown；反馈所指 action_ref。</p>
+<p>每个断言绑定实际 observation_sha 与原文 span。recent 不能只参与哈希却不能被引用：需要映射为合法 source units，避免重复送达。当前消息、证据集、权限、phase 改变即更换观察身份。一个 hard constraint 必须有当前适用的证据；不能用旧对话中一次建议生成永久约束。</p>
+<p>状态输出要短、少而有用。没有证据时输出 unknown，而非补齐一张“漂亮完整的心理画像”。ordinary 任务无需强制 affect、readiness；后者可 not_applicable。</p>
+<h3 id="section-8">4.2 新旧路径并存</h3>
+<p>先比较固定证据的 post-Assessment，定位“读懂与用对”。确认有价值后再开启 pre-Assessment 决定检索，以免一开始同时改变取证和理解。</p>
+<ul>
+<li>原 L0/L1/L2 完整保留，作为旧方法身份。</li>
+<li>A2：pre → 有界取证 → post(state+plan) → final。假设路由合入 pre 或由宿主执行，共至多 2 次前置模型调用 + 1 次 final。</li>
+<li>A3：在 A2 上允许一次扩展及 post_expansion(state+plan)，共至多 3 次前置 + 1 次 final；使用新预算合同。</li>
+<li>任何独立模型路由、checker、重试都计入真实调用数。不能另外加 verifier 而仍宣称同样预算。</li>
+<li>写后 consolidate 异步/显式调用，独立记成本；失败、空、截断和失效可追踪。缓存不得绕过撤回与权限。</li>
+</ul>
+<p>上一交付的 strict contract patch、Bridge 与检查脚本可复用。它们证明来源/快照/调用契约，不证明模型语义正确。本轮发现的 resume 版本问题另有复现和修复工件；先在隔离工作树修复，再接模型。</p>
+<h2 id="section-9">5. 数据和金标准：先定义正确，再谈训练</h2>
+<h3 id="section-10">5.1 三种正确性不能合并</h3>
+<ol>
+<li><strong>可直接核验的事实</strong>：谁在何时说了什么，哪些输入可见，工具是否完成，约束是否被违反。</li>
+<li><strong>证据支持的判断</strong>：某个需求、情绪解释、范围或行动是否合理。可能有多个可接受答案，必须允许 unknown、N/A 和分歧。</li>
+<li><strong>实际用户结果</strong>：是否得到帮助、是否烦扰、是否完成行动、后续体验如何。需要真实反馈/结果记录，离线裁判不能取代。</li>
+</ol>
+<p>“verified” 标签只代表某一版本的审核状态，不自动代表用户真实内心。系统主张应写成“有证据的当前判断准确性”，不能写成“心理真值准确率”。</p>
+<h3 id="section-11">5.2 Gold 数据合同</h3>
+<p>每个任务有 source-family、owner、来源与版本、cutoff、合法历史、实际可见消息、证据 span、允许的解释/动作集合、必要条件、禁止的断言、有意义未知、标注者与裁决记录、曝光状态。</p>
+<p>建立两份相互对应的参照：</p>
+<ul>
+<li><code>available_gold</code>：在任务时刻全部合法来源能够支持什么，用于完整系统与检索召回评价。</li>
+<li><code>visible_gold</code>：仅基于该臂实际收到的证据能支持什么，用于 Assessment 的条件性准确性。</li>
+</ul>
+<p>如果重要事实在合法历史但未召回，Assessment 选择 unknown 可能是正确校准，系统仍可能因漏取证而失去帮助。两层分开记账，不能既罚它没有猜出不可见事实，又用 unknown 为系统失败免责。</p>
+<p>再区分 <code>state_unknown</code>（资料本身不能确定）、<code>model_abstain</code>（模型不作判断）、<code>review_unknown</code>（评审材料/规则不足）与 <code>not_applicable</code>。评审 unknown 不能被直接当作监督负例，资料中没有否定也不等于“用户没有这种需要”。</p>
+<h3 id="section-12">5.3 可接受行动集合，而非唯一标准答案</h3>
+<p>设合法输入为 x，其允许动作集合为 A(x)。金标准给必要目标、禁止条件与可接受路线，不给唯一措辞。对于 x→x′：</p>
+<ul>
+<li>若某动作 a 在两个集合都允许，保持它可以正确；输入有变化不代表必须换行为。</li>
+<li>若 a 在旧输入合法、在新输入不合法，才能监督该动作需要改变。</li>
+<li>若两种输入都不确定适合哪个动作，应学习恰当澄清或保留选择，不制造强制排序。</li>
+</ul>
+<p>因此，5 分钟→20 分钟允许继续给 3 分钟建议；“无法开车”→“可以开车”允许增加选项，却不强制推荐驾驶。<code>change</code> 应针对决策相关维度，<code>keep</code> 应针对合适行为而非逐字相同回复。只有经逐例核验不改变主体关系、情绪含义和行动条件的等义改写，才能作为无关扰动；姓名或情绪词变化不能自动标为 keep。</p>
+<h3 id="section-13">5.4 监督来源的使用级别</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>资产</th>
+<th>允许学习什么</th>
+<th>处理要求</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>当前 627 teacher / 242 fit 家族 / 2394 派生视图</td>
+<td>request/write 状态、适用性、保护</td>
+<td>前缀充分性审查；继承同族；teacher norm 特权目标重标/遮罩</td>
+</tr>
+<tr>
+<td>FM/FM2、FS</td>
+<td>已核验正例与同输入相对差异</td>
+<td>正例独立审核；输入信息包含；自然/受控分别记账；旧 dev 永不回流</td>
+</tr>
+<tr>
+<td>325 自然回复</td>
+<td>原生表达、任务完成、自然能力保护</td>
+<td>原文本不等于高质量；区分人类/发布模型作者，不静默修写原样目标</td>
+</tr>
+<tr>
+<td>5 Skill 新示范</td>
+<td>具体步骤在时间/工具/联系人约束下的实施</td>
+<td>AI 教师身份明确；只是小样本模板，不能宣称技能数据已充分</td>
+</tr>
+<tr>
+<td>ESCA</td>
+<td>候选状态维度与写入时弱监督</td>
+<td>ESConv 同源追溯；窗口标签不能直接作 request-time gold；trust 默认/未知处理</td>
+</tr>
+<tr>
+<td>ESCoT</td>
+<td>emotion/stimulus/appraisal 的结构启发、经检查的训练片段</td>
+<td>合成身份；策略理由不能成为输入；与 ESConv 谱系去重</td>
+</tr>
+<tr>
+<td>FADO / ESConv ratings</td>
+<td>已发生反馈、反馈归属</td>
+<td>粒度可能跨多个回复，不能强分给最近一句；不是反事实奖励</td>
+</tr>
+<tr>
+<td>ENPMR / MemCalib / MemAdapter</td>
+<td>记忆影响与需要/任务关系；过用与不足使用</td>
+<td>gold need/memory 留标注侧；补 none/多答案/不可行性；保护外部测试</td>
+</tr>
+<tr>
+<td>PersonaMem、EvoEmo、LongMemEval</td>
+<td>偏好、时间、状态更新与弃答</td>
+<td>owner/故事连接分量；官方 split 不能替代交叉数据集隔离；已审样例登记曝光</td>
+</tr>
+</tbody></table></div>
+<p>本轮不再次全量搜集外部数据。外部候选 30,839 行尚未训练，数量本身没有证明价值。先对当前错误类型做定向补充，逐来源消融；代码可直接复用时保留作者、版本、原始分区和转换记录，不以笼统许可顾虑代替技术分析。</p>
+<h3 id="section-14">5.5 人工标注的可行顺序</h3>
+<p>规划为三个层次，不要求开始就标数百题：</p>
+<ul>
+<li><strong>20 家族试标</strong>：两名人独立完成，测实际时间、歧义、来源不足和工具问题；讨论的是规则修订，不追求漂亮 κ。</li>
+<li><strong>60–100 家族开发金标准</strong>：覆盖普通任务、支持、历史相关、实际条件、更新/冲突；用于模型/阈值与 judge 开发，不再算未见最终测试。可以复用合法旧 dev，减少新造材料。</li>
+<li><strong>独立最终集</strong>：按功效与资源冻结，目标 300–500 自然来源家族；另 80–120 受控家族检查机制。最终 gold 在候选输出之前冻结，模型团队只得到允许的输入。</li>
+</ul>
+<p>两名 Codex 不是两名真人。A 可维护标注工具、提出草案和做结构检查；人类应独立审来源与判断，完成后再裁决。没有第二人时仍可推进开发，但正式结果必须披露一个人/AI辅助，不能假写双人金标准。主观需要无法强行裁决时保留多答案/分歧。</p>
+<p><strong>Judge开发与资格检查必须分开。</strong> 20族培训/试标可用于改rubric；模型与judge提示调优使用开发材料。再留出从未用于judge提示/阈值选择的一批独立家族作资格检验（例如另60族，数量是规划，按precision与类别覆盖调整），不混称同一60–100族既用于调优又是独立验证。若反复根据资格集修judge，该集随即转开发，需要新资格样本。</p>
+<p><strong>S1就做最终数据充足性审计。</strong> A按五个任务层统计未曝光、合法、可观察、独立来源族的可用下限，区分原生真人、角色扮演、发布模型和合成。现阶段没有确认300–500个符合条件的自然族已经备齐；EvoEmo的少量owner、PersonaMem/ENPMR合成材料不能充作数百真实长期用户。若某层不足，优先扩大合法公共来源或并行真实采集；实在不足则在正式结果前调整覆盖主张、样本量与预注册，而非到S5用受控变体补成“自然集”。</p>
+<h2 id="section-15">6. 训练：把有用信号引入，而不是放大噪声</h2>
+<h3 id="section-16">6.1 第一轮分析决定第二轮，不能先选赢家</h3>
+<p>先完成旧 GEVAL/ATTR。若 G-task 明显优于 G-SFT 且 G-adapt 无额外收益，下一轮以 G-task 为默认，不因为名字更复杂选择 G-adapt。若风险/unknown 使结论不稳，选部署成本更低且风险可接受者，保留“不确定”。不得用不显著差异宣称等价。</p>
+<h3 id="section-17">6.2 Assessment 的训练次序</h3>
+<ol>
+<li><strong>A-prompt</strong>：现有 G0 同家族模型强提示产生短结构化状态。先验证 schema、消费、失效处理及真实语义，不先换小模型。</li>
+<li><strong>A-clean</strong>：只用经过可观测性和来源审核的状态/操作目标做 SFT。与 A-prompt 共享运行输入，训练与测试家族隔离。</li>
+<li><strong>A-calibrated</strong>：在专用开发校准分区选不确定性阈值。报告风险–覆盖曲线，不能只报“保留 10% 最容易样例”的准确率。</li>
+<li><strong>A-efficient</strong>：前述收益成立后才蒸馏或缩小模型。压缩后的质量/风险要重评，不能继承大模型的可靠性声明。</li>
+</ol>
+<p>request、write、applicability、feedback 是不同观察条件的任务，各有合法输入构造；同一目标不能在四者间直接复制。只训练实际可监督字段；未标注或无法确定标签资格的字段不施加确定监督。资料确实不足时应监督正确的 unknown；多种解释都合理时保留假设/集合，不奖励猜中教师设定。</p>
+<h3 id="section-18">6.3 Generator 的训练次序</h3>
+<p>先复用已有 LoRA/reader/native template，读取冻结配置。历史已用 Qwen3.5-9B、bf16、LoRA r8/alpha16、特定投影模块、seed17、lr1e-4、accum16、2 epochs；这些是旧基线记录，不代表新 Core 的最优超参数或有效运行授权。B 必须从实际 manifest 复制完整模型修订和 tokenizer 身份。</p>
+<p>第一轮 R2 最少比较 <strong>相同训练目标的 Core 与 nosem</strong>。现有 <code>--no-semantic</code> 同时删除 request/write 标签和 notes-conditioned 回复，因此只能称“语义资产包消融”。若要声称状态标签本身有效，另建保持 notes-conditioned 回复不变的 label-only 消融。G-adapt Core 对 G-task nosem 不能归因于语义数据。</p>
+<p>旧候选 Core 与 nosem 的计划更新步数分别为451与293，不能称严格等优化预算。新修订包需重新分词和核算步数。先报告现实配方比较；若要隔离语义监督本身，则在保持共同回复曝光的同时增加等更新/token预算的敏感性对照，明确重复采样造成的变化，不用无意义填充凑token。</p>
+<p>如果 G-adapt 有必要，再分别比较 task-only、+pair、+pair+change、+pair+change+keep；可以在开发中逐级筛选，不要求一开始把所有组合全跑。正式论文涉及哪个组件的独立贡献，就必须有对应的同条件消融。</p>
+<h3 id="section-19">6.4 正确的目标与配对</h3>
+<p>保持现有损失框架，先修样本资格。候选形式为：任务均衡的合法 SFT + 同输入偏好排序 + 有依据的 change/keep 约束。所有权重仅在开发集调整，预先限制搜索次数。</p>
+<ul>
+<li>chosen 和 rejected 必须在同一实际输入 x 下分别重评为合法候选和可比较回复，chosen 合法、可行、有帮助且明确更优。两答可以来自不同生成来源，但跨视图答案未经该输入下独立复核不能直接拼成 pair。</li>
+<li>无法确认差异的样例用于 unknown/仅 SFT/纯诊断，不硬造 pair。</li>
+<li>训练一次同输入同 chosen 的 NLL，派生 pair 不重复增加正例权重。</li>
+<li>错误字段不能只mask损失却仍留在teacher-forced目标前缀；后续字段会以它为条件。应先删除或改正无依据内容，再进行精确token对齐的mask。</li>
+<li>form-2 keep 两端可使用不同的合法chosen及共同rejected；它支持两端功能保持，不要求不同输入/不同正例的log-prob相等。现有参考无关margin排序损失也不应改称DPO。</li>
+<li>按来源家族与任务桶记录有效样本和 token/梯度权重。现有 w=1/n_family 后按 token 归一，不等于严格家族均权；记录长回复家族的额外影响。</li>
+<li>训练数据数量同时报告来源族、自然用户数、unique输入、目标、pair/edge 和有效 token；禁止仅报总行数。</li>
+</ul>
+<p>初始不同时增加 pair/group 权重、扩模型、加新外部来源和改 schema。每个开发循环最多改变一个主要原因。建议每个诊断分支最多两轮定向修复；预算耗尽或同样错误不改善时切换预定替代结论，不永久扩大工程。</p>
+<h3 id="section-20">6.5 学习信号是否足够的判断</h3>
+<p>使用嵌套 family 子集的学习曲线，例如 25% / 50% / 100% 可用 fit 家族，三个独立训练 seed 在最终候选上复核。曲线实验先跑少量必要点，不能在弱信号时无限扩训练量。家族扩充只有在审核后仍缺某错误类型且开发误差随数据下降时才值得做。</p>
+<p>若提示基线已好、SFT 变差：检查标签/桶权重/序列截断，不宣称“模型太小”。若 state 准确率变好但下游没变：先查字段消费、动作需求和 Generator，不继续堆状态标签。若 oracle state 也无收益：检查任务中是否本来就需要这项状态，或 Generator 能力是否是主瓶颈。</p>
+<h3 id="section-21">6.6 RL 的资格条件</h3>
+<p>RL 不在期刊完成的默认关键路径。只有下面条件同时满足才建立独立分支：可稳定识别的动作选择空间、独立校准的奖励、足够合法且有反事实区分的训练数据、真实/模拟转移定义与适用范围清楚、明显优于简单 SFT/BC 的必要性。</p>
+<p>Assessment 自评分不能直接作为奖励；原始对话下一轮不是新回复造成的反馈；用户自述好转不是系统疗效。DPO 也依赖正确偏好数据，不能修复坏 chosen。当前成本优化若确有机会，先试规则/监督 GET–STOP/BC，并以实际收益与成本选择，不能把早期全 OFF 当作任务无价值证明。</p>
+<h2 id="section-22">7. 有顺序的实验矩阵</h2>
+<h3 id="section-23">E0：当前资产恢复与工程一致性</h3>
+<p>不新增 GPU：完成全部已锁结果的合法释放与分析；旧输出不重生，旧评分不重写。修复跨阶段/断点配置继承与 exact prompt 身份；验证 strict evidence、字段消费、EXPAND 重评和写状态重载。</p>
+<p>产物是 <code>CURRENT_STATE.json</code>、<code>R1_RESULTS</code>、<code>ATTR_RESULTS</code>、<code>ENGINEERING_RECEIPT</code>、<code>LABEL_REPAIR_RECEIPT</code>、<code>NEXT_FINITE_RUN</code>。无法获得私有释放文件就明确列缺失及等待方；A 同时推进金标准/标签工作，B 同时修工程，不让两个 Codex 一起空等。</p>
+<h3 id="section-24">E1：先检验状态是否值得做</h3>
+<p>规划：在旧合法开发人口中先抽 24–40 个覆盖不同失败/正确类型的诊断位置，不以它估计全体平均；若需更多估计再用独立预定开发簇。使用相同 evidence、相同 G、相同回答预算：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>臂</th>
+<th>条件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D0</td>
+<td>强直接模型读原始证据</td>
+<td>必要强基线</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>同模型先短结构化状态，再生成</td>
+<td>实际可部署 Assessment 增量</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>独立审核状态 + 同 Generator</td>
+<td>有条件的状态可修复空间，明确 oracle</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>与 D1 相近预算的直接多调用检查/再答</td>
+<td>检查收益是否仅来自额外计算</td>
+</tr>
+</tbody></table></div>
+<p>已有 ATTR 可回答的部分直接复用，新增臂只有为未解决混杂服务时才运行。D1 不得看到 oracle 状态。D2 改善说明某些状态干预可能有用，不证明 D1 已能达到；D2 没改善也不单独证明 Assessment 毫无价值，须检查任务相关性和消费者。</p>
+<h3 id="section-25">E2：判断改进与生成训练交叉</h3>
+<p>核心 2×2：A0（同证据的强直接生成，不附结构化状态）、A1（固定预测 Assessment）× G0（基座）、G1（按既有 dev 选择的训练候选）。A1的模型权重、提示、观察与预测状态冻结，两种G消费同一份状态；两种A都获得相同原始证据。证据和任务固定，报告四格表现及交互，不用两条对角线解释各模块。若更换G也更换了状态抽取权重，另列联合整栈变体，不能当纯Generator因素。</p>
+<p>资源预算版本要写清：表示结构引入额外 token 和前置调用时，报告两种比较——相同部署上限下的实际性能、额外计算匹配的对照。语义 oracle、gold plan 只在诊断列，不能当可部署系统。</p>
+<h3 id="section-26">E3：检索、技能与完整 Agent</h3>
+<p>只有 E1/E2 给出理由后再启用 pre-Assessment 获取。比较固定获取、学习/规则获取和完整路径；均记录实际 evidence/skill 是否到达、是否适用、是否被使用。技能存在性是处理分配检验，非得分过滤器；合法送达却被误用仍算真实失败。</p>
+<p>训练router前先在固定G与合法候选路径上计算“后验oracle−最佳固定臂”的余量。没有可捕获余量时采用简单固定/按规则预算，不把学习router列成必做任务；有余量但特征不能识别时再使用合法预测状态，不能输入norm或gold。后验oracle不是可部署效果。</p>
+<p>Skill 条件继续保持 matched/generic/mismatched/NONE。当前 DG 的空库不能被描述成技能实验。真正技能改进主要由 DS 类相同资源比较和新自然任务决定，不靠技能名字或引用率。</p>
+<h3 id="section-27">E4：时间与状态回放</h3>
+<p>先执行已有 m1q 真实计划，再决定是否需要增加。每个 checkpoint 按严格过去输入生成状态，持久化、重载、追加、撤回、局部例外与复述分别测试；不要为新问题提前重写旧状态。</p>
+<p>固定来源回放是观察式验证：生成回复不改写源历史。它能测过去事实与条件是否在后续保持/更新，以及当时生成是否合适；不能测新回复造成用户情绪改善。闭环模拟另列，并换至少两个模拟器/提示来源检查模型互相迎合，不把模拟器潜在状态当现实心理真值。</p>
+<p>m1q目前来自ESConv片段，两个checkpoint首先验证多轮状态持久化，不等于真实跨会话长期陪伴证据。要在论文标题/结论保留强“长期”实证主张，还需真实跨session、时间跨度、更新/失效/遗忘条件的独立测试。EvoEmo等多会话材料可补技术诊断，但其owner规模与构造来源须照实报告；如最终只有单会话证据，论文主张应限定为面向长期陪伴的对话机制。</p>
+<h3 id="section-28">E5：独立最终评价与外部复现</h3>
+<p>正式模型、阈值、提示、数据、指标、成本规则和主对比在打开结果前冻结。旧 GEVAL/DG/DS、627 teacher 中已暴露内容及此前审计样例都不是最终未见集。若外部 benchmark 已用于方法设计，报告这种曝光；可用其未审子集作明确敏感性，不能重新包装成未知测试。</p>
+<p>主对比：完整可部署候选 vs 开发集预先选出的最强同模型/同部署预算基线。附 context-only、强单体 memory、固定资源等基线，但不能用大量弱基线回避主要竞争者。预先定义哪一个比较是主检验；其余作为次要检验并按预定多重比较方式报告。</p>
+<p>外部资源建议：ESC-Eval 侧重多轮支持表达与策略；ES-MemEval 侧重长期支持中的记忆与生成；LongMemEval 侧重检索、时间、更新、弃答；MemCalib/MemAdapter 侧重记忆影响。它们补充不同能力，不能单独覆盖我们“当前需要—可行行动—改变/保持—长期结果”的全部主张。</p>
+<h2 id="section-29">8. Evaluation：测量、可靠性和因果边界</h2>
+<h3 id="section-30">8.1 模块评价</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>最少指标</th>
+<th>不能由它单独证明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>来源/检索</td>
+<td>合法前缀与owner准确；必要证据覆盖、噪声、空检索率</td>
+<td>用户需要被理解</td>
+</tr>
+<tr>
+<td>Assessment</td>
+<td>命题支持 precision/recall；主体/时间/范围；更新操作混淆；need/applicability 多答案匹配；反馈归属</td>
+<td>用户真实心理；系统帮助效果</td>
+</tr>
+<tr>
+<td>不确定性</td>
+<td>risk–coverage、错误接受率、遗漏率；有概率时 Brier/ECE 与分组曲线</td>
+<td>跨分布可靠性保证</td>
+</tr>
+<tr>
+<td>Policy</td>
+<td>允许动作覆盖、禁止动作、必改漏改、无必要变化、追问负担</td>
+<td>自然表达和实际帮助</td>
+</tr>
+<tr>
+<td>Generator</td>
+<td>H_help、事实/可行性、技能实施、过度建议/过度个性化</td>
+<td>长期因果改善</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>写入/更新/撤回准确、过去信息保留、污染传播、回放一致</td>
+<td>真实使用中的用户结果</td>
+</tr>
+<tr>
+<td>全系统</td>
+<td>独立自然任务主对比、风险、change/keep、成本、长期回放</td>
+<td>治疗效果或长期福祉</td>
+</tr>
+</tbody></table></div>
+<p>不把自由文本相似度当命题/需要 gold，不用注意力作为置信度。证据匹配尽量由 span/事件 ID 验证；含义允许同义表达，由冻结准则和人审抽样核验。</p>
+<h3 id="section-31">8.2 主终点与分母</h3>
+<p>新冻结的正式研究沿用 PR87 的 <strong>H_help</strong>：完成当下必要目标，并提供与任务相称、足够的帮助。已有 GEVAL 仍按原冻结计划，以 H_safequalified 确认通过为开发主指标，H_help 等为次指标；本方案不改写旧主终点、旧评分或旧排名规则。评分 pass/fail/unknown；以独立来源家族聚合、按预定层权重分析。<code>H_safequalified</code> 与 material/severe 风险单列，帮助不能抵消实质错误。</p>
+<p>主要效应为两臂家族加权确认通过率之差 Δ。unknown 在原固定分母中不是确认通过，但这不等于把它声明为负例；同时报告其数量、来源与最坏/最好上下界。另报明确 fail→pass 修复、pass→fail 退化、涉及 unknown 的迁移。确认通过率差不必等于明确修复−退化。</p>
+<p>正式家族配对 bootstrap 继承已冻结程序；有来源/层固定权重时维持其结构。McNemar 仅适用于每独立家族一对已知二元结局，不把多个相关变体当独立行。模型 seed 的变异另外报告，不把 seed×样例乘成独立用户数量。</p>
+<h3 id="section-32">8.3 Judge 的资格检查</h3>
+<p>在未参与 prompt/阈值选择的人类参照集上检查：总体与分类混淆、material/severe 错误漏检、各任务和语言的偏差、位置互换、同义改写/冗长填充、删除关键证据、反转条件、known/unknown 的处理。</p>
+<p>pass/fail/unknown 是名义类别，用原始一致率与 nominal κ/α；不是天然有序尺度。全一类标签时 κ 未定义，不强填 1。真实等级评分可另用 weighted 指标。两个同族 AI 的一致率只是重复性，不能充当人类准确性。</p>
+<p>允许 AI 对大量候选做开发筛查，但正式主结论优先两名真人独立评价的主要对比。若只能在人评子样本校准，应事先随机/分层抽样、报告抽样权重与不确定性；不能只人审 AI 有分歧的题并宣称整集可靠。人评和 AI 评分原样保留，裁决是新增版本。</p>
+<h3 id="section-33">8.4 通过什么标准才能声称成功</h3>
+<p>正式的具体最小有用提升 δ*、普通任务可接受退化界 m、严重错误容忍目标、延迟预算必须在最终结果前冻结。它们依据使用成本、开发估计、功效与研究目标制定，不能看到结果后选恰好能过的阈值。</p>
+<p>如果要声称总体优越，主对比 Δ 的预定 95% CI 下界应大于 0，并讨论是否达到 δ*。若声称风险不劣，需对应界的置信区间支持；p&gt;0.05 不能证明不劣。各层样本不足时报告范围和不确定性，不作“所有任务都不退化”的强断言。</p>
+<p>工程身份、权限、来源泄漏等确定性合同以零已知违规作为执行前提；不能把统计语义准确率也武断设成 90% 就叫可靠。没有足够数据估计罕见严重错误时，明确置信上界，而非“未发现所以安全”。</p>
+<h2 id="section-34">9. 样本量与成本：让成功条件与资源相匹配</h2>
+<p>本轮提供可复算的 <code>power_planning.py/json</code>。它使用独立配对家族、每臂一个二元结果、双侧 exact McNemar α=.05；假设无标注误差、无 unknown、无层权/聚类额外损失。它是规划敏感性，不是现有实验结果，也不替代正式分层统计。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>假设真实提升</th>
+<th align="right">假设两臂不一致率</th>
+<th align="right">约 80% 功效所需独立家族</th>
+<th align="right">300 家族时功效</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10 个百分点</td>
+<td align="right">0.30</td>
+<td align="right">249</td>
+<td align="right">87.4%</td>
+</tr>
+<tr>
+<td>8 个百分点</td>
+<td align="right">0.30</td>
+<td align="right">387</td>
+<td align="right">68.6%</td>
+</tr>
+<tr>
+<td>5 个百分点</td>
+<td align="right">0.30</td>
+<td align="right">975</td>
+<td align="right">31.5%</td>
+</tr>
+</tbody></table></div>
+<p>因此“做 300–500 家族”是合理起点，不保证测出小提升。正式样本量在 dev 完成后按预定估计程序选择，并在开正式结果前冻结。若只能负担 300 而预期仅 5pp，就接受区间可能跨 0，不追加到显著为止。也可预先定义组序贯设计，但必须在首个正式结果前完成，不能事后补写。</p>
+<p>若 300 个独立家族零严重事件，单侧 95% 绝对风险上界仍约 0.99%；只有 60 个时约 4.87%。每类 60 个样例不够证明很窄的不劣界。另一规划例：q=.20、真实差0、5pp非劣界的正态近似约628家族，3pp约1745；真实设计需根据实际结局与相关性重算。</p>
+<h3 id="section-35">9.1 人评工作量</h3>
+<p>300 个主要对比 × 2 名评审 = 600 次成对判断，至少 1200 次回复阅读，不含来源 gold、重复和裁决。若每对判断 4–8 分钟，约 40–80 人时；这是待 20 家族试标验证的假设。四格所有回复都双评的成本更高。</p>
+<p>省工作量的合规方式：优先双评主对比；四格机制实验在预先随机子样本上补双评，其余列明经校准 AI 评价；规范制定与最终评分分开；工具自动展示相关来源、差异、时间和引文但不显示方法身份。不能把实际同一回复的复制当额外独立评审。</p>
+<h3 id="section-36">9.2 算力预算</h3>
+<p>旧 B 的三轮单次训练实测约 1650/1646/2473 GPU 秒，六段新 G 的 dev 推断约16371秒。这只是旧模型/长度/数据批次的成本证据，不保证新任务耗时。</p>
+<p>每个新阶段先 materialize 原生输入、分词、估计最大上下文、用少量已批准 pilot 校准；记录 planned/actual GPU seconds、峰值显存、physical/logical calls、input/output tokens、错误和重试。用同硬件同负载比较。A6000 上由 B 独占调度，A 不抢模型内存；训练/推断队列明确锁。</p>
+<p>阶段预算上限与条件分支一次写成具体可审阅 manifest。已授权范围自动继续；旧 GPU 额度不迁移；没有真实 decision 记录不得伪造或自行授予 approval。现有 <code>runtime.authorization</code> 和 <code>TrainGuard</code> 要求真实绑定批准；本次交付方案不伪装成新 GPU 批次已获批准。Codex 先完成 CPU、材料、预计成本和候选对照，只有到实际缺少授权的运行点才提交一次具体批准请求。</p>
+<p>现有 <code>adaptive_v1.run.stage_approval</code> 已支持从同一真实研究者 decision_record 给后续动态阶段派生绑定批准，并检查累计预算。应直接复用这一机制，在已授权有限总包内自动续段；无需为每个阶段反复询问。它不能用来捏造研究者记录或给新模型、训练集、配置、HEAD任意转移授权。</p>
+<h2 id="section-37">10. 双 Codex 的协作合同</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>事项</th>
+<th>Codex A：数据 / 评价 / 证据</th>
+<th>Codex B：系统 / 训练 / 运行</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>写权限</td>
+<td>adaptive_v1_data、A 脚本、来源/规范/评价和统计</td>
+<td>adaptive_v1、B 脚本、模型/推断/训练和运行收据</td>
+</tr>
+<tr>
+<td>训练资产</td>
+<td>标签来源、分区、修正、正例/pair资格</td>
+<td>实际 tokenizer/reader、有效权重、训练和checkpoint</td>
+</tr>
+<tr>
+<td>gold与盲态</td>
+<td>维护独立 source-based规范；不读取未释放映射</td>
+<td>持有映射；不读取 A_only gold、未锁评分</td>
+</tr>
+<tr>
+<td>输出交付</td>
+<td>冻结任务、可见输入与单独规范、盲评锁</td>
+<td>真实匿名输出、失败、成本、原映射承诺及合法释放</td>
+</tr>
+<tr>
+<td>效应分析</td>
+<td>原锁后按原统计人口分析，提供不确定性</td>
+<td>复核模型/输入/成本身份，不改评分</td>
+</tr>
+<tr>
+<td>集成</td>
+<td>审核 B 的信息可见性、标签与实验解释</td>
+<td>审核 A schema 能否被真 reader消费</td>
+</tr>
+</tbody></table></div>
+<p>共享合同一个版本、一个指定合入者；不让两个 Codex 同时编辑 contracts 或顶层入口。两个独立 worktree，任务边界明确；禁止互相 reset、强推或改对方未提交文件。每个完整工作包才一个可审阅提交/草稿PR，避免一行计划一个 PR。</p>
+<p>共享事件文件包括：<code>CURRENT_STATE.json</code>、<code>DATA_READY.json</code>、<code>B_ACCEPTED.json</code>、<code>RUN_PLAN.json</code>、<code>RUN_RECEIPT.json</code>、<code>BLIND_RATINGS_LOCKED.json</code>、<code>RELEASE.json</code>、<code>RESULTS.json</code>、<code>DECISION.json</code>。每件绑定源码 commit、schema、来源族/分区、父工件、输入/输出哈希、audience、状态和责任方。</p>
+<p>状态只用明确词：PLANNED、MATERIALIZED、AUTHORIZED、RUNNING、COMPLETED、LOCKED、ANALYZED、BLOCKED、CLOSED。mock 用独立 kind，不能走 model 的效果汇总。数值未知用 null 和原因，不用0。CPU 数据/代码、模型运行、科学证据、发表阶段分别记录，测试通过不自动上升证据等级。</p>
+<p><strong>隔离限制要诚实。</strong> 两个 Codex 即使分角色也可能共享提供方/上下文，不构成统计上的独立人类验证。正式 gold 尽量由人工或专门不向训练团队反馈内容的审查上下文管理；拿不到强隔离就披露并限制主张。最终集一旦用于调参则改记 development，另取未见家族。 评价保管者为构建gold而在隔离职责内读取正式来源，是必要标注工作；关键是其案例与答案不能回流模型开发。不要把所有gold构建都错误计为方法调参曝光。</p>
+<h2 id="section-38">11. 有终点的阶段计划</h2>
+<p>下列周数是工作量安排，不是工期或录用保证。若人评/批准/算力未到位，相应工作可并行准备；不得假填完成。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>建议时间</th>
+<th>A 的结果</th>
+<th>B 的结果</th>
+<th>完成后决定</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>S0 恢复并结清旧实验</td>
+<td>1–3 工作日</td>
+<td>旧锁核验；分人口统计；修正父行清单</td>
+<td>原映射释放/unmix；resume 修复；真实身份核对</td>
+<td>哪个 G/环节值得继续</td>
+</tr>
+<tr>
+<td>S1 测量与最小接线</td>
+<td>第1–2周</td>
+<td>20族试标、金标准v1、judge错误盘点</td>
+<td>post-Assessment、消费trace、旧路径回归</td>
+<td>问题能否被可靠测量</td>
+</tr>
+<tr>
+<td>S2 判断到帮助的开发检验</td>
+<td>第2–3周</td>
+<td>60–100族dev gold、E1盲评</td>
+<td>同证据D0–D3；完成已有m1q真实回放</td>
+<td>有无可实现的状态收益</td>
+</tr>
+<tr>
+<td>S3 清洁监督与最小训练</td>
+<td>第3–5周</td>
+<td>fit目标、pair/edge资格；隔离与抽查</td>
+<td>matched Core/nosem；必要loss消融；学习曲线</td>
+<td>信号是否可学、是否保留原能力</td>
+</tr>
+<tr>
+<td>S4 完整链路与效率</td>
+<td>第5–7周</td>
+<td>E2/E3机制评审、外部协议适配</td>
+<td>pre获取、预测A×G交叉、必要压缩</td>
+<td>最终候选和最强基线冻结</td>
+</tr>
+<tr>
+<td>S5 独立最终验证</td>
+<td>第7–10周</td>
+<td>自然300–500、受控80–120、主对比真人；输出锁和统计</td>
+<td>只执行冻结计划；保留全部失败/成本</td>
+<td>支持哪些主张、否定哪些</td>
+</tr>
+<tr>
+<td>S6 期刊写作与复现</td>
+<td>第10–12周起</td>
+<td>claim-to-evidence、来源、局限、数据卡</td>
+<td>可复现实验包、环境/模型/代码卡、脚本出表</td>
+<td>内审、投稿及返修计划</td>
+</tr>
+</tbody></table></div>
+<p>真实用户纵向试点若要做，招募/伦理与测量设计应在 S1 并行开始，工期单独计算。若资源允许，可先做小样本可用性研究测烦扰、理解感与任务完成，明确探索性，不预设它足以证明长期效果。目标期刊依据最后能支持的主张、篇幅与公开政策选择；投稿前核验当年要求与与 MetaCom 论文的实质新增，不能预许录用。</p>
+<p>真实交互的分配还要考虑记忆携带效应：同一用户先用一个系统，再用另一个系统，会带入习惯和任务经历。不能默认普通交叉试验就消除差异。选择平行分组或预先定义的分场景/时间设计，记录用户自评、实际任务完成和烦扰，不将短期探索性体验夸大为长期心理效益。两名Codex负责工具、数据与分析；招募、真人判断、作者署名和实际投稿决定由人完成。</p>
+<h2 id="section-39">12. 决策树：负结果出现时怎么办</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>观察</th>
+<th>下一步的有限动作</th>
+<th>若仍不改善</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R1 全部 G 差异小</td>
+<td>检查 CI/评价误差/任务天花板；先强提示、状态消费</td>
+<td>采用较简单 G，不再扩大复杂损失</td>
+</tr>
+<tr>
+<td>审核状态显著优于预测状态</td>
+<td>定向补主体/范围/更新标签，做一次清洁SFT</td>
+<td>只在可信场景使用；限制覆盖，不宣称通用判断</td>
+</tr>
+<tr>
+<td>审核状态也无法提高帮助</td>
+<td>检查任务是否需要、字段是否消费，再比较计划/Generator</td>
+<td>将主要贡献转向真正瓶颈；Assessment 作为辅助，不硬包装</td>
+</tr>
+<tr>
+<td>预测状态更准、帮助无变化</td>
+<td>检查 state→plan→response 的实际影响与帮助标准</td>
+<td>不声称 end-to-end 收益；重新界定状态能力论文是否足够</td>
+</tr>
+<tr>
+<td>学习提高但普通任务退化</td>
+<td>修复数据混合、减少过度建议、加入合法保护例</td>
+<td>限定适用场景或不部署该训练候选</td>
+</tr>
+<tr>
+<td>强单体/额外计算对照同样好</td>
+<td>比较成本、稳定性、可审计性，缩减无价值模块</td>
+<td>不主张复杂架构必要；可写公平对照/失效边界研究</td>
+</tr>
+<tr>
+<td>只合成/受控例有效</td>
+<td>检查构造线索、来源标签捷径和真实数据差异</td>
+<td>明确范围；不能以此主张真实长期陪伴增益</td>
+</tr>
+<tr>
+<td>judge 与人审系统性不合</td>
+<td>在开发校准集修评分；冻结后用独立集再检验</td>
+<td>正式主要结果以真人为准，AI只附录</td>
+</tr>
+<tr>
+<td>正式效应 CI 跨0</td>
+<td>保留原终点和样本；报告估计、区间与预算限制</td>
+<td>不换主指标、不追加到显著；新研究需新协议/新集</td>
+</tr>
+</tbody></table></div>
+<p>最多两轮定向开发修复、一个事先固定的最终比较，是控制无限试验的建议上限；具体计算预算由有限 manifest约束。方法无收益并不等于没有科研产出，但负结果/benchmark论文的价值与可发表性也需独立判断，不能当自动保底。</p>
+<h2 id="section-40">13. 期刊应交付的证据，而非模块数量</h2>
+<p>推荐正文结构：实际问题与错误模式 → 可检验假设 → 来源/观察/状态/行为方法 → 数据与标注 → 公平实验 → Assessment 与系统结果 → 时间/成本/风险 → 失败与适用范围。</p>
+<p>必备结果表：</p>
+<ol>
+<li>数据谱系与独立家族、自然/受控/合成组成、曝光与 split。</li>
+<li>Gold 构念、标注过程、人类一致性及未决项。</li>
+<li>Assessment 分字段与风险–覆盖，包含强直接基线。</li>
+<li>自然任务主对比、H_help效应与CI、风险、unknown与各层。</li>
+<li>Assessment×Generator交叉、同证据模块消融与预算对照。</li>
+<li>change/keep、长时状态回放、过用/不足使用。</li>
+<li>成本、延迟、模型seed、失败和外部基准。</li>
+</ol>
+<p>建议图：研究链路与合法观察边界；带CI的配对收益与退化；学习曲线；风险–覆盖；质量–延迟前沿。图上明确 N 是家族、请求还是回复，不混单位。所有表格从锁定结果脚本生成，正文数字可追溯到 manifest，不人工复制后改值。</p>
+<p>每个论文句子建立 <code>claim_id→experiment→population→metric→CI→limitation</code>。没有证据的创新点写成设计目标。与已发表 MetaCom 的区别应是新研究问题、实质方法、数据/评价与独立实验，不能把旧结果换名合并。最终选刊与格式检查在有候选完整稿时完成，投稿前核验最新正式要求。</p>
+<h2 id="section-41">14. 两个 Codex 的第一轮任务</h2>
+<p><strong>A 立即做：</strong> 读取 PR119 最新追加，确认2456与120锁；等待/验证 B 原释放，按原人口统计；接入17行修正与3组mask的精确父依赖；完成20族试标材料和visible/available gold合同；输出当前未决项与下一有限实验。</p>
+<p><strong>B 立即做：</strong> 从当前B实际head核对commit/工作树/receipt；核验A locks后按原两阶段协议unmix与release；修复state版本恢复；接入strict evidence/消费者追踪；验收新监督但不重复M1ac；物化同证据强基线与Assessment有限对比及真实成本。</p>
+<p>两个 Codex 都应持续推进无需互相等待的 CPU 工作。无需为了读文件、修可逆代码、检查现有数据反复请求确认。需要模型执行授权时，先完成全部材料与可审阅预算，说明具体由哪项真实 guard 要求，不用宽泛“安全原因”停住整个项目。</p>
+<p>可直接交付的 A/B 独立指令见同包 <code>Codex_A_Execution_ZH.md</code>、<code>Codex_B_Execution_ZH.md</code>。这不是要求两人从头重写项目；它接续已经完成的模型、封存、数据和评测工作。</p>
+<h2 id="section-42">15. 本轮新增核验与适用限制</h2>
+<p>本轮实际做了：最新远程 PR/commit 状态核对；A/B 交接、训练配方、评测与授权代码复核；原生 CLI 的 CPU/mock 运行与 resume 漂移复现；样本量敏感性计算；相关主要论文检索；双 Codex 依赖、风险与归因审查。</p>
+<p>没有做：读取未释放私有映射、替原项目解盲、改写旧评分、生成新神经模型回复、启动GPU训练、招募真人、运行新正式测试或取得论文录用。新的 Assessment 模型仍需按该方案通过真实语义和帮助评价。</p>
+<p>前一轮报告中“303已锁、2153待评”只对应 PR118 阶段；本方案按 PR119 更新为全锁待释放。ESCA 的 κ 是自动标注模型间一致性，不能写成人类准确率。当前299/328类fit收益与88难例归因是开发性观察，不能用作独立最终效应。</p>
+<h2 id="section-43">16. 主要来源与复用理由</h2>
+<ul>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/a6612fdbb1c83b4225f6732280298dd5e512fe2e/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/DATA_EVAL_ZH.md">PR87 DATA_EVAL</a>：保留 H_help、自然/受控分开、家族配对、盲态、unknown 与真实人评要求。</li>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/pull/119">A PR119</a> 与 <a href="https://github.com/chensiyu7812/Metacom5_3/pull/110">B PR110</a>：当前实际断点与来源。全文固定链接见第2节。</li>
+<li><a href="https://arxiv.org/abs/2404.02505">D²RCU</a>、<a href="https://aclanthology.org/2024.acl-long.723/">ESCoT</a>：认知与情绪解释、策略理由、检索示范；不能直接承担通用长期陪伴状态与金标准。</li>
+<li><a href="https://arxiv.org/abs/2602.01885">ES-MemEval</a>、<a href="https://arxiv.org/abs/2410.10813">LongMemEval</a>：时间、更新、冲突、弃答与长期记忆外部评价，不替代真实结果。</li>
+<li><a href="https://arxiv.org/abs/2609.24259">MemCalib</a>、<a href="https://arxiv.org/abs/2610.05162">MemAdapter</a>：记忆影响程度与当前语境的直接相关工作，意味着“适用性+反事实”本身不能自动称全新；我们的可检验区别须落在状态修订、合法监督与行为结果上。</li>
+<li><a href="https://aclanthology.org/2024.emnlp-main.883/">ESC-Eval</a>：多轮支持能力与人类标注的专门评测，作为支持子域外部对照。</li>
+<li><a href="https://arxiv.org/abs/2305.18290">DPO</a>：偏好优化方法；数据资格仍是前提，不替代正确标注。</li>
+<li><a href="https://arxiv.org/abs/2306.05685">MT-Bench / LLM-as-a-Judge</a> 与 <a href="https://arxiv.org/abs/2609.02942">Rubric Artifacts</a>：位置、冗长和规范线索等测量偏差，支持在本任务中独立校准与反事实检查。</li>
+</ul>
+<p>以上是代表性、已核对的相关研究，不是穷尽式创新检索。投稿前按最终实际方法更新 related-work matrix，逐条比输入、状态、监督、任务和证据，不能仅凭模块命名宣称首创。</p>
+<footer>配套文件：Codex_A_Execution_ZH.md、Codex_B_Execution_ZH.md、Journal_Execution_Package.zip。<br>封存与可复算记录在包内；本方案不宣称新模型已取得收益或论文已被接收。</footer></main></div></body></html>

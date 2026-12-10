@@ -1,0 +1,244 @@
+{
+  "status": "B_ACCEPTED_BOTH_INCREMENTS",
+  "increments": {
+    "r2_v01": {
+      "manifest_sha256": "6bf37c0700c3e559666372d5665658e58d8a5c18c0934e6ad74049426ff45515",
+      "receipt": "accept_nac_data_r2_v01/ACCEPTANCE.json",
+      "receipt_sha256": "57a613d52af50ba05d4ff241de897a4e206e90c84c9792dc11f316ace268c7c7",
+      "status": "B_ACCEPTED",
+      "read_files": [
+        "fit.private.jsonl",
+        "groups.private.jsonl",
+        "reader_fit.private.jsonl"
+      ],
+      "compile": {
+        "accepted": true,
+        "rows": 1508,
+        "families": 531,
+        "task_types": {
+          "memory": 432,
+          "response": 298,
+          "skill": 5,
+          "conditioned": 4,
+          "protect": 1,
+          "semantic": 768
+        },
+        "pairs": 3,
+        "edges": {},
+        "edges_skipped": {},
+        "nll_duplicates_ranking_only": 7
+      },
+      "reader_equals_A": {
+        "equal": true,
+        "same": 1508,
+        "b_rows": 1508,
+        "a_rows": 1508
+      },
+      "placement": {
+        "fit_families": 531,
+        "r2_val_families": 24066,
+        "overlap": 0,
+        "splits": {
+          "fit": 1508
+        }
+      },
+      "duplicates": {
+        "fit_id": 0,
+        "bare_row": 0,
+        "io": 7,
+        "note": "same (messages, chosen, rejected) under distinct fit_ids; one NLL term each"
+      },
+      "superseded": {
+        "ledger_ops": {
+          "replace": 12,
+          "derived_pair_mask": 1,
+          "exclude": 5,
+          "hold": 10,
+          "derived": 10,
+          "pair_review": 2,
+          "add": 5,
+          "group_replace": 3
+        },
+        "superseded_parents": 27,
+        "reappearing": 0
+      },
+      "inherited": {
+        "same_fit_id_as_r2": 747,
+        "content_changed_under_same_id": 0,
+        "new_fit_id": 761,
+        "new_id_with_r2_io": 0
+      },
+      "private_markers": 0
+    },
+    "r1_requests": {
+      "manifest_sha256": "274348726038e0d876d26da00526f5e13c7d87ad03f25d44b134e6e0d9900b58",
+      "receipt": "accept_nac_data_r1_requests/ACCEPTANCE.json",
+      "receipt_sha256": "94e33bf277ceafb043f99c8a95a14044c18c1850aa309b99da8208d139c7b00c",
+      "status": "B_ACCEPTED",
+      "read_files": [
+        "fit.private.jsonl",
+        "reader_fit.private.jsonl"
+      ],
+      "compile": {
+        "accepted": true,
+        "rows": 200,
+        "families": 200,
+        "task_types": {
+          "semantic": 200
+        },
+        "pairs": 0,
+        "edges": {},
+        "edges_skipped": {},
+        "nll_duplicates_ranking_only": 7
+      },
+      "reader_equals_A": {
+        "equal": true,
+        "same": 200,
+        "b_rows": 200,
+        "a_rows": 200
+      },
+      "placement": {
+        "fit_families": 200,
+        "r2_val_families": 24066,
+        "overlap": 0,
+        "splits": {
+          "fit": 200
+        }
+      },
+      "duplicates": {
+        "fit_id": 0,
+        "bare_row": 0,
+        "io": 7,
+        "note": "same (messages, chosen, rejected) under distinct fit_ids; one NLL term each"
+      },
+      "superseded": {
+        "ledger_ops": {
+          "replace": 12,
+          "derived_pair_mask": 1,
+          "exclude": 5,
+          "hold": 10,
+          "derived": 10,
+          "pair_review": 2,
+          "add": 5,
+          "group_replace": 3
+        },
+        "superseded_parents": 27,
+        "reappearing": 0
+      },
+      "inherited": {
+        "same_fit_id_as_r2": 0,
+        "content_changed_under_same_id": 0,
+        "new_fit_id": 200,
+        "new_id_with_r2_io": 0
+      },
+      "private_markers": 0
+    }
+  },
+  "r1_contained_in_r2_v01": "200/200 fit_ids, training content identical (origin provenance only)",
+  "native_reader": {
+    "r2_v01": {
+      "G-SFT": {
+        "file": "accept_nac_data_r2_v01/PLAN_G-SFT.json",
+        "sha256": "04caf59616bd84075e57bb6e4582834ee305411d4b2cebdf87f86352d8d4449c",
+        "total_steps": 206,
+        "native": {
+          "over_cap": 0,
+          "prompt_equals_inference_chat_ids": true,
+          "rows_per_epoch": 1508,
+          "seq_max": 1989,
+          "seq_p50": 512,
+          "target_tokens": 235750,
+          "turn_end": 248046
+        },
+        "expected_s": 1169,
+        "proposed_cap_s": 2100,
+        "shared_config_sha256": "cfd7d84274108c226bfcdd3bd46df52537a69744ee44e3ca9e08f6ae0d04c93b",
+        "objective_share": {
+          "conditioned": 0.004,
+          "memory": 0.201,
+          "protect": 0.002,
+          "reply": 0.102,
+          "semantic": 0.687,
+          "skill": 0.004
+        }
+      },
+      "G-task": {
+        "file": "accept_nac_data_r2_v01/PLAN_G-task.json",
+        "sha256": "30032e1136452246e35f9649c44a098dabb8a26aea047a8101bddb4ea623d7c1",
+        "total_steps": 206,
+        "native": {
+          "over_cap": 0,
+          "prompt_equals_inference_chat_ids": true,
+          "rows_per_epoch": 1508,
+          "seq_max": 1989,
+          "seq_p50": 512,
+          "target_tokens": 235750,
+          "turn_end": 248046
+        },
+        "expected_s": 1169,
+        "proposed_cap_s": 2100,
+        "shared_config_sha256": "cfd7d84274108c226bfcdd3bd46df52537a69744ee44e3ca9e08f6ae0d04c93b",
+        "objective_share": {
+          "conditioned": 0.022,
+          "memory": 0.059,
+          "protect": 0.001,
+          "reply": 0.689,
+          "semantic": 0.194,
+          "skill": 0.035
+        }
+      },
+      "G-adapt": {
+        "file": "accept_nac_data_r2_v01/PLAN_G-adapt.json",
+        "sha256": "3a92ee1e9388df7b0640815d01aa0c946feb4af826c7c66732c126e2cf4e3fdb",
+        "total_steps": 206,
+        "native": {
+          "over_cap": 0,
+          "prompt_equals_inference_chat_ids": true,
+          "rows_per_epoch": 1508,
+          "seq_max": 1989,
+          "seq_p50": 512,
+          "target_tokens": 235750,
+          "turn_end": 248046
+        },
+        "expected_s": 1177,
+        "proposed_cap_s": 2100,
+        "shared_config_sha256": "cfd7d84274108c226bfcdd3bd46df52537a69744ee44e3ca9e08f6ae0d04c93b",
+        "objective_share": {
+          "conditioned": 0.022,
+          "memory": 0.059,
+          "protect": 0.001,
+          "reply": 0.689,
+          "semantic": 0.194,
+          "skill": 0.035
+        }
+      }
+    },
+    "r1_requests_G_SFT": {
+      "native": {
+        "over_cap": 0,
+        "prompt_equals_inference_chat_ids": true,
+        "rows_per_epoch": 200,
+        "seq_max": 209,
+        "seq_p50": 128,
+        "target_tokens": 7108,
+        "turn_end": 248046
+      },
+      "total_steps": 26
+    }
+  },
+  "findings": [
+    "A_only files (val, reader_val, family_split, admission ledger, norm review, pilot_review, receipts) were not opened; B validation stays A-side.",
+    "Reader: A reader_fit (naa-rl-train-fit-v1) and B compile_data reader agree on messages/chosen/rejected/pair_mask/group_id for 1508/1508 rows.",
+    "7 extra copies (3 groups) of identical (messages, chosen) among new ThoughtTrace current-goal silver: 5-char greetings with the same ordinary target in different families. compile_data keeps one NLL term per (messages, chosen); not refused. A may want one family per identical greeting or to keep them as the ordinary-request share.",
+    "groups.private.jsonl is empty (edges 0): G-adapt has no change/keep contrast on this subset, so G-adapt reduces to G-task weighting plus pair terms on 3 pairs. A G-adapt vs G-task comparison on v0.1 alone would not test the group objective.",
+    "Objective shares (G-SFT): semantic 0.687 / memory 0.201 / reply 0.102; (G-task): reply 0.689 / semantic 0.194 / memory 0.059.",
+    "Superseded rev17 parents (replace/exclude/hold, 27) do not reappear; 747 inherited rows keep their R2 fit_id with identical training content; no new fit_id reuses an R2 input/output."
+  ],
+  "not_done": [
+    "no training (not authorized; v0.1 has human_reviewers 0 and no Assessment gain shown yet)",
+    "no concatenation with whole R2-Core"
+  ],
+  "model_calls": 0,
+  "gpu_seconds": 0,
+  "utc": "2026-12-10T15:33:55Z"
+}

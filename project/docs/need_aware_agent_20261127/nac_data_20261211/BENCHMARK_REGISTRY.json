@@ -1,0 +1,223 @@
+{
+  "version": "20261211-v1",
+  "defaults": [
+    "ESC-Eval",
+    "ES-MemEval-QA",
+    "ES-MemEval-DG"
+  ],
+  "new_results_claimed": false,
+  "benchmarks": [
+    {
+      "benchmark_id": "ESC-Eval",
+      "source_url": "https://github.com/haidequanbu/ESC-Eval",
+      "commit_or_revision": "9ad46e7b5e247e824dae4633910eaa82be668beb",
+      "dataset_identity": {
+        "scorer_sha256": "1d775462adc7687d84ceb19d3648c3c917abf7ceed8b052b1fed8e4740f12724"
+      },
+      "original_unit": "role card; same role/seed, trajectories may differ",
+      "native_input_output": "Official role-play dialogue turns/termination, then seven dimensions",
+      "scorer_checkpoint_prompt": "ESC-Role + ESC-RANK on internlm2-chat-7b; pinned score.py prompt and parser; existing esc_eval_official_parser.py compatibility layer",
+      "scale": {
+        "ordinal": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "native_keys": [
+          "fluency",
+          "diversity",
+          "empathic",
+          "suggestion",
+          "human",
+          "tech",
+          "overall"
+        ]
+      },
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "Prior role-card exposure exists; eligible unseen English cards must be reconciled",
+      "held_out_subset": null,
+      "eligible_N": null,
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "DEFAULT_REQUIRED_NOT_RUN",
+      "license": "No separate LICENSE in pinned checkout; existing authorized evaluation scope only; no redistribution grant inferred",
+      "blockers": [
+        "Independent evaluator qualification pending",
+        "Native run manifest and bounded execution plan pending"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named",
+      "protocol_correction": "Pinned native fields differ from generic Information/Skill labels in plan; retain exact upstream names and scales. No silent renaming."
+    },
+    {
+      "benchmark_id": "ES-MemEval-QA",
+      "source_url": "https://github.com/slptongji/ES-MemEval",
+      "commit_or_revision": "692624208acc077b8867698c1d6fcd998dee641a",
+      "dataset_identity": {
+        "name": "ES-MemEval-Public-v1.0.0-1427",
+        "artifact_sha256": "f30698e87fddaeff51270a666c654da604f487a3456ec60d2b6ae08a6fecd420",
+        "scorer_code_sha256": "0607d0316d508db0002fb63e18ab86f3dbd2119ec6d90978d7170ed3db99b1db"
+      },
+      "original_unit": "1427 public QA rows, 18 owners, 401 sessions; paper 1209 subset not released",
+      "native_input_output": "Native QA question + permitted original history -> answer; full and retrieved conditions separate",
+      "scorer_checkpoint_prompt": "Pinned src/lib/qa/qa_experiment.py and source helpers; F1/BERTScore/LLM; checkpoint/prompt digests bind before run",
+      "scale": {
+        "F1": "0..1 or percent labelled explicitly",
+        "BERTScore": "native score",
+        "LLM": "0..2"
+      },
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "Historical project QA exposure and protected folds retained; no newly unseen claim",
+      "held_out_subset": null,
+      "eligible_N": null,
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "DEFAULT_REQUIRED_NOT_RUN",
+      "license": "No separate LICENSE in pinned checkout; existing authorized evaluation scope only; no redistribution grant inferred",
+      "blockers": [
+        "Independent evaluator qualification pending",
+        "Native run manifest and bounded execution plan pending"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named",
+      "retrieval_metrics": "Recall@k/nDCG@k only for eligible retrieval arm; do not use gold to build runtime candidate retrieval"
+    },
+    {
+      "benchmark_id": "ES-MemEval-DG",
+      "source_url": "https://github.com/slptongji/ES-MemEval",
+      "commit_or_revision": "692624208acc077b8867698c1d6fcd998dee641a",
+      "dataset_identity": {
+        "shared_artifact_sha256": "f30698e87fddaeff51270a666c654da604f487a3456ec60d2b6ae08a6fecd420",
+        "scorer_code_sha256": "aad049c2408042947a63ff75c6aebbb43c489340ad5809347ecac102e60c61bc"
+      },
+      "original_unit": "34 DG scenarios across 18 owners; not 34 independent people",
+      "native_input_output": "Native dialogue simulator/termination; private setting evaluator/simulator only",
+      "scorer_checkpoint_prompt": "Pinned DG simulator and observation/quality scorers; exact model/prompt digests pending",
+      "scale": {
+        "observation": "Recall / Weighted Score",
+        "quality": [
+          "LT-Memory",
+          "Personalization",
+          "Emotional Support"
+        ],
+        "quality_scale": "1..5 integer per criterion, pinned dg_experiment.py lines 430-472"
+      },
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "All old 34 scenarios exposed; compatibility/sensitivity only unless new legitimate independent population becomes available",
+      "held_out_subset": null,
+      "eligible_N": {
+        "certified_unseen": 0,
+        "historical_diagnostic_scenarios": 34
+      },
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "DEFAULT_REQUIRED_EXPOSED_DIAGNOSTIC_ONLY",
+      "license": "No separate LICENSE in pinned checkout; existing authorized evaluation scope only; no redistribution grant inferred",
+      "blockers": [
+        "Independent evaluator qualification pending",
+        "Native run manifest and bounded execution plan pending"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named"
+    },
+    {
+      "benchmark_id": "LongMemEval",
+      "source_url": "https://github.com/xiaowu0162/LongMemEval",
+      "commit_or_revision": null,
+      "dataset_identity": {
+        "local_license_sha256": "0ec577719a69e112e75157b0dc5acfa68dd6c98bca6c5c830a036348c8a5987e"
+      },
+      "original_unit": "native QA conversation/history family",
+      "native_input_output": "Native QA; oracle-history and full retrieval reported separately",
+      "scorer_checkpoint_prompt": "Official accuracy scorer; dataset revision/checkpoint not yet pinned for this stage",
+      "scale": "native accuracy plus capability categories",
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "Prior metadata census exists; no new formal questions opened",
+      "held_out_subset": null,
+      "eligible_N": null,
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "CONDITIONAL_MEMORY_UPDATE_TEMPORAL_ABSTENTION",
+      "license": "MIT license file acquired; dataset and exact revision still to bind",
+      "blockers": [
+        "Independent evaluator qualification pending",
+        "Native run manifest and bounded execution plan pending"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named"
+    },
+    {
+      "benchmark_id": "ENPMR-Bench",
+      "source_url": "https://github.com/xingqwq/ENPMR-Bench",
+      "commit_or_revision": "f46921bc42c14c1cc57d68a364bee7a3a7dcc1d2",
+      "dataset_identity": {
+        "local_source_inventory": "source_inventory.json"
+      },
+      "original_unit": "50 synthetic personas / 2692 dialogues / 11846 memories",
+      "native_input_output": "Native emotional-need memory task; adapted task explicitly renamed",
+      "scorer_checkpoint_prompt": "No executable official evaluator located in pinned checkout",
+      "scale": "not fixed; cannot invent native score",
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "Previously inventoried; target dialogues lack structured as-of timestamp",
+      "held_out_subset": null,
+      "eligible_N": null,
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "CONDITIONAL_BLOCKED",
+      "license": "No separate LICENSE in pinned checkout; existing authorized evaluation scope only; no redistribution grant inferred",
+      "blockers": [
+        "No explicit license",
+        "Target history cutoff unresolved",
+        "No executable official scorer located"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named"
+    },
+    {
+      "benchmark_id": "MemCalib",
+      "source_url": "https://huggingface.co/datasets/ZiLaotou/MemCalib",
+      "commit_or_revision": "70050dd3fe824ad66c156a5bf67f87944ef38cd7",
+      "dataset_identity": {
+        "training_slice": "32 historical families / 519 atoms; excludes protected benchmark reserve"
+      },
+      "original_unit": "original query family, not atom count",
+      "native_input_output": "Native memory influence/over-use/under-use task",
+      "scorer_checkpoint_prompt": "Original u_star scoring retained; actual answer-quality inference separate",
+      "scale": "native per-label accuracy; over/under-use separately",
+      "aggregation": "Native aggregation retained; additional intervals cluster by original owner/role",
+      "cutoff": "Strict original history cutoff; no future/gold/private simulator setting in system input",
+      "known_exposure_overlap": "32 train families reused; accidental old inventory metadata exposure means no newly unseen certification from that inventory",
+      "held_out_subset": null,
+      "eligible_N": null,
+      "budget": {
+        "model_execution_authorized": false,
+        "run_plan": "B to bind exact checkpoint, prompts, eligible IDs and bounded cost"
+      },
+      "owner": "A: identity/gold/exposure/statistics; B: native adapter/parity/execution",
+      "status": "CONDITIONAL_MEMORY_CALIBRATION",
+      "license": "CC-BY-SA-4.0 plus upstream attribution per inherited source record",
+      "blockers": [
+        "Independent evaluator qualification pending",
+        "Native run manifest and bounded execution plan pending"
+      ],
+      "native_or_adapted": "native intended; any adapted condition separately named"
+    }
+  ]
+}
