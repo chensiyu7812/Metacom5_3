@@ -462,3 +462,11 @@ def test_keep_form2_loss_modes():
     assert 'keep_form2' not in out['off'] and out['off']['keep_edges_form2'] == 1
     assert out['hinge']['keep_form2'] == 0.0            # both anchors already prefer their own reply by >= margin
     assert out['equal']['keep_form2'] > 0.0             # the equality form would push unequal margins together
+
+
+def test_shared_config_keep_form2_off_is_identity_neutral():
+    off = G.config('G-task')
+    legacy = {k: v for k, v in off.items() if k != 'keep_form2'}
+    assert G.shared_config_sha(off) == G.shared_config_sha(legacy)
+    assert G.shared_config_sha(G.config('G-task', keep_form2='hinge')) != G.shared_config_sha(off)
+    assert G.shared_config_sha(G.config('G-adapt')) == G.shared_config_sha(off)

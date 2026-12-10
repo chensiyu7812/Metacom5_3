@@ -75,7 +75,8 @@ def cmd_generator(a):
                    native=dict(rows_per_epoch=len(rows) // cfg['epochs'], seq_p50=lens[len(lens) // 2], seq_max=lens[-1],
                                target_tokens=sum(e['chosen'].target_tokens for e in rows),
                                over_cap=0, turn_end=T.TURN_END['Qwen35'], prompt_equals_inference_chat_ids=True),
-                   budget=budget(enc, cfg), base_g_id=b.g_id, code_head=X.git('rev-parse', 'HEAD'))
+                   budget=budget(enc, cfg), base_g_id=b.g_id, code_head=X.git('rev-parse', 'HEAD'),
+                   accounting=G.objective_accounting(enc, meta, cfg))
         X.jdump(a.out if a.out.endswith('.json') else Path(a.out) / 'PLAN.json', out)
         print(json.dumps({k: out[k] for k in ('status', 'method', 'plan', 'budget')}, indent=1, default=str))
         return 0

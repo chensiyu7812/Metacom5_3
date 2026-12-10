@@ -67,8 +67,11 @@ def config(method, **over):
 
 
 def shared_config_sha(cfg):
-    """Everything except the method/objective: must be equal across a matched comparison."""
-    return digest({k: v for k, v in cfg.items() if k not in ('method', 'objective')})
+    """Everything except the method/objective: must be equal across a matched comparison.
+    keep_form2='off' is the pre-dd750270 behaviour and is left out so first-round run identities (cfd7d842) still
+    reproduce; any other value is part of the identity."""
+    return digest({k: v for k, v in cfg.items()
+                   if k not in ('method', 'objective') and not (k == 'keep_form2' and v == 'off')})
 
 
 # ------------------------------------------------------------------ data compile
@@ -408,6 +411,40 @@ def accumulate_step(model, group, meta, edges, cfg, *, guard, device, fw=None):
     parts['nll_value'] = nll_part
     total = nll_part + kl_part + parts.get('ranking_value', 0.)     # the objective value (not the linear surrogate)
     return total, parts, kl_vals
+
+
+def objective_accounting(enc_steps, meta, cfg):
+    """Where the NLL objective actually goes (not the configured weights): per bucket over the whole plan
+      rows / families / supervised target tokens / token share (what pooled SFT optimises),
+      objective mass = sum over steps of sum_i w_i * T_i  (w_i = the exact step_coefficients NLL weight; the mean
+        gradient pressure on that bucket's tokens, assuming similar per-token gradient norms),
+      steps present, family exposure (rows per family: mean / max).
+    Ranking terms (pair / change / keep) are reported by count only: their weight depends on the deltas at train time."""
+    out, fam_rows = {}, defaultdict(Counter)
+    total_mass = total_tok = 0.0
+    for ep in enc_steps:
+        for st in ep:
+            rows = [dict(example_id=e['example_id'], _target_tokens=e['chosen'].target_tokens) for e in st]
+            w, _, _ = step_coefficients(rows, meta, [], {}, cfg)
+            here = set()
+            for r in rows:
+                i, b = r['example_id'], meta[r['example_id']]['bucket']
+                d = out.setdefault(b, dict(rows=0, target_tokens=0, mass=0.0, steps=0, ranked_rows=0))
+                d['rows'] += 1; d['target_tokens'] += r['_target_tokens']
+                d['mass'] += w.get(i, 0.0) * r['_target_tokens']
+                d['ranked_rows'] += bool(meta[i]['ranked'])
+                fam_rows[b][meta[i]['family']] += 1
+                here.add(b)
+                total_mass += w.get(i, 0.0) * r['_target_tokens']; total_tok += r['_target_tokens']
+            for b in here:
+                out[b]['steps'] += 1
+    for b, d in out.items():
+        fr = list(fam_rows[b].values())
+        d.update(families=len(fr), rows_per_family_mean=round(sum(fr) / len(fr), 2), rows_per_family_max=max(fr),
+                 token_share=round(d['target_tokens'] / total_tok, 4) if total_tok else None,
+                 objective_share=round(d['mass'] / total_mass, 4) if total_mass else None, mass=round(d['mass'], 4))
+    return dict(method=cfg['method'], buckets=out,
+                note='objective_share = share of NLL gradient pressure under this method; token_share = pooled-SFT share')
 
 
 def encode_steps(steps_rows, encode_one, *, eos_ids, turn_end_id):
