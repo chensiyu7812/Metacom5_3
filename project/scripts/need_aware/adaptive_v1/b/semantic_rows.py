@@ -110,6 +110,9 @@ def main():
     ap.add_argument('--forbidden', required=True)
     ap.add_argument('--hard-cases', nargs='*', default=[])
     ap.add_argument('--out', required=True)
+    ap.add_argument('--write-overrides', help='same-view audit (jsonl: case_id, line, action to_active|exclude, reason): '
+                                              'write-time targets / notes may not use the current request')
+    ap.add_argument('--render-version', choices=('v1', 'v2'), default='v2', help='state.render_state for notes rows')
     a = ap.parse_args()
     sem, held, out = Path(a.sem), Path(a.held), Path(a.out)
     out.mkdir(parents=True, exist_ok=False)
@@ -143,6 +146,31 @@ def main():
                         for k, t in lib.items() if k != 'G'})
     scope = dict(skill_ids=list(tl.entries))
 
+    overrides = defaultdict(dict)
+    for o in (jl(a.write_overrides) if a.write_overrides else []):
+        if o['action'] not in ('to_active', 'exclude'):
+            raise SystemExit('override action')
+        overrides[o['case_id']][SEM._ws(o['line'])] = o['action']
+    applied = Counter()
+
+    def write_view(v, cid, wl):
+        """Teacher claims as the WRITE-time view may hold them: audited validity judgements that relied on the current
+        request are reset (to_active) or dropped (exclude). Request-time targets keep the teacher view (NOW visible)."""
+        ov = overrides.get(cid, {})
+        if not ov:
+            return v
+        out = []
+        for c in v['claims']:
+            lab = wl.get(c['unit_id']) if c['unit_id'] else None
+            act = ov.get(SEM._ws(SEM._claim_line(dict(c, assertion_kind='report' if c['assertion_kind'] == 'explicit'
+                                                       else c['assertion_kind']), lab))) if lab else None
+            if act == 'exclude':
+                applied['exclude'] += 1; continue
+            if act == 'to_active':
+                applied['to_active'] += 1; c = dict(c, validity='active')
+            out.append(c)
+        return dict(v, claims=out)
+
     stats, rej, kinds, pert = Counter(), Counter(), Counter(), Counter()
     req_rows, write_rows, notes_rows, pair_rows, protect_rows, applic = [], [], [], [], [], []
     verified = {}
@@ -162,7 +190,8 @@ def main():
                         text=h['text'], order=int(uid.rsplit(':m', 1)[1]))
                 for h, uid in zip(c['history'], m['history_ids'])]
         v = SEM.verify(lines, recs, c['current_user_message'])
-        verified[task] = (v, recs, c)
+        wl0 = {r.unit_id: f'H{i + 1}' for i, r in enumerate(sorted(recs, key=lambda r: r.order))}
+        verified[task] = (v, recs, c, write_view(v, cid, wl0))     # write-time view (audited) for write + notes rows
         stats['cases_verified'] += 1
         rej.update(why for _, why in v['rejected'])
         kinds.update(x['kind'] for x in v['claims'])
@@ -221,7 +250,7 @@ def main():
                     task_type='semantic', messages=msgs, chosen='\n'.join(target), rejected=[], pair_mask=False,
                     group_id=fam, reference_evidence_ids=sorted(relabel),
                     origin=dict(origin_type='b_teacher_verified', view='request_L1M_delivered', case_id=cid,
-                                l1m_logical_id=(l1m or {}).get('logical_id'), annotator='claude-subagent-isolated',
+                                l1m_logical_id=(l1m or {}).get('logical_id'), annotator='claude-subagent-isolated', fast_fields='interpretive',
                                 target_sha256=SEM.target_sha(target), claims=kept),
                     quality_review_id=f'B-teacher-verified:{SEM.SEMANTIC_VERSION}:{cid}',
                     train_only_authorization='fit split; teacher lines verified by host (exact quote binding to the '
@@ -241,7 +270,8 @@ def main():
         wtxt = R.RAW_HEADER + '\n' + '\n'.join(
             f"[{wl[u.unit_id]}] (message {u.order}; said by: {u.speaker_label}) {' '.join(u.original_text.split())}"
             for u in order)
-        wlines = SEM.annotate_lines(v, wl) + [
+        assert wl == wl0
+        wlines = SEM.annotate_lines(verified[task][3], wl) + [
             f"CLAIM: user | constraint: limit | {x['text']} | report | unknown | active | {wl[x['unit_id']]} \"{x['quote']}\""
             for x in v['constraints'] if x['unit_id']]
         if len(wlines) >= 2:
@@ -278,7 +308,7 @@ def main():
         tr = traces.get((task, r['origin']['arm']))
         if tr is None or digest(tr['final_messages']) != digest(r['messages']):
             stats['fit_row_messages_not_actual'] += 1; continue
-        v, recs, c = verified[task]
+        v, recs, c, vw = verified[task]
         if r['origin']['arm'] == 'L1M':
             rec_text, query, parts = split_final(r['messages'])
             if rec_text is None:
@@ -288,7 +318,7 @@ def main():
                        for ln in rec_text.split('\n')[1:] if _REC.match(ln)}
             order = {x.unit_id: x.order for x in recs}
             claims = []
-            for x in v['claims'] + [dict(subject='user', kind='constraint', attribute='constraint: limit',
+            for x in vw['claims'] + [dict(subject='user', kind='constraint', attribute='constraint: limit',
                                           value=y['text'], assertion_kind='report', scope='unknown', validity='active',
                                           unit_id=y['unit_id']) for y in v['constraints'] if y['unit_id']]:
                 if x['unit_id'] in relabel:
@@ -298,7 +328,7 @@ def main():
                                        report_order=order[x['unit_id']], scope=x['scope'], validity=x['validity'],
                                        relations=[]))
             st = dict(fast=dict(goal='unknown', need=[], constraints=[], gaps=[]), claims=claims)
-            text = S.render_state(st, relabel)
+            text = S.render_state(st, relabel, version=a.render_version)
             plain = '\n\n'.join([rec_text, B.L1_GUIDANCE, RD.REQUEST_HEADER + query])
             if text and r['messages'][-1]['content'] != plain:
                 stats['notes_base_not_plain_L1M'] += 1
@@ -308,7 +338,7 @@ def main():
                 msgs = [dict(m) for m in r['messages']]
                 msgs[-1]['content'] = '\n\n'.join([text, rec_text, guidance, RD.REQUEST_HEADER + query])
                 notes_rows.append(dict(r, fit_id='nacsem-n-' + digest(dict(f=r['fit_id'], s=text))[:24], messages=msgs,
-                                       origin=dict(r['origin'], notes='write_time_teacher_verified_delivered_only',
+                                       origin=dict(r['origin'], notes='write_time_teacher_verified_delivered_only', render_version=a.render_version,
                                                    notes_sha256=text_hash(text), reply_generated_without_notes=True,
                                                    base_fit_id=r['fit_id']),
                                        train_only_authorization=r['train_only_authorization'] +
@@ -348,7 +378,10 @@ def main():
         wjl(out / f'{name}.private.jsonl', rows)
     wjl(out / 'skill_applicability.private.jsonl', applic)
     fams = {n: len({r['family_id'] for r in rows}) for n, rows in allrows.items()}
-    summary = dict(protocol='nac-b-semantic-rows-v1', semantic_version=SEM.SEMANTIC_VERSION,
+    summary = dict(protocol='nac-b-semantic-rows-v1' if not a.write_overrides and a.render_version == 'v1'
+                   else 'nac-b-semantic-rows-v2', semantic_version=SEM.SEMANTIC_VERSION,
+                   render_version=a.render_version, write_overrides=dict(applied),
+                   write_overrides_file=sha(a.write_overrides) if a.write_overrides else None,
                    annotations=len(ann), annotation_files=ann_files, stats=dict(stats), reject_reasons=dict(rej),
                    claim_kinds=dict(kinds), perturbations=dict(pert),
                    rows={n: len(r) for n, r in allrows.items()}, families=fams,

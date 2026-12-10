@@ -459,8 +459,9 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
     for c in state['claims']:
         if (c.get('kind') or claim_kind(c['attribute'])) == 'constraint' and c['validity'] in ('active', 'local_exception') \
                 and c['assertion_kind'] in ('explicit', 'report') and _ws(c['value']).lower() not in seen_con:
-            cand.append((1, 'constraint', f"- Must respect{' (for now)' if c['validity'] == 'local_exception' else ''}: "
-                                          f"{who(c)}{_clip(c['value'])}{lab(c)}"))
+            when = ' (for now)' if c['validity'] == 'local_exception' else ' (said earlier)' if not (
+                c['assertion_kind'] == 'explicit' or now(c)) else ''
+            cand.append((1, 'constraint', f"- Must respect{when}: {who(c)}{_clip(c['value'])}{lab(c)}"))
     if f['goal'] != 'unknown':
         cand.append((2, 'goal', '- What the user wants now: ' + _clip(f['goal'])))
     done = set()
