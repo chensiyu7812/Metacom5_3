@@ -38,6 +38,60 @@ def load_prev(paths):
     return out
 
 
+def inherited_config(prev, state_version=None):
+    """Continuation (--prev) replays the FROZEN agent config of the run it continues, never today's defaults.
+
+    Each sealed outputs file must sit next to its STAGE_RUN.json (run.py) whose manifest_dir holds the STAGE.json that
+    materialised those calls. The full NACConfig is rebuilt from that STAGE.json (legacy stages without state_version
+    are v1) and must reproduce its recorded agent_config_sha256. Refused: missing provenance, outputs changed after the
+    run record, previous stages with different configs, an incomplete chain (a previous stage's own --prev missing), an
+    explicit --state-version that conflicts with the frozen one. No prev -> a fresh run (explicit or default v2).
+    Returns (cfg, record or None)."""
+    from dataclasses import fields
+    if not prev:
+        return AG.NACConfig(**({'state_version': state_version} if state_version else {})), None
+    known = {f.name for f in fields(AG.NACConfig)}
+    stages, prev_set = [], {str(Path(p)) for p in prev}
+    for p in prev:
+        p = Path(p)
+        sr = p.with_name('STAGE_RUN.json')
+        if not sr.exists():
+            raise SystemExit('continuation without provenance: no STAGE_RUN.json next to ' + str(p))
+        run = json.loads(sr.read_text())
+        if run.get('outputs_sha256') != C.file_sha(p):
+            raise SystemExit('sealed outputs differ from their STAGE_RUN record: ' + str(p))
+        sd = Path(run.get('manifest_dir') or '')
+        if not (sd / 'STAGE.json').exists():
+            raise SystemExit('continuation without provenance: STAGE.json of %s not found' % p)
+        st = json.loads((sd / 'STAGE.json').read_text())
+        if 'agent_config' not in st or 'agent_config_sha256' not in st:
+            raise SystemExit('previous stage records no agent config: ' + str(sd))
+        d = dict(st['agent_config'])
+        legacy = 'state_version' not in d
+        d.setdefault('state_version', 'v1')              # every stage sealed before state v2 existed is v1
+        extra = set(d) - known
+        if extra:
+            raise SystemExit('frozen agent config has fields this code does not know: ' + ','.join(sorted(extra)))
+        cfg = AG.NACConfig(**d)
+        if cfg.identity() != st['agent_config_sha256']:
+            raise SystemExit('frozen agent config does not reproduce its identity: ' + str(sd))
+        missing = [q['path'] for q in st.get('prev') or [] if str(Path(q['path'])) not in prev_set]
+        if missing:
+            raise SystemExit('incomplete continuation chain: %s needs %s' % (sd, missing[0]))
+        stages.append(dict(stage_dir=str(sd), stage_sha256=C.file_sha(sd / 'STAGE.json'), outputs=str(p),
+                           agent_config_sha256=st['agent_config_sha256'], legacy_v1=legacy, g_id=st.get('g_id'),
+                           generator=st.get('generator'), cfg=cfg))
+    if len({s['agent_config_sha256'] for s in stages}) > 1:
+        raise SystemExit('previous stages mix agent configs: ' + ','.join(sorted({s['agent_config_sha256'][:12]
+                                                                                    for s in stages})))
+    cfg = stages[0]['cfg']
+    if state_version and state_version != cfg.state_version:
+        raise SystemExit('--state-version %s conflicts with the frozen run (%s)' % (state_version, cfg.state_version))
+    rec = dict(inherited_from=[{k: v for k, v in s.items() if k != 'cfg'} for s in stages],
+               agent_config_sha256=cfg.identity(), state_version=cfg.state_version)
+    return cfg, rec
+
+
 def load_status(paths):
     out = {}
     for p in paths or []:
@@ -105,8 +159,9 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     out = Path(out)
     if out.exists():
         raise SystemExit('stage directory exists; stages are immutable')
-    # continuing an existing multi-stage run must keep its state semantics (all stages sealed before 12-10 are v1)
-    cfg = AG.NACConfig(state_version=state_version or ('v1' if prev else 'v2'))
+    # continuing a multi-stage run replays the frozen config of that run (state semantics included); a fresh run uses
+    # the explicit --state-version or the current default (v2)
+    cfg, inherited = inherited_config(prev, state_version)
     mock = generator == 'MOCK'
     count, native = X.counter('whitespace' if mock else 'native')
     if mock:
@@ -114,6 +169,12 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         chat_ids = lambda msgs: [len(m['content'].split()) for m in msgs]
     else:
         binding, spec = X.real_binding(generator, adapter_identity)
+    if inherited:
+        other = sorted({s['g_id'] for s in inherited['inherited_from'] if s['g_id'] and s['g_id'] != binding['g_id']})
+        if other:
+            raise SystemExit('continuation binds a different generator (%s) than the frozen run (%s)'
+                             % (binding['g_id'], other[0]))
+    if not mock:
         # native ids MUST come from the target generator's own tokenizer (the worker re-tokenises and refuses a
         # mismatch); budget counting stays on the shared Qwen counter so selected evidence / skill text and therefore
         # the frozen messages stay identical across generators
@@ -163,7 +224,7 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     out.mkdir(parents=True)
     stage = dict(run_version=RUN.RUN_VERSION, provenance=provenance or {}, prev=[dict(path=str(p), sha256=C.file_sha(p))
                  for p in prev], generator=binding['label'], g_id=binding['g_id'], agent_config=asdict(cfg),
-                 agent_config_sha256=cfg.identity(), retrieval=retrieval, arms=len(arms), pending=len(rows),
+                 agent_config_sha256=cfg.identity(), config_inherited=inherited, retrieval=retrieval, arms=len(arms), pending=len(rows),
                  finished=len(finished), code_head=X.git('rev-parse', 'HEAD'), result_kind='mock' if mock else 'model',
                  situations=dict(Counter(f"{c.situation}|{c.meta.get('situation_basis')}" for c in ctxs.values())),
                  identity_bound=sum(bool(c.meta.get('identity_bound')) for c in ctxs.values()),
@@ -240,7 +301,8 @@ def main(argv=None):
     ap.add_argument('--skills-dir', help="A's sealed card texts (fit_skill6 skills/) as the library of B-side arms; with "
                                          "--b-arms only; the runtime skill scope is overridden (recorded)")
     ap.add_argument('--state-version', choices=('v1', 'v2'), default=None,
-                    help='state update/render semantics (default: v1 when continuing --prev stages, else v2)')
+                    help='state update/render semantics of a FRESH run (default v2); with --prev the frozen config of '
+                         'the continued run is inherited and a conflicting value is refused')
     a = ap.parse_args(argv)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
               embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final,
