@@ -13,7 +13,14 @@ existing NAA runner/ledger/guards) execute exactly the same path logic.
        plan only when something was added; final generation with the plan as short natural language.
 Write-back (in-process only): user + assistant turns appended to the hash-chained live history, re-read from disk
 (reload_check) before the next turn may read it; extracted claims / feedback / assistant action appended to the state
-log (rebuildable). Assistant suggestions are logged as suggested, never as done or accepted.
+log (rebuildable). Assistant suggestions are logged as suggested, never as done or accepted. Claims bound to NOW are
+re-bound to the stored user-turn record before they are logged (slowstate.rebind_turn_claims), so later turns can see
+them when that record is visible. Write-time slow state (slowstate.SlowState: none / teacher / model) is built
+offline by NACAgent.consolidate(), never inside a turn.
+Timing (live agent): routing wall time already contains a synchronous routing call, so it is counted once; host phases
+(routing, store/slow-state read, resources, each call, write-back) are measured on the host clock; first effective
+reply = host time until the final request is issued + the generator's first-token latency of the final call (text
+first token, not a voice response time).
 """
 from __future__ import annotations
 
@@ -31,6 +38,7 @@ from . import evidence as EV
 from . import render as RD
 from . import semantic as SEM
 from . import skills as K
+from . import slowstate as SL
 from . import state as S
 
 AGENT_VERSION = 'nac-agent-v1'
@@ -119,7 +127,9 @@ class Turn:
         self.forced_plan = False
         self.gate = None
         self.stage = 'resources'
+        self.host_calls = []
         self._resources()
+        self.resources_ns = time.perf_counter_ns() - self.t0
 
     # ------------------------------------------------------------------ deterministic resource stage
     def _resources(self):
@@ -320,6 +330,20 @@ class Turn:
                     first_effective_ms=round(first / 1e6, 3) if first is not None else None,
                     total_ms=round((route_ns + gen) / 1e6, 3))
 
+    def host_timing(self):
+        """Host clock, relative to the start of this turn (after routing). Calls are synchronous."""
+        fin = next((h for h in self.host_calls if h['kind'] == 'final'), None)
+        fcall = next((c for c in self.calls if c['kind'] == 'final'), None)
+        ttft = (fcall or {}).get('first_token_latency_ns')
+        ms = lambda x: round(x / 1e6, 3) if x is not None else None
+        return dict(resources_ms=ms(self.resources_ns),
+                    calls=[dict(kind=h['kind'], issue_ms=ms(h['issue_ns']), wall_ms=ms(h['wall_ns'])) for h in self.host_calls],
+                    pre_final_calls_wall_ms=ms(sum(h['wall_ns'] for h in self.host_calls if h['kind'] != 'final')),
+                    final_issue_ms=ms(fin['issue_ns']) if fin else None,
+                    final_ttft_ms=ms(ttft), final_ttft_source='generator' if ttft is not None else None,
+                    first_effective_ms=ms(fin['issue_ns'] + ttft) if fin and ttft is not None else None,
+                    reply_done_ms=ms(fin['issue_ns'] + fin['wall_ns']) if fin else None)
+
     def plan_row(self, route_features_sha=''):
         return B.plan_row(self.ctx.task_id, self.level,
                           memory_refs=[u.unit_id for u in self.units] + ([u.unit_id for u in self.extra.units]
@@ -352,7 +376,10 @@ def run_turn(ctx, level, generate, cfg=NACConfig()):
         req = t.next_request()
         if req is None:
             return t
-        t.feed(req['kind'], generate(req['messages'], kind=req['kind'], max_new_tokens=req['max_new_tokens']))
+        c0 = time.perf_counter_ns()
+        res = generate(req['messages'], kind=req['kind'], max_new_tokens=req['max_new_tokens'])
+        t.host_calls.append(dict(kind=req['kind'], issue_ns=c0 - t.t0, wall_ns=time.perf_counter_ns() - c0))
+        t.feed(req['kind'], res)
 
 
 # ------------------------------------------------------------------ live agent with write-back / reload
@@ -360,51 +387,95 @@ class NACAgent:
     """Multi-turn text agent. history: companion.History (hash-chained, file-backed); statelog: state.StateLog."""
 
     def __init__(self, history, generate, *, pool=None, library=None, scope=None, available_skill_ids=None,
-                 count_tokens, statelog=None, router=None, cfg=NACConfig(), recent_turns=2, meta=None, max_level='L2'):
+                 count_tokens, statelog=None, router=None, cfg=NACConfig(), recent_turns=2, meta=None, max_level='L2',
+                 slow=None):
         self.h, self.generate, self.pool, self.library = history, generate, pool, library
         self.scope, self.available, self.count = scope or {}, available_skill_ids, count_tokens
         self.statelog, self.router, self.cfg, self.recent_k = statelog, router, cfg, recent_turns
         self.meta, self.max_level = meta or dict(sessions={}, reported={}), max_level
+        self.slow = slow                        # slowstate.SlowState or None (= runtime claims only, as before)
+        if slow is not None and slow.owner_id != history.owner_id:
+            raise ValueError('slow state belongs to another owner')
+
+    def consolidate(self):
+        """Offline write-time annotation of every stored record without a current entry (after a session / between
+        sessions). Never called inside step(); its cost is reported here, not in any turn."""
+        if self.slow is None:
+            return dict(mode=None, calls=0)
+        units = list(self.h.store().units)
+        rows = self.slow.consolidate(units)
+        return dict(mode=self.slow.mode, calls=len(rows), units=sum(r['units'] for r in rows),
+                    claims=sum(r['claims'] for r in rows), cache_sha=self.slow.sha(), total=self.slow.offline_cost())
 
     def step(self, query, *, level=None, task_id=None):
         h = self.h
+        sv = self.cfg.state_version
         t_start = time.perf_counter_ns()
         recent = h.recent(self.recent_k)
         visible_live = max(len(h.turns) - (self.recent_k or 0), 0)
         store = h.store(visible_live) if (self.pool is not None) else None
-        cached = self.statelog.current()[0] if self.statelog else []
+        s0 = time.perf_counter_ns()
+        logged = self.statelog.current(version=sv)[0] if self.statelog else []
+        cached, prov = SL.slow_claims(self.slow, logged, list(h.store().units), version=sv)
+        state_read_ns = time.perf_counter_ns() - s0
+        meta = dict(self.meta, visible_ids=list((self.meta or {}).get('visible_ids', []))
+                    + [h.live_id(i) for i in range(visible_live, len(h.turns))])   # recent turns are in the dialogue
         ctx = Context(task_id=task_id or f'{h.owner_id}:turn{len(h.turns) // 2}', owner_id=h.owner_id, query=query,
                       recent=recent, situation=h.situation, count_tokens=self.count, store=store, pool=self.pool,
-                      meta=self.meta, library=self.library, scope=self.scope,
+                      meta=meta, library=self.library, scope=self.scope,
                       available_skill_ids=self.available, cached_claims=cached, max_level=self.max_level,
                       dialogue_situation=I.SAME_AGENT)   # live turns are bound to this agent by its own log
         route = dict(policy='fixed', level=level) if level else None
-        route_ns, control_calls = 0, 0
+        route_ns, route_call_ns, control_calls = 0, None, 0
         if level is None:
             if self.router is None:
                 raise ValueError('no level and no router')
             r0 = time.perf_counter_ns()
             route = self.router(ctx)
-            route_ns = time.perf_counter_ns() - r0 + (route.get('call') or {}).get('generation_ns', 0)
+            route_ns = time.perf_counter_ns() - r0       # host wall; a synchronous routing call is already inside it
+            route_call_ns = (route.get('call') or {}).get('generation_ns')
             control_calls = 1 if route.get('call') else 0
             level = route['level']
         turn = run_turn(ctx, level, self.generate, self.cfg)
+        t_reply = time.perf_counter_ns()
         u = h.add('user', query)
         a = h.add('assistant', turn.reply, level=turn.level)
         reload = (CMP.reload_check(h.path, owner_id=h.owner_id, base=h.base, expect_head=h.head(), new_turns=[u, a],
                                    source_family=h.source_family, live_id=h.live_id) if h.path else None)
+        written = None
         if self.statelog is not None:
-            if turn.new_claims:
-                self.statelog.add('claims', turn=a['turn_sha256'], claims=turn.new_claims)
-            for fb in (turn.extract_receipt or {}).get('feedback', []):
-                self.statelog.add('feedback', turn=u['turn_sha256'], **fb)
+            live = {x.unit_id: x for x in h.live_units()}
+            uu = live[h.live_id(u['index'])]
+            prev = u['index'] - 1
+            target = live[h.live_id(prev)] if prev >= 0 and h.turns[prev]['role'] == 'assistant' else None
+            claims, written = SL.rebind_turn_claims(turn.new_claims, uu)
+            fbs = (turn.extract_receipt or {}).get('feedback', [])
+            reactions = [r for r in (SL.reaction_from_feedback(fb, uu, target) for fb in fbs) if r]
+            written = dict(written, reactions=len(reactions), feedback_not_reaction=len(fbs) - len(reactions))
+            if claims or reactions:
+                self.statelog.add('claims', turn=a['turn_sha256'], claims=claims + reactions,
+                                  bound_turn=u['turn_sha256'], binding=SL.SLOW_VERSION)
+            for fb in fbs:
+                self.statelog.add('feedback', turn=u['turn_sha256'], feedback_kind=fb['kind'],      # stays NOW-only
+                                  **{k: v for k, v in fb.items() if k != 'kind'})
             self.statelog.add('assistant_action', **S.assistant_action_record(
                 a['turn_sha256'], turn.level, [m for m, _ in (turn.plan or {}).get('do', [])],
                 [turn.skill['skill_id']] if turn.skill else []))
-        total = time.perf_counter_ns() - t_start
+        t_end = time.perf_counter_ns()
+        ht = turn.host_timing()
+        pre_turn = (turn.t0 - t_start) / 1e6
+        ms = lambda x: round(x / 1e6, 3)
+        host = dict(route_wall_ms=ms(route_ns), route_call_generation_ms=ms(route_call_ns) if route_call_ns else None,
+                    state_read_ms=ms(state_read_ns), pre_turn_ms=round(pre_turn, 3), turn=ht,
+                    first_effective_ms=round(pre_turn + ht['first_effective_ms'], 3)
+                    if ht['first_effective_ms'] is not None else None,
+                    reply_done_ms=ms(t_reply - t_start), writeback_ms=ms(t_end - t_reply), total_wall_ms=ms(t_end - t_start),
+                    scope='host clock from step() entry; first_effective = final request issued + generator first-token '
+                          'latency (text, not voice); route_call_generation_ms is inside route_wall_ms, not added')
         trace = dict(turn.trace(), route=route, cost=turn.cost(control_calls=control_calls, route_ns=route_ns),
-                     wall_ms=round(total / 1e6, 3), reload=reload, history_head=h.head(),
-                     plan_row=turn.plan_row(), followup_ready=reload is not None or h.path is None)
+                     host_timing=host, wall_ms=round((t_end - t_start) / 1e6, 3), reload=reload, history_head=h.head(),
+                     plan_row=turn.plan_row(), followup_ready=reload is not None or h.path is None,
+                     slow_state=dict(prov, cache_sha=self.slow.sha() if self.slow else None, written=written))
         return dict(reply=turn.reply, trace=trace)
 
 
@@ -444,6 +515,14 @@ class MockGenerator:
             text = 'GOAL: ' + ' '.join(query.split()[:8])
         elif kind == 'route':
             text = 'L1M' if any(w in query.lower() for w in ('last time', 'remember', 'before', '上次')) else 'L0'
+        elif kind == 'annotate':          # write-time notes: one claim per current-user record, quoted from it
+            out = []
+            for lab, head, body in recs:
+                w = body.split()
+                if 'current user' in head and len(w) >= 3:
+                    q = ' '.join(w[:3])
+                    out.append(f'CLAIM: user | event: said | {q} | report | topic | active | {lab} "{q}"')
+            text = '\n'.join(out[:8]) or 'NOTE: none'
         else:
             text = f'MOCK reply ({len(recs)} records seen): ' + ' '.join(query.split()[:10])
         n_in = sum(len(m['content'].split()) for m in messages)

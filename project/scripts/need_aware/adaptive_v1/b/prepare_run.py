@@ -21,6 +21,7 @@ import _common as X
 from _common import AG, C
 from metacom_pm.need_aware.adaptive_v1 import apkg as AP
 from metacom_pm.need_aware.adaptive_v1 import run as RUN
+from metacom_pm.need_aware.adaptive_v1 import slowstate as SL
 
 # Measured on this server (HF worker, A6000, greedy, Qwen3.5-9B bf16): D1K 104 calls 1,406.9 s (13.5 s/call, ~8k inputs,
 # max_new 1024); GUIDANCE H0-H2 143 calls 1,877.7 s (13.1 s/call); open-reply decode ~21 tok/s.
@@ -47,9 +48,59 @@ def load_status(paths):
     return out
 
 
+def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mock, adapter_identity,
+                        extra_kinds=(), scope='NAC v1 stage: pending calls of replayed turns'):
+    """Pending calls -> requests.private.jsonl + MANIFEST.json (authorized=false) + budget fields in `stage`."""
+    from metacom_pm.need_aware.runtime import models as M
+    from metacom_pm.need_aware.runtime import requests as Q
+    from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
+    from metacom_pm.need_aware.runtime.budget import default_caps
+    dedupe = Q.deduplicate(rows)
+    C.write_jsonl(out / 'requests.private.jsonl', rows)
+    index = [{k: r.get(k) for k in ('logical_id', 'task_id', 'arm', 'model_label', 'request_sha256', 'status')}
+             | ({'duplicate_of': r['duplicate_of']} if 'duplicate_of' in r else {}) for r in rows]
+    caps = default_caps(dedupe['physical_unique'], gpu_seconds=gpu_seconds)
+    caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
+    variants = {k: X.decode_for(binding)(k, n) for k, n in (('final', cfg.final_max_new_tokens),
+                ('plan', cfg.plan_max_new_tokens), ('review', cfg.review_max_new_tokens),
+                ('route', cfg.route_max_new_tokens), *extra_kinds)}
+    if mock:
+        checkpoints, runtime = {}, {}
+    else:
+        import naa_agent as NA
+        ck = NA.checkpoint_headers(spec)
+        if binding.get('adapter'):
+            ident = json.loads(Path(adapter_identity).read_text())
+            ck = dict(ck, adapter=dict(path=ident['adapter_path'], sha256=ident['adapter_sha256'],
+                                       config_sha256=ident['adapter_config_sha256']))
+        checkpoints, runtime = {binding['label']: ck}, NA.runtime_pins()
+    manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
+                    scope=scope, nac_stage=stage,
+                    model_order=[binding['label']], bindings={binding['label']: binding}, checkpoints=checkpoints,
+                    runtime=runtime, caps=caps, counts=dedupe, decode=variants,
+                    requests_file='requests.private.jsonl', requests_sha256=C.file_sha(out / 'requests.private.jsonl'),
+                    requests=index)
+    manifest['scope_sha256'] = C.sha({k: manifest[k] for k in ('requests_sha256', 'model_order', 'caps')})
+    X.jdump(out / 'MANIFEST.json', manifest)
+    ready = [r for r in rows if r['status'] == 'ready' and 'duplicate_of' not in r]
+    ins = [len(r['input_ids']) for r in ready]
+    worst = sum(len(r['input_ids']) / PREFILL_TOK_S + r['decode']['max_new_tokens'] / DECODE_TOK_S for r in ready)
+    stage.update(manifest_sha256=manifest_sha256(manifest), counts=dedupe,
+                 by_arm_kind=dict(Counter(r['arm'] for r in rows)),
+                 native_input_tokens=dict(total=sum(ins), p50=statistics.median(ins) if ins else None,
+                                          p95=sorted(ins)[int(.95 * (len(ins) - 1))] if ins else None,
+                                          max=max(ins) if ins else None),
+                 capacity_exceeded=sum(r['status'] != 'ready' for r in rows),
+                 budget=dict(physical_calls=len(ready), expected_s=round(EXPECTED_CALL_S * len(ready)),
+                             worst_s=round(worst), proposed_cap_s=gpu_seconds,
+                             basis='expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = '
+                                   'prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only'),
+                 status='READY_NOT_APPROVED')
+
+
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
                 retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
-                identity=None, final=False, state_version=None):
+                identity=None, final=False, state_version=None, slow_dir=None):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
@@ -83,9 +134,21 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     prev_status = load_status(prev)
     from metacom_pm.need_aware.runtime import models as M
     rows, finished, unfinished = [], [], []
+    slows = {}
     for spec_row in arms:
         ctx = ctxs[spec_row['task_id']]
         ctx.forced = RUN.forced_for(spec_row)
+        mode = spec_row.get('slow')
+        if mode in ('teacher', 'model'):        # write-time notes of this owner's stored records (built offline)
+            if slow_dir is None:
+                raise SystemExit('an arm reads slow state but no --slow-cache was given')
+            if (ctx.owner_id, mode) not in slows:
+                slows[(ctx.owner_id, mode)] = SL.SlowState.open(SL.cache_path(slow_dir, ctx.owner_id, mode),
+                                                               ctx.owner_id, mode)
+            ctx.cached_claims = SL.slow_claims(slows[(ctx.owner_id, mode)], [], list(ctx.store.units),
+                                               version=cfg.state_version)[0]
+        else:
+            ctx.cached_claims = []
         turn, req, cid = RUN.replay(ctx, spec_row, prev_out, cfg)
         if req is None:
             finished.append((spec_row, turn)); continue
@@ -101,51 +164,13 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
                  situations=dict(Counter(f"{c.situation}|{c.meta.get('situation_basis')}" for c in ctxs.values())),
                  identity_bound=sum(bool(c.meta.get('identity_bound')) for c in ctxs.values()),
                  visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())))
+    if slows:
+        stage['slow_caches'] = {f'{o}|{m}': dict(sha=v.sha(), annotator_id=v.cache.annotator_id,
+                                                 offline=v.offline_cost()) for (o, m), v in sorted(slows.items())}
+        stage['arms_by_slow'] = dict(Counter(r.get('slow') or 'none' for r in arms))
     if rows and not final:
-        from metacom_pm.need_aware.runtime import requests as Q
-        from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
-        from metacom_pm.need_aware.runtime.budget import default_caps
-        dedupe = Q.deduplicate(rows)
-        C.write_jsonl(out / 'requests.private.jsonl', rows)
-        index = [{k: r.get(k) for k in ('logical_id', 'task_id', 'arm', 'model_label', 'request_sha256', 'status')}
-                 | ({'duplicate_of': r['duplicate_of']} if 'duplicate_of' in r else {}) for r in rows]
-        caps = default_caps(dedupe['physical_unique'], gpu_seconds=gpu_seconds)
-        caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
-        variants = {k: X.decode_for(binding)(k, n) for k, n in (('final', cfg.final_max_new_tokens),
-                    ('plan', cfg.plan_max_new_tokens), ('review', cfg.review_max_new_tokens),
-                    ('route', cfg.route_max_new_tokens))}
-        if mock:
-            checkpoints, runtime = {}, {}
-        else:
-            import naa_agent as NA
-            ck = NA.checkpoint_headers(spec)
-            if binding.get('adapter'):
-                ident = json.loads(Path(adapter_identity).read_text())
-                ck = dict(ck, adapter=dict(path=ident['adapter_path'], sha256=ident['adapter_sha256'],
-                                           config_sha256=ident['adapter_config_sha256']))
-            checkpoints, runtime = {binding['label']: ck}, NA.runtime_pins()
-        manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
-                        scope='NAC v1 stage: pending calls of replayed turns', nac_stage=stage,
-                        model_order=[binding['label']], bindings={binding['label']: binding}, checkpoints=checkpoints,
-                        runtime=runtime, caps=caps, counts=dedupe, decode=variants,
-                        requests_file='requests.private.jsonl', requests_sha256=C.file_sha(out / 'requests.private.jsonl'),
-                        requests=index)
-        manifest['scope_sha256'] = C.sha({k: manifest[k] for k in ('requests_sha256', 'model_order', 'caps')})
-        X.jdump(out / 'MANIFEST.json', manifest)
-        ready = [r for r in rows if r['status'] == 'ready' and 'duplicate_of' not in r]
-        ins = [len(r['input_ids']) for r in ready]
-        worst = sum(len(r['input_ids']) / PREFILL_TOK_S + r['decode']['max_new_tokens'] / DECODE_TOK_S for r in ready)
-        stage.update(manifest_sha256=manifest_sha256(manifest), counts=dedupe,
-                     by_arm_kind=dict(Counter(r['arm'] for r in rows)),
-                     native_input_tokens=dict(total=sum(ins), p50=statistics.median(ins) if ins else None,
-                                              p95=sorted(ins)[int(.95 * (len(ins) - 1))] if ins else None,
-                                              max=max(ins) if ins else None),
-                     capacity_exceeded=sum(r['status'] != 'ready' for r in rows),
-                     budget=dict(physical_calls=len(ready), expected_s=round(EXPECTED_CALL_S * len(ready)),
-                                 worst_s=round(worst), proposed_cap_s=gpu_seconds,
-                                 basis='expected = 13.5 s/call measured (D1K/GUIDANCE G0, HF worker A6000); worst = '
-                                       'prefill/5000 + max_new/21 tok/s per call; one load ~60 s; proposal only'),
-                     status='READY_NOT_APPROVED')
+        write_request_stage(out, rows, stage, binding=binding, spec=spec, cfg=cfg, gpu_seconds=gpu_seconds, mock=mock,
+                            adapter_identity=adapter_identity)
     else:
         kinds = {r.get('result_kind') for r in prev_out.values()}
         if len(kinds) > 1:
@@ -202,13 +227,18 @@ def main(argv=None):
     ap.add_argument('--blind-seed', type=int, default=20261207)
     ap.add_argument('--a-identity', help="A host source identity package (for_b_source_identity_*); required for A runtime")
     ap.add_argument('--final', action='store_true', help='export every slot now (pending calls keep their run status)')
+    ap.add_argument('--b-arms', help="B arms jsonl (task_id/arm/level/generator[/slow]) over --a-runtime: B-side "
+                                     "engineering replay arms, never A's evaluation arms")
+    ap.add_argument('--slow-cache', help='directory of per-owner slow-state files (slow_replay.py ingest)')
     ap.add_argument('--state-version', choices=('v1', 'v2'), default=None,
                     help='state update/render semantics (default: v1 when continuing --prev stages, else v2)')
     a = ap.parse_args(argv)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
               embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final,
-              state_version=a.state_version)
-    if a.a_requests:
+              state_version=a.state_version, slow_dir=a.slow_cache)
+    if a.a_requests and a.b_arms:
+        raise SystemExit('--a-requests and --b-arms are separate experiments')
+    if a.a_requests or a.b_arms:
         if not a.a_identity:
             raise SystemExit('A runtime histories declare no dataset: --a-identity (host source identity) is required')
         ident = AP.source_identity(a.a_identity)
@@ -216,7 +246,15 @@ def main(argv=None):
               if a.attribution else AP.runtime(a.a_runtime, ident))
         kw['identity'] = rt['identity']
         arms, reqs = [], []
-        for path in a.a_requests:
+        if a.b_arms:
+            arms = [RUN.parse_arm(r) for r in C.read_jsonl(a.b_arms)]
+            unknown = {r['task_id'] for r in arms} - set(rt['tasks'])
+            if unknown:
+                raise SystemExit('B arms name tasks outside the runtime package: ' + ','.join(sorted(unknown)[:3]))
+            for r in arms:
+                r.setdefault('logical_id', RUN.logical(r['task_id'], r['arm'], r['generator']))
+            reqs.append(dict(b_arms=str(a.b_arms), sha256=C.file_sha(a.b_arms), rows=len(arms)))
+        for path in a.a_requests or []:
             req = AP.requests(path)
             kept = [r for r in req['rows'] if r['arm'] not in a.exclude_arms]
             reqs.append(dict(path=str(path), manifest_sha256=req['manifest_sha256'], rows=len(req['rows']),
@@ -226,7 +264,7 @@ def main(argv=None):
         if len({r['logical_id'] for r in arms}) != len(arms):
             raise SystemExit('logical ids repeat across request packages')
         lib = rt.get('library')
-        prov = dict(a_requests=reqs, a_runtime=str(a.a_runtime), a_runtime_manifest_sha256=rt['manifest_sha256'],
+        prov = dict(**({'b_arms': reqs} if a.b_arms else {'a_requests': reqs}), a_runtime=str(a.a_runtime), a_runtime_manifest_sha256=rt['manifest_sha256'],
                     a_identity=str(a.a_identity), a_identity_manifest_sha256=rt['identity_manifest_sha256'],
                     arms=dict(Counter(r['arm'] for r in arms)), tasks=len({r['task_id'] for r in arms}))
         materialize(arms, rt['tasks'], rt['root'], lambda tid: lib, a.out, provenance=prov, **kw)

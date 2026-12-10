@@ -25,7 +25,7 @@ from . import contracts as C
 
 RUN_VERSION = 'nac-run-v1'
 ARM_REQUIRED = ('task_id', 'arm', 'level', 'generator')
-ARM_OPTIONAL = ('forced', 'logical_id')
+ARM_OPTIONAL = ('forced', 'logical_id', 'slow')     # slow: none | teacher | model (slowstate.SLOW_MODES)
 KINDS = ('route', 'plan', 'review', 'final')
 NAC_TRAIN_APPROVAL = 'nac-train-approval-v1'
 
@@ -38,6 +38,8 @@ def parse_arm(row):
         C._str(row[k], 'arm.' + k)
     fz = row.get('forced') or {}
     C.allow(fz, (), ('evidence_ids', 'skill_id', 'state', 'plan'), 'arm.forced')
+    if row.get('slow') is not None and row['slow'] not in ('none', 'teacher', 'model'):
+        raise C.ContractError('arm.slow')
     return row
 
 
