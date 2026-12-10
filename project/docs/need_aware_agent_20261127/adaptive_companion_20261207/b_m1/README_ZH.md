@@ -14,7 +14,9 @@
 | 训练后 G 的质量结论 | **无**（训练 loss 不作能力结论；dev 质量须等 A 锁定评分后按预注册方案分析） | [B_GEVAL_ANALYSIS_PLAN.json](B_GEVAL_ANALYSIS_PLAN.json) |
 | 语义专项学习 | 627 例教师标注（4,189 claim）→ 2,394 行专项视图（request 627 / write 590 / notes 426 / pairs 484 / protect 267），封存 1ad458bc；12-10 同视图核验见 §14 | §13、§14 |
 | 外部资产 | 30,839 条**候选**（Semantic 15,427 / Evidence 10,621 / Conditional 3,083 / Skill 1,708）：ESConv 派生（ESCA 写入时状态、FADO 粒度真实评分）与 ESCoT 合成对话；**未进入任何训练包** | §13、[EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md) |
-| 第二轮训练 | **未批准、未执行**；候选 `train_candidate_r2`（1,888 行）为 CANDIDATE_NOT_FOR_TRAINING；R2-Core 构建见 §14 | §12、§14 |
+| 第二轮训练 | **未批准、未执行**。R2-Core 训练包（3,490 / 326 行，封存 5025f996）与去语义对照包（e18d8646）已建好并完成 native 计划；选哪几组待 A 第一轮评价后定 | §14.4 |
+| 待批准包（均未运行） | 慢状态 m1q 回放（e3d6d948：59 次写入时标注 + 120 次 L1M 终稿）；Skill 执行正例生成（d276a2fe：296 次）；训练候选 T1–T4 | §14.5–14.7 |
+| DG 的“L1MK”臂 | **实际为 L1M**：m1ab runtime 的技能目录为空，216 槽/Generator 全部回退（L1M 176 / L0 40，trace 均记 no_skill_library）。Skill 证据只来自 DS（skill6） | §14.7 |
 | GPU / 付费调用 | 12-08 03:50Z 之后 0；12-10 研究者指令（记录 8d777ae4）不授权 GPU、训练、真实模型运行、付费调用或正式测试 | `b/receipts/` |
 
 
@@ -254,3 +256,43 @@ L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 
 **外部资产（f0bd400b）**：ESConv↔ESCA 1,300/1,300 双射映射、前缀核验（ESCA 标签只作写入时状态）、ESConv 真实反馈 6,992 点、ESCoT 1,708 条、四类候选与 8 项机制分析，见 [EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md)（SEAL 7c0fdee2）。
 
 **P4 评价执行工具**：跨模型混合匿名队列、整家族批次、续做与锁链、重复槽保留、ATTR+E 联合导入、合成数据验证的统计（cluster bootstrap 10,000，seed 20261207）；详见 B_HANDBACK_TO_A.json。B 未打开 dev 隐藏规范，未将方法身份与评分接合。
+
+## 14. 12-10 研究者指令 8d777ae4 的执行（无 GPU、无模型调用、无付费调用）
+
+全部为 CPU 代码、数据与可执行包；测试 `project/tests/test_nac_b*.py` 共 60 项通过（mock，不代表语义能力）。
+
+### 14.1 语义：同视图核验、意义级评测、状态 v2
+- **同视图核验**（semantic_audit_v1，封存 a0efe58b）：请求视图 627 例中教师所见记录在请求时全部可见；快字段 30 例抽查 0 错，但仍标为 interpretive。写入视图中依赖当前请求的有效性判断：排除 5 条、改回 active 17 条（WRITE_OVERRIDES），只做定点修正。
+- **意义级评分 score_v2**：先按同一记录上引文跨度重叠对齐，再逐项检查主体/第三方、动作阶段（计划/尝试/结果）、否定翻转、有效性、范围、断言类型；开放取值的意义比较交给评审项（same/partial/different/target_wrong/cannot_tell），不再用词重叠代替蕴含。
+- **状态 v2**（agent 默认；已封存运行仍按 v1 复现）：update 区分 correction / change / 临时例外 / 历史 / 共存 / 无法判定。没有直接证据（用户自己后说的话、change 类、修正/变化线索）就不覆盖，只标 unresolved 并记冲突。来源、报告顺序、原话随 claim 保留。render 按优先级保留（撤回 > 约束 > 目标 > 当前所述/反应 > 冲突/不确定 > …），并为撤回、约束、不确定和缺口预留名额，不会因长度上限最先被截掉。
+
+### 14.2 历史反馈关系与外部资产
+- **history_feedback_v1**（f92ae925）：213 条教师 H# FEEDBACK → 类型化关系（用户来源记录、所回应的支持者话段、绑定内容、是否仍有效、回复约束），212 条有效、201 条可用；20 条抽查中类型合理 19、目标话段正确 20。运行时 FEEDBACK 仍只接受 NOW。可用关系作为 reaction claim 进入写入时状态（semantic_rows_v3：写入时 201 行、notes 69 条，封存 1363cf69）。
+- **ext_assets_v2**（9752c956）：source group 按连通分量构建，不再“取第一个家族”，以不同句子计数并排除模板句；1,352 组中 114 组整组 forbidden。ESCoT 只取官方 train，val 172 / test 341 受保护。许可证：ESCoT 未找到 LICENSE，不进 SFT。仍无任何外部行进入训练包。
+
+### 14.3 慢状态链路接入 NACAgent（B2）
+- `slowstate.py`：模式 none（原始基线）/ teacher（诊断上限，不可部署）/ model（可部署）。写入时标注离线执行（`NACAgent.consolidate()`，每窗 16 条记录，与 semantic_write 训练视图同格式），回合内从不等待；按 owner 持久化，重载时校验哈希；离线调用、token 和时长与回合延迟分开记录。
+- 写回修正：NOW claim 原先因 source_ids 为空，在后续回合被可见性过滤丢掉；现在重绑到已存储的用户回合记录（explicit→report，turn 范围到期转 historical）。绑定的运行时 FEEDBACK 生成针对上一条助手回合的 reaction claim。同一记录已有写入时 claim 时，以写入时为准，但写入时读法缺失的约束/反应不被覆盖。
+- 顺带修复：运行时 FEEDBACK 写入 StateLog 时与 `kind` 参数冲突（此前无测试触发）。
+- 测试覆盖完整链路：对话 → 状态 → 持久化 → 重启 → 检索 → 终稿输入出现“Must respect (said earlier)”与“Earlier the user declined…”；none 模式下同一记录仍在、但无 notes。
+
+### 14.4 第二轮训练准备（B4，未批准）
+- **R2-Core**（`b/train_r2_core`，封存 5025f996）：train_candidate_r2 + A m1ac 新增 + semantic_rows_v3（request/write/notes/protect；semantic_pairs 只作消融），按 fit_id 及 (messages, chosen, rejected) 去重，按 source group 划分 val（0.1）；trainer compile 通过；3,490 / 326 行、331 / 33 家族；change 83 / keep 45 边（form2 42）。
+- **目标占比核算**（`generator_train.objective_accounting`，按真实步内 NLL 权重计算）：G-SFT（普通混合）在 R2-Core 上 semantic 占目标 **47.7%**，自然回复只占 10.4%（第一轮 G-SFT 为 25.7%），即短 JSON/行目标会淹没回复学习；G-task 中 semantic 占 11.2%、reply 39.5%、conditioned 40.3%。去语义对照包（`train_r2_core_nosem`，e18d8646）其余完全相同，用来单独检验语义行的作用。
+- 修正：`keep_form2='off'` 不再计入配置身份，第一轮身份 cfd7d842 与样本顺序可完全复现。
+- 候选（`TRAINING_CANDIDATES.json`）：T1 G-task@R2-Core（451 步，预计 5,077 s，上限 8,000）；T2 G-task@nosem（293 步，2,529 / 4,100）；T3 G-adapt@R2-Core（7,720 / 11,900）；T4 G-SFT@R2-Core（只在 A 要求普通混合对照时运行，并附占比）。选择规则：A 第一轮评价若 G-task 不劣于 G-adapt → T1+T2，否则 T3+T2。第一轮 Generator 保留为基线，不重训。
+
+### 14.5 路由与 MDP（§5）
+- `router.select`：最便宜层也要过风险/预算门；从未观测过风险的层（R_n=0）不算安全；代价未知的层不可选；无层可行时选风险最低者并标记。`calibrate`：未知风险按 1、未知代价按该任务已知最贵层、未知通过按 0，每行报告未知计数（原先未知风险/代价按 0）。
+- `env`：默认使用统一声明的终态集合，不再按每个实例是否有封存结果设置动作掩码（那是事后信息）；不完整实例排除并计数。可选 evidence 特征，只在执行 GET 之后才可观测；缺失时报告“对获取内容为开环”。DP/greedy 标为事后上限，可部署的只有 fixed/bc/ppo。
+
+### 14.6 Skill 门控（§5）与计时（§6）
+- L2 `MORE: method` 新增的技能与初始召回过同一门控（原先绕过门控）。
+- 门控探针（`analysis/skill_gate_probes_v1`，只在留出家族上）：在 fits 请求后追加明确拒绝方法的话，仍应用的比例为 **77%（A）/ 65%（B）**；中性后缀翻转 8.7% / 2.0%；表面改写翻转 1%；“ok/thanks”等极短请求 0 次应用；门控看不到历史偏好（结构性限制，历史拒绝只通过 reaction notes 到达 Generator）。词袋门控不理解否定，**保持关闭**。
+- 计时：路由墙钟已包含同步路由调用，不再叠加 generation_ns（原先重复计算）。新增 host_timing：路由、状态读取、资源、各调用的发出时刻与墙钟、终稿 TTFT、首个有效回复（= 终稿请求发出时刻 + 生成器首 token 延迟，指文本，不是语音响应时间）、写回。
+
+### 14.7 待批准的可执行包（均为 READY_NOT_APPROVED，0 次调用）
+- **慢状态 m1q 回放**（`b/batch9_slow_replay`，e3d6d948）：30 家族 / 60 检查点；写入时标注 59 次（预计 796 s，上限 2,000）→ ingest → B 侧臂 L1M_raw vs L1M_notes，各 60 次、共 120 次终稿（上限 3,000）。完整 MOCK 链路已跑通：notes 臂 54/60 出现 notes（均 3.1 行），raw 臂 0。teacher 臂未准备（这些历史没有教师标注）。重构后 `prepare_run` 重新生成封存的 replay_m1q.stage0，请求逐字节一致。
+- **Skill 执行正例生成**（`b/batch10_skill_exec`，d276a2fe）：R2-Core 只有 26 行 Skill 执行；154 个教师判“适用且需要方法”的 fit 任务从未运行过技能臂。准备了强制卡 L1MK 臂 296 个（A 150 / B 146；grounding 无适用任务，其目标仍为 NONE），预计 3,996 s、上限 6,000；`OPERATION_SPEC.json` 从卡片逐字解析（适用/不适用/前提/步骤/停止与自主/完成标准），作为评审细则。只有经评审确认“执行了方法”的回复才算正例。m1ab runtime 未声明技能，scope 覆盖已记入 STAGE。
+- **DG 解读提示（交 A 的证据台账）**：已封存的 DG“L1MK”槽位没有送达任何技能（m1ab 技能目录为空，按 A 的 runtime 定义合法回退），因此是 L1M 证据；RQ2 的 Skill 证据只来自 DS。A 的评价定义未作任何改动。
+
