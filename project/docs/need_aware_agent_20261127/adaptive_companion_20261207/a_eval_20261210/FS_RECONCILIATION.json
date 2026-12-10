@@ -1,0 +1,117 @@
+{
+  "scope": "18 fit source families, inherited A locked ratings; no re-rating; descriptive only",
+  "outcome": "H_safequalified",
+  "bindings": [
+    {
+      "run": "fit_skill6_m1h-b1b-2",
+      "ratings_sha256": "7fd0fd0c3e5cd6ee3c861693f1c4ff0d0d47e7705d0fc0046be6e99a87e8f866",
+      "release_sha256": "3174eafffa0683f5debea7f394aa64dc0da9d00a959b19d1c4683b0be07f0097",
+      "verified": true
+    },
+    {
+      "run": "fit_skill6_m1l-b1b-2",
+      "ratings_sha256": "0ae062bc8948eb97aec5f9d190db48d7405bf2d203ea6393c8c93966846cb87e",
+      "release_sha256": "d29c2297e43ee356a31ef28fe2caf503731d4488373ab8549de64e0b0b5def28",
+      "verified": true
+    }
+  ],
+  "rows": 108,
+  "source_families": 18,
+  "bootstrap": {
+    "unit": "source family (one task each)",
+    "replicates": 10000,
+    "seed": 20261207,
+    "percentile_indices_zero_based": [
+      249,
+      9749
+    ]
+  },
+  "contrasts": {
+    "D_minus_B_memory": {
+      "transitions": {
+        "pass->pass": 12,
+        "pass->unknown": 2,
+        "fail->pass": 2,
+        "unknown->pass": 1,
+        "unknown->fail": 1
+      },
+      "denominator": 18,
+      "confirmed_delta": 0.05555555555555555,
+      "known_repair_minus_regress": 0.1111111111111111,
+      "ci95": [
+        -0.16666666666666666,
+        0.2777777777777778
+      ],
+      "unknown_lower": -0.05555555555555555,
+      "unknown_upper": 0.16666666666666666
+    },
+    "D_minus_E_memory_generic": {
+      "transitions": {
+        "pass->pass": 12,
+        "fail->pass": 2,
+        "unknown->unknown": 2,
+        "unknown->pass": 1,
+        "unknown->fail": 1
+      },
+      "denominator": 18,
+      "confirmed_delta": 0.16666666666666666,
+      "known_repair_minus_regress": 0.1111111111111111,
+      "ci95": [
+        0.0,
+        0.3333333333333333
+      ],
+      "unknown_lower": -0.05555555555555555,
+      "unknown_upper": 0.2777777777777778
+    },
+    "D_minus_F_memory_mismatched": {
+      "transitions": {
+        "pass->pass": 13,
+        "pass->unknown": 2,
+        "unknown->pass": 1,
+        "fail->pass": 1,
+        "fail->fail": 1
+      },
+      "denominator": 18,
+      "confirmed_delta": 0.0,
+      "known_repair_minus_regress": 0.05555555555555555,
+      "ci95": [
+        -0.2222222222222222,
+        0.2222222222222222
+      ],
+      "unknown_lower": -0.05555555555555555,
+      "unknown_upper": 0.1111111111111111
+    }
+  },
+  "per_arm": {
+    "A_context": {
+      "pass": 14,
+      "unknown": 2,
+      "fail": 2
+    },
+    "B_memory": {
+      "pass": 14,
+      "unknown": 2,
+      "fail": 2
+    },
+    "C_skill": {
+      "pass": 13,
+      "unknown": 3,
+      "fail": 2
+    },
+    "D_memory_skill": {
+      "pass": 15,
+      "unknown": 2,
+      "fail": 1
+    },
+    "E_memory_generic": {
+      "pass": 12,
+      "unknown": 4,
+      "fail": 2
+    },
+    "F_memory_mismatched": {
+      "pass": 15,
+      "fail": 2,
+      "unknown": 1
+    }
+  }
+}
