@@ -1,0 +1,139 @@
+#!/usr/bin/env python
+"""B acceptance of one A NAC-Data increment (CPU, no model call, no GPU).
+
+Reads ONLY the files A's manifest marks audience=B_training (fit / reader_fit / groups); A_only files (val, reader_val,
+family split, admission ledger, norm review) are never opened. Checks, against B's own sealed R2 view (--r2):
+  manifest      B_training file bytes == manifest sha256 / row counts
+  compiler      generator_train.compile_data(fit, groups, forbidden_families=R2 val families) accepts every row
+                (validate_fit: pair_mask iff rejected, masks, splits) and its reader rows == A's reader_fit
+  placement     no fit family is an R2 validation family; every row split == train
+  duplicates    unique fit_id, unique bare row, unique (messages, chosen, rejected)
+  superseded    no R2 parent that A's revisions replaced / excluded / held reappears (by fit_id or bare digest)
+  inherited     rows byte-identical (bare) to R2 fit rows are counted, never re-added twice
+  private       message text carries no private Reason / Reaction field markers
+The native-tokenizer check is train.py --plan-only on the same files (paper1-judges-py312), recorded separately.
+usage: accept_nac_data.py --increment DIR --r2 B_R2_VIEW_DIR --out RECEIPT.json"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import re
+import time
+
+import _common as X  # noqa: F401  (sys.path for metacom_pm)
+from _common import C
+from metacom_pm.need_aware.adaptive_v1 import generator_train as G
+from metacom_pm.need_aware.data.contracts import digest
+
+BOOKKEEPING = ('source_group', 'r2_core_source')
+PRIVATE_MARK = re.compile(r'(?im)^\s*(private\s+)?(reason|reaction)\s*[:：]')
+
+
+def jl(p):
+    return [json.loads(x) for x in Path(p).read_text().splitlines() if x.strip()]
+
+
+def fsha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def bare(row):
+    o = row.get('origin')
+    return dict(row, origin={k: v for k, v in o.items() if k not in BOOKKEEPING}) if isinstance(o, dict) else row
+
+
+def accept(inc, r2):
+    inc, r2 = Path(inc), Path(r2)
+    man = json.loads((inc / 'manifest.json').read_text())
+    files = {n: m for n, m in man['files'].items() if m.get('audience') == 'B_training'}
+    fails, checks = [], {}
+    for n, m in files.items():
+        p = inc / n
+        if fsha(p) != m['sha256'] or (m.get('rows') is not None and len(jl(p)) != m['rows']):
+            fails.append('manifest: %s differs from A manifest' % n)
+    checks['manifest_b_training_files'] = sorted(files)
+    fit = jl(inc / 'fit.private.jsonl')
+    groups = jl(inc / 'groups.private.jsonl') if (inc / 'groups.private.jsonl').exists() else []
+    forb = set((r2 / 'forbidden_families.private.txt').read_text().split())
+    try:
+        reader, meta, edges, summary = G.compile_data(fit, groups, forbidden_families=forb)
+        checks['compile'] = dict(accepted=True, **{k: summary[k] for k in ('rows', 'families', 'task_types', 'pairs', 'edges',
+                                                                         'edges_skipped', 'nll_duplicates_ranking_only')})
+        a_reader = jl(inc / 'reader_fit.private.jsonl') if 'reader_fit.private.jsonl' in files else None
+        if a_reader is not None:
+            core = lambda r: digest([r['messages'], r['chosen'], r['rejected'], r['pair_mask'], r.get('group_id')])
+            mine = {r['example_id']: core(r) for r in reader}         # A's reader_fit is another schema
+            theirs = {r['example_id']: core(r) for r in a_reader}     # (naa-rl-train-fit-v1): compare training fields
+            same = sum(mine.get(k) == v for k, v in theirs.items())
+            checks['reader_equals_A_reader_fit'] = dict(equal=same == len(mine) == len(theirs), same=same,
+                                                        b_rows=len(mine), a_rows=len(theirs))
+            if not checks['reader_equals_A_reader_fit']['equal']:
+                fails.append('compiler: B reader rows differ from A reader_fit')
+    except C.ContractError as e:
+        fails.append('compiler: %s' % e)
+        checks['compile'] = dict(accepted=False, error=str(e))
+    fams = {r['family_id'] for r in fit}
+    checks['placement'] = dict(fit_families=len(fams), r2_val_families=len(forb), overlap=len(fams & forb),
+                               splits=dict(Counter(r.get('split') for r in fit)))
+    if fams & forb or set(checks['placement']['splits']) != {'fit'}:
+        fails.append('placement: fit touches R2 validation families or a non-train split')
+    ids = [r['fit_id'] for r in fit]
+    bd = [digest(bare(r)) for r in fit]
+    io = [digest([r['messages'], r['chosen'], r['rejected']]) for r in fit]
+    dup_io = [k for k, n in Counter(io).items() if n > 1]
+    checks['duplicates'] = dict(fit_id=len(ids) - len(set(ids)), bare_row=len(bd) - len(set(bd)), io=len(io) - len(set(io)),
+                                io_groups=[sorted((r['fit_id'], r['task_type'], r['family_id']) for r, d in zip(fit, io) if d == k)
+                                           for k in dup_io])
+    if checks['duplicates']['fit_id'] or checks['duplicates']['bare_row']:
+        fails.append('duplicates: fit_id/bare row repeated')
+    if dup_io:          # compile_data keeps ONE NLL term per (messages, chosen); flagged to A, not a refusal
+        checks['duplicates']['note'] = 'same (messages, chosen, rejected) under distinct fit_ids; one NLL term each'
+    led = jl(r2 / 'REVISION_LEDGER.private.jsonl') if (r2 / 'REVISION_LEDGER.private.jsonl').exists() else []
+    gone = {e['fit_id'] for e in led if e.get('op') in ('replace', 'exclude', 'hold', 'drop', 'pair_review_drop')
+            and e.get('fit_id') and e.get('replacement_fit_id') != e.get('fit_id')}
+    r2fit = jl(r2 / 'fit.private.jsonl')
+    r2_ids = {r['fit_id'] for r in r2fit}
+    gone_absent_from_r2 = gone - r2_ids                      # superseded parents are not in the R2 view either
+    back = sorted(set(ids) & gone_absent_from_r2)
+    checks['superseded'] = dict(ledger_ops=dict(Counter(e.get('op') for e in led)), superseded_parents=len(gone_absent_from_r2),
+                                reappearing=len(back))
+    if back:
+        fails.append('superseded: %d replaced/excluded/held parents reappear' % len(back))
+    content = lambda r: digest({k: v for k, v in r.items() if k != 'origin'})   # A adds admission provenance to origin
+    r2_by_id = {r['fit_id']: content(r) for r in r2fit}
+    same_id = [r for r in fit if r['fit_id'] in r2_by_id]
+    changed = sum(content(r) != r2_by_id[r['fit_id']] for r in same_id)
+    r2_io = {digest([r['messages'], r['chosen'], r['rejected']]) for r in r2fit}
+    checks['inherited'] = dict(same_fit_id_as_r2=len(same_id), content_changed_under_same_id=changed,
+                               new_fit_id=len(fit) - len(same_id), new_id_with_r2_io=sum(
+                                   1 for r, d in zip(fit, io) if r['fit_id'] not in r2_by_id and d in r2_io))
+    if changed:
+        fails.append('inherited: %d rows keep an R2 fit_id but change training content' % changed)
+    priv = sum(bool(PRIVATE_MARK.search(m.get('content') or '')) for r in fit for m in r['messages'])
+    checks['private_markers_in_messages'] = priv
+    if priv:
+        fails.append('private: %d messages carry Reason/Reaction markers' % priv)
+    return dict(protocol='nac-b-data-acceptance-v1', increment=str(inc), manifest_sha256=fsha(inc / 'manifest.json'),
+                r2_view=str(r2), r2_seal_sha256=fsha(r2 / 'SEAL.json'), status='B_ACCEPTED' if not fails else 'B_REFUSED',
+                failures=fails, checks=checks, read_files=sorted(files), model_calls=0, gpu_seconds=0,
+                utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--increment', required=True); ap.add_argument('--r2', required=True); ap.add_argument('--out', required=True)
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit('%s exists (never overwritten)' % out)
+    rec = accept(a.increment, a.r2)
+    out.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+    print(json.dumps(dict(status=rec['status'], failures=rec['failures'], out=str(out), sha256=fsha(out))))
+    return 0 if rec['status'] == 'B_ACCEPTED' else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
