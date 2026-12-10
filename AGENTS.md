@@ -1,3 +1,14 @@
+# 2026-12-10 NAC A continuation: independent evaluation in progress
+
+PR87 remains the research authority. Read the incremental
+[current execution record](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/EXECUTION_CURRENT_ZH.md)
+and [stage handoff](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_eval_20261210/README_ZH.md).
+GEVAL batch_00 is locked (303/2456 items); resume batch_01, preserve all frozen queues,
+and do not read unreleased method identities. Nine batches and full paired statistics
+remain. FS108 ratings were inherited, not repeated. The stage includes eight semantic
+case reviews and five exact-parent training target replacements, not full R2 clearance.
+The historical M1ab entry below remains its original delivery record.
+
 # 2026-12-07 adopted NAC v1: Codex A data and independent evaluation
 
 The researcher explicitly adopted PR87 fixed commit
