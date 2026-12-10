@@ -76,8 +76,9 @@ def plan_messages(situation, recent, query, *, records_text, skill=None, state_t
 
 
 def review_messages(situation, recent, query, *, records_text, extra_text, first_plan_text, skill=None,
-                    dialogue_situation=None):
-    """L2 pre-call 2 (optional, only after the one GET/EXPAND)."""
+                    dialogue_situation=None, reassess=False):
+    """L2 pre-call 2 (optional, only after the one GET/EXPAND). reassess (Assessment post_expand): state lines are
+    written again for the new observation, then plan lines; legacy (False) rewrites only the plan lines."""
     body = [records_text]
     if extra_text:
         body.append(extra_text)
@@ -85,7 +86,10 @@ def review_messages(situation, recent, query, *, records_text, extra_text, first
         body.append(skill_block(skill))
     body.append('Current request (label NOW):\n' + query)
     body.append('Your first plan:\n' + (first_plan_text or '(empty)'))
-    body.append(B.REVIEW_FORMAT + '\n\n' + B.PLAN_FORMAT.split('\n', 1)[1])
+    if reassess:
+        body.append(B.REASSESS_FORMAT + '\n\n' + S.EXTRACT_FORMAT + '\n\n' + B.PLAN_FORMAT.split('\n', 1)[1])
+    else:
+        body.append(B.REVIEW_FORMAT + '\n\n' + B.PLAN_FORMAT.split('\n', 1)[1])
     return [dict(role='system', content=B.PLAN_SYSTEM), *dialogue_prefix(recent, dialogue_situation or situation),
             dict(role='user', content='\n\n'.join(body))]
 

@@ -32,6 +32,7 @@ from ...rl1v3.semcap import identity as I
 from ..agent import companion as CMP
 from ..data.contracts import digest, text_hash
 from . import applicability as AP
+from . import assessment as AS
 from . import behavior as B
 from . import contracts as C
 from . import evidence as EV
@@ -58,11 +59,21 @@ class NACConfig:
     l2_review: bool = True
     withhold_revoked: bool = True
     state_version: str = 'v2'          # state.update / render_state semantics; 'v1' = legacy (sealed manifests)
+    # journal Assessment (PR120), opt-in; defaults keep every earlier identity unchanged:
+    #   'post'        L1x: fixed delivered evidence -> ONE assessment call (assessment.py, strict, observation-bound)
+    #                 -> final; state / evidence roles / skill query / guidance recomputed from it (E1 arm D1)
+    #   'post_expand' L2: after the one EXPAND the review call re-assesses state + plan on the NEW observation
+    assessment: str = 'none'
+    assess_max_new_tokens: int = 512
+    self_check: bool = False           # E1 arm D3: direct draft -> check-and-revise final, no state (compute control)
 
     def identity(self):
         d = dict(self.__dict__)
         if d['state_version'] == 'v1':     # legacy identity unchanged -> sealed manifests still verify
             d.pop('state_version')
+        for k, v0 in (('assessment', 'none'), ('assess_max_new_tokens', 512), ('self_check', False)):
+            if d.get(k) == v0:
+                d.pop(k)
         return digest(d)
 
 
@@ -126,6 +137,10 @@ class Turn:
         self.reply = None
         self.forced_plan = False
         self.gate = None
+        self.assess_env = self.assess_obs = self.draft = None
+        self.roles, self.assess_skill = {}, None
+        if cfg.assessment not in ('none', 'post', 'post_expand'):
+            raise ValueError('assessment mode')
         self.stage = 'resources'
         self.host_calls = []
         self._resources()
@@ -215,10 +230,24 @@ class Turn:
             self.stage = 'final'
         else:
             self.stage = 'p1' if self.level == 'L2' else 'final'
+        if cfg.assessment == 'post' and self.level in ('L1M', 'L1K', 'L1MK') and self.stage == 'final' \
+                and fz.get('state') is None:
+            self.stage = 'assess'
+        elif cfg.self_check and self.stage == 'final' and not self.forced_plan:
+            self.stage = 'draft'
 
     # ------------------------------------------------------------------ request / feed protocol
     def next_request(self):
         ctx, cfg = self.ctx, self.cfg
+        if self.stage == 'assess':
+            self.assess_obs = AS.observe(ctx, self.units, self.refs, 'post_retrieval')
+            return dict(kind='assess', messages=AS.messages(self.assess_obs, self.records_text,
+                                                            system_prompt=None), max_new_tokens=cfg.assess_max_new_tokens)
+        if self.stage == 'draft':
+            return dict(kind='draft', messages=self.final_messages(), max_new_tokens=cfg.final_max_new_tokens)
+        if self.stage == 'final' and cfg.self_check and self.draft is not None:
+            msgs = self.final_messages() + [dict(role='assistant', content=self.draft), dict(role='user', content=B.SELF_CHECK)]
+            return dict(kind='final', messages=msgs, max_new_tokens=cfg.final_max_new_tokens)
         if self.stage == 'p1':
             msgs = RD.plan_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
                                     'No earlier conversation records are provided for this request.', skill=self.skill,
@@ -231,7 +260,8 @@ class Turn:
             msgs = RD.review_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
                                       'No earlier conversation records are provided for this request.',
                                       extra_text=extra_text, first_plan_text=self.first_plan_raw,
-                                      skill=self.skill, dialogue_situation=ctx.dialogue_situation)
+                                      skill=self.skill, dialogue_situation=ctx.dialogue_situation,
+                                      reassess=cfg.assessment == 'post_expand')
             return dict(kind='review', messages=msgs, max_new_tokens=cfg.review_max_new_tokens)
         if self.stage == 'final':
             return dict(kind='final', messages=self.final_messages(), max_new_tokens=cfg.final_max_new_tokens)
@@ -246,6 +276,13 @@ class Turn:
         records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
         state_text = S.render_state(self.state, self.refs, version=self.cfg.state_version)
         avoid = AP.avoid_items(self.state)
+        if self.assess_env is not None:
+            # stale guard: the state is consumed only under the observation it was assessed on
+            self.assess_env.require(AS.observe(ctx, units if self.assess_env.phase == 'post_expansion' else self.units,
+                                               self.refs, self.assess_env.phase))
+            state_text, _ = AS.render(self.state, self.assess_env.receipt, self.refs)
+            g, _ = AS.guidance(self.state)
+            avoid = list(dict.fromkeys(g + avoid))[:8]
         if self.level == 'L2' or getattr(self, 'forced_plan', False):
             plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
             plan['avoid'] = list(dict.fromkeys(list(plan.get('avoid', [])) + avoid))[:6]
@@ -267,7 +304,15 @@ class Turn:
                                                              'input_ids_sha256', 'attempt_id', 'reused_exact')}))
         if kind == 'plan':
             self._after_plan(result)
+        elif kind == 'assess':
+            self._after_assess(result)
+        elif kind == 'draft':
+            self.draft = result.get('text') or ''
+            self.draft_finish = result.get('finish_reason')
+            self.stage = 'final'
         elif kind == 'review':
+            if self.cfg.assessment == 'post_expand':
+                self._reassess_after_expansion(result)
             plan, self.review_receipt = B.parse_plan(result.get('text'), self.refs, allow_more=False)
             if result.get('finish_reason') == 'eos' and not self.review_receipt['empty']:
                 self.plan = dict(plan, goal=plan['goal'] or (self.plan or {}).get('goal'),
@@ -277,6 +322,57 @@ class Turn:
             self.reply = result.get('text') or ''
             self.finish_reason = result.get('finish_reason')
             self.stage = 'done'
+
+    def _merge_assessed(self, env):
+        st = env.state
+        if st['parser_status'] == 'fallback_raw':
+            self.fallbacks.append('assessment_unusable_fallback_to_records')
+            return False
+        self.new_claims += st['claims']
+        merged, self.update_log = S.update(self.state['claims'], st['claims'], version=self.cfg.state_version)
+        self.state = dict(st, claims=merged, slow_refs=self.state['slow_refs'])
+        return True
+
+    def _after_assess(self, result):
+        ctx, cfg = self.ctx, self.cfg
+        obs = AS.observe(ctx, self.units, self.refs, 'post_retrieval')
+        env = AS.parse(result.get('text'), obs, finish_reason=result.get('finish_reason'),
+                       model_id=result.get('g_id') or 'unknown')
+        self.assess_env = env
+        ok = self._merge_assessed(env)
+        self.roles = AS.evidence_roles(self.state, self.units)
+        fz = dict(ctx.forced or {})
+        if ok and NEEDS_K[self.level] and ctx.library is not None and not fz.get('skill_id'):
+            terms, used = AS.skill_query_terms(self.state)
+            if terms:          # the assessed goal / needs re-query the library (legal scope + gate unchanged)
+                q = K.skill_query(ctx.query, ctx.recent) + '\n' + terms
+                sk, tr = K.select(ctx.library, q, ctx.scope, available_ids=ctx.available_skill_ids,
+                                  count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
+                self.retrieval_calls += 1
+                before = (self.skill or {}).get('skill_id')
+                if sk is not None and ctx.skill_gate is not None and not ctx.skill_gate.decide(ctx.query, sk['skill_id'])['apply']:
+                    sk = None
+                self.skill, self.skill_trace = sk, dict(tr or {}, assessment_query=True)
+                self.assess_skill = dict(before=before, after=(sk or {}).get('skill_id'), fields=used)
+                if sk is None and self.level == 'L1K':
+                    self.fallbacks.append('no_legal_skill_after_assessment'); self.level = 'L0'
+                elif sk is None and self.level == 'L1MK':
+                    self.fallbacks.append('no_legal_skill_after_assessment'); self.level = 'L1M'
+        self.stage = 'draft' if cfg.self_check else 'final'
+
+    def _reassess_after_expansion(self, result):
+        """post_expand: new unit set -> new refs / observation -> state re-parsed (strict) on that observation ->
+        new evidence roles. Without added records there is no new observation and no pseudo revision."""
+        ctx = self.ctx
+        added = list(self.extra.units) if self.extra is not None else []
+        if not added:
+            return
+        obs = AS.observe(ctx, self.units + added, self.refs, 'post_expansion')
+        env = AS.parse(result.get('text'), obs, finish_reason=result.get('finish_reason'),
+                       model_id=result.get('g_id') or 'unknown')
+        self.assess_env = env
+        self._merge_assessed(env)
+        self.roles = AS.evidence_roles(self.state, self.units + added)
 
     def _after_plan(self, result):
         ctx, cfg = self.ctx, self.cfg
@@ -361,7 +457,7 @@ class Turn:
                           needs=(self.state or {}).get('fast', {}).get('need', []), plan=self.plan,
                           route_features_sha=route_features_sha, reason_codes=[f'requested:{self.requested}'],
                           legal=True, fallback_reason=';'.join(self.fallbacks) or None,
-                          model_call_count=sum(c['kind'] in ('plan', 'review') for c in self.calls))
+                          model_call_count=sum(c['kind'] in ('plan', 'review', 'assess') for c in self.calls))
 
     def trace(self):
         units = self.units + (list(self.extra.units) if self.extra is not None else [])
@@ -375,7 +471,28 @@ class Turn:
                     calls=self.calls,
                     **(dict(slow_state_shown=self.cached_shown[0], slow_state_cached=self.cached_shown[1])
                        if self.cached_shown[1] else {}),
-                    **(dict(skill_gate=self.gate) if self.gate else {}))
+                    **(dict(skill_gate=self.gate) if self.gate else {}),
+                    **(dict(assessment=self.assessment_trace()) if self.assess_env is not None else {}),
+                    **(dict(self_check=dict(draft_chars=len(self.draft), draft_finish=self.draft_finish))
+                       if self.draft is not None else {}))
+
+    def assessment_trace(self):
+        """Which assessed fields reached which consumer (deterministic; recomputed, not accumulated)."""
+        env = self.assess_env
+        _, used_render = AS.render(self.state, env.receipt, self.refs)
+        _, used_guid = AS.guidance(self.state)
+        consumed = [dict(consumer='final_prompt_notes', fields=used_render),
+                    dict(consumer='final_guidance', fields=used_guid)]
+        if self.assess_skill:
+            consumed.append(dict(consumer='skill_query', fields=self.assess_skill['fields'],
+                                 skill_before=self.assess_skill['before'], skill_after=self.assess_skill['after']))
+        f = (self.state or {}).get('fast', {})
+        return dict(version=AS.ASSESSMENT_VERSION, phase=env.phase, observation_sha=env.observation_sha,
+                    parser_status=env.state['parser_status'], issues=env.receipt.get('issues'),
+                    dropped=env.receipt.get('dropped'), need_reasons=env.receipt.get('need_reasons'),
+                    goal=f.get('goal'), need=f.get('need'), gaps=len(f.get('gaps', [])),
+                    constraints=len(f.get('constraints', [])), claims=len((self.state or {}).get('claims', [])),
+                    evidence_roles=dict(self.roles), consumed=consumed)
 
 
 def run_turn(ctx, level, generate, cfg=NACConfig()):
@@ -520,6 +637,13 @@ class MockGenerator:
             text = '\n'.join(lines)
         elif kind == 'review':
             text = 'USE: the earlier records where they fit [H1]\nDO: suggest | adapted to what was said'
+        elif kind == 'assess':            # Assessment (state lines only, same mock content as the plan's state lines)
+            lines = ['GOAL: ' + ' '.join(query.split()[:8]), 'NEED: practical_help | inferred | asks for help']
+            for lab, head, body in recs[:2]:
+                if 'current user' in head:
+                    q = ' '.join(body.split()[:5])
+                    lines.append(f'CLAIM: user | said earlier | {q} | report | topic | active | {lab} "{q}"')
+            text = '\n'.join(lines)
         elif kind == 'extract':
             text = 'GOAL: ' + ' '.join(query.split()[:8])
         elif kind == 'route':
