@@ -60,7 +60,7 @@ def _subject(who):
 
 
 KINDS = ('goal', 'situation', 'relation', 'event', 'plan', 'tried', 'result', 'constraint', 'preference', 'feeling',
-         'change')
+         'change', 'reaction')      # reaction = history feedback relation (feedback.as_claim), write-time only
 
 
 def claim_kind(attribute):
@@ -278,7 +278,7 @@ def _update_v1(old, new):
 # ------------------------------------------------------------------ update operator v2 (typed relations, 2026-12-10)
 STATE_VERSIONS = ('v1', 'v2')
 # time-indexed or naturally multi-valued kinds: a later value is another fact, not a replacement
-COEXIST_KINDS = ('event', 'tried', 'result', 'feeling', 'relation')
+COEXIST_KINDS = ('event', 'tried', 'result', 'feeling', 'relation', 'reaction')
 _CHANGE_CUE = re.compile(r"\b(no longer|not any ?more|anymore|any more|changed|have changed|has changed|instead( of)?|"
                          r"switched|from now on|these days|now (i|we|it|my|the)\b|now only|only now|since then|"
                          r"started|stopped|quit|moved)\b", re.I)
@@ -480,6 +480,15 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
         if kind == 'constraint' and c['validity'] in ('active', 'local_exception') and c['assertion_kind'] in ('explicit', 'report'):
             continue
         body = f"{who(c)}{_clip(c['attribute'], 60)}: {_clip(c['value'])}{lab(c)}"
+        if kind == 'reaction' and c['validity'] == 'active':
+            fb = next((r.get('feedback') for r in c['relations'] if r.get('kind') == 'reacts_to'), None)
+            tgt = next((r.get('targets') for r in c['relations'] if r.get('kind') == 'reacts_to'), []) or []
+            tl = ', '.join(refs[t] for t in tgt if t in refs)
+            how = {'reject': 'declined', 'accept': 'agreed to try (not reported done)', 'correct': 'corrected',
+                   'update': 'updated', 'report_result': 'reported a result'}.get(fb, 'reacted')
+            cand.append((3, 'reaction', f"- Earlier the user {how}{' the help at ' + tl if tl else ''}: "
+                                        f"{_clip(c['value'])}{lab(c)}"))
+            continue
         if c['validity'] == 'unresolved' or c['assertion_kind'] in ('inferred', 'unknown'):
             cand.append((4, 'unsure', '- Unsure, not a fact: ' + body))
         elif c['validity'] == 'active' and (c['assertion_kind'] == 'explicit' or now(c)):

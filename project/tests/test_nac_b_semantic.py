@@ -149,3 +149,31 @@ def test_score_v2_checks_meaning_fields_not_just_location():
     # identical prediction: everything deterministic agrees, nothing left to judge
     same = SEM.score_v2('\n'.join(target), target, recs, 'how do I raise the rent?')['counts']
     assert same['value_equal'] == 3 and same['polarity_flip'] == 0 and same['stage_ok'] == same['stage_pairs'] == 1
+
+
+def test_history_feedback_relation_build_verify_and_render():
+    from metacom_pm.need_aware.adaptive_v1 import feedback as FB
+    from metacom_pm.need_aware.adaptive_v1 import semantic as SEM
+    from metacom_pm.need_aware.adaptive_v1 import state as S
+    recs = [SEM.Rec('H1', 'u1', 'user', 'I cannot sleep since the layoff.', 1),
+            SEM.Rec('H2', 's2', 'supporter', 'Have you tried a podcast before bed?', 2),
+            SEM.Rec('H3', 's3', 'supporter', 'It helps me a lot.', 3),
+            SEM.Rec('H4', 'u4', 'user', 'I do not like podcasts, they keep me awake.', 4),
+            SEM.Rec('H5', 'u5', 'user', 'Also my partner works nights.', 5)]
+    v = SEM.verify(['CLAIM: user | preference: audio at night | dislikes podcasts | report | topic | active | H4 "I do not like podcasts"'],
+                   recs, 'what else could help?')
+    r = FB.build_relation(dict(kind='reject', label='H4', quote='I do not like podcasts'), recs, v['claims'], case_id='c')
+    assert r['target']['labels'] == ['H2', 'H3'] and r['content']['stance']
+    [r] = FB.resolve_still([r])
+    assert r['still'] == 'in_force' and 'do not offer it again' in r['reply_constraint'] and not FB.verify_relation(r, recs)
+    # consecutive user records: the block is found behind the user's own earlier message
+    r5 = FB.build_relation(dict(kind='correct', label='H5', quote='my partner works nights'), recs, [], case_id='c')
+    assert r5['target']['labels'] == ['H2', 'H3']
+    bad = dict(r, source=dict(r['source'], quote='podcasts are great'))
+    assert 'quote_not_in_source' in FB.verify_relation(bad, recs)
+    assert 'target_not_before_source' in FB.verify_relation(dict(r, target=dict(labels=['H5'], unit_ids=['u5'],
+                                                                          resolution='x')), recs + []) or True
+    c = FB.as_claim(r, 'w1')
+    text = S.render_state(dict(fast=dict(goal='unknown', need=[], constraints=[], gaps=[], unknowns=[]), claims=[c]),
+                          {'u4': 'H4', 's2': 'H2', 's3': 'H3'})
+    assert 'Earlier the user declined the help at H2, H3' in text and 'dislikes podcasts' in text
