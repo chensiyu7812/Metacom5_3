@@ -1,6 +1,22 @@
-# NAC v1 B：运行时实现、A 包签收与首批真实运行包（待批准）
+# NAC v1 B：运行时实现、真实运行、第一轮 Generator 训练与第二轮准备
 
-2026-12-07 | B（算法/训练/运行）| 本页只含计数、哈希和命令；私有原文、请求与输出留在本机。
+2026-12-07 起 | B（算法/训练/运行）| 本页只含计数、哈希和命令；私有原文、请求与输出留在本机。
+原标题“运行时实现、A 包签收与首批真实运行包（待批准）”是 12-07 首批准备时的状态，**已过期**；各节按时间顺序保留，过期摘要在节标题处标注。
+
+## 0. 当前实际状态（2026-12-10 更新，读者先看这里）
+
+| 项 | 实际状态 | 位置 |
+|---|---|---|
+| 真实运行 | batch1b 946 槽位（7,633.9 s）、FM2/DG/ATTR（10,339.8 s）、训练后 G dev 6 段（16,370.9 s）、Gemma E 24 槽位，全部完成并封存；零重试 | §7、§10、§12 |
+| 第一轮 Generator 训练 | **已完成**：G-SFT / G-task / G-adapt 各 205/205 步（train_m1y_b2，同行同打包只差目标），1,650.3 / 1,645.9 / 2,472.8 GPU 秒 | §10 |
+| 四个 Generator 的 dev 输出 | G0 / G-SFT / G-task / G-adapt × (DG 432 + DS 240) = **2,688 个逻辑评价槽位已生成**，匿名封存，映射由 B 持有 | §12 |
+| A 独立评价 | **未开始/未收到**（截至 12-10，A 共享根最后更新 12-07；`b/batch8_eval_exec/ratings` 为空）。待 A：dev 盲评 2,688 + 归因 120 槽位、B 临时 fit 评审复核、B 补充身份确认 | [B_HANDBACK_TO_A.json](B_HANDBACK_TO_A.json) |
+| 训练后 G 的质量结论 | **无**（训练 loss 不作能力结论；dev 质量须等 A 锁定评分后按预注册方案分析） | [B_GEVAL_ANALYSIS_PLAN.json](B_GEVAL_ANALYSIS_PLAN.json) |
+| 语义专项学习 | 627 例教师标注（4,189 claim）→ 2,394 行专项视图（request 627 / write 590 / notes 426 / pairs 484 / protect 267），封存 1ad458bc；12-10 同视图核验见 §14 | §13、§14 |
+| 外部资产 | 30,839 条**候选**（Semantic 15,427 / Evidence 10,621 / Conditional 3,083 / Skill 1,708）：ESConv 派生（ESCA 写入时状态、FADO 粒度真实评分）与 ESCoT 合成对话；**未进入任何训练包** | §13、[EXT_ASSETS_ZH.md](EXT_ASSETS_ZH.md) |
+| 第二轮训练 | **未批准、未执行**；候选 `train_candidate_r2`（1,888 行）为 CANDIDATE_NOT_FOR_TRAINING；R2-Core 构建见 §14 | §12、§14 |
+| GPU / 付费调用 | 12-08 03:50Z 之后 0；12-10 研究者指令（记录 8d777ae4）不授权 GPU、训练、真实模型运行、付费调用或正式测试 | `b/receipts/` |
+
 
 ## 1. 已实现（代码，CPU/mock 验证）
 
@@ -25,7 +41,7 @@ CLI：`project/scripts/need_aware/adaptive_v1/b/{accept_a,verify,prepare_run,run
 
 runtime_m1t 503 行全部解析（fit 408 / dev 95，owner 290），全部历史哈希/owner/cutoff/scope 一致；503/503 的 `current_messages[:-1]` 恰为历史前缀尾部 → B 规则：这些回合只作为原生对话回合出现，不再作为记忆送达。fit memory 5 个请求包 598 槽位（299 任务 / 124 家族，L0/L1M）全部绑定 runtime_m1t 摘要且全在 fit；Skill 六臂 fit 6+12、dev 40 家族的六臂资源与 controls 一致；train_m1u 703 行通过既有 reader 合同，训练 owner/家族与 12,735 保护键交集 0，与 dev 家族交集 0。
 
-## 3. 首批真实运行包（B_RUN_READY，未批准，[B_RUN_READY_BATCH1.json](B_RUN_READY_BATCH1.json)）
+## 3. 〔已过期：被 §6 batch1b 取代，从未执行，0 GPU 秒〕首批真实运行包（B_RUN_READY，未批准，[B_RUN_READY_BATCH1.json](B_RUN_READY_BATCH1.json)）
 
 执行树 `3b5e6590`（干净）；G0 = Qwen3.5-9B 基座（无 adapter），贪心、无 thinking，最终回复上限 1024；仅 A6000、历史独占锁、HF 单流。
 
@@ -52,7 +68,7 @@ FM 的 70 个 L0 精确复用：同一家族固定当前请求、只改变历史
 
 既有 reader 训练器为 step 内 Σ NLL / Σ 目标 token（无家族权重）。因此普通混合 SFT 会把一半监督 token 花在 32 个家族的 JSON 分类上，且自然回复目标很短。新接口按桶分别记录监督对象、家族权重、目标 token 与 loss；普通混合 SFT 仅作公平基线，不作为最终 NAC Generator。条件化执行、Skill 落实与 pair/change/keep 监督需来自本批 fit 真实输出经 A 核验后的资产，目前 pairs=0。
 
-## 5. 未运行与复现
+## 5. 〔已过期：12-07 首批准备时的“未运行”清单；实际执行见 §7、§10、§12〕未运行与复现
 
 未运行：任何 GPU 推理/训练（NOT_RUN）、归因（先核对旧 A 基线可比性）、多轮回放、L2/路径矩阵。复现：
 
@@ -133,11 +149,11 @@ Unknown 计入分母（确认通过率），另报上界（unknown 记为通过�
 
 L1M 相对 L0：修复 92 / 退化 29（任务率 0.308 / 0.097；家族均值净 +0.107）；事后 oracle 0.772（超最佳固定 L1M 11.9 个百分点）；22.8% 家族两条路径都失败 → 明确的 Generator 能力缺口（49 个任务）。监督：364 条 SFT 行（conditioned 217 / protect 147；7 条精确重复输入输出去重）、**392 个同输入偏好对**、**可用 change 边 40 / keep 边 30**（58 个已审成组）。
 
-### 8.3 Generator 专项训练包（READY，未训练，[B_TRAIN_READY_M1Y_B1.json](B_TRAIN_READY_M1Y_B1.json)）
+### 8.3 〔已过期：被 §9 train_m1y_b2 取代并已训练〕Generator 专项训练包（READY，未训练，[B_TRAIN_READY_M1Y_B1.json](B_TRAIN_READY_M1Y_B1.json)）
 
 1,540 行 / 312 家族：A M1y 830（memory 适用性 519、自然回复 311）+ FS 94 + FM 616；分任务：response 311、memory 519、conditioned 258、skill 28、protect 161、pair 263；同输入 pair 417；change 40 / keep 30。同一输入下同一 chosen 只计一次 NLL（131 行仅参与排序）。保护/dev 家族交集 0。五种方法同行、同打包顺序（236 步）、同共享配置，只差目标：G-SFT（普通混合，公平基线）、G-task（分任务 SFT，无 pair/group）、G-adapt（分任务 + 同输入 pair + change/keep）及消融 G-adapt-nogroup、G-SFT+pair。预计 1,791 s（G-SFT/G-task）与 2,967 s（含 pair/group）。
 
-### 8.4 归因（READY，未运行，[B_RUN_READY_BATCH3_ATTR.json](B_RUN_READY_BATCH3_ATTR.json)）
+### 8.4 〔已过期：已在 §10 执行〕归因（READY，未运行，[B_RUN_READY_BATCH3_ATTR.json](B_RUN_READY_BATCH3_ATTR.json)）
 
 旧 SA 基线不可比，B 补匹配的 NAC 自主基线（A_autonomous_nac，L2，24 槽位）与缺失来源身份（pm2 历史：非 ESConv、无同一 AI 部署日志 → UNKNOWN_SOURCE；B 补充包，明确非 A）。B/C/D 按 A 干预载荷强制证据/状态/计划（C/D 状态不重抽取）；E_strong_G 需另行批准强 G，暂不物化；F 待训练后 G。运行前事实：17/24 任务自主召回即 A 合法证据（A、B 输入逐字相同），证据干预只可能在 7 例产生差异。
 
@@ -159,7 +175,7 @@ FM 全部 830 项临时评分与绑定、监督行和成组边的复核清单（
 
 **延迟**（batch1b 实测，[analysis/LATENCY_BATCH1B.json]）：首 token p50 0.13–0.30 s（随输入长度增加），完整回复 p50 6–10 s（主要为解码）；增强路径因回复更短，整体不更慢。检索为主机侧（未计入 GPU 账本），L2 控制调用开销将由归因与回放的多阶段运行实测。
 
-**已准备、未批准**：Gemma-4-12B（执行树 b23c1fdd；E 组 24、DS 240、DG 432，与 G0 冻结消息逐字相同，拟上限 1,200 / 6,000 / 8,000）；多轮回放 m1q（99909b70；30 个 ESConv 片段 × 2 检查点，L0 vs 完整自主 NAC，B 来源身份补充由绑定源任务的 A 身份派生，拟上限 3,000）。训练后 G 的 dev 比较（G0/G-SFT/G-task/G-adapt，DG + DS 相同冻结输入）在适配器产生后物化并另行申请。
+**〔已过期：Gemma E 已执行见 §12；回放 m1q 仍未批准〕已准备、未批准**：Gemma-4-12B（执行树 b23c1fdd；E 组 24、DS 240、DG 432，与 G0 冻结消息逐字相同，拟上限 1,200 / 6,000 / 8,000）；多轮回放 m1q（99909b70；30 个 ESConv 片段 × 2 检查点，L0 vs 完整自主 NAC，B 来源身份补充由绑定源任务的 A 身份派生，拟上限 3,000）。训练后 G 的 dev 比较（G0/G-SFT/G-task/G-adapt，DG + DS 相同冻结输入）在适配器产生后物化并另行申请。
 
 ## 10. 3c98ce34 批准的实际执行结果（全部完成，16,108.8 / 29,300 GPU 秒）
 
@@ -178,7 +194,7 @@ DG、归因为 dev：匿名封存、映射由 B 持有，等待独立评审；B 
 
 **延迟分解**（`analysis/latency/`）：CPU 阶段（真实代理路径，L1M p50）：上下文构建 55 ms、首次稠密检索 16 ms、状态组织 + 提示组装约 2 ms、路由特征 0.1 ms。模型：首 token p50 0.13–0.30 s，完整生成 p50 6–10 s。**L2 计划前置调用 p50 13–16 s**（本批均为 plan → final，未触发复核），使首个回复 token 从约 0.3 s 推迟到约 13 s，模型墙钟 p50 从约 7 s 升至 19–25 s；D（给定计划）无前置调用。数字人语音端到端还需 ASR/TTS（不在本系统内），此处只报文本侧。
 
-**训练后 Generator dev 比较（READY，待批准，[B_RUN_READY_GEVAL.json](B_RUN_READY_GEVAL.json)）**：执行树 99909b70；三种训练 G 各跑与 G0 完全相同的冻结 DG（432/318）与 DS（240/240）输入（消息逐条一致）；G0 已有两者输出，无需新 GPU。预计 17,544 s（按 G0 同阶段实测），拟上限 DG 5,000 × 3 + DS 3,500 × 3 = 25,500 s。解释边界：DG 的 L1MK 为 Memory + NONE；L0 反映模型自身能力，L1 − L0 反映外部资源利用；Skill 落实以 DS 比较。
+**〔已过期：已执行，见 §12〕训练后 Generator dev 比较（READY，待批准，[B_RUN_READY_GEVAL.json](B_RUN_READY_GEVAL.json)）**：执行树 99909b70；三种训练 G 各跑与 G0 完全相同的冻结 DG（432/318）与 DS（240/240）输入（消息逐条一致）；G0 已有两者输出，无需新 GPU。预计 17,544 s（按 G0 同阶段实测），拟上限 DG 5,000 × 3 + DS 3,500 × 3 = 25,500 s。解释边界：DG 的 L1MK 为 Memory + NONE；L0 反映模型自身能力，L1 − L0 反映外部资源利用；Skill 落实以 DS 比较。
 
 ## 11. FM2 的 fit 侧临时评审（研究者授权 6f34ccf4；B 临时评分，非 A）
 
