@@ -3,13 +3,15 @@
 import argparse
 import json
 from pathlib import Path
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--summary',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
 a=p.parse_args();data=json.loads(a.summary.read_text())
+# Keep CLI help usable in the lightweight CPU contract environment.
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
 plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'svg.fonttype':'none'})
 fig,axes=plt.subplots(1,3,figsize=(11.5,3.8),sharex=True,sharey=True)
 gens=['G0','G-SFT','G-task','G-adapt'];colors=['#64748b','#2563eb','#059669','#7c3aed']

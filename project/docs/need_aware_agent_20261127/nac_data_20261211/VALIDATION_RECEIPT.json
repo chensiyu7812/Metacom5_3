@@ -1,7 +1,15 @@
 {
-  "tests_passed": 121,
+  "tests_passed": 239,
   "failures": 0,
-  "test_files": {
+  "command": "PYTHONPATH=project/src naa-cpu-py311/bin/python -m pytest project/tests/test_nac_a_*.py project/tests/test_nac_data_*.py -q -o addopts=",
+  "actual_source_adapter_rows": 10166,
+  "PRISM_opening_field_mismatch": 0,
+  "human_form_js_syntax": "PASS using Node vm.Script; no human ratings generated",
+  "actual_B_native_plan": "PASS G-SFT/G-task/G-adapt 1508 rows; over_cap 0; independent B receipt binds manifest",
+  "model_calls": 0,
+  "gpu_seconds": 0,
+  "focused_tests_passed": 121,
+  "focused_test_files": {
     "test_nac_data_sources.py": 11,
     "test_nac_a_contracts.py": 29,
     "test_nac_a_norms.py": 20,
@@ -10,11 +18,6 @@
     "test_nac_a_b_exchange.py": 11,
     "test_nac_a_near_duplicates.py": 3
   },
-  "command": "PYTHONPATH=project/src naa-cpu-py311/bin/python -m pytest -q [seven listed files]",
-  "actual_source_adapter_rows": 10166,
-  "PRISM_opening_field_mismatch": 0,
-  "human_form_js_syntax": "PASS using Node vm.Script; no human ratings generated",
-  "actual_B_native_plan": "PASS G-SFT/G-task/G-adapt 1508 rows; over_cap 0; independent B receipt binds manifest",
-  "model_calls": 0,
-  "gpu_seconds": 0
+  "CLI_dependency_fix": "pyarrow and matplotlib load only after argument parsing; all A --help commands work in the lightweight contract environment.",
+  "first_remote_CI": "238 passed, 1 failed because nac_personal_facts_linkage imported optional pyarrow before --help; corrected and all 239 locally passed."
 }

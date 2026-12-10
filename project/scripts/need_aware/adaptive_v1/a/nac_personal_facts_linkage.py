@@ -7,11 +7,13 @@ import json
 import re
 import tarfile
 from pathlib import Path
-import pyarrow.parquet as pq
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--msc',type=Path,required=True);p.add_argument('--facts',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+# Optional data dependency is unnecessary for CLI help or argument validation.
+import pyarrow.parquet as pq
+
 normalize=lambda s:' '.join(re.sub(r'[^a-z0-9]+',' ',s.lower()).split())
 index=defaultdict(set)
 with tarfile.open(a.msc) as archive:
