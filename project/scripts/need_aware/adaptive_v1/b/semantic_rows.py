@@ -32,6 +32,7 @@ from _common import ROOT  # noqa: F401
 from metacom_pm.need_aware.adaptive_v1 import applicability as AP
 from metacom_pm.need_aware.adaptive_v1 import behavior as B
 from metacom_pm.need_aware.adaptive_v1 import contracts as C
+from metacom_pm.need_aware.adaptive_v1 import feedback as FB
 from metacom_pm.need_aware.adaptive_v1 import render as RD
 from metacom_pm.need_aware.adaptive_v1 import semantic as SEM
 from metacom_pm.need_aware.adaptive_v1 import skills as K
@@ -113,11 +114,14 @@ def main():
     ap.add_argument('--write-overrides', help='same-view audit (jsonl: case_id, line, action to_active|exclude, reason): '
                                               'write-time targets / notes may not use the current request')
     ap.add_argument('--render-version', choices=('v1', 'v2'), default='v2', help='state.render_state for notes rows')
+    ap.add_argument('--feedback-relations', help='history_feedback_v1/relations.private.jsonl: usable relations become '
+                                                 'write-time reaction claims (write targets + notes of delivered records)')
     a = ap.parse_args()
     sem, held, out = Path(a.sem), Path(a.held), Path(a.out)
     out.mkdir(parents=True, exist_ok=False)
     forbidden = set(Path(a.forbidden).read_text().split())
     cmap = {r['case_id']: r for r in jl(held / 'CASE_MAP.private.jsonl')}
+    cmap_task_case = {r['task_id']: r['case_id'] for r in cmap.values()}
     cases = {c['case_id']: c for f in sorted((sem / 'packets').glob('batch_*.json'))
              for c in json.loads(f.read_text())['cases']}
     ann, ann_files = {}, {}
@@ -152,6 +156,10 @@ def main():
             raise SystemExit('override action')
         overrides[o['case_id']][SEM._ws(o['line'])] = o['action']
     applied = Counter()
+    rel_by_case = defaultdict(list)
+    for r in (jl(a.feedback_relations) if a.feedback_relations else []):
+        if r['use'] == 'write_time_reaction':
+            rel_by_case[r['case_id']].append(r)
 
     def write_view(v, cid, wl):
         """Teacher claims as the WRITE-time view may hold them: audited validity judgements that relied on the current
@@ -271,7 +279,19 @@ def main():
             f"[{wl[u.unit_id]}] (message {u.order}; said by: {u.speaker_label}) {' '.join(u.original_text.split())}"
             for u in order)
         assert wl == wl0
-        wlines = SEM.annotate_lines(verified[task][3], wl) + [
+        react = list(dict.fromkeys(x for x in (FB.annotate_line(r, wl) for r in rel_by_case.get(cid, [])) if x))
+        stats['write_reaction_lines'] += len(react)
+        base = SEM.annotate_lines(verified[task][3], wl)
+        cons_n = sum(1 for x in verified[task][3]['constraints'] if x['unit_id'])
+        room = S.MAX_CLAIMS - cons_n - len(react)
+        if len(base) > room:          # cap: reactions + stated limits outrank feelings, then situations, then events
+            rank = {'feeling': 0, 'situation': 1, 'event': 2}
+            drop = sorted(range(len(base)), key=lambda j: (rank.get(base[j].split('|')[1].split(':')[0].strip(), 9), j))
+            drop = set(drop[:max(0, len(base) - max(room, 0))])
+            stats['write_claims_dropped_for_reactions'] += len(drop)
+            base = [x for j, x in enumerate(base) if j not in drop]
+        react = react[:max(0, S.MAX_CLAIMS - cons_n - len(base))]
+        wlines = base + react + [
             f"CLAIM: user | constraint: limit | {x['text']} | report | unknown | active | {wl[x['unit_id']]} \"{x['quote']}\""
             for x in v['constraints'] if x['unit_id']]
         if len(wlines) >= 2:
@@ -327,6 +347,10 @@ def main():
                                        else x['assertion_kind'], source_ids=[x['unit_id']],
                                        report_order=order[x['unit_id']], scope=x['scope'], validity=x['validity'],
                                        relations=[]))
+            for rel in rel_by_case.get(cmap_task_case.get(task), []):
+                if rel['source']['unit_id'] in relabel and not any(
+                        x.get('kind') == 'reaction' and x['source_ids'] == [rel['source']['unit_id']] for x in claims):
+                    claims.append(FB.as_claim(rel, f'w{len(claims) + 1}')); stats['notes_reaction_claims'] += 1
             st = dict(fast=dict(goal='unknown', need=[], constraints=[], gaps=[]), claims=claims)
             text = S.render_state(st, relabel, version=a.render_version)
             plain = '\n\n'.join([rec_text, B.L1_GUIDANCE, RD.REQUEST_HEADER + query])
@@ -382,6 +406,8 @@ def main():
                    else 'nac-b-semantic-rows-v2', semantic_version=SEM.SEMANTIC_VERSION,
                    render_version=a.render_version, write_overrides=dict(applied),
                    write_overrides_file=sha(a.write_overrides) if a.write_overrides else None,
+                   feedback_relations_file=sha(a.feedback_relations) if a.feedback_relations else None,
+                   annotator_version=SEM.ANNOTATOR_VERSION,
                    annotations=len(ann), annotation_files=ann_files, stats=dict(stats), reject_reasons=dict(rej),
                    claim_kinds=dict(kinds), perturbations=dict(pert),
                    rows={n: len(r) for n, r in allrows.items()}, families=fams,

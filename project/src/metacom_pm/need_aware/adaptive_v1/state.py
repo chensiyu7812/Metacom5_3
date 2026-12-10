@@ -485,7 +485,7 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
             tgt = next((r.get('targets') for r in c['relations'] if r.get('kind') == 'reacts_to'), []) or []
             tl = ', '.join(refs[t] for t in tgt if t in refs)
             how = {'reject': 'declined', 'accept': 'agreed to try (not reported done)', 'correct': 'corrected',
-                   'update': 'updated', 'report_result': 'reported a result'}.get(fb, 'reacted')
+                   'update': 'updated', 'report_result': 'reported a result'}.get(fb) or _clip(_topic(c), 60)
             cand.append((3, 'reaction', f"- Earlier the user {how}{' the help at ' + tl if tl else ''}: "
                                         f"{_clip(c['value'])}{lab(c)}"))
             continue

@@ -156,5 +156,19 @@ def as_claim(rel, claim_id):
                 quote=rel['source']['quote'], kind='reaction')
 
 
+EFFECT_WORDS = dict(declined='declined', agreed_not_done='agreed to try (not done)', corrected='corrected',
+                    updated='updated', reported_result='reported a result')
+
+
+def annotate_line(rel, label_of):
+    """The write-time ANNOTATE target line for a usable relation (same CLAIM grammar, kind 'reaction')."""
+    c = as_claim(rel, 'x')
+    lab = label_of.get(rel['source']['unit_id'])
+    if lab is None:
+        return None
+    return (f"CLAIM: user | reaction: {EFFECT_WORDS.get(rel['effect'], rel['effect'])} | {c['value']} | report | topic | "
+            f"active | {lab} \"{rel['source']['quote']}\"")
+
+
 def relation_id(rel):
     return 'hfb-' + digest(dict(c=rel['case_id'], s=rel['source'], k=rel['kind']))[:16]

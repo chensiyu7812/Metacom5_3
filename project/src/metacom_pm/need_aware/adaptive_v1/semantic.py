@@ -21,9 +21,9 @@ from . import contracts as C
 from . import state as S
 
 SEMANTIC_VERSION = 'nac-semantic-v1'
-ANNOTATOR_VERSION = 'nac-annotate-lines-v1'
+ANNOTATOR_VERSION = 'nac-annotate-lines-v2'      # v2 (12-10): + reaction kind (history feedback relations)
 KINDS = ('goal', 'situation', 'relation', 'event', 'plan', 'tried', 'result', 'constraint', 'preference', 'feeling',
-         'change')
+         'change', 'reaction')
 SKILL_FIT = ('fits', 'not_now', 'unsure')
 METHOD_NEED = ('needed', 'not_needed', 'unsure')
 VALIDITY_IN = ('active', 'historical', 'local_exception', 'unresolved')
@@ -39,8 +39,9 @@ ANNOTATE_FORMAT = (
     'CLAIM: <who> | <kind>: <what about them> | <value, short> | <report|inferred|unknown> | '
     '<turn|session|topic|persistent|unknown> | <active|historical|local_exception|unresolved> | <label> "<exact quote>"\n'
     'Rules: <kind> is one of goal, situation, relation, event, plan, tried, result, constraint, preference, feeling, '
-    'change. plan = intended, not done; tried = the user says they did or attempted it; result = what the user says '
-    'happened after an action. <label> is a record label such as H3; the quote is copied exactly from that record. '
+    'change, reaction. plan = intended, not done; tried = the user says they did or attempted it; result = what the user '
+    'says happened after an action; reaction = how the user answered earlier help from the supporter (declined, agreed '
+    'to try - not done, corrected, updated, reported a result), quoted from the user\'s own words. <label> is a record label such as H3; the quote is copied exactly from that record. '
     '<who> is "user" only when the user speaks about themself; otherwise name the person relative to the user. A '
     'supporter suggestion is not something the user did or accepted. report = reported by the user (may be outdated). '
     'If records disagree, keep both: the older one historical, or unresolved if the order does not settle it. Message '
