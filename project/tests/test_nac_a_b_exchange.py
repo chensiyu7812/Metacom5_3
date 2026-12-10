@@ -69,6 +69,27 @@ def test_mock_never_default_model(tmp_path):
     with pytest.raises(ValueError,match='mock'):import_packet(tmp_path/'packet',tmp_path/'stage',[req],new_dir(tmp_path/'ex'))
 
 
+@pytest.mark.parametrize('tamper', [False, True])
+def test_joint_commitment_preserved_without_opening_part_maps(tmp_path, tamper):
+    from metacom_pm.need_aware.adaptive_v1_data.b_exchange import JOINT_SCHEME
+    req, _, _ = fixture(tmp_path)
+    stage = json.loads((tmp_path/'stage').read_text())
+    parts = [dict(name='part1', rows=2, blind_commitment='a'*64, commitment_scheme=SCHEME, result_kind='mock'),
+             dict(name='part2', rows=1, blind_commitment='b'*64, commitment_scheme=SCHEME, result_kind='mock')]
+    stage.update(commitment_scheme=JOINT_SCHEME, parts=parts,
+        blind_commitment=digest(dict(scheme=JOINT_SCHEME, parts=[(p['name'], p['blind_commitment']) for p in parts])))
+    if tamper:
+        parts[1]['blind_commitment'] = 'c'*64
+    (tmp_path/'stage').write_text(json.dumps(stage))
+    if tamper:
+        with pytest.raises(ValueError, match='joint packet commitment'):
+            ingest(tmp_path, req)
+    else:
+        ex = ingest(tmp_path, req)
+        assert json.loads((ex/'receipt.json').read_text())['commitment_scheme'] == JOINT_SCHEME
+        assert len(readl(ex/'anonymous.private.jsonl')) == 3
+
+
 def test_source_frame_supplement_keeps_seals(tmp_path):
     from metacom_pm.need_aware.adaptive_v1_data.source_identity import build_source_identity
     from metacom_pm.rl1v3.semcap.identity import IMPORTED_HUMAN, UNKNOWN_SOURCE

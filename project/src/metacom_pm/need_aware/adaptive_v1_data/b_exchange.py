@@ -13,6 +13,7 @@ STATUS = {"completed": "completed", "length": "length_stopped",
           "not_run": "NOT_RUN", "failed": "failed", "missing": "failed",
           "capacity_exceeded": "failed", "not_evaluable": "failed"}
 SCHEME = "nac-b-map-salt-v1"
+JOINT_SCHEME = "nac-b-joint-of-salted-maps-v1"
 
 
 def import_packet(packet_path, stage_path, request_roots, out, *, result_kind="model"):
@@ -25,6 +26,16 @@ def import_packet(packet_path, stage_path, request_roots, out, *, result_kind="m
     commitment = stage.get("blind_commitment")
     if not isinstance(commitment, str) or len(commitment) != 64 or any(c not in "0123456789abcdef" for c in commitment):
         raise ValueError("missing B prior salted commitment")
+    scheme = stage.get("commitment_scheme", SCHEME)
+    if scheme == JOINT_SCHEME:
+        parts = stage.get("parts", [])
+        if (not parts or len({p["name"] for p in parts}) != len(parts)
+                or any(p.get("commitment_scheme") != SCHEME or p.get("result_kind") != result_kind for p in parts)
+                or sum(p["rows"] for p in parts) != stage.get("candidates")
+                or digest(dict(scheme=scheme, parts=[(p["name"], p["blind_commitment"]) for p in parts])) != commitment):
+            raise ValueError("invalid joint packet commitment")
+    elif scheme != SCHEME:
+        raise ValueError("unsupported B commitment scheme")
     planned, parents = [], []
     for root in request_roots:
         verify(root)
@@ -53,7 +64,7 @@ def import_packet(packet_path, stage_path, request_roots, out, *, result_kind="m
     put(out/"b_stage.private.json", stage)
     put(out/"planned.private.jsonl", planned, lines=True)
     receipt = dict(status="B_BLIND_PACKET_IMPORTED", result_kind=result_kind,
-        prior_mapping_commitment_sha256=commitment, commitment_scheme=SCHEME,
+        prior_mapping_commitment_sha256=commitment, commitment_scheme=scheme,
         original_packet_sha256=file_sha(packet_path), original_stage_sha256=file_sha(stage_path),
         request_manifest_sha256=parents, rows=len(packet),
         original_statuses=dict(Counter(r["status"] for r in packet)),
