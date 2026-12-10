@@ -38,7 +38,7 @@ def load_prev(paths):
     return out
 
 
-def inherited_config(prev, state_version=None):
+def inherited_config(prev, state_version=None, overrides=None):
     """Continuation (--prev) replays the FROZEN agent config of the run it continues, never today's defaults.
 
     Each sealed outputs file must sit next to its STAGE_RUN.json (run.py) whose manifest_dir holds the STAGE.json that
@@ -48,8 +48,9 @@ def inherited_config(prev, state_version=None):
     explicit --state-version that conflicts with the frozen one. No prev -> a fresh run (explicit or default v2).
     Returns (cfg, record or None)."""
     from dataclasses import fields
+    overrides = {k: v for k, v in (overrides or {}).items() if v is not None}
     if not prev:
-        return AG.NACConfig(**({'state_version': state_version} if state_version else {})), None
+        return AG.NACConfig(**({'state_version': state_version} if state_version else {}), **overrides), None
     known = {f.name for f in fields(AG.NACConfig)}
     stages, prev_set = [], {str(Path(p)) for p in prev}
     for p in prev:
@@ -87,6 +88,9 @@ def inherited_config(prev, state_version=None):
     cfg = stages[0]['cfg']
     if state_version and state_version != cfg.state_version:
         raise SystemExit('--state-version %s conflicts with the frozen run (%s)' % (state_version, cfg.state_version))
+    for k, v in overrides.items():
+        if getattr(cfg, k) != v:
+            raise SystemExit('--%s %s conflicts with the frozen run (%s)' % (k.replace('_', '-'), v, getattr(cfg, k)))
     rec = dict(inherited_from=[{k: v for k, v in s.items() if k != 'cfg'} for s in stages],
                agent_config_sha256=cfg.identity(), state_version=cfg.state_version)
     return cfg, rec
@@ -154,14 +158,15 @@ def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mo
 
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
                 retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
-                identity=None, final=False, state_version=None, slow_dir=None, skill_scope_override=None):
+                identity=None, final=False, state_version=None, slow_dir=None, skill_scope_override=None,
+                config_overrides=None):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
         raise SystemExit('stage directory exists; stages are immutable')
     # continuing a multi-stage run replays the frozen config of that run (state semantics included); a fresh run uses
     # the explicit --state-version or the current default (v2)
-    cfg, inherited = inherited_config(prev, state_version)
+    cfg, inherited = inherited_config(prev, state_version, config_overrides)
     mock = generator == 'MOCK'
     count, native = X.counter('whitespace' if mock else 'native')
     if mock:
@@ -238,7 +243,9 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         stage['arms_by_slow'] = dict(Counter(r.get('slow') or 'none' for r in arms))
     if rows and not final:
         write_request_stage(out, rows, stage, binding=binding, spec=spec, cfg=cfg, gpu_seconds=gpu_seconds, mock=mock,
-                            adapter_identity=adapter_identity)
+                            adapter_identity=adapter_identity,
+                            extra_kinds=(('assess', cfg.assess_max_new_tokens), ('draft', cfg.final_max_new_tokens))
+                            if (cfg.assessment != 'none' or cfg.self_check) else ())
     else:
         kinds = {r.get('result_kind') for r in prev_out.values()}
         if len(kinds) > 1:
@@ -303,10 +310,15 @@ def main(argv=None):
     ap.add_argument('--state-version', choices=('v1', 'v2'), default=None,
                     help='state update/render semantics of a FRESH run (default v2); with --prev the frozen config of '
                          'the continued run is inherited and a conflicting value is refused')
+    ap.add_argument('--assessment', choices=('none', 'post', 'post_expand'), default=None,
+                    help='Assessment mode of a FRESH run (journal E1); inherited and checked with --prev')
+    ap.add_argument('--self-check', action='store_true', default=None,
+                    help='D3 compute control: draft -> check-and-revise final (fresh run; inherited with --prev)')
     a = ap.parse_args(argv)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
               embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final,
-              state_version=a.state_version, slow_dir=a.slow_cache)
+              state_version=a.state_version, slow_dir=a.slow_cache,
+              config_overrides=dict(assessment=a.assessment, self_check=a.self_check))
     if a.a_requests and a.b_arms:
         raise SystemExit('--a-requests and --b-arms are separate experiments')
     if a.a_requests or a.b_arms:

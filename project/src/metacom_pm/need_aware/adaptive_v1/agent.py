@@ -283,6 +283,11 @@ class Turn:
             state_text, _ = AS.render(self.state, self.assess_env.receipt, self.refs)
             g, _ = AS.guidance(self.state)
             avoid = list(dict.fromkeys(g + avoid))[:8]
+        elif self.cfg.assessment != 'none' and (ctx.forced or {}).get('state') is not None:
+            # E1 D2 (oracle diagnostic): the verified state goes through the SAME a1 renderer / guidance as D1
+            state_text, _ = AS.render(self.state, {}, self.refs)
+            g, _ = AS.guidance(self.state)
+            avoid = list(dict.fromkeys(g + avoid))[:8]
         if self.level == 'L2' or getattr(self, 'forced_plan', False):
             plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
             plan['avoid'] = list(dict.fromkeys(list(plan.get('avoid', [])) + avoid))[:6]

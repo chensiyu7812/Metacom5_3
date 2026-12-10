@@ -199,3 +199,31 @@ def test_defaults_keep_legacy_identity_and_request_sequence(tmp_path):
     g = AG.MockGenerator()
     AG.run_turn(ctx_for(tmp_path), 'L1M', g)
     assert g.calls == ['final']
+
+
+def test_verified_state_d2_uses_the_same_a1_renderer_without_an_assess_call(tmp_path):
+    ctx = ctx_for(tmp_path)
+    t0 = AG.Turn(ctx, 'L1M', POST)
+    ids = [u.unit_id for u in t0.units]
+    st = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha='', claims=[], slow_refs=[],
+              fast=dict(goal='one small step', situation='unknown', affect='unknown', need=['practical_help'],
+                        readiness='unknown', constraints=['only ten minutes'], gaps=[], unknowns=[]),
+              source_status={}, parser_status='ok', model_id='A-verified', version='a')
+    ctx.forced = dict(evidence_ids=ids, state=st)
+    g = Scripted()
+    t = AG.run_turn(ctx, 'L1M', g, POST)
+    final = t.final_messages()[-1]['content']
+    assert g.calls == ['final'] and 'Possibly wants (a guess, check it lightly): practical help' in final
+    assert 'Must respect: only ten minutes' in final
+    ctx.forced = dict(evidence_ids=ids, state=st)
+    legacy = AG.run_turn(ctx, 'L1M', Scripted(), AG.NACConfig()).final_messages()[-1]['content']
+    assert 'Possibly wants' not in legacy                                # v2 legacy renderer never shows NEED
+
+
+def test_prepare_run_config_flags_fresh_and_conflict_with_prev(tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts' / 'need_aware' / 'adaptive_v1' / 'b'))
+    import prepare_run as PR
+    cfg, _ = PR.inherited_config([], None, dict(assessment='post', self_check=None))
+    assert cfg.assessment == 'post' and cfg.self_check is False
