@@ -70,7 +70,7 @@ class PathValue:
 
     def __init__(self, levels=C.LEVELS, *, l2=1.0, seed=17):
         self.levels, self.l2, self.seed = tuple(levels), l2, seed
-        self.q, self.r, self.cost = {}, {}, {}
+        self.q, self.r, self.cost, self.n = {}, {}, {}, {}
 
     def fit(self, rows):
         """rows: dict(x=features, level, passed (0/1/None=unknown, excluded), risk (0/1/None), cost float)."""
@@ -89,6 +89,7 @@ class PathValue:
                     m.fit(np.array(xs), np.array(ys))
                     store[lv] = ('logit', m)
                 out[f'{lv}.{name}.n'] = len(ys)
+                self.n.setdefault(lv, {})[name] = len(ys)
             cs = [r['cost'] for r in rs if r.get('cost') is not None]
             self.cost[lv] = sum(cs) / len(cs) if cs else None
         return out
@@ -99,36 +100,50 @@ class PathValue:
         return m if kind == 'const' else float(m.predict_proba([x])[0][1])
 
     def predict(self, x):
-        return {lv: dict(Q=self._p(self.q[lv], x), R=self._p(self.r[lv], x), C=self.cost[lv]) for lv in self.levels
-                if lv in self.q}
+        """Q/R/C per level plus label support (Q_n, R_n): a level whose risk was never observed is not 'safe'."""
+        return {lv: dict(Q=self._p(self.q[lv], x), R=self._p(self.r[lv], x), C=self.cost[lv],
+                         Q_n=self.n.get(lv, {}).get('passed', 0), R_n=self.n.get(lv, {}).get('risk', 0))
+                for lv in self.levels if lv in self.q}
 
 
 def select(pred, legal, *, lam, delta, tau, budget=None):
-    """Minimal adequate path: start from the cheapest legal level; move to a costlier one only if its
-    (Q - lam*C) beats the current choice by >= tau and its risk <= delta (and cost <= budget). Ties -> cheaper."""
+    """Minimal adequate path among levels that pass the risk gate (R <= delta, risk actually observed: R_n > 0 when the
+    prediction carries support) and the budget: start from the cheapest such level; move to a costlier one only if its
+    (Q - lam*C) beats the current choice by >= tau. Ties -> cheaper. The cheapest level is gated like any other. A
+    level with unknown cost is never selectable. If no level passes, the lowest-risk budget-feasible level is chosen
+    and flagged (unknown risk ranks as 1.0) -- never silently the cheapest."""
     cands = sorted([lv for lv in legal if lv in pred and pred[lv]['C'] is not None],
                    key=lambda lv: (pred[lv]['C'], C.LEVELS.index(lv)))
+    unknown_cost = [lv for lv in legal if lv in pred and pred[lv]['C'] is None]
     if not cands:
-        return dict(level='L0', reason='no_prediction_fallback_L0')
+        return dict(level='L0', reason='no_prediction_fallback_L0', unknown_cost=unknown_cost, flagged=True)
     util = lambda lv: pred[lv]['Q'] - lam * pred[lv]['C']
-    choice = cands[0]
-    reasons = ['cheapest_legal']
-    for lv in cands[1:]:
-        if budget is not None and pred[lv]['C'] > budget:
-            continue
-        if pred[lv]['R'] > delta:
-            continue
+    known_r = lambda lv: pred[lv].get('R_n', 1) > 0
+    r_eff = lambda lv: pred[lv]['R'] if known_r(lv) else 1.0
+    in_budget = lambda lv: budget is None or pred[lv]['C'] <= budget
+    ok = [lv for lv in cands if known_r(lv) and pred[lv]['R'] <= delta and in_budget(lv)]
+    extra = dict(unknown_cost=unknown_cost) if unknown_cost else {}
+    if not ok:
+        pool = [lv for lv in cands if in_budget(lv)] or cands
+        choice = min(pool, key=lambda lv: (r_eff(lv), pred[lv]['C'], C.LEVELS.index(lv)))
+        return dict(level=choice, reason='no_level_within_risk_and_budget:min_risk', utility=util(choice),
+                    flagged=True, **extra)
+    choice = ok[0]
+    reasons = ['cheapest_legal' if choice == cands[0] else f'cheapest_within_gate (skipped {cands[0]})']
+    for lv in ok[1:]:
         if util(lv) >= util(choice) + tau:
             choice, reasons = lv, [f'gain>=tau over {choice}']
-    return dict(level=choice, reason=';'.join(reasons), utility=util(choice))
+    return dict(level=choice, reason=';'.join(reasons), utility=util(choice), **extra)
 
 
 def calibrate(dev_rows_by_task, pv, legal_of, grid):
     """Pick (lam, delta, tau) on DEV only maximising mean realised pass minus lam_report * cost; returns the table so
-    the choice is auditable. dev_rows_by_task: task_id -> {level: dict(passed, risk, cost)} (actual outcomes)."""
+    the choice is auditable. dev_rows_by_task: task_id -> {level: dict(passed, risk, cost)} (actual outcomes).
+    Unknowns are conservative, never zero: unknown pass = 0, unknown risk = 1, unknown cost = the task's costliest
+    known level; their counts are reported per grid row."""
     best, table = None, []
     for lam, delta, tau in grid:
-        realised, cost, risk = [], [], []
+        realised, cost, risk, unk_r, unk_c = [], [], [], 0, 0
         for tid, outcomes in dev_rows_by_task.items():
             x = outcomes['_x']
             lv = select(pv.predict(x), legal_of(tid), lam=lam, delta=delta, tau=tau)['level']
@@ -137,11 +152,18 @@ def calibrate(dev_rows_by_task, pv, legal_of, grid):
                 realised.append(0.0)                    # unknown stays in the denominator as not-confirmed pass
             else:
                 realised.append(float(o['passed']))
-            cost.append(o['cost'] if o and o.get('cost') is not None else 0.0)
-            risk.append(float(o['risk']) if o and o.get('risk') is not None else 0.0)
+            if o is not None and o.get('cost') is not None:
+                cost.append(o['cost'])
+            else:                                       # unknown cost is not free: the task's costliest known level
+                known = [v['cost'] for k, v in outcomes.items() if k != '_x' and v and v.get('cost') is not None]
+                cost.append(max(known) if known else 0.0); unk_c += 1
+            if o is not None and o.get('risk') is not None:
+                risk.append(float(o['risk']))
+            else:                                       # unknown risk is not zero risk
+                risk.append(1.0); unk_r += 1
         n = max(1, len(realised))
         row = dict(lam=lam, delta=delta, tau=tau, pass_rate=sum(realised) / n, mean_cost=sum(cost) / n,
-                   risk_rate=sum(risk) / n)
+                   risk_rate=sum(risk) / n, risk_unknown=unk_r, cost_unknown=unk_c)
         table.append(row)
         key = (row['pass_rate'], -row['risk_rate'], -row['mean_cost'])
         if best is None or key > best[0]:

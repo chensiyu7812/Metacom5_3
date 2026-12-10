@@ -183,3 +183,27 @@ def test_staged_arm_slow_field_and_read_only_open(tmp_path):
     assert ro.sha() == sl.sha() and ro.cache.annotator_id == 'mock-annotator'
     with pytest.raises(ValueError):
         ro.consolidate(list(store.units) + [])      # nothing missing -> but a read-only view still refuses to annotate
+
+
+def test_l2_added_skill_passes_the_same_gate_as_initial_recall(tmp_path):
+    class MethodGen(AG.MockGenerator):
+        def __call__(self, messages, *, kind, max_new_tokens):
+            r = super().__call__(messages, kind=kind, max_new_tokens=max_new_tokens)
+            return dict(r, text=r['text'].replace('MORE: none', 'MORE: method: stress plan')) if kind == 'plan' else r
+
+    class Veto:
+        def __init__(self):
+            self.seen = []
+
+        def decide(self, text, card):
+            self.seen.append(card)
+            return dict(apply=False, p=0.1, reason='gate')
+    ctx, *_ = ctx_for(tmp_path, 'Recommend cat names')
+    ctx.skill_gate = Veto()
+    t = AG.run_turn(ctx, 'L2', MethodGen(more='none'))
+    assert ctx.skill_gate.seen == ['k-stress-plan'] and t.skill is None          # found at L2, vetoed like recall
+    assert 'skill_gate_none_l2' in t.fallbacks and t.expansion == dict(kind='method', delivered=False, gate_veto=True)
+    assert t.trace()['skill_gate']['stage'] == 'l2_method'
+    ctx2, *_ = ctx_for(tmp_path, 'Recommend cat names')
+    t2 = AG.run_turn(ctx2, 'L2', MethodGen(more='none'))                       # no gate: unchanged behaviour
+    assert t2.skill is not None and t2.skill['skill_id'] == 'k-stress-plan'

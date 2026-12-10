@@ -79,6 +79,14 @@ def test_router_features_visible_only_and_selection_rule():
     assert RT.select(pred, C.LEVELS, lam=0., delta=.5, tau=.1)['level'] == 'L2'
     assert RT.select(pred, C.LEVELS, lam=0., delta=.2, tau=.1)['level'] == 'L0'   # L2 risk gate; L1M gain < tau
     assert RT.select(pred, C.LEVELS, lam=.2, delta=.5, tau=.1)['level'] == 'L0'   # cost-adjusted gain too small
+    risky0 = dict(pred, L0=dict(Q=.5, R=.4, C=1.))
+    assert RT.select(risky0, C.LEVELS, lam=0., delta=.2, tau=.1)['level'] == 'L1M'   # the cheapest level is gated too
+    unseen = dict(pred, L2=dict(Q=.99, R=.0, C=5., R_n=0))
+    assert RT.select(unseen, C.LEVELS, lam=0., delta=.5, tau=.1)['level'] == 'L0'    # never-observed risk is not safe
+    none_ok = dict(L0=dict(Q=.5, R=.6, C=1.), L2=dict(Q=.9, R=.4, C=5.))
+    r = RT.select(none_ok, C.LEVELS, lam=0., delta=.2, tau=.1)
+    assert r['level'] == 'L2' and r['flagged']
+    assert RT.select(pred, C.LEVELS, lam=0., delta=.5, tau=.1, budget=4.)['level'] == 'L0'
 
 
 def test_path_value_fit_calibrate_and_baselines():
@@ -97,6 +105,10 @@ def test_path_value_fit_calibrate_and_baselines():
     best, table = RT.calibrate(dev, pv, lambda t: ('L0', 'L1M'),
                                [(lam, .5, tau) for lam in (0., .05) for tau in (0., .1)])
     assert best['pass_rate'] >= .9 and len(table) == 4
+    assert best['risk_unknown'] == 0 and best['cost_unknown'] == 0
+    gap = {k: dict(v, L1M=dict(passed=v['L1M']['passed'], risk=None, cost=None)) for k, v in dev.items()}
+    b2, t2 = RT.calibrate(gap, pv, lambda t: ('L0', 'L1M'), [(0., .5, 0.)])
+    assert b2['risk_unknown'] > 0 and b2['risk_rate'] > 0 and b2['mean_cost'] >= 1.   # unknown never counted as zero
     ctx = SimpleNamespace(task_id='t1')
     r = RT.matched_random(dict(L0=.5, L1M=.5), 17)
     assert r(ctx)['level'] == r(ctx)['level']
@@ -128,6 +140,23 @@ def test_mdp_masks_unknown_terminals_and_dp_bc_ppo():
     res = E.compare(train, test, seeds=(17,), ppo_rounds=40)
     assert res['dp_oracle'] == pytest.approx(.9) and res['bc'][17] == pytest.approx(.9)
     assert res['ppo'][17] >= max(res['fixed'].values()) - 1e-9
+    assert res['masks'] == 'declared' and res['terminals'] == ['K', 'M', 'M+K', 'M+X', 'NONE']
+    assert res['excluded_incomplete'] == dict(train=0, test=0) and res['evidence_features'] is False
+
+
+def test_declared_masks_do_not_leak_sealed_availability_and_evidence_is_observed():
+    full = {k: dict(Q=.5, C=1.) for k in ('NONE', 'M', 'M+X')}
+    a = E.Instance('a', 'f', (1.,), dict(full), has_skill=False)
+    b = E.Instance('b', 'f', (1.,), {'M': dict(Q=.6, C=1.), 'M+X': dict(Q=.9, C=2.)}, has_skill=False)
+    decl = ('NONE', 'M', 'M+X')
+    assert E.AcqEnv(a, terminals=decl).mask((frozenset(), 0)) == (True, True, False, False, False)
+    with pytest.raises(ValueError):                       # b lacks NONE: excluded, never scored 0, never masked away
+        E.AcqEnv(b, terminals=decl)
+    assert E.complete(a, decl) and not E.complete(b, decl)
+    c = E.Instance('c', 'f', (1.,), dict(full), has_skill=False, evidence={'M': (3., .8)})
+    env = E.AcqEnv(c, terminals=decl)
+    o0, o1 = env.observe((frozenset(), 0)), env.observe((frozenset({'M'}), 1))
+    assert len(o0) == len(o1) == 1 + 4 + 3 * E.EVIDENCE_DIM and o0[5:8] == [0., 0., 0.] and o1[5:8] == [3., .8, 0.]
 
 
 # ------------------------------------------------------------------ generator objective

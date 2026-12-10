@@ -191,15 +191,17 @@ def cmd_router(a):
 
 def cmd_rl(a):
     from metacom_pm.need_aware.adaptive_v1 import env as E
-    rows = C.read_jsonl(a.instances)   # {task_id, family_id, split, x, outcomes{terminal: {Q, C}}, has_memory, has_skill}
+    rows = C.read_jsonl(a.instances)   # {task_id, family_id, split, x, outcomes{terminal: {Q, C}}, has_memory, has_skill,
+    #                                     evidence? {M|K|X: [visible features right after that GET]}}
     mk = lambda r: E.Instance(r['task_id'], r['family_id'], tuple(r['x']), r['outcomes'], r.get('has_memory', True),
-                              r.get('has_skill', True))
+                              r.get('has_skill', True), r.get('evidence'))
     train = [mk(r) for r in rows if r['split'] == 'fit']
     test = [mk(r) for r in rows if r['split'] == 'dev']
-    res = E.compare(train, test, lam=a.lam, seeds=E.SEEDS)
+    res = E.compare(train, test, lam=a.lam, seeds=E.SEEDS)          # declared common terminals (no sealed-mask leak)
     X.jdump(a.out, dict(status='CPU_RL_COMPARE', method=a.method, lam=a.lam, result=res,
                         instances_sha256=C.file_sha(a.instances),
-                        note='offline sealed terminal outcomes; no long-term RL claim; headroom decides'))
+                        note='offline sealed terminal outcomes; no long-term RL claim; headroom decides; dp_oracle and '
+                             'greedy are hindsight ceilings, only fixed / bc / ppo are deployable'))
     print(json.dumps(dict(dp=res['dp_oracle'], headroom=res['headroom_train']['headroom']), indent=1))
     return 0
 

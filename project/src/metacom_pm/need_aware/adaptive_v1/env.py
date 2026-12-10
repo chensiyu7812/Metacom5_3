@@ -9,6 +9,17 @@ Policies compared on the same terminal table: fixed terminal, greedy, DP oracle 
 behaviour cloning of the DP action from visible features, small PPO (rl1v3 gae/update reused), seeds 17/23/42.
 If the DP oracle has no material headroom over the best fixed terminal, the report says so and the simple policy is
 kept; RL success is never claimed from this environment.
+
+Two mask regimes (12-10):
+  sealed    (terminals=None, legacy) actions are masked by which terminals of THIS instance happen to have a sealed
+            outcome -- hindsight information a deployed policy does not have; kept only to reproduce earlier results.
+  declared  (terminals=<one fixed set>) the action space is a design decision shared by every instance; masks use
+            only that set + visible resource availability (has_memory / has_skill). An instance missing a sealed
+            outcome for a declared, visibly reachable terminal is INCOMPLETE and excluded (counted), never scored 0.
+DP and greedy read the sealed outcome table: hindsight ceilings, never deployable policies. Observations carry what an
+acquisition actually returned only if the instance provides `evidence` (visible at acquisition time, e.g. records
+delivered / top retrieval score / skill vs NONE); without it the MDP is open-loop in the acquired content and the
+report says so (evidence_features=False).
 """
 from __future__ import annotations
 
@@ -32,18 +43,34 @@ class Instance:
     outcomes: dict              # terminal key ('NONE','M','K','M+K','M+X','M+K+X','CLARIFY') -> dict(Q, C)
     has_memory: bool = True
     has_skill: bool = True
+    evidence: dict = None       # optional {'M'|'K'|'X': tuple of EVIDENCE_DIM floats visible right after that GET}
+
+
+EVIDENCE_DIM = 3
+
+
+def complete(inst, terminals):
+    """Every declared terminal this instance can visibly reach has a sealed outcome."""
+    need = [k for k in terminals if (('M' not in k or inst.has_memory) and ('K' not in k or inst.has_skill))]
+    return all(k in inst.outcomes for k in need)
 
 
 class AcqEnv:
-    def __init__(self, inst, *, lam=0.0):
+    def __init__(self, inst, *, lam=0.0, terminals=None):
         self.i, self.lam = inst, lam
+        self.terminals = None if terminals is None else frozenset(terminals)
+        if self.terminals is not None and not complete(inst, self.terminals):
+            raise ValueError('instance has no sealed outcome for a declared reachable terminal: ' + inst.task_id)
+
+    def _avail(self):
+        return self.i.outcomes if self.terminals is None else self.terminals
 
     def reset(self):
         return (frozenset(), 0)
 
     def mask(self, s):
         acq, steps = s
-        o = self.i.outcomes
+        o = self._avail()
         can_more = len(acq) < MAX_ACQ
         reach = lambda nxt: any(k in o for k in self._reachable_terminals(nxt))
         m = [terminal_key(acq) in o]
@@ -82,7 +109,12 @@ class AcqEnv:
 
     def observe(self, s):
         acq, steps = s
-        return list(self.i.x) + [float('M' in acq), float('K' in acq), float('X' in acq), float(steps) / MAX_ACQ]
+        obs = list(self.i.x) + [float('M' in acq), float('K' in acq), float('X' in acq), float(steps) / MAX_ACQ]
+        if self.i.evidence is not None:            # what the GET returned, only once it was acquired
+            for k in ('M', 'K', 'X'):
+                v = tuple(self.i.evidence.get(k, ())) if k in acq else ()
+                obs += list(v) + [0.0] * (EVIDENCE_DIM - len(v))
+        return obs
 
 
 def dp(env):
@@ -147,13 +179,13 @@ def greedy_policy(env, s):
     return arg
 
 
-def oracle_headroom(instances, *, lam=0.0):
-    """Mean DP value vs the best single fixed terminal (over instances where it is reachable)."""
-    dps = [dp(AcqEnv(i, lam=lam))[0] for i in instances]
-    keys = sorted({k for i in instances for k in i.outcomes})
+def oracle_headroom(instances, *, lam=0.0, terminals=None):
+    """Mean DP value (hindsight ceiling) vs the best single fixed terminal (over instances where it is reachable)."""
+    dps = [dp(AcqEnv(i, lam=lam, terminals=terminals))[0] for i in instances]
+    keys = sorted(terminals) if terminals is not None else sorted({k for i in instances for k in i.outcomes})
     fixed = {}
     for k in keys:
-        vals = [rollout(AcqEnv(i, lam=lam), fixed_policy(k))['ret'] for i in instances]
+        vals = [rollout(AcqEnv(i, lam=lam, terminals=terminals), fixed_policy(k))['ret'] for i in instances]
         fixed[k] = sum(vals) / len(vals)
     best_fixed = max(fixed.items(), key=lambda kv: kv[1])
     return dict(dp_mean=sum(dps) / len(dps), fixed_means=fixed, best_fixed=best_fixed[0],
@@ -161,10 +193,10 @@ def oracle_headroom(instances, *, lam=0.0):
 
 
 # ------------------------------------------------------------------ behaviour cloning of the DP action
-def bc_dataset(instances, *, lam=0.0):
+def bc_dataset(instances, *, lam=0.0, terminals=None):
     X, Y, M, fams = [], [], [], []
     for inst in instances:
-        env = AcqEnv(inst, lam=lam)
+        env = AcqEnv(inst, lam=lam, terminals=terminals)
         _, pol = dp(env)
         s = env.reset()
         while True:
@@ -176,10 +208,10 @@ def bc_dataset(instances, *, lam=0.0):
     return X, Y, M, fams
 
 
-def train_bc(instances, *, seed=17, lam=0.0, epochs=300, lr=0.05):
+def train_bc(instances, *, seed=17, lam=0.0, epochs=300, lr=0.05, terminals=None):
     import torch
     from ...rl1v3.policies.mlp import masked_logits
-    X, Y, M, _ = bc_dataset(instances, lam=lam)
+    X, Y, M, _ = bc_dataset(instances, lam=lam, terminals=terminals)
     torch.manual_seed(seed)
     Xt, Yt, Mt = torch.tensor(X, dtype=torch.float32), torch.tensor(Y), torch.tensor(M)
     net = torch.nn.Sequential(torch.nn.Linear(Xt.shape[1], 32), torch.nn.Tanh(), torch.nn.Linear(32, len(ACTIONS)))
@@ -217,13 +249,13 @@ class _AC:
         return self.critic(x).squeeze(-1)
 
 
-def train_ppo(instances, *, seed=17, lam=0.0, rounds=60, episodes_per_round=64, lr=3e-3):
+def train_ppo(instances, *, seed=17, lam=0.0, rounds=60, episodes_per_round=64, lr=3e-3, terminals=None):
     import numpy as np
     import torch
     from ...rl1v3.train.ppo import PPOConfig, update
     rng = np.random.default_rng(seed)
     gen = torch.Generator().manual_seed(seed)
-    probe = AcqEnv(instances[0], lam=lam)
+    probe = AcqEnv(instances[0], lam=lam, terminals=terminals)
     ac = _AC(len(probe.observe(probe.reset())), seed)
     cfg = PPOConfig(rounds=rounds, epochs=4, minibatch=64, lr=lr, gamma=1.0, gae_lambda=0.95, ent_coef=0.01)
     opt = torch.optim.Adam(ac.parameters(), lr=lr)
@@ -231,7 +263,7 @@ def train_ppo(instances, *, seed=17, lam=0.0, rounds=60, episodes_per_round=64, 
     for rnd in range(rounds):
         episodes = []
         for _ in range(episodes_per_round):
-            env = AcqEnv(instances[int(rng.integers(len(instances)))], lam=lam)
+            env = AcqEnv(instances[int(rng.integers(len(instances)))], lam=lam, terminals=terminals)
             s, traj = env.reset(), []
             while True:
                 x = torch.tensor([env.observe(s)], dtype=torch.float32)
@@ -256,16 +288,45 @@ def train_ppo(instances, *, seed=17, lam=0.0, rounds=60, episodes_per_round=64, 
     return choose, dict(rounds=rounds, seed=seed, final=log[-1], log=log)
 
 
-def compare(train, test, *, lam=0.0, seeds=SEEDS, ppo_rounds=60):
-    """Same terminal table for every policy. Returns mean test return per policy (seeded ones per seed)."""
-    ev = lambda choose: sum(rollout(AcqEnv(i, lam=lam), choose)['ret'] for i in test) / len(test)
-    keys = sorted({k for i in train + test for k in i.outcomes})
+def common_terminals(instances):
+    """One declared action space: terminals sealed for every instance that can visibly reach them."""
+    keys = sorted({k for i in instances for k in i.outcomes})
+    return [k for k in keys if all(k in i.outcomes for i in instances
+                                   if ('M' not in k or i.has_memory) and ('K' not in k or i.has_skill))]
+
+
+def compare(train, test, *, lam=0.0, seeds=SEEDS, ppo_rounds=60, terminals='common'):
+    """Same terminal table for every policy. Returns mean test return per policy (seeded ones per seed).
+    terminals='common' (default): declared action space = common_terminals(train + test); incomplete instances are
+    excluded and counted. terminals=None: legacy sealed masks (hindsight availability; reproduction only)."""
+    if terminals == 'common':
+        terminals = common_terminals(train + test)
+    excluded = {}
+    if terminals is not None:
+        for name, xs in (('train', train), ('test', test)):
+            keep = [i for i in xs if complete(i, terminals)]
+            excluded[name] = len(xs) - len(keep)
+        train = [i for i in train if complete(i, terminals)]
+        test = [i for i in test if complete(i, terminals)]
+    if not train or not test:
+        raise ValueError('no complete instances under the declared terminals')
+    mk = lambda i: AcqEnv(i, lam=lam, terminals=terminals)
+    ev = lambda choose: sum(rollout(mk(i), choose)['ret'] for i in test) / len(test)
+    keys = sorted(terminals) if terminals is not None else sorted({k for i in train + test for k in i.outcomes})
+    evid = {i.evidence is not None for i in train + test}
+    if len(evid) > 1:
+        raise ValueError('evidence features on some instances only')
     out = dict(fixed={k: ev(fixed_policy(k)) for k in keys}, greedy=ev(greedy_policy),
-               dp_oracle=sum(dp(AcqEnv(i, lam=lam))[0] for i in test) / len(test), bc={}, ppo={})
+               dp_oracle=sum(dp(mk(i))[0] for i in test) / len(test), bc={}, ppo={},
+               masks='sealed (hindsight availability)' if terminals is None else 'declared',
+               terminals=keys, excluded_incomplete=excluded, evidence_features=evid.pop(),
+               n=dict(train=len(train), test=len(test)),
+               hindsight=dict(dp_oracle='ceiling: reads the sealed outcome table', greedy='reads the sealed table'),
+               deployable=['fixed', 'bc', 'ppo'])
     for sd in seeds:
-        bc, _ = train_bc(train, seed=sd, lam=lam)
+        bc, _ = train_bc(train, seed=sd, lam=lam, terminals=terminals)
         out['bc'][sd] = ev(bc)
-        pp, _ = train_ppo(train, seed=sd, lam=lam, rounds=ppo_rounds)
+        pp, _ = train_ppo(train, seed=sd, lam=lam, rounds=ppo_rounds, terminals=terminals)
         out['ppo'][sd] = ev(pp)
-    out['headroom_train'] = oracle_headroom(train, lam=lam)
+    out['headroom_train'] = oracle_headroom(train, lam=lam, terminals=terminals)
     return out

@@ -310,7 +310,16 @@ class Turn:
                                                     available_ids=ctx.available_skill_ids,
                                                     count_tokens=ctx.count_tokens, budget=cfg.skill_budget)
             self.retrieval_calls += 1
-            self.expansion = dict(kind='method', delivered=self.skill is not None)
+            vetoed = False
+            if self.skill is not None and ctx.skill_gate is not None:   # same gate, same visible text as initial recall
+                g0 = time.perf_counter_ns()
+                self.gate = dict(ctx.skill_gate.decide(ctx.query, self.skill['skill_id']), stage='l2_method')
+                self.gate['ns'] = time.perf_counter_ns() - g0
+                if not self.gate['apply']:
+                    self.skill_trace = dict(self.skill_trace, gate_veto=True, gate_p=self.gate['p'])
+                    self.skill, vetoed = None, True
+                    self.fallbacks.append('skill_gate_none_l2')
+            self.expansion = dict(kind='method', delivered=self.skill is not None, **({'gate_veto': True} if vetoed else {}))
         added = self.expansion is not None and (self.expansion.get('added') or self.expansion.get('delivered'))
         self.stage = 'p2' if (added and cfg.l2_review) else 'final'
 
