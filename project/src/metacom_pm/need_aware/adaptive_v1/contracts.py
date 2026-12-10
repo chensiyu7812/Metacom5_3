@@ -259,7 +259,7 @@ HISTORY_MSG_OPTIONAL = ('session_id', 'reported_at')
 # ------------------------------------------------------------------ state (B actual prediction)
 CLAIM_REQUIRED = ('claim_id', 'subject', 'attribute', 'value', 'assertion_kind', 'source_ids', 'report_order', 'scope',
                   'validity', 'relations')
-CLAIM_OPTIONAL = ('span', 'event_time', 'confidence')
+CLAIM_OPTIONAL = ('span', 'event_time', 'confidence', 'quote', 'kind')   # quote: bound source text (kept verbatim)
 FAST_FIELDS = ('goal', 'situation', 'affect', 'need', 'readiness', 'constraints', 'gaps', 'unknowns')
 STATE_FIELDS = ('schema_version', 'task_id', 'observation_sha', 'fast', 'slow_refs', 'claims', 'source_status',
                 'parser_status', 'model_id', 'version')

@@ -124,23 +124,82 @@ def _claim(cid, subject, attr, value, kind, order, validity='active', scope='per
                 source_ids=list(src) if src else [], report_order=order, scope=scope, validity=validity, relations=[])
 
 
-def test_update_operator_is_not_latest_wins():
+def test_update_operator_v1_legacy():
     old = [_claim('a', 'user', 'lives in', 'Tokyo', 'report', 2, src=('m2',))]
-    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',))])
+    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',))], version='v1')
     assert [x['validity'] for x in m] == ['superseded', 'active'] and log[0]['op'] == 'supersede'
-    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'inferred', None, src=None)])
+    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'inferred', None, src=None)], version='v1')
     assert m[0]['validity'] == 'active' and m[1]['validity'] == 'unresolved'
-    m, _ = S.update(old, [_claim('b', "user's mother", 'lives in', 'Osaka', 'report', 9, src=('m9',))])
+    m, _ = S.update(old, [_claim('b', "user's mother", 'lives in', 'Osaka', 'report', 9, src=('m9',))], version='v1')
     assert m[0]['validity'] == 'active'                                     # a third party never overrides the user
     m, _ = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, validity='local_exception',
-                                 src=('m9',))])
+                                 src=('m9',))], version='v1')
     assert m[0]['validity'] == 'active' and m[1]['validity'] == 'local_exception'
     forget = dict(_claim('f', 'user', 'asked not to use', 'x', 'explicit', 10, src=('m10',)),
                   relations=[dict(kind='revokes', target='m2')])
-    m, log = S.update(old, [forget])
+    m, log = S.update(old, [forget], version='v1')
     assert m[0]['validity'] == 'revoked' and m[1]['validity'] == 'active'
-    same, _ = S.update(m, [dict(forget)])
+    same, _ = S.update(m, [dict(forget)], version='v1')
     assert len(same) == len(m)                                              # identical re-derivation not duplicated
+
+
+def test_update_operator_v2_typed_relations():
+    old = [_claim('a', 'user', 'lives in', 'Tokyo', 'report', 2, src=('m2',))]
+    # a later different value WITHOUT direct update evidence is a conflict, not a replacement
+    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',))])
+    assert [x['validity'] for x in m] == ['active', 'unresolved'] and log[0]['op'] == 'unresolved'
+    # the user's own words say it changed -> old becomes historical (true before), not 'wrong'
+    ch = dict(_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',)), quote='we moved to Osaka last month')
+    m, log = S.update(old, [ch])
+    assert [x['validity'] for x in m] == ['historical', 'active'] and log[0]['op'] == 'change'
+    assert m[0]['relations'][-1]['kind'] == 'changed_to'
+    # the user corrects the earlier statement -> old superseded
+    co = dict(_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',)), quote='actually I live in Osaka')
+    m, log = S.update(old, [co])
+    assert [x['validity'] for x in m] == ['superseded', 'active'] and log[0]['op'] == 'correction'
+    # update words but an EARLIER report order -> no override
+    early = dict(_claim('b', 'user', 'lives in', 'Osaka', 'report', 1, src=('m1',)), quote='we moved to Osaka')
+    m, _ = S.update(old, [early])
+    assert m[0]['validity'] == 'active' and m[1]['validity'] == 'unresolved'
+    # temporary exception and past facts coexist with the base value
+    m, log = S.update(old, [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, validity='local_exception', src=('m9',))])
+    assert [x['validity'] for x in m] == ['active', 'local_exception'] and log[0]['op'] == 'exception'
+    # multi-valued kinds coexist (two events / two tried actions are both true)
+    ev = [_claim('a', 'user', 'tried: sleep', 'reading before bed', 'report', 2, src=('m2',))]
+    m, log = S.update(ev, [_claim('b', 'user', 'tried: sleep', 'no screens after 10', 'report', 9, src=('m9',))])
+    assert [x['validity'] for x in m] == ['active', 'active'] and log[0]['op'] == 'coexist'
+    # a third party never overrides the user; a supporter-sourced (inferred) value never overrides a report
+    m, log = S.update(old, [dict(_claim('b', "user's sister", 'lives in', 'Osaka', 'report', 9, src=('m9',)),
+                                 quote='she moved to Osaka')])
+    assert [x['validity'] for x in m] == ['active', 'active'] and not log
+    m, _ = S.update(old, [dict(_claim('b', 'user', 'lives in', 'Osaka', 'inferred', 9, src=('m9',)), quote='moved to Osaka')])
+    assert [x['validity'] for x in m] == ['active', 'unresolved']
+    # NOW counts as the latest statement; kind=change counts as direct evidence
+    now = dict(_claim('b', 'user', 'change: lives in', 'Osaka', 'explicit', None, src=None),
+               relations=[dict(kind='current_request')])
+    m, log = S.update([_claim('a', 'user', 'change: lives in', 'Tokyo', 'report', 2, src=('m2',))], [now])
+    assert m[0]['validity'] == 'historical' and log[0]['op'] == 'change'
+
+
+def test_render_v2_keeps_constraints_and_uncertainty_under_the_cap():
+    claims = [_claim(f'f{i}', 'user', f'situation: fact {i}', 'x' * 50, 'report', i, src=(f'm{i}',)) for i in range(14)]
+    claims.append(_claim('k', 'user', 'constraint: contact', 'written messages only', 'report', 20, src=('m20',)))
+    claims.append(_claim('u', 'user', 'plan: call', 'maybe', 'inferred', 21, src=('m21',)))
+    st = dict(fast=dict(goal='a plan', need=[], constraints=['no live calls this week'], gaps=['which friend'],
+                        unknowns=[]), claims=claims)
+    refs = {f'm{i}': f'H{i + 1}' for i in range(30)}
+    old = S.render_state(st, refs, version='v1')
+    assert 'Must respect' not in old and 'Still unknown' not in old          # legacy cut: the limits went first
+    lines, dropped = S.render_lines(st, refs)
+    text = '\n'.join(lines)
+    assert len(lines) == 12 and 'no live calls this week' in text and 'written messages only' in text
+    assert 'Unsure, not a fact' in text and 'Still unknown: which friend' in text and dropped['fact'] > 0
+    assert 'claim' not in text.lower() and 'f3' not in text
+    # conflicts render as one explicit "unclear which is current" line with both sources
+    m, _ = S.update([_claim('a', 'user', 'lives in', 'Tokyo', 'report', 2, src=('m2',))],
+                    [_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',))])
+    t = S.render_state(dict(fast=dict(goal='unknown', need=[], constraints=[], gaps=[], unknowns=[]), claims=m), refs)
+    assert 'Unclear which is current' in t and '[H3]' in t and '[H10]' in t
 
 
 def test_state_log_append_reload_and_tamper(tmp_path):
@@ -149,8 +208,9 @@ def test_state_log_append_reload_and_tamper(tmp_path):
     log.add('claims', turn='t2', claims=[_claim('b', 'user', 'lives in', 'Osaka', 'report', 9, src=('m9',))])
     log.add('assistant_action', **S.assistant_action_record('t2', 'L1M', ['suggest'], []))
     again = S.StateLog(tmp_path / 'state.jsonl')
-    claims, _ = again.current()
+    claims, _ = again.current(version='v1')
     assert [c['validity'] for c in claims] == ['superseded', 'active']
+    assert [c['validity'] for c in again.current()[0]] == ['active', 'unresolved']   # v2: no evidence of a move
     assert again.events[-1]['status'] == 'suggested_not_accepted'
     lines = (tmp_path / 'state.jsonl').read_text().splitlines()
     lines[0] = lines[0].replace('Tokyo', 'Kyoto')

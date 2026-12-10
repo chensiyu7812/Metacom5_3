@@ -49,12 +49,13 @@ def load_status(paths):
 
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
                 retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
-                identity=None, final=False):
+                identity=None, final=False, state_version=None):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
         raise SystemExit('stage directory exists; stages are immutable')
-    cfg = AG.NACConfig()
+    # continuing an existing multi-stage run must keep its state semantics (all stages sealed before 12-10 are v1)
+    cfg = AG.NACConfig(state_version=state_version or ('v1' if prev else 'v2'))
     mock = generator == 'MOCK'
     count, native = X.counter('whitespace' if mock else 'native')
     if mock:
@@ -201,9 +202,12 @@ def main(argv=None):
     ap.add_argument('--blind-seed', type=int, default=20261207)
     ap.add_argument('--a-identity', help="A host source identity package (for_b_source_identity_*); required for A runtime")
     ap.add_argument('--final', action='store_true', help='export every slot now (pending calls keep their run status)')
+    ap.add_argument('--state-version', choices=('v1', 'v2'), default=None,
+                    help='state update/render semantics (default: v1 when continuing --prev stages, else v2)')
     a = ap.parse_args(argv)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
-              embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final)
+              embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final,
+              state_version=a.state_version)
     if a.a_requests:
         if not a.a_identity:
             raise SystemExit('A runtime histories declare no dataset: --a-identity (host source identity) is required')

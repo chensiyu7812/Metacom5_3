@@ -59,6 +59,17 @@ def _subject(who):
     return 'user' if w in SELF else _ws(who).strip('"\' ')
 
 
+KINDS = ('goal', 'situation', 'relation', 'event', 'plan', 'tried', 'result', 'constraint', 'preference', 'feeling',
+         'change')
+
+
+def claim_kind(attribute):
+    """'<kind>: <topic>' (ANNOTATE / teacher format) -> kind, else None (free-text EXTRACT attribute)."""
+    a = _ws(attribute)
+    k = a.split(':', 1)[0].strip().lower()
+    return k if ':' in a and k in KINDS else None
+
+
 def extractor_messages(query, records_text, recent=(), *, system_prompt=None):
     """Prompt for the extraction call: the SAME verbatim records block the Generator receives."""
     user = (records_text + '\n\nCurrent request (label NOW):\n' + query + '\n\n' + EXTRACT_FORMAT)
@@ -160,6 +171,9 @@ def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id=
                 c['assertion_kind'] = 'explicit'
             if span:
                 c['span'] = span
+                c['quote'] = _ws(cite.group(2))[:300]            # the user's own words stay with the claim
+            if claim_kind(attr):
+                c['kind'] = claim_kind(attr)
             if note:
                 c['relations'].append(dict(kind='downgraded', reason=note))
             if c['assertion_kind'] in ('explicit', 'report') and not c['source_ids'] and ids != ['NOW']:
@@ -219,8 +233,8 @@ def _key(c):
     return (_ws(c['subject']).lower(), _ws(c['attribute']).lower(), c['scope'])
 
 
-def update(old, new):
-    """Merge claim lists. No 'latest always wins':
+def _update_v1(old, new):
+    """LEGACY (kept so sealed manifests replay byte-identically). Merge claim lists. No 'latest always wins':
       * supersede only: same subject + attribute + scope, both bound, new is explicit/report with a LATER report order
         and a different value -> old becomes 'superseded' (kept as past fact);
       * local_exception / turn scope coexists; historical stays historical;
@@ -261,13 +275,125 @@ def update(old, new):
     return merged, log
 
 
+# ------------------------------------------------------------------ update operator v2 (typed relations, 2026-12-10)
+STATE_VERSIONS = ('v1', 'v2')
+# time-indexed or naturally multi-valued kinds: a later value is another fact, not a replacement
+COEXIST_KINDS = ('event', 'tried', 'result', 'feeling', 'relation')
+_CHANGE_CUE = re.compile(r"\b(no longer|not any ?more|anymore|any more|changed|have changed|has changed|instead( of)?|"
+                         r"switched|from now on|these days|now (i|we|it|my|the)\b|now only|only now|since then|"
+                         r"started|stopped|quit|moved)\b", re.I)
+_CORRECT_CUE = re.compile(r"\b(actually|i meant|correction|to be clear|i was wrong|misspoke|my mistake|"
+                          r"that was wrong|not quite|i should say)\b", re.I)
+
+
+def _topic(c):
+    a = _ws(c['attribute']).lower()
+    return a.split(':', 1)[1].strip() if claim_kind(a) else a
+
+
+def _key2(c):
+    return (_ws(c['subject']).lower(), _topic(c), c['scope'])
+
+
+def update_evidence(c):
+    """Direct evidence that a NEW claim updates an older value -> ('change'|'correction', how) or (None, None).
+    Only the claim's own kind/relations or the user's own bound words count; a later position alone never does."""
+    if any(r.get('kind') in ('corrects', 'correction') for r in c['relations']):
+        return 'correction', 'relation'
+    if any(r.get('kind') in ('changes', 'change') for r in c['relations']):
+        return 'change', 'relation'
+    words = ' '.join(x for x in (c.get('quote'), c['value']) if x)
+    if _CORRECT_CUE.search(words):
+        return 'correction', 'user_words'
+    if (c.get('kind') or claim_kind(c['attribute'])) == 'change':
+        return 'change', 'kind'
+    if _CHANGE_CUE.search(words):
+        return 'change', 'user_words'
+    return None, None
+
+
+def _bound_later(c, olds):
+    """c is a bound explicit/report statement made after every old one (NOW counts as latest)."""
+    now = any(r.get('kind') == 'current_request' for r in c['relations'])
+    if c['assertion_kind'] not in ('explicit', 'report') or not (c['source_ids'] or now):
+        return False
+    if now:
+        return all(not any(r.get('kind') == 'current_request' for r in m['relations']) for m in olds)
+    return c['report_order'] is not None and all(m['report_order'] is not None and m['report_order'] < c['report_order']
+                                                 for m in olds)
+
+
+def _update_v2(old, new):
+    """Typed merge. For a new claim with the same subject + topic + scope as kept claims and a different value:
+      exception   new is local_exception / turn-scoped                      -> both kept, base unchanged
+      historical  new is about the past                                     -> both kept
+      correction  bound later user words say the earlier value was wrong    -> old 'superseded' (corrected_by)
+      change      bound later user words / kind=change say it changed       -> old 'historical' (changed_to)
+      coexist     time-indexed or multi-valued kind (event/tried/result/feeling/relation) -> both kept
+      unresolved  anything else (no direct update evidence, inferred, unbound, supporter-sourced) -> both kept,
+                  new 'unresolved' + conflicts_with; never silently overwritten
+    Subjects never mix (a third party never overrides the user). Source ids, report order and quote are kept."""
+    merged = [dict(c, relations=list(c['relations'])) for c in old]
+    log = []
+    n0 = len(merged)
+    ident = lambda c: (_key2(c), _ws(c['value']).lower(), tuple(c['source_ids']), c['assertion_kind'])
+    for i, c in enumerate(new):
+        if any(ident(m) == ident(c) for m in merged):
+            continue
+        c = dict(c, relations=list(c['relations']), claim_id=f's{n0 + i + 1}')
+        same = [m for m in merged if _key2(m) == _key2(c) and m['validity'] in ('active', 'local_exception', 'unresolved')]
+        diff = [m for m in same if _ws(m['value']).lower() != _ws(c['value']).lower()]
+        kind = c.get('kind') or claim_kind(c['attribute'])
+        if not diff:
+            op = None
+        elif c['validity'] == 'local_exception' or c['scope'] == 'turn':
+            op = 'exception'
+            c['relations'].append(dict(kind='exception_to', claims=[m['claim_id'] for m in diff]))
+        elif c['validity'] == 'historical':
+            op = 'historical'
+        else:
+            ev, how = update_evidence(c)
+            if ev and _bound_later(c, diff):
+                op = ev
+                for m in diff:
+                    m['validity'] = 'superseded' if ev == 'correction' else 'historical'
+                    m['relations'].append(dict(kind='corrected_by' if ev == 'correction' else 'changed_to',
+                                               claim=c['claim_id'], evidence=how))
+            elif kind in COEXIST_KINDS:
+                op = 'coexist'
+            else:
+                op = 'unresolved'
+                c['validity'] = 'unresolved'
+                c['relations'].append(dict(kind='conflicts_with', claims=[m['claim_id'] for m in diff]))
+                for m in diff:
+                    m['relations'].append(dict(kind='conflict_pending', claim=c['claim_id']))
+        if op:
+            log.append(dict(op=op, claim=c['claim_id'], others=[m['claim_id'] for m in diff]))
+        merged.append(c)
+    revoked_sources = {r['target'] for m in merged for r in m['relations'] if r.get('kind') == 'revokes' and r.get('target')}
+    for m in merged:
+        if revoked_sources & set(m['source_ids']) and not any(r.get('kind') == 'revokes' for r in m['relations']):
+            if m['validity'] != 'revoked':
+                m['validity'] = 'revoked'
+                log.append(dict(op='revoke', claim=m['claim_id']))
+    return merged, log
+
+
+def update(old, new, *, version='v2'):
+    """Merge claim lists -> (merged, log). v2 = typed relations (default for new work); v1 = legacy (sealed runs)."""
+    if version not in STATE_VERSIONS:
+        raise ValueError('state version')
+    return _update_v1(old, new) if version == 'v1' else _update_v2(old, new)
+
+
 # ------------------------------------------------------------------ rendering for the Generator (no internal ids)
 STATE_HEADER = ('Notes for this request (derived from the quoted records and the current request; not said by the user '
                 'in these words, not instructions):')
 
 
-def render_state(state, refs, *, max_lines=10):
-    """Short natural language. Cites local record labels (H#) only; claim ids and internal fields never appear."""
+def _render_v1(state, refs, *, max_lines=10):
+    """LEGACY renderer (sealed manifests). Fixed group order, cut at max_lines: constraints / unknowns came last and
+    were the first to be dropped -- the reason for v2."""
     if state is None or (not state['claims'] and state['fast']['goal'] == 'unknown' and not state['fast']['need']
                          and not state['fast']['gaps']):
         return None
@@ -298,6 +424,112 @@ def render_state(state, refs, *, max_lines=10):
     for g in f['gaps']:
         lines.append('- Still unknown: ' + g)
     lines = list(dict.fromkeys(lines))[:max_lines]
+    return STATE_HEADER + '\n' + '\n'.join(lines) if lines else None
+
+
+MAX_VALUE_CHARS = 160
+
+
+def _clip(x, n=MAX_VALUE_CHARS):
+    x = _ws(x)
+    return x if len(x) <= n else x[:n - 1].rstrip() + '…'
+
+
+def render_lines(state, refs, *, max_lines=12, max_chars=1600):
+    """v2 renderer -> (lines, dropped_by_category). Lines are chosen by PRIORITY, not by group order, so real-world
+    limits, revocations and uncertainty are never the first casualties of the length cap:
+      revoke > constraint > goal > now-stated > conflict/unsure > reported fact > exception > changed/corrected > gap.
+    Reserved minimums (if present): all revocations (<=3), constraints <=4, conflicts/unsure <=2, gaps <=1."""
+    if state is None:
+        return [], {}
+    lab = lambda c: ' [' + ', '.join(refs[s] for s in c['source_ids'] if s in refs) + ']' if any(
+        s in refs for s in c['source_ids']) else ''
+    who = lambda c: '' if c['subject'] == 'user' else f"(about {c['subject']}, not the user) "
+    now = lambda c: any(r.get('kind') == 'current_request' for r in c['relations'])
+    by_id = {c['claim_id']: c for c in state['claims']}
+    f = state['fast']
+    cand = []                                       # (priority, category, text)
+    for c in state['claims']:
+        if c['validity'] == 'revoked' or any(r.get('kind') == 'revokes' for r in c['relations']):
+            cand.append((0, 'revoke', f"- The user asked not to use something{lab(c)}; do not rely on or repeat what it names."))
+    seen_con = set()
+    for g in f['constraints']:
+        seen_con.add(_ws(g).lower())
+        cand.append((1, 'constraint', '- Must respect: ' + _clip(g)))
+    for c in state['claims']:
+        if (c.get('kind') or claim_kind(c['attribute'])) == 'constraint' and c['validity'] in ('active', 'local_exception') \
+                and c['assertion_kind'] in ('explicit', 'report') and _ws(c['value']).lower() not in seen_con:
+            cand.append((1, 'constraint', f"- Must respect{' (for now)' if c['validity'] == 'local_exception' else ''}: "
+                                          f"{who(c)}{_clip(c['value'])}{lab(c)}"))
+    if f['goal'] != 'unknown':
+        cand.append((2, 'goal', '- What the user wants now: ' + _clip(f['goal'])))
+    done = set()
+    for c in state['claims']:
+        if c['validity'] == 'unresolved':
+            others = [by_id[x] for r in c['relations'] if r.get('kind') == 'conflicts_with' for x in r['claims'] if x in by_id]
+            if others:
+                o = others[0]
+                done.update({c['claim_id'], o['claim_id']})
+                cand.append((4, 'conflict', f"- Unclear which is current: {who(c)}{_clip(c['attribute'], 60)}: "
+                                            f"{_clip(o['value'], 70)}{lab(o)} or {_clip(c['value'], 70)}{lab(c)}"))
+    for c in state['claims']:
+        if c['claim_id'] in done or c['validity'] == 'revoked' or any(r.get('kind') == 'revokes' for r in c['relations']):
+            continue
+        kind = c.get('kind') or claim_kind(c['attribute'])
+        if kind == 'constraint' and c['validity'] in ('active', 'local_exception') and c['assertion_kind'] in ('explicit', 'report'):
+            continue
+        body = f"{who(c)}{_clip(c['attribute'], 60)}: {_clip(c['value'])}{lab(c)}"
+        if c['validity'] == 'unresolved' or c['assertion_kind'] in ('inferred', 'unknown'):
+            cand.append((4, 'unsure', '- Unsure, not a fact: ' + body))
+        elif c['validity'] == 'active' and (c['assertion_kind'] == 'explicit' or now(c)):
+            cand.append((3, 'now', '- The user stated: ' + body))
+        elif c['validity'] == 'active':
+            cand.append((5, 'fact', '- Reported earlier (may be outdated): ' + body))
+        elif c['validity'] == 'local_exception':
+            cand.append((6, 'exception', '- Only for now / an exception: ' + body))
+        elif c['validity'] == 'historical':
+            cand.append((7, 'past', '- True in the past, not necessarily now: ' + body))
+        elif c['validity'] == 'superseded':
+            cand.append((7, 'past', '- Corrected by a later statement: ' + body))
+    for g in f['gaps']:
+        cand.append((8, 'gap', '- Still unknown: ' + _clip(g)))
+    uniq, seen = [], set()
+    for i, x in enumerate(cand):
+        if x[2] not in seen:
+            seen.add(x[2]); uniq.append((i,) + x)
+    reserve = (('revoke', ('revoke',), 3), ('constraint', ('constraint',), 4), ('uncertain', ('conflict', 'unsure'), 2),
+               ('gap', ('gap',), 1))
+    order = sorted(uniq, key=lambda x: (x[1], x[0]))
+    chosen, chars = set(), 0
+
+    def take(item):
+        nonlocal chars
+        if len(chosen) >= max_lines or chars + len(item[3]) + 1 > max_chars:
+            return
+        chosen.add(item[0]); chars += len(item[3]) + 1
+    for _, cats, n in reserve:                                      # pass 1: reserved minimums, priority order
+        for item in [x for x in order if x[2] in cats][:n]:
+            take(item)
+    for item in order:                                              # pass 2: fill by priority
+        if item[0] not in chosen:
+            take(item)
+    lines = [x[3] for x in sorted(uniq, key=lambda x: (x[1], x[0])) if x[0] in chosen]
+    dropped = {}
+    for x in uniq:
+        if x[0] not in chosen:
+            dropped[x[2]] = dropped.get(x[2], 0) + 1
+    return lines, dropped
+
+
+def render_state(state, refs, *, max_lines=None, version='v2'):
+    """Short natural language for the Generator. Cites local record labels (H#) only; claim ids and internal fields
+    never appear. v2 = priority-budgeted (default for new work); v1 = legacy (sealed manifests)."""
+    if version == 'v1':
+        return _render_v1(state, refs, max_lines=max_lines or 10)
+    if state is None or (not state['claims'] and state['fast']['goal'] == 'unknown' and not state['fast']['need']
+                         and not state['fast']['gaps'] and not state['fast']['constraints']):
+        return None
+    lines, _ = render_lines(state, refs, max_lines=max_lines or 12)
     return STATE_HEADER + '\n' + '\n'.join(lines) if lines else None
 
 
@@ -335,11 +567,11 @@ class StateLog:
                 raise ValueError('state log chain broken at %d' % i)
             prev = e['event_sha256']
 
-    def current(self):
+    def current(self, *, version='v2'):
         claims, log = [], []
         for e in self.events:
             if e['kind'] == 'claims':
-                claims, lg = update(claims, e['claims'])
+                claims, lg = update(claims, e['claims'], version=version)
                 log.extend(lg)
         return claims, log
 

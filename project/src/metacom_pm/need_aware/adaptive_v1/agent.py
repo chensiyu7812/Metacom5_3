@@ -49,9 +49,13 @@ class NACConfig:
     route_max_new_tokens: int = 8
     l2_review: bool = True
     withhold_revoked: bool = True
+    state_version: str = 'v2'          # state.update / render_state semantics; 'v1' = legacy (sealed manifests)
 
     def identity(self):
-        return digest(self.__dict__)
+        d = dict(self.__dict__)
+        if d['state_version'] == 'v1':     # legacy identity unchanged -> sealed manifests still verify
+            d.pop('state_version')
+        return digest(d)
 
 
 @dataclass
@@ -173,7 +177,8 @@ class Turn:
         rule, self.rule_info = S.rule_state(ctx.task_id, ctx.query, units, ctx.store, observation_sha=ctx.observation_sha) \
             if units else (None, {})
         self.new_claims = list((rule or {}).get('claims', []))
-        merged, _ = S.update(ctx.cached_claims or [], self.new_claims)
+        sv = cfg.state_version
+        merged, _ = S.update(ctx.cached_claims or [], self.new_claims, version=sv)
         self.withheld = AP.revoked_units(units, dict(claims=merged)) if (cfg.withhold_revoked and 'evidence_ids' not in fz) else []
         self.units = [u for u in units if u not in self.withheld]
         # write-time slow state (semantic.SlowStateCache -> ctx.cached_claims): only claims bound to a delivered record
@@ -183,7 +188,7 @@ class Turn:
         vis = {id(c) for c in SEM.visible_claims(cached, visible)}
         shown = [c for c in cached if id(c) in vis or any(r.get('kind') == 'revokes' for r in c.get('relations', []))]
         self.cached_shown = (len(shown), len(cached))
-        merged = S.update(shown, self.new_claims)[0] if cached else merged
+        merged = S.update(shown, self.new_claims, version=sv)[0] if cached else merged
         self.refs = EV.stable_refs(self.units)
         self.records_text, _ = EV.record_lines(self.units, ctx.meta, self.refs) if self.units else (None, {})
         base_state = dict(schema_version=C.STATE_SCHEMA, task_id=ctx.task_id, observation_sha=ctx.observation_sha,
@@ -207,7 +212,7 @@ class Turn:
         if self.stage == 'p1':
             msgs = RD.plan_messages(ctx.situation, ctx.recent, ctx.query, records_text=self.records_text or
                                     'No earlier conversation records are provided for this request.', skill=self.skill,
-                                    state_text=S.render_state(self.state, self.refs),
+                                    state_text=S.render_state(self.state, self.refs, version=cfg.state_version),
                                     dialogue_situation=ctx.dialogue_situation)
             return dict(kind='plan', messages=msgs, max_new_tokens=cfg.plan_max_new_tokens)
         if self.stage == 'p2':
@@ -229,7 +234,7 @@ class Turn:
             return RD.l0_messages(ctx.situation, ctx.recent, ctx.query, dialogue_situation=ds)
         units = self.units + (list(self.extra.units) if self.extra is not None else [])
         records_text = EV.record_lines(units, ctx.meta, self.refs)[0] if units else None
-        state_text = S.render_state(self.state, self.refs)
+        state_text = S.render_state(self.state, self.refs, version=self.cfg.state_version)
         avoid = AP.avoid_items(self.state)
         if self.level == 'L2' or getattr(self, 'forced_plan', False):
             plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
@@ -275,7 +280,7 @@ class Turn:
             self.state_override = 'forced_state_kept'        # attribution C/D: the verified state is never re-extracted
         elif st['parser_status'] != 'fallback_raw':
             self.new_claims += st['claims']
-            merged, self.update_log = S.update(self.state['claims'], st['claims'])
+            merged, self.update_log = S.update(self.state['claims'], st['claims'], version=cfg.state_version)
             self.state = dict(st, claims=merged, slow_refs=self.state['slow_refs'])
         plan, self.plan_receipt = B.parse_plan(text, self.refs, allow_more=True)
         self.plan = None if (self.plan_receipt['empty'] or result.get('finish_reason') != 'eos') else plan
