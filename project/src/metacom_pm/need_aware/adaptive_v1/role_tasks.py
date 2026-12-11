@@ -574,7 +574,8 @@ def encode_task(native, row, turn_end_id, context_limit):
         raise C.ContractError(row['row_id'] + ': sequence exceeds the cap; no truncation')
     labels = [-100] * len(prompt) + [t if m else -100 for t, m in zip(body, mask)]
     per_field = Counter(f for f, m in zip(fields, mask) if m)
-    return dict(input_ids=full, labels=labels, prompt_tokens=len(prompt), body_tokens=len(body),
+    return dict(row_id=row['row_id'], task_key=row['task_key'], family_id=row['family_id'], input_ids=full,
+                labels=labels, body_fields=fields, prompt_tokens=len(prompt), body_tokens=len(body),
                 supervised_tokens=sum(mask), straddled_tokens=straddled, supervised_by_field=dict(per_field),
                 masked_by_field=dict(Counter(f for f, m in zip(fields, mask) if not m)))
 
