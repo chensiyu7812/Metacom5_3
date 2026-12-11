@@ -172,6 +172,13 @@ def native(rows, cap):
                 'enable_thinking=False) == runtime NativeTokenizer.chat_ids', tasks=out, failures=dict(fails))
 
 
+def code_state():
+    import subprocess
+    here = Path(__file__).resolve().parent
+    git = lambda *a: subprocess.run(['git', *a], cwd=here, capture_output=True, text=True).stdout.strip()
+    return dict(commit=git('rev-parse', 'HEAD'), dirty=bool(git('status', '--porcelain', '--', '../../../../src', '.')))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--package', required=True)
@@ -201,7 +208,7 @@ def main(argv=None):
     written.append(wpriv('feedback_label_map.private.json', json.dumps(
         [dict(a_label=k, runtime_kind=v, rows=n) for (k, v), n in sorted(fb.items())], ensure_ascii=False, indent=1)))
     rec = dict(protocol='nac-b-role-task-compile-v1', contract_version=RT.CONTRACT_VERSION, row_schema=RT.ROLE_TASK_VERSION,
-               contract_digest=RT.contract_digest(), package=str(a.package),
+               contract_digest=RT.contract_digest(), code=code_state(), package=str(a.package),
                manifest_sha256=fsha(Path(a.package) / 'manifest.json'), a_task_rows=dict(res['a_tasks']),
                compiled_rows=len(res['rows']), refused=dict(res['refused']), x2_pair_rows_carried=dict(res['x2']),
                roundtrip_ok=sum(r['ok'] for r in rts), roundtrip_rows=len(rts), tasks=tasks,
