@@ -213,7 +213,8 @@ def test_f06_revision_counterexamples(case):
         new['value'] = 'unknown'
     elif case == 'wide_exception':
         rel = 'local_exception'
-    m, lg = REV.revise_r2([old], [new], [dict(new=0, old='c1', relation=rel, **j)])
+    ver = 'nac-revision-r2.1' if case == 'retract_fact' else REV.REVISION_VERSION_R2   # r2.2 case: see the test below
+    m, lg = REV.revise_r2([old], [new], [dict(new=0, old='c1', relation=rel, **j)], version=ver)
     assert lg[0]['op'] in ('coexist', 'unrelated', 'unresolved') and lg[0].get('downgraded')
     assert m[0]['validity'] == 'active'                         # the old claim is never destroyed by a refused judgment
 
@@ -371,3 +372,20 @@ def test_f13_a_only_fit_is_refused_before_it_is_opened(tmp_path, monkeypatch):
     g = AD.Guarded(inc)
     with pytest.raises(AD.Refused):
         g.open('reader_fit.private.jsonl', 'fit')                    # declared purpose mismatch is refused too
+
+
+def test_r2_2_user_takes_back_own_statement_without_asserting_the_opposite():
+    """A withheld object (withdrawal of the user's own claim): endorsement withdrawn, provenance kept, no negation."""
+    old = claim('c1', 'killed the dog on purpose', src=['m:2'], order=2, kind='event')
+    new = claim('c2', 'that was a joke, drop it', src=['m:10'], order=10, kind='event', ak='explicit')
+    m, lg = REV.revise_r2([old], [new], [dict(new=0, old='c1', relation='retract')])
+    o = next(c for c in m if c['claim_id'] == 'c1')
+    assert lg[0]['op'] == 'retract' and o['validity'] == 'withdrawn' and o['source_ids'] == ['m:2']
+    assert o['value'] == 'killed the dog on purpose' and len(m) == 2          # nothing negated, nothing deleted
+    row = dict(fast=dict(goal='unknown', need=[], gaps=[], constraints=[]), claims=m)
+    txt = S.render_state(row, {})
+    assert 'took this back' in txt and 'opposite is not implied' in txt and 'no longer asked for' not in txt
+    # a fact the user did not state (supporter / unknown source) is still corrected, never retracted
+    old2 = dict(old, source_role='unknown_supporter')
+    m2, lg2 = REV.revise_r2([old2], [new], [dict(new=0, old='c1', relation='retract')])
+    assert lg2[0]['op'] == 'unresolved' and 'G11' in (lg2[0].get('downgraded') or lg2[0].get('reason') or '')

@@ -249,3 +249,35 @@ def test_format_text_full_sections_unchanged_and_feedback_only_omits_claim_rules
     assert full.endswith('Write UNKNOWN instead of guessing.')
     fb = A3.format_text(('FEEDBACK',))
     assert 'CLAIM' not in fb and '<kind> is one of' not in fb and fb.startswith('Report only these line types: FEEDBACK. Lines:')
+
+
+# ------------------------------------------------------------------ v3 (A PR129 semantic regression)
+def test_v3_runtime_dep_vocabulary_independent_c_and_reviewed_conditional_y_are_supervised():
+    c = cf_case()
+    c['dependencies'] = [dict(aid='a1', pid='p-c', relation='limits'), dict(aid='a1', pid='p-g', relation='shapes'),
+                         dict(aid='a3', pid='p-c', relation='needs')]
+    c['actions'][0]['prerequisites'] = [dict(pid='p-c', satisfaction='satisfied', satisfaction_source='independent_review')]
+    c['actions'][0]['violated_pids'] = ['p-c']             # an old co-annotation never overrides the independent C
+    c['actions'][2].update(runtime_y='conditional', y_source='independent_review', unknown_type='independently_reviewed_conditional',
+                           prerequisites=[dict(pid='p-c', satisfaction='unknown', satisfaction_source='independent_review')])
+    row, _ = RT.compile_policy(c)
+    lines = row['target'].splitlines()
+    assert 'DEP P1: S1 | limits | satisfied' in lines and 'DEP P1: S2 | shapes | n/a' in lines
+    assert 'DEP P3: S1 | needs | unknown' in lines and 'FITS P3: conditional | Stock unknown.' in lines
+    assert row['source']['dropped'] == {}                  # v2 dropped needs / limits / shapes as unmapped
+    sup = {(row['target'][s['start']:s['end']], s['field']) for s in row['spans'] if s['supervised']}
+    assert ('satisfied', 'dep.status') in sup and ('unknown', 'dep.status') in sup and ('conditional', 'fits.label') in sup
+
+
+def test_v3_state_keeps_inferred_status_and_assistant_subject():
+    r = state_row()
+    ch = json.loads(r['chosen'])
+    ch['states'] = [dict(ch['states'][0], kind='goal', epistemic='inferred'),
+                    dict(ch['states'][0], kind='self_report', epistemic='inferred'),
+                    dict(ch['states'][0], kind='self_report', epistemic='explicit', subject='assistant')]
+    r['chosen'] = json.dumps(ch)
+    row, _ = RT.compile_state(r)
+    e = row['expect']
+    assert e['goal'] is None                               # an inferred goal is not a GOAL line (no epistemic field)
+    assert [x['assertion'] for x in e['claims']][:2] == ['inferred', 'inferred']
+    assert e['claims'][2]['subject'] == 'assistant'

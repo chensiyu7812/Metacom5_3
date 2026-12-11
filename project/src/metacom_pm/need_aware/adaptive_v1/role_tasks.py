@@ -38,8 +38,8 @@ from . import policy as PO
 from . import revision as REV
 from . import slowstate as SS
 
-ROLE_TASK_VERSION = 'nac-role-task-v2'
-CONTRACT_VERSION = 'nac-role-task-contract-v2'
+ROLE_TASK_VERSION = 'nac-role-task-v3'
+CONTRACT_VERSION = 'nac-role-task-contract-v3'   # v2 7c12f38e is frozen in the B9-D1 plan; v3 = A semantic regression
 # v2 (researcher 12-11 §4; v1 digest 7d1d904d stays frozen, never edited):
 #   4.1 A 'addition' no longer maps to same_or_refine (that asserts the SAME proposition refined); a plain 'addition'
 #       carries NO relation supervision (masked) and is scored by host outcome only; A addition subtypes map exactly.
@@ -78,7 +78,11 @@ FEEDBACK_RULES = (
                           r'agreement_with_(interpretation|market_hypothesis|self_appraisal)|confirmed_[a-z_]+)$')),
 )
 DEP_A2R = dict(supports='supports', enables='supports', context='shapes', implementation='shapes',
-               irrelevant='irrelevant', uncertain='unknown', unknown='unknown', constrains='limits')
+               irrelevant='irrelevant', uncertain='unknown', unknown='unknown', constrains='limits',
+               # v3 (A independent D/C/Y, nac-independent-dcy-v1): A annotates directly in the runtime vocabulary;
+               # v2 silently dropped needs / limits / shapes (100 of 138 edges in the 20 Policy source cases)
+               needs='needs', limits='limits', shapes='shapes')
+RUNTIME_Y = ('yes', 'no', 'conditional')     # A runtime_y with y_source=independent_review (v3)
 
 
 class Refused(ValueError):
@@ -193,6 +197,8 @@ def _who(subject):
     s = _ws(subject).lower()
     if s == 'current user':
         return 'user', True
+    if s in ('assistant', 'the assistant'):          # v3: an annotated assistant subject is kept, never the user
+        return 'assistant', True
     if s in PERSON_WORDS:
         return s, True
     return 'user', False                         # descriptive / mixed subjects: masked filler
@@ -234,7 +240,7 @@ def compile_state(fit_row, *, situation=None):
             lines['UNKNOWN'].append(t)
             expect['gaps'].append(prop[:200])
             continue
-        if kind == 'goal' and not goal_seen:
+        if kind == 'goal' and not goal_seen and epi != 'inferred':   # v3: an inferred goal keeps its status as a CLAIM
             goal_seen = True
             lines['GOAL'].append(Target().add('GOAL: ', 'keyword').add(prop, 'goal.text'))
             expect['goal'] = prop[:200]
@@ -255,6 +261,8 @@ def compile_state(fit_row, *, situation=None):
         user_said = roles[cite] == 'user'
         if epi == 'unknown':
             ak = 'unknown'
+        elif epi == 'inferred':                       # v3: A's inferred status is kept (never upgraded by citation)
+            ak = 'inferred'
         elif who == 'user' and not user_said:
             ak = 'inferred'
         else:
@@ -415,12 +423,15 @@ def _status(dep, action):
     'a_violated_pids_coannotated', never counted as independent C evidence); a per-prerequisite satisfaction is
     supervised only when A marks it satisfaction_source = independent_review; anything else is masked.
     y = 1 NEVER implies 'satisfied' (that would leak Y into C)."""
+    # v3: an independently reviewed satisfaction comes FIRST (it is never derived from y or violated_pids)
+    for pr in action.get('prerequisites') or []:
+        if isinstance(pr, dict) and pr.get('pid') == dep['pid'] and pr.get('satisfaction') in STATUS_A2R \
+                and pr.get('satisfaction_source') in INDEPENDENT_C_SOURCES:
+            return STATUS_A2R[pr['satisfaction']], True, 'a_independent_review'
     if dep['pid'] in (action.get('violated_pids') or []):
         return 'violated', True, 'a_violated_pids_coannotated'
     for pr in action.get('prerequisites') or []:
         if isinstance(pr, dict) and pr.get('pid') == dep['pid'] and pr.get('satisfaction') in STATUS_A2R:
-            if pr.get('satisfaction_source') in INDEPENDENT_C_SOURCES:
-                return STATUS_A2R[pr['satisfaction']], True, 'a_independent_review'
             return 'unknown', False, 'a_satisfaction_not_independent_masked'
     return 'unknown', False, 'not_annotated_masked'
 
@@ -471,7 +482,9 @@ def compile_policy(cf, *, situation=None):
             tgt.add('DEP ', 'keyword').add(pid + ': ', 'syntax').add(s, 'dep.ref').add(' | ').add(rel, 'dep.relation')
             tgt.add(' | ').add(st, 'dep.status', st_sup)
             exp_deps.append(dict(ref=s, relation=rel, status=st if st_sup else None))
-        if a.get('y') == 1:
+        if a.get('runtime_y') in RUNTIME_Y and a.get('y_source') in INDEPENDENT_C_SOURCES:
+            fits = a['runtime_y']                     # v3: A's independent Y incl. reviewed conditional (no mask)
+        elif a.get('y') == 1:
             fits = 'yes'
         elif a.get('y') == 0:
             fits = 'no'
@@ -666,10 +679,13 @@ ROLE_TASK_CONTRACT = {
                     'constraint.text', 'constraint.cite', 'unknown.text'],
         masked=['claim.topic (not annotated)', 'claim.validity (not annotated)', 'claim.scope (other A scope texts)',
                 'claim.who (descriptive subjects)', 'terminal'],
-        b_maps=dict(kind=KIND_A2R, scope=SCOPE_A2R, assertion='explicit iff the cited event is the current request, '
-                    'report iff an earlier user turn, inferred iff no user turn is cited for a user subject',
-                    citation='the latest user evidence among A refs (NOW first); one citation per line (a3 format)',
-                    first_goal='GOAL line; later goals are CLAIM goal lines'),
+        b_maps=dict(kind=KIND_A2R, scope=SCOPE_A2R, assertion='A inferred / unknown kept as given (v3); otherwise '
+                    'explicit iff the cited event is the current request, report iff an earlier user turn, inferred iff '
+                    'no user turn is cited for a user subject',
+                    subject='current user -> user; assistant -> assistant (v3); named person words kept; others masked',
+                    citation='the latest user evidence among A refs (NOW first); one citation per line (a3 format) -- '
+                             'an object whose meaning needs several citations stays WITHHELD (interface gap, v3)',
+                    first_goal='GOAL line (explicit goals only); later or inferred goals are CLAIM goal lines (v3)'),
         coverage='partial', evaluation='per line: kind, subject, epistemic, value, cited event vs A annotation; '
         'parser_status; line count (omission bias diagnostic)'),
     'assess.feedback': dict(
@@ -715,10 +731,11 @@ ROLE_TASK_CONTRACT = {
                     'fits.label', 'fits.reason'],
         masked=['keyword.fits (only encodes "no more DEP lines")', 'dep.status when not derivable',
                 'fits.label when y is unknown without an unknown_type', 'CHOOSE (not annotated; not written)', 'terminal'],
-        b_maps=dict(dep=DEP_A2R, fits='y=1 yes, y=0 no, unknown+unobserved_prerequisite conditional',
-                    status='violated iff pid in A violated_pids (co-annotated with y: not independent C evidence); '
-                           'A prerequisites[{pid, satisfaction, satisfaction_source=independent_review}]; otherwise '
-                           'masked -- y=1 never implies satisfied (v2)'),
+        b_maps=dict(dep=DEP_A2R, fits='A runtime_y (yes|no|conditional) with y_source=independent_review (v3); else '
+                    'y=1 yes, y=0 no, unknown+unobserved_prerequisite conditional',
+                    status='A prerequisites[{pid, satisfaction, satisfaction_source=independent_review}] first (v3); '
+                           'else violated iff pid in A violated_pids (co-annotated with y: not independent C evidence); '
+                           'otherwise masked -- y=1 never implies satisfied'),
         gaps=['needs (prerequisite) has no A source: prerequisites[] is empty in every v0.2 action',
               'CHOOSE has no A source'],
         coverage='partial', evaluation='fits accuracy; dependency relation/status accuracy; gate refusal of y=0'),

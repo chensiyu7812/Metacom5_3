@@ -162,10 +162,12 @@ def rule_relation(old, new):
 #           retracted -> unresolved
 # Destructive operations are RECOVERABLE: the old claim keeps its prior validity in a 'revised' relation with a
 # revision id; undo() restores it. Output claims validate as nac-state-v13 ('withdrawn' and 'window' are legal).
-REVISION_VERSION_R2 = 'nac-revision-r2.1'   # r2.1: G12 -- an unknown subject is neither the same nor a different
+REVISION_VERSION_R2 = 'nac-revision-r2.2'   # r2.2: G11 -- the user may take back their OWN earlier statement
+# (validity 'withdrawn' = endorsement withdrawn, provenance kept, the opposite is never asserted); a fact said by anyone
+# else is still corrected, not retracted. r2.1:   # r2.1: G12 -- an unknown subject is neither the same nor a different
                                             # subject: only unrelated / unresolved / coexist pass, others -> unresolved
 UNKNOWN_SUBJECTS = ('', 'unknown', 'unspecified', 'not known')
-REVISION_VERSIONS_R2 = ('nac-revision-r2', REVISION_VERSION_R2)   # a log replays with the version it recorded
+REVISION_VERSIONS_R2 = ('nac-revision-r2', 'nac-revision-r2.1', REVISION_VERSION_R2)   # a log replays with the version it recorded
 TAU = 0.5
 RETRACTABLE = ('goal', 'plan', 'preference', 'constraint', 'interaction', 'need')
 REQUEST_WORDS = ('request', 'asked', 'ask', 'wants', 'want', 'permission', 'consent', 'allowed', 'plan', 'prefer')
@@ -237,7 +239,9 @@ def guard_r2(old, new, rel, p=None, tau=TAU, version=REVISION_VERSION_R2):
             return 'unresolved', 'G5 retraction needs the user own bound words'
         attr = (old.get('attribute') or '').lower()
         if _kind(old) not in RETRACTABLE and not any(w in attr for w in REQUEST_WORDS):
-            return 'unresolved', 'G11 a fact is corrected, not retracted'
+            own = _subj(old) in S.SELF and _user_said(old)
+            if version in ('nac-revision-r2', 'nac-revision-r2.1') or not own:
+                return 'unresolved', 'G11 a fact is corrected, not retracted (only the user own statement can be taken back)'
     if rel in ('correction', 'temporal_change'):
         later = later_r2(new, old)
         if later is None:

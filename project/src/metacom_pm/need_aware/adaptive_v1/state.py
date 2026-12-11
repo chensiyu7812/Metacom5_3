@@ -539,7 +539,13 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
         elif c['validity'] == 'superseded':
             cand.append((7, 'past', '- Corrected by a later statement: ' + body))
         elif c['validity'] == 'withdrawn':          # v13: a request the user took back (not a negated fact)
-            cand.append((3, 'withdrawn', '- The user withdrew this (no longer asked for): ' + body))
+            if claim_kind(c.get('attribute', '')) in ('situation', 'event', 'fact', 'feeling', 'appraisal') or \
+                    c.get('kind') in ('situation', 'event', 'fact', 'feeling', 'appraisal'):
+                # r2.2: the user took back their own statement -- neither it nor its opposite is asserted
+                cand.append((3, 'withdrawn', '- The user took this back (do not rely on it; its opposite is not '
+                                             'implied): ' + body))
+            else:
+                cand.append((3, 'withdrawn', '- The user withdrew this (no longer asked for): ' + body))
     for g in f['gaps']:
         cand.append((8, 'gap', '- Still unknown: ' + _clip(g)))
     uniq, seen = [], set()
@@ -602,7 +608,8 @@ class StateLog:
     def add(self, kind, **payload):
         if kind not in self.KINDS:
             raise ValueError('state log kind')
-        if kind == 'revision' and (payload.get('revision_version') not in ('nac-revision-r2', 'nac-revision-r2.1')
+        from . import revision as REV
+        if kind == 'revision' and (payload.get('revision_version') not in REV.REVISION_VERSIONS_R2
                                    or payload.get('state_schema') != C.STATE_SCHEMA_V13):
             raise ValueError('a revision event names its revision version and state schema (r2 / nac-state-v13)')
         e = dict(index=len(self.events), kind=kind, previous=self.head(), **payload)
