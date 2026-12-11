@@ -77,10 +77,14 @@ B 的真实 `train_capability.py --plan-only` 已读取最终403行并执行原�
 
 截至该交付快照，未收到 B 可供独立评价的封存输出。不能报告虚构的模型分数或归因。已固定 [逐环节协议](B9_EVALUATION_PROTOCOL.json)，将保留理解、主体/时间/范围、关系、修订、条件、计划及回复落实的分母、失败与 unknown。原20家族人评不扩大。
 
+B 的启动日志实际报 `AdmissionError: data capacity`。A 将本轮自行创建的干净 B 固定检出移到系统盘并修复 worktree 注册，数据盘可用空间恢复为5,134,397,440字节，超过入口要求的4 GiB；检出提交仍为1502f540、工作区干净。没有删除任何数据、模型或封存。已将恢复回执交给B，等待其按自身已有授权核对剩余执行预算并继续；A未重试模型调用。见 [容量恢复记录](STORAGE_RELOCATION.json)。
+
 剩余接口问题与精确失败包已经写入 B 共享交接：inferred认识地位、needs/limits/shapes输入词汇、独立conditional Y、事实性撤回、event/time与部分scope，以及偏好消费者。A运行B代码的回执不能替代B独立语义/reader验收，因此 [契约回执](ROLE_TASK_CONTRACT_A_RECEIPT.json) 明确标为部分同意、尚未共同冻结。
 
 ## 验证与复现
 
 修复 `v02_dev_baselines.py --help` 顶层导入 NumPy/Torch/sklearn；分析依赖在解析参数后加载。277项 NAC、419项其他NAA/RC通过；另有显式阻断可选库的 CLI 回归测试和10个新增/修改命令的help检查。原 DEV 完整CPU统计重跑 `MATCH`、差异为空。19个历史seal加原混训包/原生供给/dev接口共22个seal验证通过，未修改旧研究结果。见 [验证](VALIDATION.json)、[复现步骤](REPRODUCE.md)。
+
+代码与数据报告提交 `3f29586744d3332ef4b8ffb68df47ed4f175a62e` 的远端 NAA CPU 已成功：NAC 277通过，其他NAA/RC 357通过、6跳过（CI没有transformers），公开盲评契约22通过；本地带依赖环境的419通过单独记录，不混为远端数量。见 [远端CI收据](CI_RECEIPT.json)。该提交全部44个公开文件已从GitHub按固定SHA读回，独立重算Git blob SHA1，与本地及远端声明全部一致，见 [回读收据](GITHUB_READBACK_RECEIPT.json)。
 
 公开文件仅含代码、统计、协议和哈希。私有原文、私人想法、训练目标、Gold及逐例评价留在本地。此PR叠在PR126，不合并main。

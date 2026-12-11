@@ -10,6 +10,8 @@
 
 实际角色编译固定使用 B 干净检出 `1502f5402ce1dda0a4f8cc15e315f00353c01bee`，以及 `/opt/tokkio-data0/tokkio_envs/paper1-judges-py312/bin/python`：
 
+当前检出路径为 `/home/tokkio/.codex-worktrees/Metacom5_3-role-b-pin-1502`。为恢复B执行所需数据盘容量，A仅迁移自己创建的临时检出；旧收据中的原检出路径保留为执行时记录，提交身份不变。
+
 ```bash
 python project/scripts/need_aware/adaptive_v1/b/compile_role_tasks.py \
   --package A_SOURCE_PACKAGE --out NEW_COMPILED --native
