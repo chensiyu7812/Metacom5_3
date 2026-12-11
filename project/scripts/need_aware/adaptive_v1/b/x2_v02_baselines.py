@@ -146,8 +146,15 @@ def train_eval(arm, train, test, seed, epochs=150, lr=0.05, wd=1e-3):
                     _, r = model(xa, xc, xp, ps, return_rel=True)
                     m = d1 >= 0
                     dacc['n'] += int(m.sum()); dacc['ok'] += int((r.argmax(-1)[m] == d1[m]).sum())
-            out += [(c['family'], aid, int(c['y'][aid]), float(sc)) for (aid, _), sc in zip(c['acts'], s) if c['y'][aid] >= 0]
+            out += [(c['family'], uid(c, aid), int(c['y'][aid]), float(sc)) for (aid, _), sc in zip(c['acts'], s)
+                    if c['y'][aid] >= 0]
     return out, dacc, cacc
+
+
+def uid(c, aid):
+    """Prediction key. aid is only unique inside a case (several cases of one family reuse P1..), so every arm keys
+    held-out plans by case_id:aid; r1 keyed by (family, aid) and merged distinct plans (paired bootstrap misaligned)."""
+    return '%s:%s' % (c['case_id'], aid)
 
 
 def oracle_features(c, aid):
@@ -176,8 +183,9 @@ def baselines_non_torch(cases, k):
                 if c['y'][aid] < 0:
                     continue
                 m = maj[c['pos'][aid]]
-                pos_out.append((c['family'], aid, c['y'][aid], (m[1] + .5) / (m[0] + m[1] + 1)))
-                orc_out.append((c['family'], aid, c['y'][aid], float(lr.predict_proba([oracle_features(c, aid)])[0, 1])))
+                pos_out.append((c['family'], uid(c, aid), c['y'][aid], (m[1] + .5) / (m[0] + m[1] + 1)))
+                orc_out.append((c['family'], uid(c, aid), c['y'][aid],
+                                float(lr.predict_proba([oracle_features(c, aid)])[0, 1])))
     return pos_out, orc_out
 
 
@@ -203,7 +211,7 @@ def metrics(preds):
     preds = sorted(preds, key=lambda p: (p[0], p[1]))
     y = np.array([p[2] for p in preds]); s = np.array([p[3] for p in preds])
     return dict(n=len(y), auc=round(roc_auc_score(y, s), 4), acc=round(float(((s >= .5) == y).mean()), 4),
-                brier=round(float(((s - y) ** 2).mean()), 4)), [p[0] for p in preds], y, s
+                brier=round(float(((s - y) ** 2).mean()), 4)), [p[0] for p in preds], y, s, [p[1] for p in preds]
 
 
 def boot_diff(fam, y, s1, s2, B=2000, seed=0):
@@ -223,6 +231,7 @@ def main(argv=None):
     ap.add_argument('--package', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--seeds', type=int, nargs='+', default=[17, 23, 42]); ap.add_argument('--folds', type=int, default=10)
     ap.add_argument('--procs', type=int, default=12)
+    ap.add_argument('--from-raw', help='aggregate an existing RAW.private.json of the same package/seeds/folds (no retraining)')
     a = ap.parse_args(argv)
     out = Path(a.out)
     if out.exists():
@@ -231,8 +240,17 @@ def main(argv=None):
     cases = load(pkg.open('concrete_fit.private.jsonl', 'concrete'))
     t0 = time.time()
     jobs = [(arm, s, a.folds) for arm in ARMS for s in a.seeds]
-    with mp.get_context('fork').Pool(a.procs, initializer=_init, initargs=(cases,)) as pool:
-        res = pool.map(_job, jobs)
+    raw_path = out.with_name(out.stem + '.RAW.private.json')
+    if a.from_raw:
+        raw = json.loads(Path(a.from_raw).read_text())
+        if raw['jobs'] != [list(j) for j in jobs] or raw['concrete_fit_sha256'] != pkg.reads[-1]['sha256']:
+            raise SystemExit('--from-raw does not match this package / arms / seeds / folds')
+        res = [tuple(r) for r in raw['results']]
+    else:
+        with mp.get_context('fork').Pool(a.procs, initializer=_init, initargs=(cases,)) as pool:
+            res = pool.map(_job, jobs)
+        raw_path.write_text(json.dumps(dict(jobs=jobs, concrete_fit_sha256=pkg.reads[-1]['sha256'], results=res,
+                                            cpu_seconds=round(time.time() - t0, 1))))
     by = defaultdict(list)
     dacc, cacc = defaultdict(Counter), defaultdict(Counter)
     for arm, seed, pr, da, ca in res:
@@ -244,22 +262,27 @@ def main(argv=None):
         for pr in by[arm]:
             for f, aid, y, s in pr:
                 merged[(f, aid, y)].append(s)
-        m, fam, y, s = metrics([(f, aid, yy, float(np.mean(v))) for (f, aid, yy), v in merged.items()])
+        m, fam, y, s, ids = metrics([(f, aid, yy, float(np.mean(v))) for (f, aid, yy), v in merged.items()])
         per_seed = [metrics(pr)[0]['auc'] for pr in by[arm]]
         m.update(auc_per_seed=per_seed)
         if dacc[arm]['n']:
             m['d_acc_heldout'] = round(dacc[arm]['ok'] / dacc[arm]['n'], 4); m['d_edges'] = dacc[arm]['n'] // len(a.seeds)
         if cacc[arm]['n']:
             m['c_acc_heldout'] = round(cacc[arm]['ok'] / cacc[arm]['n'], 4); m['c_labels'] = cacc[arm]['n'] // len(a.seeds)
-        table[arm] = m; scores[arm] = (fam, y, s)
+        table[arm] = m; scores[arm] = (fam, y, s, ids)
     for name, pr in (('position', pos), ('relation_oracle', orc)):
-        m, fam, y, s = metrics(pr)
-        table[name] = m; scores[name] = (fam, y, s)
+        m, fam, y, s, ids = metrics(pr)
+        table[name] = m; scores[name] = (fam, y, s, ids)
+    keys = {arm: tuple(scores[arm][3]) for arm in scores}
+    ref = keys['relation_oracle']
+    bad = [arm for arm, k in keys.items() if k != ref]
+    if bad:
+        raise SystemExit('paired comparison refused: arms %s predict a different set/order of held-out plans' % bad)
     diffs = {}
     for a1, a2 in (('d2', 'joint'), ('d2', 'interaction'), ('d2', 'd1'), ('d2', 'd2_noDC'), ('flat_aux', 'joint'),
                    ('joint', 'interaction'), ('interaction', 'direct'), ('direct', 'plan_only'), ('d1', 'joint'),
                    ('relation_oracle', 'joint')):
-        f1, y1, s1 = scores[a1]; _, _, s2 = scores[a2]
+        f1, y1, s1, _ = scores[a1]; _, _, s2, _ = scores[a2]
         diffs[f'{a1}-{a2}'] = dict(auc_diff=round(table[a1]['auc'] - table[a2]['auc'], 4), ci95=boot_diff(f1, y1, s1, s2))
     known = Counter(v for c in cases for v in c['y'].values())
     relcount = Counter(r for c in cases for r in c['rel'].values())
