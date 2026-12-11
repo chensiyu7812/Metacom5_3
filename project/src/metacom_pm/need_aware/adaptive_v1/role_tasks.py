@@ -406,15 +406,22 @@ def _prop_claim(p, roles, last, unit, order_of):
     return c
 
 
+INDEPENDENT_C_SOURCES = ('independent_review',)
+
+
 def _status(dep, action):
-    """C status of a needs/limits dependency from A's INDEPENDENT annotation only (v2, 4.3): violated iff A lists the
-    proposition in violated_pids; a per-prerequisite satisfaction A supplies ({pid, satisfaction}) is used as given;
-    y = 1 NEVER implies 'satisfied' (that would leak Y into C). -> (status, supervised, basis)."""
+    """C status of a needs/limits dependency from A's annotation only (v2, 4.3) -> (status, supervised, basis).
+    violated iff A lists the proposition in violated_pids (a human label, but CO-ANNOTATED with y: basis
+    'a_violated_pids_coannotated', never counted as independent C evidence); a per-prerequisite satisfaction is
+    supervised only when A marks it satisfaction_source = independent_review; anything else is masked.
+    y = 1 NEVER implies 'satisfied' (that would leak Y into C)."""
     if dep['pid'] in (action.get('violated_pids') or []):
-        return 'violated', True, 'a_violated_pids'
+        return 'violated', True, 'a_violated_pids_coannotated'
     for pr in action.get('prerequisites') or []:
         if isinstance(pr, dict) and pr.get('pid') == dep['pid'] and pr.get('satisfaction') in STATUS_A2R:
-            return STATUS_A2R[pr['satisfaction']], True, 'a_prerequisite_satisfaction'
+            if pr.get('satisfaction_source') in INDEPENDENT_C_SOURCES:
+                return STATUS_A2R[pr['satisfaction']], True, 'a_independent_review'
+            return 'unknown', False, 'a_satisfaction_not_independent_masked'
     return 'unknown', False, 'not_annotated_masked'
 
 
@@ -704,13 +711,14 @@ ROLE_TASK_CONTRACT = {
                    'capability-fields-v2 plan.acceptability / plan.dependency'],
         a_fields_required=['actions[].actor/content/y/unknown_type/violated_pids/reason', 'dependencies[].relation',
                            'propositions[]', 'prerequisites (needs slot)', 'situation'],
-        supervised=['dep.ref', 'dep.relation', 'dep.status (A violated_pids / A per-prerequisite satisfaction only)',
+        supervised=['dep.ref', 'dep.relation', 'dep.status (A violated_pids / A independently reviewed prerequisite satisfaction only)',
                     'fits.label', 'fits.reason'],
         masked=['keyword.fits (only encodes "no more DEP lines")', 'dep.status when not derivable',
                 'fits.label when y is unknown without an unknown_type', 'CHOOSE (not annotated; not written)', 'terminal'],
         b_maps=dict(dep=DEP_A2R, fits='y=1 yes, y=0 no, unknown+unobserved_prerequisite conditional',
-                    status='violated iff pid in A violated_pids; A prerequisites[{pid, satisfaction}] as given; '
-                           'otherwise masked -- y=1 never implies satisfied (v2)'),
+                    status='violated iff pid in A violated_pids (co-annotated with y: not independent C evidence); '
+                           'A prerequisites[{pid, satisfaction, satisfaction_source=independent_review}]; otherwise '
+                           'masked -- y=1 never implies satisfied (v2)'),
         gaps=['needs (prerequisite) has no A source: prerequisites[] is empty in every v0.2 action',
               'CHOOSE has no A source'],
         coverage='partial', evaluation='fits accuracy; dependency relation/status accuracy; gate refusal of y=0'),

@@ -185,7 +185,7 @@ def test_policy_judge_row_targets_dep_fits_and_gate_refuses_violation():
     assert row['messages'][1]['content'].count('Choose a laptop for coding.') == 1    # unused twin endpoint not shown
     assert 'Candidate plans:\nP1: assistant | Compare the T14 within $800.' in row['messages'][1]['content']
     assert [t for t, f in masked(row)] == ['unknown', 'FITS', 'FITS', 'FITS']   # P1 status + "no more DEP lines"
-    assert row['source']['status_basis'] == {'not_annotated_masked': 1, 'not_conditional': 2, 'a_violated_pids': 1}
+    assert row['source']['status_basis'] == {'not_annotated_masked': 1, 'not_conditional': 2, 'a_violated_pids_coannotated': 1}
     rt = RT.roundtrip(row, obs)
     assert rt['ok'], rt['mismatches']
     assert rt['consumer']['h1'] == ['P2'] and rt['consumer']['plan_id'] == 'P1'
@@ -193,10 +193,14 @@ def test_policy_judge_row_targets_dep_fits_and_gate_refuses_violation():
 
 def test_policy_status_uses_independent_prerequisite_satisfaction_only():
     c = cf_case()
-    c['actions'][0]['prerequisites'] = [dict(pid='p-c', satisfaction='met')]     # A's own C annotation
+    c['actions'][0]['prerequisites'] = [dict(pid='p-c', satisfaction='met')]     # no independent source -> masked
+    row, _ = RT.compile_policy(c)
+    assert row['target'].splitlines()[0] == 'DEP P1: S1 | limits | unknown'
+    assert row['source']['status_basis']['a_satisfaction_not_independent_masked'] == 1
+    c['actions'][0]['prerequisites'] = [dict(pid='p-c', satisfaction='met', satisfaction_source='independent_review')]
     row, _ = RT.compile_policy(c)
     assert row['target'].splitlines()[0] == 'DEP P1: S1 | limits | satisfied'
-    assert row['source']['status_basis']['a_prerequisite_satisfaction'] == 1
+    assert row['source']['status_basis']['a_independent_review'] == 1
 
 
 def test_policy_status_masked_when_not_derivable():
