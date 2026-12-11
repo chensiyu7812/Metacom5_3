@@ -1,0 +1,951 @@
+{
+ "protocol": "nac-b-math-checks-v1",
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "C1_change_third_term": {
+  "samples": 200000,
+  "implied_violations": 0,
+  "third_zero_but_margins_violated": 22362,
+  "grad_wrt_condition_independent_mean_max_abs": 0.0,
+  "non_reversal_counterexample": {
+   "d_x": 1.2,
+   "d_xp": 0.8,
+   "third": 1.1102230246251565e-16,
+   "first_two": 1.0,
+   "reversal": false
+  },
+  "oriented_grad_opposite_sign_points": 0,
+  "oriented_grad_positive_points": 0,
+  "verdict": "third term is implied by the two margins (same zero set); it is a hinge on the condition contrast D only, never acts on mu, and alone is satisfied without any reversal; in the oriented Generator form all three terms push each anchor delta up (no new direction)"
+ },
+ "C2_identification": {
+  "variants": {
+   "obs_pairs": {
+    "test": [
+     {
+      "x": [
+       1.0,
+       0.0
+      ],
+      "d_listen_minus_practical": -0.0001,
+      "tie": true,
+      "correct": false
+     },
+     {
+      "x": [
+       0.0,
+       1.0
+      ],
+      "d_listen_minus_practical": -0.0001,
+      "tie": true,
+      "correct": false
+     }
+    ],
+    "test_correct": 0,
+    "w_listen_minus_practical": {
+     "c": 4.6653,
+     "z": 4.6653
+    },
+    "final_loss": 0.031137
+   },
+   "obs_plus_cf_pairs": {
+    "test": [
+     {
+      "x": [
+       1.0,
+       0.0
+      ],
+      "d_listen_minus_practical": 2.2801,
+      "tie": false,
+      "correct": true
+     },
+     {
+      "x": [
+       0.0,
+       1.0
+      ],
+      "d_listen_minus_practical": -3.9593,
+      "tie": false,
+      "correct": true
+     }
+    ],
+    "test_correct": 2,
+    "w_listen_minus_practical": {
+     "c": 7.7033,
+     "z": 1.4639
+    },
+    "final_loss": 0.046303
+   },
+   "obs_plus_cf_pairs_plus_change": {
+    "test": [
+     {
+      "x": [
+       1.0,
+       0.0
+      ],
+      "d_listen_minus_practical": 2.28,
+      "tie": false,
+      "correct": true
+     },
+     {
+      "x": [
+       0.0,
+       1.0
+      ],
+      "d_listen_minus_practical": -3.9593,
+      "tie": false,
+      "correct": true
+     }
+    ],
+    "test_correct": 2,
+    "w_listen_minus_practical": {
+     "c": 7.7035,
+     "z": 1.4641
+    },
+    "final_loss": 0.046303
+   },
+   "obs_pairs_plus_change_only": {
+    "test": [
+     {
+      "x": [
+       1.0,
+       0.0
+      ],
+      "d_listen_minus_practical": -0.0538,
+      "tie": false,
+      "correct": false
+     },
+     {
+      "x": [
+       0.0,
+       1.0
+      ],
+      "d_listen_minus_practical": -0.2,
+      "tie": false,
+      "correct": true
+     }
+    ],
+    "test_correct": 1,
+    "w_listen_minus_practical": {
+     "c": 4.8091,
+     "z": 4.6629
+    },
+    "final_loss": 0.03124
+   },
+   "obs_pairs_plus_change_only_lam1": {
+    "test": [
+     {
+      "x": [
+       1.0,
+       0.0
+      ],
+      "d_listen_minus_practical": -0.1286,
+      "tie": false,
+      "correct": false
+     },
+     {
+      "x": [
+       0.0,
+       1.0
+      ],
+      "d_listen_minus_practical": -0.2,
+      "tie": false,
+      "correct": true
+     }
+    ],
+    "test_correct": 1,
+    "w_listen_minus_practical": {
+     "c": 4.7867,
+     "z": 4.7153
+    },
+    "final_loss": 0.031294
+   }
+  },
+  "verdict": "observational pairs leave c and z unidentified (tie); the same counterfactual anchors as ordinary (softplus) pair rows identify c; adding the change term on top changes nothing; the change term ALONE (hinge, margin m) is satisfied as soon as x' clears m and did not identify c even at lam_change = 1: the identifying information is the counterfactual anchor, the hinge uses it only up to the margin"
+ },
+ "C3_keep": {
+  "legitimate_change_penalised": {
+   "d_x": 1.0,
+   "d_xtilde": -0.5,
+   "note": "both behaviours acceptable at x and x~; the user condition legitimately moves the preference towards clarify",
+   "equality_keep_loss": 1.9599999999999997,
+   "set_keep_loss": 0.0
+  },
+  "jointly_wrong_unpenalised": {
+   "d_x": -1.0,
+   "d_xtilde": -1.0,
+   "note": "preferred behaviour a is ranked BELOW b at both anchors",
+   "equality_keep_loss": 0.0
+  },
+  "verdict": "equality keep is an invariance (consistency) constraint: it penalises legitimate preference shifts inside the acceptable set and is satisfied by consistently wrong values; it fits only informationally equivalent anchors (paraphrase / irrelevant memory)"
+ },
+ "C4_shift_invariance": {
+  "pair_loss_original": 285.046368438,
+  "pair_loss_shifted": 285.046368438,
+  "fraction_above_zero_original": 0.535,
+  "fraction_above_zero_shifted": 0.605,
+  "verdict": "pairwise losses identify V only up to a per-context shift g(o): an absolute acceptability threshold (needed for clarify / no-acceptable-behaviour decisions) is not identified"
+ },
+ "C5_family_weighting": {
+  "implemented_family_shares_equal_per_token_loss": {
+   "F1": 0.8889,
+   "F2": 0.1111
+  },
+  "intended_equal_shares": {
+   "F1": 0.5,
+   "F2": 0.5
+  },
+  "one_skill_row_share_in_step_with_15_reply_rows": 0.5,
+  "skill_row_fraction": 0.0625,
+  "verdict": "w_i = 1/n_f followed by a token-weighted denominator makes a family weigh in proportion to its mean target length (F1 400 tok vs F2 50 tok -> 0.889 / 0.111, not 0.5 / 0.5); bucket weights act per step, so a bucket present in a step takes its full lambda regardless of how many rows it has (one skill row = 50% of a 16-row step)"
+ },
+ "C6_quotient_gradient": {
+  "classes": [
+   0,
+   0,
+   1,
+   2
+  ],
+  "grad": [
+   -1.314346489701701,
+   -1.314346489701701,
+   0.6768328374893356,
+   0.0
+  ],
+  "within_class_grad_difference": 0.0,
+  "across_class_grad_difference": 1.9911793271910367,
+  "verdict": "dL_accept/dq(s) is constant inside each kappa class: behaviour labels can only move mass between classes of states with different acceptable sets, never inside one"
+ },
+ "C7_weight_tilt": {
+  "true_p": 0.2,
+  "minimiser_constant_weight": 0.2,
+  "minimiser_observation_weight": 0.2,
+  "minimiser_label_dependent_weight": 0.5,
+  "closed_form_tilt": 0.5,
+  "verdict": "a weight that depends only on the observation keeps the calibrated posterior; a weight that reads the label (e.g. a judge that penalises missing an emotional need 4x) tilts it to w p / (w p + 1 - p) -- over-predicting the costly field value (ordinary talk turned emotional)"
+ },
+ "C8_interaction": {
+  "true_state": [
+   1,
+   1
+  ],
+  "decision": 1,
+  "single_field_error_decisions": {
+   "need_error": 1,
+   "constraint_error": 1
+  },
+  "joint_error_decision": 0,
+  "decision_unacceptable_after_joint_error": true,
+  "observation_weights_at_point_mass": [
+   0.0,
+   0.0
+  ],
+  "verdict": "each single-field error leaves the decision unchanged, the joint error flips it to an unacceptable behaviour; single-field intervention importance misses interactions"
+ },
+ "C9_evpi": {
+  "cases": {
+   "certain": {
+    "evpi": 0.0,
+    "one_minus_max_p": 0.0,
+    "decision": {
+     "action": 0,
+     "clarify": false,
+     "residual_risk": 0.0,
+     "best_p": 1.0
+    }
+   },
+   "split_disjoint": {
+    "evpi": 0.5,
+    "one_minus_max_p": 0.5,
+    "decision": {
+     "action": 2,
+     "clarify": true,
+     "residual_risk": 0.5,
+     "best_p": 0.5
+    }
+   },
+   "split_shared_acceptable": {
+    "evpi": 0.0,
+    "one_minus_max_p": 0.0,
+    "decision": {
+     "action": 0,
+     "clarify": false,
+     "residual_risk": 0.0,
+     "best_p": 1.0
+    }
+   }
+  },
+  "verdict": "EVPI = 1 - max_a P_acc(a) when every condition has an acceptable behaviour; it is 0 when the state is certain OR when all plausible states share an acceptable behaviour (no question, no forced categorisation); clarify only if > c_q"
+ },
+ "S_synthetic": {
+  "setup": {
+   "states": "need{ordinary,emotional,practical} x constraint{none,no_advice} x readiness{no,yes}",
+   "behaviours": [
+    "ordinary_direct",
+    "listen_reflect",
+    "practical_steps",
+    "conditional_help"
+   ],
+   "acceptability": "hand-written rule (acc_rule), multi-acceptable states exist",
+   "observation": "noisy need cue (85%), constraint stated 80% when present, readiness visible 60%, spurious cue z tied to emotional need 90% in train; 3 noise dims",
+   "single_best_order": [
+    "practical_steps",
+    "conditional_help",
+    "listen_reflect",
+    "ordinary_direct"
+   ],
+   "n_train": 400,
+   "n_test": 4000,
+   "seeds": [
+    17,
+    23,
+    42
+   ],
+   "c_q": 0.3,
+   "models": "same linear features for all; value models have no calibrated probability; aqd tables are estimated from training labels; aqd_* and stacked_state_features use the SAME extra field labels (stacked = same data without the quotient structure)",
+   "predeclared": [
+    "H-a: set supervision >= single-best on fallback_top2_acceptable",
+    "H-b: only calibrated models (set_bce_direct, aqd_*) can apply the clarify rule",
+    "H-c (open): aqd vs direct set BCE, reported whatever the sign"
+   ]
+  },
+  "summary_min_mean_max": {
+   "iid": {
+    "single_best_pairs": {
+     "top1_acceptable": [
+      0.8127,
+      0.8184,
+      0.8245
+     ],
+     "fallback_top2_acceptable": [
+      0.201,
+      0.2266,
+      0.25
+     ]
+    },
+    "set_pairs": {
+     "top1_acceptable": [
+      0.8648,
+      0.8688,
+      0.8745
+     ],
+     "fallback_top2_acceptable": [
+      0.3585,
+      0.3626,
+      0.3668
+     ]
+    },
+    "set_bce_direct": {
+     "top1_acceptable": [
+      0.8585,
+      0.8665,
+      0.8765
+     ],
+     "fallback_top2_acceptable": [
+      0.355,
+      0.3617,
+      0.366
+     ],
+     "clarify_rate": [
+      0.29,
+      0.3093,
+      0.335
+     ],
+     "acceptable_or_clarify": [
+      0.9327,
+      0.9382,
+      0.9453
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.2218,
+      0.2376,
+      0.2482
+     ],
+     "brier_top1": [
+      0.1106,
+      0.1152,
+      0.1189
+     ],
+     "ordinary_clarify_rate": [
+      0.1166,
+      0.1311,
+      0.1389
+     ]
+    },
+    "aqd_pipeline": {
+     "top1_acceptable": [
+      0.861,
+      0.8668,
+      0.877
+     ],
+     "fallback_top2_acceptable": [
+      0.3623,
+      0.3664,
+      0.3715
+     ],
+     "clarify_rate": [
+      0.0958,
+      0.1284,
+      0.1495
+     ],
+     "acceptable_or_clarify": [
+      0.91,
+      0.919,
+      0.9285
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.0628,
+      0.0762,
+      0.0835
+     ],
+     "brier_top1": [
+      0.0976,
+      0.1001,
+      0.1028
+     ],
+     "ordinary_clarify_rate": [
+      0.0695,
+      0.0989,
+      0.1172
+     ]
+    },
+    "aqd_joint": {
+     "top1_acceptable": [
+      0.8608,
+      0.8673,
+      0.877
+     ],
+     "fallback_top2_acceptable": [
+      0.3605,
+      0.366,
+      0.3715
+     ],
+     "clarify_rate": [
+      0.0955,
+      0.1182,
+      0.1328
+     ],
+     "acceptable_or_clarify": [
+      0.909,
+      0.9163,
+      0.9247
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.0635,
+      0.0691,
+      0.0722
+     ],
+     "brier_top1": [
+      0.0983,
+      0.0999,
+      0.1022
+     ],
+     "ordinary_clarify_rate": [
+      0.0665,
+      0.0948,
+      0.1126
+     ]
+    },
+    "stacked_state_features": {
+     "top1_acceptable": [
+      0.8622,
+      0.868,
+      0.8762
+     ],
+     "fallback_top2_acceptable": [
+      0.3618,
+      0.3633,
+      0.3658
+     ],
+     "clarify_rate": [
+      0.1405,
+      0.2022,
+      0.2605
+     ],
+     "acceptable_or_clarify": [
+      0.9197,
+      0.9236,
+      0.9295
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.0953,
+      0.1467,
+      0.1933
+     ],
+     "brier_top1": [
+      0.1031,
+      0.1084,
+      0.1118
+     ],
+     "ordinary_clarify_rate": [
+      0.0859,
+      0.1105,
+      0.1234
+     ]
+    }
+   },
+   "spurious_decorrelated": {
+    "single_best_pairs": {
+     "top1_acceptable": [
+      0.6603,
+      0.7148,
+      0.8057
+     ],
+     "fallback_top2_acceptable": [
+      0.2105,
+      0.2453,
+      0.2722
+     ]
+    },
+    "set_pairs": {
+     "top1_acceptable": [
+      0.6833,
+      0.7224,
+      0.7857
+     ],
+     "fallback_top2_acceptable": [
+      0.3375,
+      0.3586,
+      0.3708
+     ]
+    },
+    "set_bce_direct": {
+     "top1_acceptable": [
+      0.6707,
+      0.7337,
+      0.841
+     ],
+     "fallback_top2_acceptable": [
+      0.3157,
+      0.3858,
+      0.4355
+     ],
+     "clarify_rate": [
+      0.342,
+      0.3616,
+      0.3987
+     ],
+     "acceptable_or_clarify": [
+      0.8117,
+      0.8458,
+      0.9125
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.2015,
+      0.2494,
+      0.3272
+     ],
+     "brier_top1": [
+      0.1567,
+      0.1906,
+      0.2084
+     ],
+     "ordinary_clarify_rate": [
+      0.3079,
+      0.3689,
+      0.4682
+     ]
+    },
+    "aqd_pipeline": {
+     "top1_acceptable": [
+      0.6352,
+      0.7111,
+      0.8303
+     ],
+     "fallback_top2_acceptable": [
+      0.374,
+      0.3946,
+      0.4143
+     ],
+     "clarify_rate": [
+      0.2028,
+      0.2766,
+      0.3573
+     ],
+     "acceptable_or_clarify": [
+      0.782,
+      0.8299,
+      0.9087
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.0885,
+      0.1577,
+      0.2787
+     ],
+     "brier_top1": [
+      0.1534,
+      0.197,
+      0.2201
+     ],
+     "ordinary_clarify_rate": [
+      0.1233,
+      0.2506,
+      0.4552
+     ]
+    },
+    "aqd_joint": {
+     "top1_acceptable": [
+      0.6382,
+      0.7086,
+      0.822
+     ],
+     "fallback_top2_acceptable": [
+      0.3787,
+      0.3931,
+      0.4062
+     ],
+     "clarify_rate": [
+      0.1872,
+      0.2627,
+      0.3438
+     ],
+     "acceptable_or_clarify": [
+      0.7672,
+      0.8215,
+      0.9048
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.0858,
+      0.1499,
+      0.261
+     ],
+     "brier_top1": [
+      0.1542,
+      0.2011,
+      0.2256
+     ],
+     "ordinary_clarify_rate": [
+      0.0867,
+      0.2341,
+      0.4544
+     ]
+    },
+    "stacked_state_features": {
+     "top1_acceptable": [
+      0.684,
+      0.7387,
+      0.84
+     ],
+     "fallback_top2_acceptable": [
+      0.3272,
+      0.345,
+      0.365
+     ],
+     "clarify_rate": [
+      0.2535,
+      0.3099,
+      0.3598
+     ],
+     "acceptable_or_clarify": [
+      0.8223,
+      0.8531,
+      0.9067
+     ],
+     "clarify_when_top1_was_acceptable": [
+      0.1072,
+      0.1955,
+      0.293
+     ],
+     "brier_top1": [
+      0.1567,
+      0.192,
+      0.212
+     ],
+     "ordinary_clarify_rate": [
+      0.2915,
+      0.3525,
+      0.4613
+     ]
+    }
+   }
+  },
+  "runs": [
+   {
+    "seed": 17,
+    "iid": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.8127,
+      "fallback_top2_acceptable": 0.25
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.867,
+      "fallback_top2_acceptable": 0.3585
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.8585,
+      "fallback_top2_acceptable": 0.366,
+      "clarify_rate": 0.335,
+      "acceptable_or_clarify": 0.9453,
+      "clarify_when_top1_was_acceptable": 0.2482,
+      "brier_top1": 0.1189,
+      "ordinary_clarify_rate": 0.1379
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.8625,
+      "fallback_top2_acceptable": 0.3623,
+      "clarify_rate": 0.1495,
+      "acceptable_or_clarify": 0.9285,
+      "clarify_when_top1_was_acceptable": 0.0835,
+      "brier_top1": 0.1,
+      "ordinary_clarify_rate": 0.1172
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.8642,
+      "fallback_top2_acceptable": 0.3605,
+      "clarify_rate": 0.1328,
+      "acceptable_or_clarify": 0.9247,
+      "clarify_when_top1_was_acceptable": 0.0722,
+      "brier_top1": 0.0992,
+      "ordinary_clarify_rate": 0.1126
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.8622,
+      "fallback_top2_acceptable": 0.3623,
+      "clarify_rate": 0.2605,
+      "acceptable_or_clarify": 0.9295,
+      "clarify_when_top1_was_acceptable": 0.1933,
+      "brier_top1": 0.1118,
+      "ordinary_clarify_rate": 0.1234
+     }
+    },
+    "spurious_decorrelated": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.8057,
+      "fallback_top2_acceptable": 0.2105
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.7857,
+      "fallback_top2_acceptable": 0.3708
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.841,
+      "fallback_top2_acceptable": 0.3157,
+      "clarify_rate": 0.3987,
+      "acceptable_or_clarify": 0.9125,
+      "clarify_when_top1_was_acceptable": 0.3272,
+      "brier_top1": 0.1567,
+      "ordinary_clarify_rate": 0.4682
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.8303,
+      "fallback_top2_acceptable": 0.374,
+      "clarify_rate": 0.3573,
+      "acceptable_or_clarify": 0.9087,
+      "clarify_when_top1_was_acceptable": 0.2787,
+      "brier_top1": 0.1534,
+      "ordinary_clarify_rate": 0.4552
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.822,
+      "fallback_top2_acceptable": 0.3787,
+      "clarify_rate": 0.3438,
+      "acceptable_or_clarify": 0.9048,
+      "clarify_when_top1_was_acceptable": 0.261,
+      "brier_top1": 0.1542,
+      "ordinary_clarify_rate": 0.4544
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.84,
+      "fallback_top2_acceptable": 0.3272,
+      "clarify_rate": 0.3598,
+      "acceptable_or_clarify": 0.9067,
+      "clarify_when_top1_was_acceptable": 0.293,
+      "brier_top1": 0.1567,
+      "ordinary_clarify_rate": 0.4613
+     }
+    }
+   },
+   {
+    "seed": 23,
+    "iid": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.818,
+      "fallback_top2_acceptable": 0.201
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.8745,
+      "fallback_top2_acceptable": 0.3668
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.8765,
+      "fallback_top2_acceptable": 0.355,
+      "clarify_rate": 0.303,
+      "acceptable_or_clarify": 0.9367,
+      "clarify_when_top1_was_acceptable": 0.2427,
+      "brier_top1": 0.1106,
+      "ordinary_clarify_rate": 0.1166
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.877,
+      "fallback_top2_acceptable": 0.3655,
+      "clarify_rate": 0.0958,
+      "acceptable_or_clarify": 0.91,
+      "clarify_when_top1_was_acceptable": 0.0628,
+      "brier_top1": 0.0976,
+      "ordinary_clarify_rate": 0.0695
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.877,
+      "fallback_top2_acceptable": 0.366,
+      "clarify_rate": 0.0955,
+      "acceptable_or_clarify": 0.909,
+      "clarify_when_top1_was_acceptable": 0.0635,
+      "brier_top1": 0.0983,
+      "ordinary_clarify_rate": 0.0665
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.8762,
+      "fallback_top2_acceptable": 0.3618,
+      "clarify_rate": 0.1405,
+      "acceptable_or_clarify": 0.9215,
+      "clarify_when_top1_was_acceptable": 0.0953,
+      "brier_top1": 0.1031,
+      "ordinary_clarify_rate": 0.0859
+     }
+    },
+    "spurious_decorrelated": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.6783,
+      "fallback_top2_acceptable": 0.2532
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.6833,
+      "fallback_top2_acceptable": 0.3375
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.6893,
+      "fallback_top2_acceptable": 0.4062,
+      "clarify_rate": 0.342,
+      "acceptable_or_clarify": 0.8117,
+      "clarify_when_top1_was_acceptable": 0.2195,
+      "brier_top1": 0.2084,
+      "ordinary_clarify_rate": 0.3079
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.6677,
+      "fallback_top2_acceptable": 0.3955,
+      "clarify_rate": 0.2028,
+      "acceptable_or_clarify": 0.782,
+      "clarify_when_top1_was_acceptable": 0.0885,
+      "brier_top1": 0.2175,
+      "ordinary_clarify_rate": 0.1233
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.6657,
+      "fallback_top2_acceptable": 0.3945,
+      "clarify_rate": 0.1872,
+      "acceptable_or_clarify": 0.7672,
+      "clarify_when_top1_was_acceptable": 0.0858,
+      "brier_top1": 0.2256,
+      "ordinary_clarify_rate": 0.0867
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.684,
+      "fallback_top2_acceptable": 0.3427,
+      "clarify_rate": 0.2535,
+      "acceptable_or_clarify": 0.8303,
+      "clarify_when_top1_was_acceptable": 0.1072,
+      "brier_top1": 0.212,
+      "ordinary_clarify_rate": 0.2915
+     }
+    }
+   },
+   {
+    "seed": 42,
+    "iid": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.8245,
+      "fallback_top2_acceptable": 0.2288
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.8648,
+      "fallback_top2_acceptable": 0.3625
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.8645,
+      "fallback_top2_acceptable": 0.364,
+      "clarify_rate": 0.29,
+      "acceptable_or_clarify": 0.9327,
+      "clarify_when_top1_was_acceptable": 0.2218,
+      "brier_top1": 0.1161,
+      "ordinary_clarify_rate": 0.1389
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.861,
+      "fallback_top2_acceptable": 0.3715,
+      "clarify_rate": 0.1398,
+      "acceptable_or_clarify": 0.9185,
+      "clarify_when_top1_was_acceptable": 0.0823,
+      "brier_top1": 0.1028,
+      "ordinary_clarify_rate": 0.1099
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.8608,
+      "fallback_top2_acceptable": 0.3715,
+      "clarify_rate": 0.1263,
+      "acceptable_or_clarify": 0.9153,
+      "clarify_when_top1_was_acceptable": 0.0717,
+      "brier_top1": 0.1022,
+      "ordinary_clarify_rate": 0.1053
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.8655,
+      "fallback_top2_acceptable": 0.3658,
+      "clarify_rate": 0.2057,
+      "acceptable_or_clarify": 0.9197,
+      "clarify_when_top1_was_acceptable": 0.1515,
+      "brier_top1": 0.1102,
+      "ordinary_clarify_rate": 0.1221
+     }
+    },
+    "spurious_decorrelated": {
+     "single_best_pairs": {
+      "top1_acceptable": 0.6603,
+      "fallback_top2_acceptable": 0.2722
+     },
+     "set_pairs": {
+      "top1_acceptable": 0.6983,
+      "fallback_top2_acceptable": 0.3675
+     },
+     "set_bce_direct": {
+      "top1_acceptable": 0.6707,
+      "fallback_top2_acceptable": 0.4355,
+      "clarify_rate": 0.344,
+      "acceptable_or_clarify": 0.8133,
+      "clarify_when_top1_was_acceptable": 0.2015,
+      "brier_top1": 0.2066,
+      "ordinary_clarify_rate": 0.3305
+     },
+     "aqd_pipeline": {
+      "top1_acceptable": 0.6352,
+      "fallback_top2_acceptable": 0.4143,
+      "clarify_rate": 0.2697,
+      "acceptable_or_clarify": 0.799,
+      "clarify_when_top1_was_acceptable": 0.106,
+      "brier_top1": 0.2201,
+      "ordinary_clarify_rate": 0.1733
+     },
+     "aqd_joint": {
+      "top1_acceptable": 0.6382,
+      "fallback_top2_acceptable": 0.4062,
+      "clarify_rate": 0.2572,
+      "acceptable_or_clarify": 0.7925,
+      "clarify_when_top1_was_acceptable": 0.103,
+      "brier_top1": 0.2235,
+      "ordinary_clarify_rate": 0.1611
+     },
+     "stacked_state_features": {
+      "top1_acceptable": 0.692,
+      "fallback_top2_acceptable": 0.365,
+      "clarify_rate": 0.3165,
+      "acceptable_or_clarify": 0.8223,
+      "clarify_when_top1_was_acceptable": 0.1862,
+      "brier_top1": 0.2073,
+      "ordinary_clarify_rate": 0.3046
+     }
+    }
+   }
+  ],
+  "caveat": "synthetic mechanism check with a hand-written acceptability rule and linear models; it shows what each supervision form can and cannot express, not that any method helps on NAC data"
+ }
+}
