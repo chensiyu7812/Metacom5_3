@@ -66,3 +66,5 @@ relation fit含3时间变化、1撤回、1同义细化、3共存、2纠错、3�
 未扩库、未新增词法普查、未重跑X2旧CPU实验。下一步优先取得一次正确、有限的真实模型证据，而非继续增加工程产物。
 
 公开仅汇总、通用脚本、合成检查和哈希；逐例源语义、标签、训练行、模型、服务器详细目录/进程及评价映射留在本地。[私有资产哈希清单](PRIVATE_ARTIFACTS.json)。本分支叠在PR128，不合并main。
+
+代码/报告提交 `7f1f80a761c9c5993c2fb9e2a842057726ee9c3a` 已推送至 [PR129](https://github.com/chensiyu7812/Metacom5_3/pull/129)。全部17个公开变更文件均按该固定SHA从GitHub读回，独立重算Git blob SHA1与SHA256，和本地字节及远端声明全部相符。见 [读回回执](GITHUB_READBACK_RECEIPT.json)。远端CI状态单独报告，不将运行中任务计为通过。
