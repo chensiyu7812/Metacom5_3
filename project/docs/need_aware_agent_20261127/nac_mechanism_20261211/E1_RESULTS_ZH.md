@@ -34,7 +34,7 @@ PYTHONPATH=project/src python project/scripts/need_aware/adaptive_v1/a/e1_locked
   --out PRIVATE/e1_analysis_new
 ```
 
-`legal_release_parts.json` 为 B 每个实际释放部分的 `lock_root / exchange_root / mapping / salt / release` 路径列表。程序验证原锁、盐承诺、完整 96 位置和冻结 reviewer/rubric；不会接收只有生成计划的“结果”。现阶段不执行该分析命令。
+`legal_release_parts.json` 为 B 每个实际释放部分的 `lock_root / exchange_root / mapping / salt / release` 路径列表。程序先预检所有批次的评分锁、96 槽覆盖及冻结 reviewer 身份／种类和 rubric，确认全部已锁后才允许打开任何一批映射；随后验证每批原盐承诺与完整位置；不会接收只有生成计划的“结果”。现阶段不执行该分析命令。
 
 实际成本继续使用既有 `statistics.cost_summary`，区分物理调用、复用和假想独立执行；缺测不写 0。事实/条件/行为诊断及逐例迁移留在私有根，公开汇总及统计。正式自然泛化、人类有效性、E1 收益目前均未建立。
 

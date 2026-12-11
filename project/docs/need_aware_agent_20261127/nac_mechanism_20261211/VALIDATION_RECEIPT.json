@@ -2,19 +2,19 @@
   "date_jst": "2026-12-11",
   "status": "CPU_AND_ARTIFACT_CHECKS_PASS",
   "tests": {
-    "nac_tests.xml": {
-      "tests": 247,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 0,
-      "sha256": "0005ce15325ad90962ffddfc0ac64afebfddbb2083a32ae2a833ca06acc6ca40"
-    },
     "naa_tests.xml": {
       "tests": 419,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
       "sha256": "e63accdeef5d714b1724a15e7635e51c7613b00e05ec59096b950879fa9f83ef"
+    },
+    "nac_tests_final_v2.xml": {
+      "tests": 251,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2293eef7b7bcebb7a2fdd5b59b37730bc9628b680e662a41e4d7a517ef9ac6c3"
     }
   },
   "source_bundles_verified": {
@@ -48,5 +48,7 @@
   "gpu_calls": 0,
   "mathematical_scope_checks": "four finite constructed counterexamples; see A_MATH_SCOPE_CHECKS.json",
   "e1_actual_status": "NOT_RUN",
-  "independent_humans": 0
+  "independent_humans": 0,
+  "E1_gate_regressions": "All 96 locked: accept. Missing slot, later unlocked part or wrong reviewer kind: reject before any map is opened.",
+  "source_bundle_code_basis": "Final pilot producer hashes match 37cce441; release preflight changed afterwards without altering existing bundles."
 }

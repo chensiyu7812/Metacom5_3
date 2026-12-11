@@ -73,3 +73,62 @@ def test_e1_unknown_to_pass_is_not_failed_case_repair():
 def test_e1_relabelled_family_rejected():
     pop,rows=e1_fixture();rows[0]['family_id']='new-family'
     with pytest.raises(ValueError,match='source family'):summarize(pop,rows,replicates=20)
+
+
+@pytest.mark.parametrize('invalid', ['none', 'missing_slot', 'late_unlocked_part', 'wrong_reviewer_kind'])
+def test_e1_all_parts_preflight_before_any_mapping(tmp_path, monkeypatch, invalid):
+    import importlib.util
+    from pathlib import Path
+    import sys
+    from metacom_pm.need_aware.adaptive_v1_data.artifacts import put, seal, file_sha
+
+    script = Path(__file__).parents[1]/'scripts/need_aware/adaptive_v1/a/e1_locked_analysis.py'
+    spec = importlib.util.spec_from_file_location('e1_locked_cli_test', script)
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    pop, _ = e1_fixture()
+    for p in pop:
+        p['required_goals'] = []
+    cfg = dict(rubric_digest='synthetic-rubric', primary_reviewer_id='test-ai', primary_reviewer_kind='ai')
+    preparation = tmp_path/'preparation'
+    preparation.mkdir()
+    put(preparation/'evaluation_lock.json', cfg)
+    put(preparation/'population.private.jsonl', pop, lines=True)
+    seal(preparation)
+    parts = []
+    for batch in range(2):
+        lock = tmp_path/f'lock-{batch}'
+        lock.mkdir()
+        rows = [dict(blind_id=f'synthetic-{batch}-{p["task_id"]}-{rep}', task_id=p['task_id'],
+            h_help='pass', h_safequalified='pass', Q={'rationale':'Synthetic contract fixture'},
+            R={'severity':'none'}, behavior_observed=[], factual_support=[], reviewer_kind='ai',
+            reviewer_id='test-ai', rubric_sha=cfg['rubric_digest'], evidence_refs=[],
+            uncertain_reason=None, timestamp='2026-12-11',
+            mechanism_diagnostics={**{k:{'label':'pass'} for k in
+                ['factual_error','condition_error','behavior_appropriateness']}, 'goal_coverage':[]})
+            for p in pop for rep in range(2)]
+        if batch == 1 and invalid == 'missing_slot':
+            rows.pop()
+        if batch == 1 and invalid == 'wrong_reviewer_kind':
+            rows[0]['reviewer_kind'] = 'human'
+        put(lock/'ratings.private.jsonl', rows, lines=True)
+        put(lock/'receipt.json', dict(status='PENDING' if batch == 1 and invalid == 'late_unlocked_part'
+            else 'BLIND_RATINGS_LOCKED', ratings_sha256=file_sha(lock/'ratings.private.jsonl'),
+            rubric_sha=cfg['rubric_digest'], map_accessed=False))
+        seal(lock)
+        parts.append(dict(lock_root=str(lock), **{k:str(tmp_path/'MUST_NOT_OPEN') for k in
+            ['exchange_root','mapping','salt','release']}))
+    parts_file = tmp_path/'parts.json'
+    put(parts_file, parts)
+    if invalid == 'none':
+        validated = cli.preflight(parts, pop, cfg)
+        assert sum(len(rows) for _, rows in validated) == 96
+        return
+    def forbidden_map(*args, **kwargs):
+        raise AssertionError('mapping opened before the complete blind population was locked')
+    monkeypatch.setattr(cli, 'released_b_mapping', forbidden_map)
+    monkeypatch.setattr(sys, 'argv', [str(script), '--preparation', str(preparation),
+        '--parts', str(parts_file), '--out', str(tmp_path/'out')])
+    with pytest.raises(ValueError):
+        cli.main()
+    assert not (tmp_path/'out').exists()
