@@ -1,0 +1,176 @@
+{
+  "accounting": {
+    "buckets": {
+      "conditioned": {
+        "families": 3,
+        "mass": 6.0,
+        "objective_share": 0.0117,
+        "ranked_rows": 6,
+        "rows": 8,
+        "rows_per_family_max": 4,
+        "rows_per_family_mean": 2.67,
+        "steps": 6,
+        "target_tokens": 1132,
+        "token_share": 0.0019
+      },
+      "memory": {
+        "families": 27,
+        "mass": 13.5,
+        "objective_share": 0.0264,
+        "ranked_rows": 0,
+        "rows": 864,
+        "rows_per_family_max": 74,
+        "rows_per_family_mean": 32.0,
+        "steps": 54,
+        "target_tokens": 17280,
+        "token_share": 0.0291
+      },
+      "protect": {
+        "families": 129,
+        "mass": 16.5,
+        "objective_share": 0.0322,
+        "ranked_rows": 0,
+        "rows": 258,
+        "rows_per_family_max": 2,
+        "rows_per_family_mean": 2.0,
+        "steps": 165,
+        "target_tokens": 46136,
+        "token_share": 0.0776
+      },
+      "reply": {
+        "families": 656,
+        "mass": 363.0,
+        "objective_share": 0.7086,
+        "ranked_rows": 0,
+        "rows": 1484,
+        "rows_per_family_max": 8,
+        "rows_per_family_mean": 2.26,
+        "steps": 363,
+        "target_tokens": 222546,
+        "token_share": 0.3742
+      },
+      "semantic": {
+        "families": 456,
+        "mass": 103.25,
+        "objective_share": 0.2016,
+        "ranked_rows": 0,
+        "rows": 3872,
+        "rows_per_family_max": 68,
+        "rows_per_family_mean": 8.49,
+        "steps": 413,
+        "target_tokens": 306482,
+        "token_share": 0.5154
+      },
+      "skill": {
+        "families": 5,
+        "mass": 10.0,
+        "objective_share": 0.0195,
+        "ranked_rows": 0,
+        "rows": 10,
+        "rows_per_family_max": 2,
+        "rows_per_family_mean": 2.0,
+        "steps": 10,
+        "target_tokens": 1094,
+        "token_share": 0.0018
+      }
+    },
+    "method": "G-task",
+    "note": "objective_share = share of NLL gradient pressure under this method; token_share = pooled-SFT share"
+  },
+  "base_g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+  "budget": {
+    "basis": "smoke-1 measured 1,483.9 tok/s (fwd+bwd, 8k packs); no-grad ~3x; 1.5x + 300 s reserve; proposal",
+    "expected_s": 4572,
+    "grad_tokens": 6606806,
+    "nograd_tokens": 0,
+    "proposed_cap_s": 7200
+  },
+  "cfg": {
+    "beta": 0.1,
+    "bucket_weights": {
+      "conditioned": 1.0,
+      "memory": 0.25,
+      "reply": 1.0,
+      "semantic": 0.25,
+      "skill": 1.0
+    },
+    "dpo_beta": 0.1,
+    "epochs": 2,
+    "eps": 0.1,
+    "eta": 1.0,
+    "gamma": 0.1,
+    "gradient_accumulation": 16,
+    "keep_form2": "off",
+    "lam_change": 0.1,
+    "lam_keep": 0.1,
+    "learning_rate": 0.0001,
+    "lora": {
+      "alpha": 16,
+      "dropout": 0.0,
+      "r": 8,
+      "suffixes": [
+        "q_proj",
+        "v_proj",
+        "in_proj_qkv"
+      ]
+    },
+    "margin": 0.2,
+    "max_train_sequence": 12000,
+    "method": "G-task",
+    "objective": {
+      "dpo": false,
+      "family_weighting": true,
+      "group": false,
+      "pair": false,
+      "pooled": false,
+      "preserve": "replay"
+    },
+    "seed": 17,
+    "warmup_ratio": 0.05,
+    "warmup_steps": 23,
+    "weight_decay": 0.0
+  },
+  "code_head": "201cbfccd61cf7a2ed56ccbbfa28d842ad81f89d",
+  "fit_sha256": "d717a2470a2fa3d9164f9c898f46c787aa2bf25331f8970094ba149271dbd7db",
+  "group_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "method": "G-task",
+  "native": {
+    "over_cap": 0,
+    "prompt_equals_inference_chat_ids": true,
+    "rows_per_epoch": 3248,
+    "seq_max": 5077,
+    "seq_p50": 656,
+    "target_tokens": 594670,
+    "turn_end": 248046
+  },
+  "plan": {
+    "order_sha256": "7be65a59b7760d0ada70bcf9e7cdea53815233e896330577cf0c974e827a0e14",
+    "steps_per_epoch": [
+      231,
+      228
+    ],
+    "total_steps": 459,
+    "warmup_steps": 23
+  },
+  "shared_config_sha256": "d989c6ecb4e47daa6e417e30caa1550057c6c145d4bb4e772f7936fb9379435b",
+  "status": "PLAN_ONLY_NOT_RUN",
+  "summary": {
+    "edges": {},
+    "edges_skipped": {},
+    "families": 1136,
+    "fit_rows_sha256": "6c8ea47bb9071eabc840ddd78a2d2fdbb0ceb722820bb71b515d3feef50ec865",
+    "groups_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "keep_forms": {},
+    "nll_duplicates_ranking_only": 0,
+    "pairs": 3,
+    "rows": 3248,
+    "task_types": {
+      "conditioned": 4,
+      "memory": 432,
+      "protect": 129,
+      "response": 742,
+      "semantic": 1936,
+      "skill": 5
+    }
+  }
+}

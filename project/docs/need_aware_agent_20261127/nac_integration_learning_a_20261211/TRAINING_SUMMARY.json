@@ -1,0 +1,194 @@
+{
+  "audit": {
+    "exact_reviewed_replacements_retained": 17,
+    "historical_qualified_objects": 573,
+    "legacy_operations": {
+      "exclude": 1,
+      "quarantine": 10,
+      "retain": 3251
+    },
+    "new_WF_exposed_links": 53,
+    "new_review_and_native_objectives": 199,
+    "newly_recovered_WF_links": 125,
+    "plan_edges_entered_reply_ranking": 0,
+    "plan_edges_retained_as_sidecar": 6,
+    "r2_candidates": 3468,
+    "r2_not_promoted": 2721,
+    "r2_present_in_prior_A_allowlist": 747,
+    "r2_revision_operations": {
+      "add": 5,
+      "derived": 10,
+      "derived_pair_mask": 1,
+      "exclude": 5,
+      "group_replace": 3,
+      "hold": 10,
+      "pair_review": 2,
+      "replace": 12
+    },
+    "recompiled_v02_objectives": 979,
+    "retired_ids_present": 0,
+    "v02_old_targets_replaced": 813
+  },
+  "canonical_package": "for_b_mixed_final_v2",
+  "capabilities": {
+    "T1": {
+      "actual_model_training": "NOT_RUN",
+      "families": 449,
+      "source_counts": {
+        "ESCA/ESConv": 27,
+        "ESConv": 681,
+        "WildFeedback": 14,
+        "prism": 162,
+        "thoughttrace": 217
+      },
+      "target_rows": 1101
+    },
+    "T2": {
+      "actual_model_training": "NOT_RUN",
+      "families": 75,
+      "source_counts": {
+        "ESCA/ESConv": 6,
+        "ESConv": 50,
+        "WildFeedback": 1,
+        "prism": 14,
+        "thoughttrace": 51
+      },
+      "target_rows": 122
+    },
+    "T3": {
+      "actual_model_training": "NOT_RUN",
+      "families": 37,
+      "source_counts": {
+        "ESConv": 10,
+        "prism": 11,
+        "thoughttrace": 16
+      },
+      "target_rows": 37
+    },
+    "T4": {
+      "actual_model_training": "NOT_RUN",
+      "families": 27,
+      "source_counts": {
+        "MemCalib": 432
+      },
+      "target_rows": 432
+    },
+    "T5": {
+      "actual_model_training": "NOT_RUN",
+      "families": 244,
+      "source_counts": {
+        "ESConv": 883,
+        "prism": 95,
+        "thoughttrace": 181
+      },
+      "target_rows": 1159
+    },
+    "T6": {
+      "actual_model_training": "NOT_RUN",
+      "families": 98,
+      "source_counts": {
+        "ESConv": 176,
+        "WildFeedback": 3,
+        "prism": 16,
+        "thoughttrace": 5
+      },
+      "target_rows": 200
+    },
+    "T7": {
+      "actual_model_training": "NOT_RUN",
+      "families": 662,
+      "source_counts": {
+        "ESConv": 285,
+        "PrefEval-Gpref": 445,
+        "WildFeedback": 21,
+        "prism": 13
+      },
+      "target_rows": 764
+    },
+    "T8": {
+      "actual_model_training": "NOT_RUN",
+      "families": 129,
+      "source_counts": {
+        "ESConv": 1,
+        "IF-RLVR": 128
+      },
+      "target_rows": 129
+    }
+  },
+  "families": 1136,
+  "field_mask_rows": 3248,
+  "field_status_counts": {
+    "annotated": 9818,
+    "explicit_negative": 83,
+    "insufficient_evidence": 207,
+    "not_applicable": 224,
+    "unlabeled": 491
+  },
+  "independent_humans": 0,
+  "long_context_qualified_not_in_main_fit": 96,
+  "model_calls": 0,
+  "online_alignment_not_inferred_from_tokenizer": true,
+  "ordinary_protect_scope": "128 narrow native text-operation tasks plus one prior qualified protect; broad protection remains unmeasured",
+  "prior_drafts_superseded": [
+    "for_b_mixed_r1",
+    "for_b_mixed_r2",
+    "for_b_mixed_r3",
+    "for_b_mixed_r4",
+    "for_b_mixed_final"
+  ],
+  "protocol": "nac-capability-fields-v3",
+  "rows": 3248,
+  "sources": {
+    "ESCA/ESConv": 27,
+    "ESConv": 1475,
+    "IF-RLVR": 128,
+    "MemCalib": 432,
+    "PrefEval-Gpref": 445,
+    "WildFeedback": 38,
+    "prism": 284,
+    "thoughttrace": 419
+  },
+  "status": "A_QUALIFIED_AUXILIARY_VIEW_B_SEMANTIC_AND_ROLE_ACCEPTANCE_PENDING",
+  "supervision_origin_counts": {
+    "AI_authored_not_native_human_reply_or_real_feedback": 5,
+    "AI_source_only_reviewed_support_plan": 561,
+    "a_semantic_reviewed_b_feedback_target": 7,
+    "ai_silver_current_goal": 190,
+    "b_model_output": 5,
+    "deterministic_native_operation": 128,
+    "nac-capability-fields-v2": 13,
+    "nac-capability-fields-v3": 1165,
+    "native_human": 276,
+    "official_full_response_to_q_unmodified": 445,
+    "released_model_response_origin_unspecified": 21,
+    "unchanged_native_u_star": 432
+  },
+  "supervision_units": "rows and families are nonadditive across capabilities",
+  "task_counts": {
+    "conditioned": 4,
+    "feedback.attribution": 187,
+    "memory": 432,
+    "native_feedback.candidate_ratings": 13,
+    "plan.acceptability": 287,
+    "plan.dependency": 311,
+    "protect": 129,
+    "response": 742,
+    "revision.relation": 30,
+    "semantic": 758,
+    "skill": 5,
+    "state.goal_extraction": 55,
+    "state_attribution.appraisal": 12,
+    "state_attribution.constraint": 28,
+    "state_attribution.emotion": 8,
+    "state_attribution.fact": 11,
+    "state_attribution.goal": 60,
+    "state_attribution.history": 14,
+    "state_attribution.interaction": 5,
+    "state_attribution.need_hypothesis": 2,
+    "state_attribution.preference": 13,
+    "state_attribution.self_report": 60,
+    "state_attribution.unknown": 82
+  },
+  "training_authorized": false,
+  "training_fit_sha256": "d717a2470a2fa3d9164f9c898f46c787aa2bf25331f8970094ba149271dbd7db"
+}
