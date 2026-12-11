@@ -1,3 +1,21 @@
+# 2026-12-11 NAC A capacity recovery and finite-learning readiness
+
+Read [current receipt](project/docs/need_aware_agent_20261127/nac_capacity_readiness_a_20261211/README.md).
+PR128 remains the fixed data delivery at 87043e617371440dbc797030a1eda4967f3e8eb8.
+Twelve completed A precursor worktree copies were removed with Git; branches,
+full history, unique evidence and all B/current A trees remain. Actual data0 free
+space increased by about46.66GiB to51.44GiB; no migration to other disks.
+Preserve all source/training/evaluation/model/checkpoint assets and B9-D1's exact
+interruption site. D1 run-directory existence is NOT completion; B must reconcile
+execution/seals/approval/remaining budgets before recovery. A never restarts it.
+403 partial-field roles and321/82 split unchanged. Source-addressed regressions
+cover20 blocked Policy cases and51 withheld objects; no new dataset or old-package
+recompilation. Policy loses100D edges and masks13Y labels in the saved old outputs.
+Relation holdout has only2retract+1local_exception; do not claim broad revision
+generalization. B independent acceptance and corrected interfaces remain pending.
+No B9-D1 sealed actual output received. Seven-stage protocol and20-family human
+scope unchanged. No model/GPU/paid/training authorization or main merge.
+
 # 2026-12-11 NAC A role closure and independent supervision
 
 Read [current delivery](project/docs/need_aware_agent_20261127/nac_role_closure_a_20261211/README.md).
