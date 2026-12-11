@@ -1,0 +1,231 @@
+{
+ "protocol": "nac-b-role-task-compile-v1",
+ "contract_version": "nac-role-task-contract-v2",
+ "row_schema": "nac-role-task-v2",
+ "contract_digest": "7c12f38e5206e53daa6009f250aab9cd79d195caaa351fcc46df42367ba86c72",
+ "code": {
+  "commit": "1502f5402ce1dda0a4f8cc15e315f00353c01bee",
+  "dirty": false
+ },
+ "package": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/parent_recovery_r1/for_b_parent_sources",
+ "manifest_sha256": "69741975b5fde9d6874964ed10959ecd6f1aefa6e0c2d46de960a4e985597c6e",
+ "a_task_rows": {
+  "X1_feedback": 143,
+  "X1_state": 43
+ },
+ "compiled_rows": 186,
+ "refused": {},
+ "x2_pair_rows_carried": {},
+ "roundtrip_ok": 186,
+ "roundtrip_rows": 186,
+ "tasks": {
+  "assess.feedback": {
+   "rows": 143,
+   "families": 79,
+   "roundtrip_ok": 143,
+   "coverage": {
+    "partial": 143
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "feedback.kind:masked": 127,
+    "feedback.kind:supervised": 26,
+    "feedback.reaction:supervised": 153,
+    "feedback.target:supervised": 153,
+    "keyword:supervised": 153,
+    "sep:supervised": 10,
+    "syntax:supervised": 306
+   },
+   "situation_basis": {
+    "A_supplied": 143
+   },
+   "mismatches": {},
+   "runtime_kind": {
+    "masked": 120,
+    "correct": 12,
+    "accept": 8,
+    "reject": 3
+   },
+   "targets_per_row": {
+    "1": 133,
+    "2": 10
+   },
+   "reactions": {
+    "action": 13
+   },
+   "a_candidate_target_refs_dropped": 153
+  },
+  "assess.state": {
+   "rows": 43,
+   "families": 22,
+   "roundtrip_ok": 43,
+   "coverage": {
+    "partial": 43
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "claim.assertion:supervised": 12,
+    "claim.cite:supervised": 12,
+    "claim.kind:supervised": 12,
+    "claim.scope:supervised": 12,
+    "claim.topic:masked": 12,
+    "claim.validity:masked": 12,
+    "claim.value:supervised": 12,
+    "claim.who:supervised": 12,
+    "constraint.cite:supervised": 7,
+    "constraint.text:supervised": 7,
+    "goal.text:supervised": 2,
+    "keyword:supervised": 43,
+    "syntax:supervised": 91,
+    "unknown.text:supervised": 22
+   },
+   "situation_basis": {
+    "A_supplied": 43
+   },
+   "mismatches": {},
+   "lines": {
+    "keyword": 43
+   },
+   "claims": 12,
+   "claim_kind": {
+    "interaction": 3,
+    "situation": 3,
+    "event": 1,
+    "preference": 4,
+    "appraisal": 1
+   },
+   "claim_assertion": {
+    "explicit": 12
+   }
+  }
+ },
+ "feedback_labels": {
+  "distinct": 94,
+  "mapped": 23,
+  "masked": 120
+ },
+ "status": "COMPILED",
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/parent_recovery_r1/for_b_parent_sources/manifest.json",
+   "sha256": "69741975b5fde9d6874964ed10959ecd6f1aefa6e0c2d46de960a4e985597c6e",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/parent_recovery_r1/for_b_parent_sources/fit.private.jsonl",
+   "sha256": "fb28383a2969d81d65be626aaca9103e727dfff0663f5b79f47cb153c50609ed",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 186
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/parent_recovery_r1/for_b_parent_sources/concrete_fit.private.jsonl",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "audience": "B_training",
+   "purpose": "concrete",
+   "rows": 0
+  }
+ ],
+ "written": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_parents_r1/role_tasks.private.jsonl",
+   "sha256": "e40b91ac3e49aa09f03c42c03bbfaba084f70e32cf8ce185e970d703094531af"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_parents_r1/roundtrip.private.jsonl",
+   "sha256": "1d43cf94265783d0b9c04aa555ec3d252cd21a59074bdd8e70ca9362e8a8ba20"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_parents_r1/feedback_label_map.private.json",
+   "sha256": "181e29c5e0b9e20659293a6938ef327e2c5e23c29c2e434f76d0c647dd4f57eb"
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "not_evidence": "round trip = format/consumer alignment only; never semantic capability",
+ "utc": "2026-12-11T09:27:40Z",
+ "native": {
+  "model": "Qwen35",
+  "model_dir_sha": [
+   "chat_template.jinja",
+   "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+  ],
+  "turn_end_id": 248046,
+  "turn_end_in_eos": true,
+  "cap": 12000,
+  "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+  "tasks": {
+   "assess.feedback": {
+    "rows": 143,
+    "prompt_tokens": {
+     "p50": 853,
+     "max": 2628,
+     "total": 127109
+    },
+    "body_tokens": {
+     "p50": 12,
+     "max": 24,
+     "total": 1780
+    },
+    "supervised_tokens": {
+     "p50": 10,
+     "max": 23,
+     "total": 1510
+    },
+    "straddled_tokens": 127,
+    "supervised_by_field": {
+     "feedback.kind": 26,
+     "feedback.reaction": 153,
+     "feedback.target": 403,
+     "keyword": 612,
+     "sep": 10,
+     "syntax": 306
+    },
+    "masked_by_field": {
+     "feedback.kind": 127,
+     "terminal": 143
+    }
+   },
+   "assess.state": {
+    "rows": 43,
+    "prompt_tokens": {
+     "p50": 1019,
+     "max": 3652,
+     "total": 68958
+    },
+    "body_tokens": {
+     "p50": 15,
+     "max": 43,
+     "total": 848
+    },
+    "supervised_tokens": {
+     "p50": 14,
+     "max": 42,
+     "total": 781
+    },
+    "straddled_tokens": 24,
+    "supervised_by_field": {
+     "claim.assertion": 12,
+     "claim.cite": 12,
+     "claim.kind": 12,
+     "claim.scope": 12,
+     "claim.value": 160,
+     "claim.who": 12,
+     "constraint.cite": 7,
+     "constraint.text": 122,
+     "goal.text": 23,
+     "keyword": 95,
+     "syntax": 91,
+     "unknown.text": 223
+    },
+    "masked_by_field": {
+     "claim.topic": 12,
+     "claim.validity": 12,
+     "terminal": 43
+    }
+   }
+  },
+  "failures": {}
+ }
+}

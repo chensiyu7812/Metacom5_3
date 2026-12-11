@@ -1,0 +1,159 @@
+{
+ "protocol": "nac-b-role-task-compile-v1",
+ "contract_version": "nac-role-task-contract-v2",
+ "row_schema": "nac-role-task-v2",
+ "contract_digest": "7c12f38e5206e53daa6009f250aab9cd79d195caaa351fcc46df42367ba86c72",
+ "code": {
+  "commit": "1502f5402ce1dda0a4f8cc15e315f00353c01bee",
+  "dirty": false
+ },
+ "package": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_independent_dcy_r1",
+ "manifest_sha256": "b3dd78bbaaaf032e347c2115eae30cea886abcad115a51affa90b29fc7a3cf76",
+ "a_task_rows": {},
+ "compiled_rows": 20,
+ "refused": {},
+ "x2_pair_rows_carried": {},
+ "roundtrip_ok": 20,
+ "roundtrip_rows": 20,
+ "tasks": {
+  "policy.judge": {
+   "rows": 20,
+   "families": 8,
+   "roundtrip_ok": 20,
+   "coverage": {
+    "partial": 20
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "dep.ref:supervised": 38,
+    "dep.relation:supervised": 38,
+    "dep.status:supervised": 38,
+    "fits.label:masked": 13,
+    "fits.label:supervised": 47,
+    "fits.reason:supervised": 60,
+    "keyword.fits:masked": 60,
+    "keyword:supervised": 38,
+    "sep:supervised": 78,
+    "syntax:supervised": 234
+   },
+   "situation_basis": {
+    "A_supplied": 20
+   },
+   "mismatches": {},
+   "plans": 60,
+   "fits": {
+    "yes": 32,
+    "no": 15,
+    "masked": 13
+   },
+   "deps": {
+    "supports/n/a": 38
+   },
+   "prerequisite_annotations": 75,
+   "dropped": {
+    "dep_relation_unmapped": 100
+   },
+   "gate_mode": {
+    "direct": 20
+   },
+   "gate_h1_refusals": 0,
+   "gate_refused": 15,
+   "y0_plans": 15,
+   "hard_notes": 17
+  }
+ },
+ "feedback_labels": {
+  "distinct": 0,
+  "mapped": 0,
+  "masked": 0
+ },
+ "status": "COMPILED",
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_independent_dcy_r1/manifest.json",
+   "sha256": "b3dd78bbaaaf032e347c2115eae30cea886abcad115a51affa90b29fc7a3cf76",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_independent_dcy_r1/fit.private.jsonl",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 0
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_independent_dcy_r1/concrete_fit.private.jsonl",
+   "sha256": "3c300e86c28b90947950b90017bb4684c92f233a9ecd16bff965a8a73d0e3c99",
+   "audience": "B_training",
+   "purpose": "concrete",
+   "rows": 20
+  }
+ ],
+ "written": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_dcy_r1/role_tasks.private.jsonl",
+   "sha256": "f40e4bac2ef6d2b07ffac4e0413362eb517dc9ae1f9a9af671e9f2212e497877"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_dcy_r1/roundtrip.private.jsonl",
+   "sha256": "55c6b5c4d2051e58084322aae98d006f43bfe435d72147040f13d7cc908e62af"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/compiled_dcy_r1/feedback_label_map.private.json",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "not_evidence": "round trip = format/consumer alignment only; never semantic capability",
+ "utc": "2026-12-11T09:31:28Z",
+ "native": {
+  "model": "Qwen35",
+  "model_dir_sha": [
+   "chat_template.jinja",
+   "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+  ],
+  "turn_end_id": 248046,
+  "turn_end_in_eos": true,
+  "cap": 12000,
+  "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+  "tasks": {
+   "policy.judge": {
+    "rows": 20,
+    "prompt_tokens": {
+     "p50": 1348,
+     "max": 1743,
+     "total": 27537
+    },
+    "body_tokens": {
+     "p50": 98,
+     "max": 124,
+     "total": 1887
+    },
+    "supervised_tokens": {
+     "p50": 90,
+     "max": 116,
+     "total": 1734
+    },
+    "straddled_tokens": 13,
+    "supervised_by_field": {
+     "dep.ref": 76,
+     "dep.relation": 38,
+     "dep.status": 76,
+     "fits.label": 47,
+     "fits.reason": 913,
+     "keyword": 76,
+     "sep": 78,
+     "syntax": 430
+    },
+    "masked_by_field": {
+     "fits.label": 13,
+     "keyword.fits": 120,
+     "terminal": 20
+    }
+   }
+  },
+  "failures": {}
+ }
+}

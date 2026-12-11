@@ -1,0 +1,95 @@
+{
+  "status": "V2_PARTIAL_ACK_NOT_JOINTLY_FROZEN",
+  "checkpoint_v1": {
+    "version": "A-role-contract-review-v1",
+    "b_commit": "0db48c39583c852d7c8c48d635b51f0e881289ae",
+    "a_base": "b96003ca08004ddef6605321730131d1ecaeee51",
+    "contract_digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+    "decision": "CHANGES_REQUIRED_NOT_JOINTLY_FROZEN",
+    "accepted_mechanics": [
+      "B sole runtime builder/compiler/parser/consumer",
+      "host local labels",
+      "native offset field masks and partial terminal masking",
+      "manifest audience guard"
+    ],
+    "issues": [
+      {
+        "id": "R01",
+        "location": "role_tasks.RELATION_A2R",
+        "issue": "addition always maps to same_or_refine; previous A fine-to-coarse helper is not semantic authority",
+        "required": "explicit reviewed runtime_relation; unreviewed addition masked/refused; support different_proposition -> unrelated"
+      },
+      {
+        "id": "R02",
+        "location": "role_tasks.compile_state assertion",
+        "issue": "epistemic=inferred is changed to explicit/report whenever cited role is user",
+        "required": "retain inferred/unknown; citation source and epistemic are independent"
+      },
+      {
+        "id": "R03",
+        "location": "compile_role_tasks.compile_package + role_tasks._source",
+        "issue": "source situation field is never passed; situation_supplied hard-coded false; no closed feedback kind consumed",
+        "required": "read supplied situation/turn identity and runtime_kind; preserve source identity, unknown only when unresolved"
+      },
+      {
+        "id": "R04",
+        "location": "role_tasks._status + compile_policy",
+        "issue": "y=1 generates satisfied, prerequisites/independent condition_status not consumed; needs absent from DEP_A2R",
+        "required": "consume explicit per-pid condition_status with evidence; no Y-derived C; needs supported"
+      },
+      {
+        "id": "R05",
+        "location": "role_tasks.compile_policy fits",
+        "issue": "unknown+unobserved_prerequisite becomes conditional without separately judging conditional-help acceptability",
+        "required": "explicit policy_fit yes/no/conditional with annotation status; unknown remains masked unless conditional help reviewed"
+      },
+      {
+        "id": "R06",
+        "location": "role_tasks._claim / _prop_claim",
+        "issue": "relation subject hard-coded user, topic statement and session scope; source event/time identity discarded",
+        "required": "consume supplied old/new semantic objects including subject,event,scope,order_basis,source refs; reject unsafe loss of distinctions"
+      },
+      {
+        "id": "R07",
+        "location": "role_tasks._clean + expect",
+        "issue": "roundtrip compares to clipped 200-character values, not original full semantic target; one citation auto-picked from many",
+        "required": "refuse or explicitly account nonrepresentable values; allow A chosen supporting citation after semantic audit; no silent semantic truncation"
+      },
+      {
+        "id": "R08",
+        "location": "B9-D1 label mapping",
+        "issue": "A unknown differs from runtime conditional, state extraction and relation endpoints require independent semantic review",
+        "required": "bind explicit evaluation translation and masks; do not count format-only rows as semantic capability"
+      }
+    ],
+    "work_continues": [
+      "full fit-prefix candidate scan and semantic review",
+      "case-level reconstruction and3248 usage ledger",
+      "independent D/C/Y annotations",
+      "B9 dev overlap/prompt evidence audit",
+      "CI dependency repair"
+    ],
+    "model_execution_authorized": false
+  },
+  "B_observed_latest_public_head": "a3d0c1d7578d910d0e4165dbad67cfdcc49c61d0",
+  "B_compiler_pin": "1502f5402ce1dda0a4f8cc15e315f00353c01bee",
+  "v2_digest": "7c12f38e5206e53daa6009f250aab9cd79d195caaa351fcc46df42367ba86c72",
+  "accepted_v2": [
+    "Addition no longer forced same_or_refine",
+    "supplied source situation and native order consumed",
+    "closed feedback kind consumed",
+    "independent C source marker recognized",
+    "unknown relation subject remains unknown"
+  ],
+  "remaining": [
+    "inferred state becomes explicit/report",
+    "runtime D names needs/limits/shapes dropped from new source objects",
+    "explicit independently reviewed conditional Y masked",
+    "policy subject/scope and relation event/time incomplete",
+    "factual-claim retraction blocked by G11",
+    "silent text clipping requires compact admitted scope",
+    "B independent semantic/reader receipt and preference consumer pending"
+  ],
+  "A_ack_scope": "403 exact B-produced rows admitted for specified fields only; no policy targets or inferred states admitted; prior seals unchanged",
+  "joint_B_signoff": null
+}

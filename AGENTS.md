@@ -1,3 +1,18 @@
+# 2026-12-11 NAC A role closure and independent supervision
+
+Read [current delivery](project/docs/need_aware_agent_20261127/nac_role_closure_a_20261211/README.md).
+A owns source objects, semantic admission and evaluation; B owns the sole runtime
+prompt/compiler/parser/consumer. Do not modify B implementation.403 exact B-built
+partial-field role rows are A-admitted;20 independent D/C/Y cases remain blocked
+by compiler input mappings.94 full-prefix semantic reviews and7 controlled
+relations are private AI silver, independent humans0. Preserve original3248 seal,
+all old blind locks and20-family human scope. New B heldout27 excludes293 old rows
+from new selections. PRISM18198groups/998families requires a B ranking consumer,
+never high-score reply NLL. Contract v2 is partly acknowledged, not jointly frozen.
+B9 dev data confirmation exists; await sealed released outputs for independent
+scoring. A no model/GPU execution or authorization; CPU plan-only work is allowed.
+Do not merge main. Historical entries below retain their stage-specific facts.
+
 # 2026-12-10 NAC A priority continuation after accepted PR118
 
 Read [current stage](project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_priority_20261210/README_ZH.md)

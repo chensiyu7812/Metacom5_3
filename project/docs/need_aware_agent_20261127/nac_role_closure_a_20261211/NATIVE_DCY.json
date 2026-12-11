@@ -1,0 +1,48 @@
+{
+ "model": "Qwen35",
+ "model_dir_sha": [
+  "chat_template.jinja",
+  "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+ ],
+ "turn_end_id": 248046,
+ "turn_end_in_eos": true,
+ "cap": 12000,
+ "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+ "tasks": {
+  "policy.judge": {
+   "rows": 20,
+   "prompt_tokens": {
+    "p50": 1348,
+    "max": 1743,
+    "total": 27537
+   },
+   "body_tokens": {
+    "p50": 98,
+    "max": 124,
+    "total": 1887
+   },
+   "supervised_tokens": {
+    "p50": 90,
+    "max": 116,
+    "total": 1734
+   },
+   "straddled_tokens": 13,
+   "supervised_by_field": {
+    "dep.ref": 76,
+    "dep.relation": 38,
+    "dep.status": 76,
+    "fits.label": 47,
+    "fits.reason": 913,
+    "keyword": 76,
+    "sep": 78,
+    "syntax": 430
+   },
+   "masked_by_field": {
+    "fits.label": 13,
+    "keyword.fits": 120,
+    "terminal": 20
+   }
+  }
+ },
+ "failures": {}
+}
