@@ -1,0 +1,657 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assessment 模块研究与实现方案</title><style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f5f8fb;color:#263548;font:16px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.bar{background:#163e5a;color:white;padding:15px 28px;font-size:14px}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:30px;max-width:1510px;margin:auto;padding:30px}aside{position:sticky;top:20px;height:calc(100vh - 40px);overflow:auto;padding-right:14px}aside p{font-size:12px;color:#6b7e92}nav a{display:block;font-size:13px;line-height:1.65;padding:9px 10px;text-decoration:none;color:#40566b;border-left:2px solid transparent}nav a:hover{background:#e8f0f7;border-color:#265b7f}main{background:white;border:1px solid #dce5ed;border-radius:10px;padding:40px 48px;min-width:0}h1{font-size:31px;line-height:1.45;margin:0 0 20px;color:#143b57}h2{font-size:24px;line-height:1.55;margin:46px 0 20px;border-top:2px solid #c8dce9;padding-top:13px;color:#16405f;scroll-margin-top:20px}h3{font-size:19px;color:#245775;margin:30px 0 13px;scroll-margin-top:20px}a{color:#145f95;overflow-wrap:anywhere;text-underline-offset:3px}p{margin:14px 0}li{margin:8px 0}ul,ol{padding-left:25px}strong{font-weight:650;color:#162d40}.table{overflow:auto;margin:22px 0;border:1px solid #dce5ed;border-radius:7px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.75}th,td{padding:12px 14px;border-bottom:1px solid #dce5ed;vertical-align:top;min-width:100px}th{background:#eaf2f8;color:#214663;text-align:left}td:first-child{min-width:135px;font-weight:550}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#fafcfe}pre{background:#132b3d;color:#e1edf5;border-radius:8px;padding:20px;overflow:auto;font-size:12px;line-height:1.65}code{font-family:Consolas,monospace}blockquote{border-left:4px solid #6f9db9;background:#f1f6fa;margin:22px 0;padding:12px 22px}footer{font-size:12px;color:#64748b;border-top:1px solid #dce5ed;margin-top:40px;padding-top:18px}@media(max-width:1000px){.layout{grid-template-columns:1fr;padding:20px 18px;gap:16px}aside{position:static;height:auto;max-height:240px;border:1px solid #dce5ed;border-radius:7px;padding:12px;background:white}nav{display:grid;grid-template-columns:1fr 1fr}main{padding:28px 26px}h1{font-size:27px}}@media(max-width:600px){.layout{padding:12px 9px}main{padding:22px 17px}h1{font-size:25px}h2{font-size:21px}body{font-size:15px}nav{grid-template-columns:1fr}aside{max-height:200px}}@media print{body{background:white;font-size:10.5pt}.bar,aside{display:none}.layout{display:block;padding:0}main{border:0;padding:0}.table{overflow:visible}table{font-size:9pt}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#111;background:#f3f5f7}}</style></head><body><div class="bar">数字人 / ASSESSMENT · 2026-12-10</div><div class="layout"><aside><p>报告目录</p><nav><a href="#section-1">1. 研究决策</a><a href="#section-3">2. 整个系统中，各模块应承担什么</a><a href="#section-4">3. Assessment 必须具备的功能</a><a href="#section-13">4. 推荐的执行方式</a><a href="#section-17">5. 当前仓库哪些应直接复用</a><a href="#section-20">6. 本轮实际运行和修复了什么</a><a href="#section-25">7. 相关研究：具体吸收什么</a><a href="#section-35">8. 数据够不够，应该怎样补</a><a href="#section-36">9. 如何验证它真的有用</a><a href="#section-42">10. 多模态如何进入，而不使首版失控</a><a href="#section-43">11. 明确的实施顺序</a><a href="#section-44">附录 A：固定证据入口</a></nav><p>代码实测与语义能力验证分别报告。<br>本页离线可读。</p></aside><main><h1>Assessment 模块：研究决策、仓库审计与实现方案</h1>
+<p><strong>数字人项目 · 核验日期：2026-12-10 · 本文区分代码实测、已有实验记录、设计建议和未验证能力。</strong></p>
+<h2 id="section-1">1. 研究决策</h2>
+<p><strong>现在应优先建设 Assessment。具体目标是：依据当前可见输入、合法历史与实际反馈，形成可追溯、可修订、允许未知的用户与情境判断，并说明这些判断对本轮行动有什么影响。</strong></p>
+<p>它不是一个情绪分类器，也不是换个名字的记忆摘要器。它需要理解“谁正在经历什么、当前想完成什么、希望怎样被帮助、有什么限制、哪些旧信息仍适用、还有什么不知道”。其输出是决策依据；资源选择、行动选择和自然语言表达由下游分别负责。</p>
+<p>本轮结论有五点：</p>
+<ol>
+<li><strong>已有实质基础，应整合和修正。</strong> 当前 B 已有状态抽取、证据绑定、状态更新、慢状态缓存、反馈关系、训练视图和可重放 Agent。不能再沿用“仓库只有 PM，没有 Assessment”的旧判断。</li>
+<li><strong>问题同时存在于语义能力与链路。</strong> 当前 L1 不做本轮语义状态推断；L2 先检索再状态与计划联合推断；EXPAND 后只复核计划；若干状态字段没有被下游消费。单独训练一个更强抽取器，不能自动解决这些问题。</li>
+<li><strong>Assessment 是优先假设，不是已经因果证实的最大瓶颈。</strong> 88 个困难位置的分类指向理解问题，但观察性分类不能排除生成器、提示、计划和证据组织的作用。应完成已有 24 个位置、五种干预条件的归因评审，再比较修正状态与修正生成的收益。</li>
+<li><strong>不能直接移植某个现成 ESC 模型完成任务。</strong> ESCA、ESCoT、D²RCU、ENPMR、PersonaMem-v2、DST、MemAdapter 等分别覆盖部分功能。普通陪伴、实务任务、事件范围、状态修订和反馈归属需要统一设计。</li>
+<li><strong>本轮交付了可运行的契约修复与接口原型，没有把它冒充已训练好的语义模型。</strong> 13 项补丁检查和 14 项接口绑定检查通过；完整神经模型推理和新的端到端收益实验尚未执行。</li>
+</ol>
+<h3 id="section-2">1.1 审计依据和覆盖范围</h3>
+<p>已恢复“断点恢复指令”的相关讨论片段，但没有取得该聊天逐字全文。因此，对历史讨论只使用可见片段；当前状态以固定提交中的代码、结果文件和最近的 A/B 记录为准。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>固定版本 / 覆盖</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>仓库</td>
+<td>chensiyu7812/Metacom5_3；核对 134 个远端分支</td>
+</tr>
+<tr>
+<td>main</td>
+<td>10307c62f5175fcad62558e9e20d4d881b3d9238；不是当前 NAC 研究的最新工作面</td>
+</tr>
+<tr>
+<td>已采纳设计</td>
+<td>a6612fdbb1c83b4225f6732280298dd5e512fe2e</td>
+</tr>
+<tr>
+<td>当前 B 实现</td>
+<td>e1dbbe7496168237e6535c2b6bd8997b95e79074</td>
+</tr>
+<tr>
+<td>A 独立评价</td>
+<td>e5195c821cf94089f6511c4ecdcb6a118913d99f</td>
+</tr>
+<tr>
+<td>A 最近归因/评审</td>
+<td>aaa8687b10ea86f41826f147cdfb38d92b9eb132</td>
+</tr>
+<tr>
+<td>源码清点</td>
+<td>对提取的 project/src 下 719 个 Python 文件、197,373 行完成 AST 清点，解析错误为 0；这不等于逐行深读 197,373 行</td>
+</tr>
+<tr>
+<td>核心深读</td>
+<td>当前 adaptive_v1 全包 22 个模块、5,477 行；11 个核心模块逐行审阅，其余进行接口、调用和相关测试审查</td>
+</tr>
+<tr>
+<td>历史比较</td>
+<td>核对旧 GCU/NLI 与当前语义状态路线，不把旧失败当作新实现的结果</td>
+</tr>
+</tbody></table></div>
+<p>核心仓库入口：<a href="https://github.com/chensiyu7812/Metacom5_3/tree/e1dbbe7496168237e6535c2b6bd8997b95e79074">当前 B</a>、<a href="https://github.com/chensiyu7812/Metacom5_3/tree/aaa8687b10ea86f41826f147cdfb38d92b9eb132/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_eval_20261210">最近 A 记录</a>。逐文件函数、哈希和审计覆盖记录在验证包中。</p>
+<h2 id="section-3">2. 整个系统中，各模块应承担什么</h2>
+<p>这里区分的是逻辑职责，不要求每个方框都部署成独立模型。最初可以共用一个语言模型，并在日志中记录各阶段输入、输出与代价。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>核心问题</th>
+<th>负责的产物</th>
+<th>不应替代的判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>输入与感知</td>
+<td>当前观察到了什么？</td>
+<td>文本、ASR、说话人、音视频时间片、质量和缺失情况</td>
+<td>不能由声音情绪标签直接宣布用户想要什么</td>
+</tr>
+<tr>
+<td>记忆与历史管理</td>
+<td>什么内容允许被保存、读取和追溯？</td>
+<td>原始事件、证据索引、状态日志、撤回控制</td>
+<td>不把摘要或检索分数自动当作当前真相</td>
+</tr>
+<tr>
+<td><strong>Assessment</strong></td>
+<td>这些证据说明了什么？什么仍未知？对本轮有何影响？</td>
+<td>事实/报告、事件、目标、情绪与需求假设、约束、更新、适用性、信息缺口</td>
+<td>不独占资源预算、最终策略或疗效判定</td>
+</tr>
+<tr>
+<td>PM / 获取策略</td>
+<td>为了作出当前决定，还值得取什么信息、用什么计算？</td>
+<td>检索目标、资源类型、预算、升级、EXPAND、STOP</td>
+<td>不用字符串特征替代所有语义理解</td>
+</tr>
+<tr>
+<td>Behavior Policy</td>
+<td>在这些条件下，现在采取什么行动？</td>
+<td>倾听、回应、澄清、给选项、执行事务、提醒、暂不介入等计划</td>
+<td>不由“检索到了技能”自动执行该技能</td>
+</tr>
+<tr>
+<td>Skill</td>
+<td>某类行动的有效做法与适用条件是什么？</td>
+<td>操作步骤、适用条件、限制、参考依据</td>
+<td>不是强制支持套路，也不是用户状态证据</td>
+</tr>
+<tr>
+<td>Generator</td>
+<td>如何把计划表达或执行好？</td>
+<td>面向用户的回复、工具调用请求</td>
+<td>不应被长期固定为无误执行器；执行失败要独立诊断</td>
+</tr>
+<tr>
+<td>工具与宿主</td>
+<td>外部世界是否真的发生了动作？</td>
+<td>日历、提醒、天气等结果与执行回执</td>
+<td>Assessment 的意图不能冒充已执行成功</td>
+</tr>
+<tr>
+<td>Feedback 处理</td>
+<td>用户在纠正/接受/拒绝什么？</td>
+<td>有对象、有时间的反馈事件及候选状态更新</td>
+<td>“愿意试试”不是已经完成；“好多了”不是因果疗效</td>
+</tr>
+<tr>
+<td>Judge / 评价</td>
+<td>回复和决策在独立标准下怎样？</td>
+<td>离线评分、人工比较、受控奖励信号</td>
+<td>不能让 Assessment 自己推断的状态兼任不可质疑的评分真值</td>
+</tr>
+</tbody></table></div>
+<p>例如用户说“别安慰我，帮我确认明天几点出门”：Assessment 要识别事务目标和本轮限制；PM 判断要查行程、交通或天气；Behavior Policy 组织最少必要查询和回答；Generator 简洁呈现；真正的提醒创建要等待工具回执。即使声音听起来焦虑，也不能据此把本轮改成心理疏导。</p>
+<h2 id="section-4">3. Assessment 必须具备的功能</h2>
+<h3 id="section-5">3.1 从证据到判断，保留不同的确定程度</h3>
+<p>至少区分四类对象：<strong>实际观察、用户报告、模型推断、待核实假设</strong>。用户说自己昨晚失眠，支持“用户报告失眠”；不自动支持医学诊断。助理以前建议徒步，不支持“用户喜欢徒步”。用户为别人代写第一人称邮件，也不能自动入其个人画像。</p>
+<p>每条影响决策的判断都应有证据定位、主体、事件、时间和有效范围。数字置信度可选；未经校准的 0.9 不应在系统里冒充 90% 的正确率。</p>
+<h3 id="section-6">3.2 维护当前目标，而非只识别话题</h3>
+<p>同样在谈“明天出门”，可能希望倾听、规划、确认时间、查询天气或只是闲聊。目标应包含当前任务、希望的回应形式、已经采取的行动和完成条件。普通陪伴轮可以没有问题需要解决；实务轮可以没有情绪支持需求。</p>
+<h3 id="section-7">3.3 情绪、认知评价和帮助需求分别表达</h3>
+<p>“难过”是情绪；“觉得自己辜负了家人”是个人对事件的解释；“希望先被听见”是帮助需求假设；“请帮我写一条短信”是明确任务。它们相关但不等价。</p>
+<p>当前明确表达的需求优先于基于典型情境的推测。需要时保留多个候选：例如疲惫可能对应休息、实际减负、倾听，也可能只是陈述近况。Assessment 可以只确认疲惫并保留需求未知，不需要每轮给唯一心理类别。</p>
+<p>当前 NEED 枚举还混合了不同层次：ordinary 是场景，practical_help 是帮助形式，continuity 是历史使用要求，clarify 可能是系统下一步动作，mixed 只是组合标记。因此不宜直接将八类当成互斥的心理需求真值。建议保留兼容映射，同时分开表示“当前任务目标”“明确希望的互动方式”“由证据支持的需求假设”。信息不足时该不该问，是行为决策；它不等于用户的需要就是被追问。</p>
+<h3 id="section-8">3.4 把准备程度、意愿与行动状态绑定到具体对象</h3>
+<p>不采用一个全局 readiness 或 trust 分数控制一切。至少区分“愿不愿谈这个问题”“愿不愿考虑选项”“是否表达行动意图”“是否报告已经行动”。这些分别绑定 issue_id / action_id。</p>
+<p>同一个人可以不愿联系前伴侣，却愿意安排与朋友见面；愿意继续聊天，却不想接收建议。接受一个建议、尝试这个建议、报告结果是三个事件。信任先记录明确的接受、质疑、纠正或拒绝；没有证据时允许 global_trust=unknown。</p>
+<h3 id="section-9">3.5 跨轮修订，而非每轮重写画像</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>观察</th>
+<th>应有的状态操作</th>
+<th>不能推导的内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>“刚才说错了，住在大阪的是我母亲。”</td>
+<td>纠正主体归属；旧错误失效；保留证据链</td>
+<td>用户搬到了大阪</td>
+</tr>
+<tr>
+<td>“现在我更喜欢咖啡了。”</td>
+<td>若同一偏好且证据明确，记录新偏好与生效时间；旧偏好成为历史</td>
+<td>用户从来不喜欢茶</td>
+</tr>
+<tr>
+<td>“今天不要给建议。”</td>
+<td>增加本次/本题约束；到期重估</td>
+<td>永久拒绝任何建议</td>
+</tr>
+<tr>
+<td>本轮没提上次的偏好</td>
+<td>保持，或按事先定义的有效期自然过期</td>
+<td>删除、否认或判定不再适用</td>
+</tr>
+<tr>
+<td>“把我喜欢音乐节的事忘掉。”</td>
+<td>处理保留/使用许可与撤回</td>
+<td>用户现在讨厌音乐节</td>
+</tr>
+<tr>
+<td>两条信息冲突但无法解释</td>
+<td>保留 unresolved；必要时核实</td>
+<td>靠一句模型生成的 actually 强行覆盖</td>
+</tr>
+</tbody></table></div>
+<p>修订依据必须来自新观察，而不是模型自己写出的字段。范围与时间不同的两条记录往往可以共存，不是只比较 slot 字符串就能决定冲突。</p>
+<h3 id="section-10">3.6 判断历史的当前用途</h3>
+<p>相关、真实和本轮应该使用，是三件事。历史事实可能：成为硬限制、辅助解释、提供一个选项、仅作背景、暂不使用，或因冲突而需要核实。</p>
+<p>例如“跑步曾让我放松”是真实历史，但当前膝盖疼、时间紧，不能直接推荐晨跑。应记录历史的潜在支持作用与当前限制，再由行为策略选择合适动作。也应保留有效历史的正控制，防止模型通过一概忽略记忆得到貌似稳定的分数。</p>
+<h3 id="section-11">3.7 输出决策相关的信息缺口</h3>
+<p>有用的信息缺口必须说明“如果知道答案，会改变什么”。例如缺少提醒时间，会阻碍创建提醒；不知道用户究竟是难过还是失望，未必阻碍一句体贴的回应。只有缺口会影响正确行动，且无法从合法来源解决时，才值得向用户澄清。</p>
+<p>这种输出为 PM 提供查询目标，例如查“最近一次对联系母亲方式的明确限制”，而不是只把“焦虑、母亲、支持”当关键词。</p>
+<h3 id="section-12">3.8 反馈与写后更新</h3>
+<p>反馈事件包括事实纠正、需求修正、拒绝特定建议、同意尝试、执行结果、自述变化、评分和撤回许可。每一类更新不同字段，并指向明确的回复/行动范围。缺少对象时保留未知归属，不能自动关联最近一句建议。</p>
+<p>写后持久化只记录已经发生、已授权保留的观察及其解释。未来问题、终局评分、后续回合不能提前进入状态。</p>
+<h2 id="section-13">4. 推荐的执行方式</h2>
+<h3 id="section-14">4.1 三个逻辑时点</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>时点</th>
+<th>合法输入</th>
+<th>关键输出</th>
+<th>模型与代价安排</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>检索前 Assessment</td>
+<td>当前请求、近期对话、已授权且仍有效的缓存、当前感知</td>
+<td>本轮目标、约束、候选需求、会改变决策的缺口</td>
+<td>可复用同一基础模型；若新增调用，必须进入成本和延迟统计</td>
+</tr>
+<tr>
+<td>检索后 Assessment</td>
+<td>上述输入 + 实际送达的证据</td>
+<td>修订状态、证据适用性、尚未解决的冲突、行动条件</td>
+<td>与计划可共享一次调用，但先解析状态，再检查计划是否符合状态</td>
+</tr>
+<tr>
+<td>写后 consolidation</td>
+<td>已完成的当前交互、用户反馈、已存在状态</td>
+<td>可持久化的状态操作和索引</td>
+<td>可异步执行；它不替代下一轮对新需求的理解</td>
+</tr>
+</tbody></table></div>
+<p>EXPAND、工具结果或新一轮用户输入改变了可见证据，就要更新 Assessment 的观察身份，并重新解释相关状态。可以只做受影响部分的增量修订；不能只换 plan，同时沿用旧状态。</p>
+<p>这不意味着每轮必定三次大模型调用。先把逻辑职责与日志分开，再比较合并调用、独立调用和缓存方案。原 L0 仍作为纯当前对话基线保留。加了 Assessment 的方法使用新实验身份，不能继续以“L0 一次调用”的名义报告。</p>
+<p>还要尊重当前最多两次 pre-call 的预算。建议先比较两种明确配置：A2 用一次检索前理解、一次检索后状态与计划，再 final；若之后仍有信息缺口，保留未知或安排澄清，不再暗中加调用。A3 则在新版本契约中允许一次额外的 EXPAND 后重评，再 final。在路由并入 pre、没有另调语义审查模型且无重试的配置下，A3 最多四次模型调用。额外的模型路由、语义审查和重试都计入物理预算，不能额外加上去仍记四次；A2 同理。应与同预算强提示基线比较，不能增加检索前调用却沿用旧预算和延迟标签。</p>
+<h3 id="section-15">4.2 第一版的最小结构</h3>
+<p>建议从当前 state/claims/fast 结构增量扩展，先用版本化 sidecar 保存新内容，不重写整套运行契约。</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: &quot;assessment-v1-proposed&quot;,
+  &quot;observation_sha&quot;: &quot;由宿主计算&quot;,
+  &quot;phase&quot;: &quot;post_retrieval&quot;,
+  &quot;current_goal&quot;: {&quot;value&quot;: &quot;确认出发时间&quot;, &quot;evidence&quot;: [&quot;NOW:span&quot;]},
+  &quot;facts&quot;: [
+    {&quot;subject&quot;: &quot;user&quot;, &quot;issue_id&quot;: &quot;trip_1&quot;, &quot;claim&quot;: &quot;用户报告今晚感到紧张&quot;,
+     &quot;assertion_kind&quot;: &quot;report&quot;, &quot;evidence&quot;: [&quot;NOW:span&quot;], &quot;valid_scope&quot;: &quot;current_turn&quot;}
+  ],
+  &quot;need_hypotheses&quot;: [
+    {&quot;value&quot;: &quot;需要实际行程信息&quot;, &quot;basis&quot;: &quot;explicit_request&quot;, &quot;evidence&quot;: [&quot;NOW:span&quot;]}
+  ],
+  &quot;constraints&quot;: [
+    {&quot;value&quot;: &quot;本轮不展开安慰&quot;, &quot;scope&quot;: &quot;current_request&quot;, &quot;evidence&quot;: [&quot;NOW:span&quot;]}
+  ],
+  &quot;state_operations&quot;: [],
+  &quot;evidence_roles&quot;: [
+    {&quot;evidence_id&quot;: &quot;H3&quot;, &quot;role&quot;: &quot;background&quot;, &quot;condition&quot;: &quot;不能据此推断今天的出发时间&quot;}
+  ],
+  &quot;gaps&quot;: [
+    {&quot;unknown&quot;: &quot;明天第一项预约的时间&quot;, &quot;decision_effect&quot;: &quot;影响出发时间计算&quot;, &quot;source_hint&quot;: &quot;calendar&quot;}
+  ],
+  &quot;readiness&quot;: {&quot;issue_id&quot;: &quot;trip_1&quot;, &quot;status&quot;: &quot;not_applicable&quot;}
+}
+</code></pre>
+<p>这是拟议接口示意，不是当前解析器已经支持的 schema，也不是本轮模型实际输出。部署第一版不要求每次生成所有字段；重点是对当前决定必要的信息完整且可追溯。</p>
+<h3 id="section-16">4.3 校验分层</h3>
+<p><strong>宿主能确定检查的内容：</strong> owner、cutoff、权限、来源文本哈希、引文是否存在、源说话人、字段类型、范围格式、证据是否实际送达、状态是否来自当前观察。</p>
+<p><strong>还需要语义判断的内容：</strong> 引文是否支持命题、主体是否正确、否定与条件是否被保留、是否同一事件、情绪/需求是否过推、旧状态应该覆盖还是并存。可采用独立检查模型或同模型单独视图，但这些检查仍是估计，需要人工校准。</p>
+<p><strong>要在行为层验证的内容：</strong> 下游是否真的遵守约束、是否进行了多余追问、是否用错历史、是否执行了可行行动。抽取准确并不保证生成正确。</p>
+<p>“证据字符串匹配”“NLI 通过”“JSON 合法”“LLM 自信”都不足以单独证明整条判断成立。</p>
+<h2 id="section-17">5. 当前仓库哪些应直接复用</h2>
+<p>下表路径都位于当前 B 的 project/src/metacom_pm/need_aware/adaptive_v1/。完整模块级审计见包内 Assessment_Repository_Audit_ZH.md。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现有模块</th>
+<th>复用内容</th>
+<th>本轮确认的缺口 / 修改重点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>contracts.py</td>
+<td>runtime allowlist、递归拒绝特权标签、状态/计划契约</td>
+<td>新字段与输入视图版本化；可选 confidence/event_time 不能假装已被填充</td>
+</tr>
+<tr>
+<td>evidence.py 及原历史管理</td>
+<td>owner、前缀、原文哈希、撤回、实际送达证据</td>
+<td>检索分数不代表本轮可用；加入目标条件化查询和适用性记录</td>
+</tr>
+<tr>
+<td>state.py</td>
+<td>命题、引文、更新日志、状态合并</td>
+<td>严格证据模式；主体/事件/范围语义；更新不能由生成的 cue 自证</td>
+</tr>
+<tr>
+<td>semantic.py</td>
+<td>请求/写入视图、教师校验、意义级评分、缓存接口</td>
+<td>教师提示含 norm_hint；训练目标需观测充分性审查；当前指标不能只算任意一项需求命中</td>
+</tr>
+<tr>
+<td>slowstate.py</td>
+<td>16 条窗口写后抽取、NOW 重绑定、持久化、重启、reaction</td>
+<td>不在 step 自动运行；失败/空抽取不能无期限标为已完成；监测覆盖与重试</td>
+</tr>
+<tr>
+<td>feedback.py</td>
+<td>accept/reject/correction/result 等关系、反馈目标</td>
+<td>后续结果须与同一行为关联；不能仅凭时间后继</td>
+</tr>
+<tr>
+<td>applicability.py</td>
+<td>初步状态接口与枚举</td>
+<td>当前主要是 validity 重映射，且 agent 主路径未调用；需要实际语义适用性</td>
+</tr>
+<tr>
+<td>agent.py</td>
+<td>受控 L0/L1/L2、一次 EXPAND、计费与执行</td>
+<td>加检索前接口；EXPAND 后更新 state；把状态传给技能查询</td>
+</tr>
+<tr>
+<td>behavior.py</td>
+<td>DO/AVOID 等计划、生成前约束</td>
+<td>明确哪些条件来自证据，哪些是候选；独立检查执行偏离</td>
+</tr>
+<tr>
+<td>router.py</td>
+<td>15 维轻量特征、现有基线</td>
+<td>相同 query、不同近期内容可得到相同向量；需要语义状态作为新版本输入</td>
+</tr>
+<tr>
+<td>skills.py</td>
+<td>技能目录、条件、查询函数</td>
+<td>skill_query 虽支持 state，当前调用未传；不可把固定技能注入当作自适应</td>
+</tr>
+<tr>
+<td>render.py</td>
+<td>raw evidence、notes、预算</td>
+<td>NEED/AFFECT/READINESS/SITUATION 目前不进入状态渲染；增加有证据的简洁决策摘要</td>
+</tr>
+<tr>
+<td>env.py / 学习与评测脚本</td>
+<td>replay、manifest、训练 reader、封签</td>
+<td>继续保持输入/评分隔离、source-family 分组和新配置身份</td>
+</tr>
+</tbody></table></div>
+<h3 id="section-18">5.1 真实运行链路</h3>
+<p><strong>L0：</strong> 当前对话直接 final，无外部记忆/技能/状态调用。</p>
+<p><strong>L1：</strong> 已选 level → 先召回 → 规则状态 + 已送达或近期可见的慢状态缓存 → notes/raw/固定指导 → final。它没有一个独立推断当前情绪与需求的在线模型调用。</p>
+<p><strong>L2：</strong> 先召回 → 一次 state+plan → 至多一次 EXPAND → 可选 plan review → final。review 当前只解析 plan，不重建状态。</p>
+<p><strong>写后：</strong> 显式调用 NACAgent.consolidate；model 模式接受 annotator callable，teacher 模式是诊断条件。接口可用不等于已有可靠语义模型。</p>
+<h3 id="section-19">5.2 当前实验记录应该怎样读</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>记录</th>
+<th>核验到的事实</th>
+<th>能支持的结论 / 限制</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>语义教师数据</td>
+<td>627 例、242 个 fit 源家族、4,189 条接受命题</td>
+<td>可复用弱监督种子；不等于 627 条独立人工金标准</td>
+</tr>
+<tr>
+<td>派生任务行</td>
+<td>request 627 / write 590 / notes 426 / pairs 484 / protect 267，共 2,394 行</td>
+<td>同族多视图，不能按行数声称独立样本规模</td>
+</tr>
+<tr>
+<td>写入目标修正</td>
+<td>5 条排除、17 条复位，共 22 条有效性判断修正</td>
+<td>当前仓库已经修过部分未来查询影响；继续审查剩余目标</td>
+</tr>
+<tr>
+<td>A 独立局部检查</td>
+<td>8 个有目的选择的案例、16 个视图；检查 5 个替换目标和 4 个范围化反馈关系</td>
+<td>不能外推为 627 例全量通过</td>
+</tr>
+<tr>
+<td>外部候选</td>
+<td>30,839 行：semantic 15,427 / evidence 10,621 / conditional 3,083 / skill 1,708</td>
+<td>候选清单，尚非已准入训练数据</td>
+</tr>
+<tr>
+<td>首轮 G 训练</td>
+<td>G-SFT / G-task / G-adapt 各 205 step 已完成</td>
+<td>不能再说所有训练未开始；但其收益仍待完整独立评价</td>
+</tr>
+<tr>
+<td>评价进度</td>
+<td>2,688 个逻辑槽位 = 2,456 个唯一匿名条目 + 232 个复用槽；最近 A 已锁定 303 个唯一条目</td>
+<td>余下 2,153 个，不能据此作完整模型排名</td>
+</tr>
+<tr>
+<td>困难位置</td>
+<td>88 个：59 semantic / 13 need / 12 generation / 4 plan；32 个多问题位置</td>
+<td>是定位线索，不是模块的独立因果贡献</td>
+</tr>
+<tr>
+<td>归因实验</td>
+<td>24 个位置 × 五种修正条件 = 120 个槽位，已有材料，完整评价待完成</td>
+<td>最优先补齐的归因证据</td>
+</tr>
+<tr>
+<td>R2-Core</td>
+<td>3,490 train / 326 val 行，331 / 33 个家族，尚未训练</td>
+<td>适合承接修正后的多任务设计，不能把准备数据说成已得到模型</td>
+</tr>
+<tr>
+<td>慢状态回放</td>
+<td>30 家族、60 个检查点；59 次写调用和 120 次 final 调用仍为 NOT_RUN</td>
+<td>mock 流程通过不代表真实状态推断有效</td>
+</tr>
+<tr>
+<td>技能条件</td>
+<td>DG 名义 L1MK 实际 skill catalog 为空，每生成器 216 个槽全部回退</td>
+<td>DG 不能证明 Skill 收益；另看技能实际存在的 DS 条件</td>
+</tr>
+</tbody></table></div>
+<p>已有文档之间有更新时间差异：B 部分段落仍写“等待 A”，而更新的 A 已开始评价。上述状态按最近固定 A 提交处理，不根据一句旧 README 判断整个项目。</p>
+<p>旧 GCU 的 64 条命题、55 条 grounded、0 次 revision，以及失败的 NLI 路线，不能当作当前状态模块的完整测量。反过来，当前 4,189 条被接受命题也主要证明校验和生产流程，不直接证明需求理解准确。</p>
+<h2 id="section-20">6. 本轮实际运行和修复了什么</h2>
+<h3 id="section-21">6.1 当前代码的十项机制探针</h3>
+<p>全部使用人为、确定性的合成输入，没有调用语言模型，没有使用私有留出样本。这些结果证明实现行为，不估计现实错误发生率。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输入条件</th>
+<th>实际观察</th>
+<th>意义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CONSTRAINT 没有引文</td>
+<td>仍进入 Must respect</td>
+<td>无证据内容可以变硬约束</td>
+</tr>
+<tr>
+<td>引文文本不存在</td>
+<td>虽记录 partial，仍进入硬约束</td>
+<td>收据与执行层未一致阻断</td>
+</tr>
+<tr>
+<td>引文来自 supporter 建议</td>
+<td>变成用户约束</td>
+<td>来源角色混淆</td>
+</tr>
+<tr>
+<td>原文为母亲住大阪，claim 主体写 user</td>
+<td>引文绑定仍通过</td>
+<td>字符串依据不验证语义归属</td>
+</tr>
+<tr>
+<td>原话只赞咖啡，value 加 actually</td>
+<td>旧茶偏好被覆盖</td>
+<td>模型可自行制造更新依据</td>
+</tr>
+<tr>
+<td>两个同义 slot</td>
+<td>两条冲突状态均 active</td>
+<td>字符串 slot 不能完成语义同一性</td>
+</tr>
+<tr>
+<td>仅 NEED/AFFECT/READINESS</td>
+<td>render_state 返回 None</td>
+<td>抽取字段没有被实际消费</td>
+</tr>
+<tr>
+<td>query 相同，近期分别要倾听/要计划</td>
+<td>router 特征相同</td>
+<td>当前轻量特征缺少需求差异</td>
+</tr>
+<tr>
+<td>同意打电话，后来报告休息后膝盖好转</td>
+<td>先前 accept 被标 followed_by_result</td>
+<td>结果与行为错配</td>
+</tr>
+<tr>
+<td>EXPAND 后输出新 CLAIM 和计划</td>
+<td>计划更新，状态不更新</td>
+<td>新证据没有真正改变状态</td>
+</tr>
+</tbody></table></div>
+<h3 id="section-22">6.2 已制作的补丁</h3>
+<p>assessment_contract_guards.patch 只修改 state.py / feedback.py，显式 opt-in，保留旧默认行为：</p>
+<pre><code class="language-python">state, receipt = S.parse_extraction(..., strict_evidence=True)
+merged, log = S.update(old, new, version=&quot;v2&quot;, strict_evidence=True)
+relations = FB.resolve_still(relations, require_shared_target=True)
+</code></pre>
+<p>新模式要求硬约束有绑定的用户引文；把历史 explicit 归为 report；supporter 陈述不能直接作为用户报告；当前反馈必须绑定 NOW；更新 cue 来自实际用户引文而不是模型字段；接受与结果的自动关联至少共享响应目标。</p>
+<p><strong>13 项修复、正控制和旧模式兼容检查通过；git apply --check 通过。</strong> 原版与补丁版各跑 41 项可移植 CPU/mock 测试，均为 40 通过、同一项时间 mock 测试失败：mock 声称的 0.1 ms 首 token 时间略大于本机真实 mock 执行时长。没有删掉该失败来宣称全绿。依赖 torch 的学习测试未执行。</p>
+<p>补丁仍不解决主体、事件和语义范围。引文中出现 actually，也不必然表示同一旧事实被修正；共享回复目标的要求也可能保守地漏掉跨块的同一行动。真正的关系解析需要另行评测。</p>
+<h3 id="section-23">6.3 新的 AssessmentBridge 原型</h3>
+<p>新增 assessment_bridge.py 将实际可见输入绑定成不可变观察身份：query、recent、证据文本和角色、权限版本、owner/cutoff、phase 改变时，旧状态不能继续作为当前状态使用。</p>
+<p>它校验实际解析的来源与绑定输入一致，调用严格 parser，输出明确标记为 unvalidated_model_interpretation 的结果；旧 NOW 必须先重绑定，未送达的历史命题不能通过缓存进入更新。</p>
+<p>当前 Bridge 将 recent 纳入哈希身份，但短行 parser 的引用仍来自 units/query。真正接线时必须把需要引用的近期话轮映射为已授权 source units 与 H refs，或引入版本化 recent refs；只让模型看到 recent，还不能保证其命题可绑定证据。</p>
+<p><strong>14 项合成契约检查全部通过。</strong> 它是接线基础，不会凭空理解需求，也没有偷偷调用某个教师模型。它尚未合入当前 agent 主路径；实施说明规定了后续接入点。</p>
+<h3 id="section-24">6.4 外部方法和数据的实际检查</h3>
+<p>已实际执行 ESCA 切窗/解析分支、FADO 情绪差分边界函数、SOM-DST 状态操作函数、MemAdapter schema 校验器；读入并统计官方公开数据；运行 ENPMR 的字符 TF-IDF 诊断和 ESCA 银标的 CPU 可预测性探针。</p>
+<p>ESCA CPU 探针使用完整 1,300 对话的银标，全部已登记来源层曝光。其内部 train/test 分组不是本项目独立留出集，可能覆盖既有受保护或已曝光的 ESConv 家族；不能据此调本项目阈值或宣称外部验证成功。</p>
+<p>本轮没有执行 D²RCU、CASE、ESCA、COMET 等完整神经模型，没有下载并推理外部权重，没有训练新 Assessment。运行环境没有 torch；现有证据不足以冒充原论文复现。限制来自执行条件与实验定义，不是因为没有分析公开实现。</p>
+<h2 id="section-25">7. 相关研究：具体吸收什么</h2>
+<h3 id="section-26">7.1 D²RCU 和 CASE：认知理解思路值得借鉴，模块不能直接搬</h3>
+<p><a href="https://arxiv.org/abs/2404.02505">D²RCU</a> 同时处理示例检索和认知增强；<a href="https://aclanthology.org/2023.acl-long.457/">CASE</a> 建模认知与情感的关系。两者启发我们保留事件、个人解释和情绪之间的联系，而不只预测情绪标签。用户已提供两篇原文，本轮结合官方代码核查。</p>
+<p>D²RCU 当前公开实现的认知筛选输出是与 BlenderBot 生成器耦合的隐向量，不是一个返回证据、状态和未知的可插拔 Assessment。其示例检索还使用预给 problem_type 分桶；在线没有该标签时需要自己推断并计入误差。预处理存在脚本名、被注释写出和缺少依赖/本地模型路径等复现断点。</p>
+<p><strong>最容易误用的术语是 xNeed。COMET/ATOMIC 的 xNeed 表示事件发生前的前提，不是用户现在需要 AI 做什么；xWant 也不是授权。</strong> 可以把生成的认知关系作为待验证解释，不能直接写成 support_need 或个人事实。注意力权重也不是校准后的事实概率。</p>
+<h3 id="section-27">7.2 ESCA：显式状态接口最接近，但标签需要重构</h3>
+<p><a href="https://ojs.aaai.org/index.php/AAAI/article/download/38807/42769">ESCA 论文</a> 和<a href="https://github.com/outsider-lj/ESCA">官方实现</a>包含情绪强度、对话行为、改变阶段、信任四类状态。我们的复用方向是：情绪/对话行为作辅助监督；改变阶段转为行动与问题范围内的 readiness；信任先提取可观察行为，不强制全局打分。</p>
+<p>官方数据实审得到 1,300 对话、15,067 个 seeker 状态；合并连续话轮并去除空白差异后，1,300 个对话全部与 ESConv 源对话匹配。官方滑窗可让较早 seeker 标签看到较晚发言，因此不是严格在线前缀金标准。解析失败时还会填默认状态；越界情绪数值可通过。应重做 prefix-only 标注并允许 unknown，而非直接采用原标签和解析器。</p>
+<p>论文报告的自动标注模型间 Fleiss κ 中，trust 为 0.33；这不是人工真值准确率。当前 B 已把 ESCA 列入写入时状态候选，本次新增的是这些具体使用边界，不是第一次发现该资源。</p>
+<h3 id="section-28">7.3 ESCoT、Ask an Expert、ESCRAG-R1：支持分支的结构与监督</h3>
+<p><a href="https://aclanthology.org/2024.acl-long.723/">ESCoT</a> 的 emotion、stimulus、appraisal 可为 Assessment 提供结构。recognized_strategy / strategy_reason 更接近策略与回顾性解释，不能带目标回复进入在线理解。官方 1,708 条分为 1,195 / 172 / 341；训练只使用允许的 train，既有 val/test 保持保护。</p>
+<p>其对话与 CoT 由 ChatGPT 生成并经人工检查或修订；构建过程以 ESConv 的 1,300 个情境作为初始种子池再扩充。因此官方分区隔离不自动保证与本项目其他 ESConv 派生资产独立；可追溯种子关系应进入 source-family，也不能推定每条 ESCoT 与某条 ESConv 一一对应。</p>
+<p><a href="https://aclanthology.org/2023.findings-acl.417/">Ask an Expert</a> 可借用结构化咨询与选择性使用外部意见的思路；专家建议仍是建议，不能成为用户事实。它也不意味着必须增加多个常驻 Agent。</p>
+<p><a href="https://aclanthology.org/2026.findings-emnlp.346/">ESCRAG-R1</a> 的阶段、心理状态与策略分工有参考价值；实际提示采用咨询师/来访者语境。适合条件化的支持分支，不适合作为普通生活陪伴与事务处理的默认角色。</p>
+<h3 id="section-29">7.4 ENPMR-Bench：已经覆盖需求与记忆的功能关系</h3>
+<p><a href="https://aclanthology.org/2026.findings-acl.2080/">ENPMR-Bench</a> 已研究潜在情感需求如何引导主动记忆选择。因此，不能把“需求驱动记忆”本身声称为首次提出。其任务假定静态资料和每轮一条记忆，仍缺我们需要的状态修订、不使用历史、事务任务与反馈闭环。</p>
+<p>它的在线 CoT 条件需要自行推断 need；不能误称在线全部用了 gold need。生成侧字段含指定需求和目标记忆，Golden 条件给定目标记忆，支持评分器则获得需求信息；这些不同视图必须分开。</p>
+<p>当前公开版本实际为 50 人物、2,692 对话、11,846 记忆，与论文 1,872 对话不同。在 2,676 个合法前缀上，本轮字符 TF-IDF 的 R@1=5.23%、R@10=29.33%；用 gold 类型缩小候选后为 16.74%、65.96%。后者是 oracle 诊断，包含候选缩减的作用，不能说需求模型已提高帮助成功率。</p>
+<p>人工核查显示，一个创作困难场景的“可讨论的朋友”和 gold“过去被肯定的经历”可能都可用；疲惫场景的 gold“露营/徒步偏好”也没有消除当前时间和体力限制。因此应补多可接受、当前不可行、暂不使用等标签，不能只优化唯一 gold ID。</p>
+<h3 id="section-30">7.5 SOM-DST、TripPy：复用局部更新和来源复制</h3>
+<p><a href="https://aclanthology.org/2020.acl-main.53/">SOM-DST</a> 先预测状态操作，再局部更新；<a href="https://aclanthology.org/2020.sigdial-1.4/">TripPy</a> 从话语和已有状态复制值、解指代。它们提供“改变哪些部分、值依据哪里”的成熟思路。</p>
+<p>实际执行 SOM-DST 函数时，把稀疏观察当完整当前状态，会删除未出现的旧偏好与事件。这符合其任务假设，不是作者 bug。我们的增量更新必须把未提及视为保持，并为撤销、替代提供证据和范围；来自助理的猜测不能作为用户事实复制。</p>
+<h3 id="section-31">7.6 PersonaMem-v2：补普通任务、隐含偏好和他人归属</h3>
+<p><a href="https://arxiv.org/abs/2512.06688">PersonaMem-v2</a> 是扩展普通长期陪伴的有价值资源。可复用因果式递归记忆、隐含偏好和 who 字段；不能照搬训练规模或预设模型大小。</p>
+<p>本轮全量 text 表审计为 train 18,549 / val 2,061 / benchmark 5,000 行。train/val 共享 735 人物；train 与 benchmark 只共享 <strong>1 个人物，ID=78</strong>，val 与 benchmark 同样只共享该人物。若报告未见用户泛化，需要重新分组。</p>
+<p>三个表的 updated=True 全属于 ask_to_forget。它表示忘记/禁用请求，不能直接作为一般偏好变化标签。活跃递归记忆模板只看既往记忆与当前历史块，没有未来问题，这个约束值得继承。</p>
+<h3 id="section-32">7.7 ES-MemEval、LongMemEval：验证状态和时序，不能替代需求标签</h3>
+<p><a href="https://arxiv.org/abs/2602.01885">ES-MemEval</a> 与 <a href="https://arxiv.org/abs/2410.10813">LongMemEval</a> 适合验证信息抽取、时序、冲突、更新和证据不足时不猜测。EvoEmo 实读为 18 owner、401 会话记录、400 唯一 session；esc1198 跨两个包装人物，说明应沿根会话连通分组。</p>
+<p>LongMemEval 本轮读的是 500 条 oracle 支持历史，不是完整 S/M 检索库；这可以诊断读证据能力，不能证明部署检索表现。完整人物资料、未来话题、终局摘要、参考答案、has_answer 等仍留在标注/评分侧。</p>
+<h3 id="section-33">7.8 MemCalib、MemAdapter、MemSyco：历史的影响程度与适用性</h3>
+<p><a href="https://arxiv.org/abs/2609.24259">MemCalib</a> 区分记忆过度与不足使用；<a href="https://arxiv.org/abs/2610.05162">MemAdapter</a> 根据当前任务推敲记忆的影响；<a href="https://arxiv.org/abs/2607.01071">MemSyco</a> 包括有效记忆与合理个性化控制。它们是检索后适用性的重要近邻与基线。</p>
+<p>应复用逐事实使用范围、反事实边界和正反两向评价，而不是只二元判“相关”。MemAdapter 当前流程不维护我们的长期事件状态和反馈链；其反事实只能用于推理，不能记作真实人生事件。本轮执行原 validator 的合成测试确认结构合法不检查语义成立；这不代表模型实际生成了错误内容，也不是论文效果反证。</p>
+<h3 id="section-34">7.9 FADO、EPITOME、EmpatheticIntents：各有用途，不混标签</h3>
+<p><a href="https://arxiv.org/html/2211.00250v3">FADO</a> 的实际用户评分可用于反馈观察；模型预测情绪变化和末尾总评应另存。其反馈文件 train_rl 中有 910 对话、5,328 个 rating；全 ESConv 共 7,681 个 rating，不能当作同样多的独立反馈家族。评分约针对一段 supporter 行为，不能默认归到紧邻一句。</p>
+<p><a href="https://aclanthology.org/2020.emnlp-main.425/">EPITOME</a> 的类别加 rationale span 很适合借作标注协议，但其证据主要解释回复表达的共情，适合 Generator/Judge，不是用户需要何种帮助的直接标签。EmpatheticIntents 的 listener advice 同样不等于 seeker 请求建议。</p>
+<h2 id="section-35">8. 数据够不够，应该怎样补</h2>
+<p><strong>足以启动有约束的原型和对照实验；不足以仅凭总行数宣布“可靠 Assessment 已经可训练出来”。</strong> 最稀缺的是带合法前缀、明确范围、真实用户纠正、后续未重述且会改变行为的独立轨迹。</p>
+<p>当前 627 例可以作为弱监督种子，但需要给出逐目标的观测充分性；2,394 行只增加任务视图；外部 30,839 行候选要逐类映射。教师使用 norm_hint 中的必要事实、关键未知和可接受行为集合，不代表普通在线路径偷看标签，但确实需要检查目标有没有被额外信息塑造。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>子能力</th>
+<th>首选数据</th>
+<th>处理原则</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>事实、主体、证据定位</td>
+<td>当前已绑定 claims；PersonaMem-v2；EvoEmo</td>
+<td>自述/转述/代写/他人分开；重做不合法目标</td>
+</tr>
+<tr>
+<td>情绪、个人评价、对话行为</td>
+<td>ESCA、ESCoT</td>
+<td>prefix-only；银标身份；允许 unknown；不拿策略当需求</td>
+</tr>
+<tr>
+<td>状态保持、改变、纠正、撤回</td>
+<td>当前反馈轨迹；LongMemEval；PersonaMem-v2 的部分任务</td>
+<td>保留不同操作语义；局部例外与永久改变分开</td>
+</tr>
+<tr>
+<td>当前历史用途</td>
+<td>ENPMR；MemCalib；MemAdapter 的协议</td>
+<td>加不用、条件不满足、多可接受；证据与作用明确</td>
+</tr>
+<tr>
+<td>反馈归属</td>
+<td>ESConv/FADO 实际评分、自然语言反馈</td>
+<td>指向回复段/行动；因果归属可未知</td>
+</tr>
+<tr>
+<td>普通/事务/支持切换</td>
+<td>当前 companion 家族、PersonaMem-v2</td>
+<td>普通轮和事务轮作为实质任务；不强行心理分类</td>
+</tr>
+</tbody></table></div>
+<p>补法的顺序是：先修复现有标签和切分，再从公开数据构造弱监督，最后补少量覆盖缺口的人工审查/受控轨迹。合成例适合检验否定、主体、范围和局部变化，但不能冒充真实用户长期纠正。人工标签应标“证据支持的可接受判断集合与禁止推断”，不要求每例唯一心理解释或唯一支持策略。</p>
+<p>先构造 source-family 图：相同 ESConv 根对话、ESCA/FADO 标注变体、EvoEmo 包装会话、合成源场景、同一人物及相关记忆，按目标泛化声明连接。对话数、人物数、独立家族数和派生行数分别报告。外部数据审计已经读取过的 gold 与选中难例，登记为开发曝光；不能再说这些例子是未见的盲测。</p>
+<p>既有训练还存在 token 比重问题：普通 SFT 中语义目标占 47.7%，回复目标约 10.4%；任务加权版本把语义降至约 11.2%、回复和条件化回复分别约 39.5%、40.3%。这些只是既有配方统计，不是理论最优。后续按任务与家族归一采样，并单独评价状态与回复，避免“会写 schema”挤占实际帮助能力。</p>
+<h2 id="section-36">9. 如何验证它真的有用</h2>
+<h3 id="section-37">9.1 第一层：机制契约</h3>
+<p>在相同输入快照中检查 owner/时间/权限/引文/来源/撤回/重绑定；query、recent、EXPAND 和权限改变会使旧状态失效；消费端真实接收 NEED 等字段。确定性测试可以要求零违规。13+14 项已跑检查是起点，不是完整语义验收。</p>
+<h3 id="section-38">9.2 第二层：状态判断</h3>
+<p>分别评估主体与命题、否定和条件、事件对应、时序、需求的过推与漏识别、局部例外、纠正后的保持与覆盖、反馈目标、证据不足时不猜测。错误必须按严重程度和作用范围记录，不能把“JSON 合法率”当理解率。</p>
+<p>需求多标签应同时计算 precision/recall 或集合相容性；“只要命中一个正确需求”会奖励同时列出所有需求。对 unknown 报覆盖率—错误率曲线，并记录必要澄清和无谓澄清。置信度校准在独立标签上做，不直接信模型自报概率。</p>
+<h3 id="section-39">9.3 第三层：行为与帮助效果</h3>
+<p>固定实际送达证据、生成器、输入预算和解码设置，对比当前 NAC、直接读相同证据的强模型、结构化 Assessment、加入状态修订的版本、加入适用性判断的版本。分别看需要改变行为的轨迹和应该保持行为的轨迹。</p>
+<p>最重要的终点是：更少重复被拒绝的建议、少误用过期历史、正确处理事务目标、减少不必要追问，同时不丢失本来有用的个性化。支持质量可以作为结果之一，不能仅凭模型估计情绪改善来定义全部成功。</p>
+<p>用家族作为统计单位或 cluster bootstrap 单位；小样本先报告逐例差异与不确定性。不同模型调用数要同时报效用—成本；不能把三次深思考和一次直接生成的差异全部归给结构设计。</p>
+<h3 id="section-40">9.4 用现有实验完成归因</h3>
+<p>优先完成 24 个位置 × 五条件的既有 A 评审。比较“只修状态”“只修计划”“只修生成”等干预在相同证据下的变化；如果状态改善而行为不改善，继续查消费者和生成执行；如果连理想状态都没收益，重新审查标签与任务定义。</p>
+<p>然后运行已准备的 30 家族 / 60 检查点慢状态真实回放，回答缓存是否保留有用信息、是否过期、是否在新需求出现时及时更新。不要把 mock notes 覆盖率视作答案。</p>
+<h3 id="section-41">9.5 延迟与未来 RL</h3>
+<p>当前文本运行记录中，L2 预计划约 13–16 秒、总时间约 19–25 秒，直接路径约 7 秒；这些是现有实验条件的记录，不是普遍硬件结论，也不含完整 ASR/TTS。检索前多一次模型调用可能继续增加等待，因此需要实际测首 token、总时间、异步开销和缓存更新。</p>
+<p>第一版先证明状态增量的质量与收益，再比较模型大小和蒸馏。后续在线 RL 可把 Assessment 结果作为 belief-like observation，PM/Policy 动作和反馈作轨迹；奖励要来自独立评价或真实可归属反馈。不能让 Assessment 自己推断“用户改善”并把它直接当奖励真值。</p>
+<h2 id="section-42">10. 多模态如何进入，而不使首版失控</h2>
+<p>预留 Observation 接口：modality、speaker、time_start/end、content、provider、quality、missingness、evidence_id。音频/面部模型提供观察或情绪候选；Assessment 处理文本、声音和表情一致或冲突时的解释与不确定性。</p>
+<p>Emotion-LLaMA、MERBench/MERTools 可用于未来感知子模块比较；本轮没有运行这些模型。文字说“今天只查时间”、声音显得焦虑时，应保留两个观察，不能让感知模型覆写明确任务。先完成文本中的证据、范围和更新，再加入模态缺失、噪声与说话人错配测试。</p>
+<h2 id="section-43">11. 明确的实施顺序</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>工作</th>
+<th>完成标志</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>在独立 B 工作面应用 opt-in 契约补丁、加入 Bridge</td>
+<td>新配置身份；既有结果可重放；13+14 检查通过</td>
+</tr>
+<tr>
+<td>2</td>
+<td>将 pre/post/EXPAND 三种观察与状态绑定；修渲染与 skill 接口</td>
+<td>新证据必有对应状态；字段实际影响查询和计划</td>
+</tr>
+<tr>
+<td>3</td>
+<td>用现有基础模型运行受控 Assessment 提示基线</td>
+<td>有真实输入/输出、失败收据、token/延迟；无 gold/norm 输入</td>
+</tr>
+<tr>
+<td>4</td>
+<td>完成现有归因评价与慢状态回放</td>
+<td>能区分状态、计划、执行造成的失败</td>
+</tr>
+<tr>
+<td>5</td>
+<td>修正 627 标签和数据家族，构造任务级目标</td>
+<td>标签可追溯、范围明确；新旧监督差异有审查</td>
+</tr>
+<tr>
+<td>6</td>
+<td>再训练 R2-Core/专门 Assessment 候选</td>
+<td>状态与端到端同步改善；与同证据强提示基线公平比较</td>
+</tr>
+<tr>
+<td>7</td>
+<td>达到有用性后选轻量化、蒸馏和 RL</td>
+<td>能量化收益、成本及剩余错误，无先验锁定 4B</td>
+</tr>
+</tbody></table></div>
+<p>我建议将研究主张写为可检验的假设：<strong>在长期交互中，用带证据、范围与修订操作的当前状态，能减少对用户需求和历史适用性的误判，并改善需要改变与应该保持的行为选择。</strong> 这是待实验支持的主张；不能仅因接口更完整便宣称成立。</p>
+<p>交付已经完成研究审计、可复用资产映射、确定性修复、接口原型与实施说明。仍待完成的是实际语义模型能力和端到端收益验证。下一步应该接入和检验这套具体结构，而不是再次从零讨论 Assessment 应不应该存在。</p>
+<h2 id="section-44">附录 A：固定证据入口</h2>
+<ul>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/e1dbbe7496168237e6535c2b6bd8997b95e79074/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/b_m1/README_ZH.md">B 实施和结果记录</a></li>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/e1dbbe7496168237e6535c2b6bd8997b95e79074/project/src/metacom_pm/need_aware/adaptive_v1/state.py">当前 state.py</a></li>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/e1dbbe7496168237e6535c2b6bd8997b95e79074/project/src/metacom_pm/need_aware/adaptive_v1/agent.py">当前 agent.py</a></li>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/e1dbbe7496168237e6535c2b6bd8997b95e79074/project/src/metacom_pm/need_aware/adaptive_v1/feedback.py">当前 feedback.py</a></li>
+<li><a href="https://github.com/chensiyu7812/Metacom5_3/blob/aaa8687b10ea86f41826f147cdfb38d92b9eb132/project/docs/need_aware_agent_20261127/adaptive_companion_20261207/a_eval_20261210/README_ZH.md">A 最近评审记录</a></li>
+<li><a href="https://github.com/Bat-Reality/DDRCU/tree/43702dceae63c03c6af45a734b3b52fed8a21c1c">D²RCU 固定代码</a></li>
+<li><a href="https://github.com/outsider-lj/ESCA/tree/04984f1df04876182816ddfda7ad5e0cfe612b41">ESCA 固定代码</a></li>
+<li><a href="https://github.com/TeigenZhang/ESCoT/tree/97926a05509fe003de832a066af8a268231813b2">ESCoT 固定代码</a></li>
+<li><a href="https://github.com/xingqwq/ENPMR-Bench/tree/f46921bc42c14c1cc57d68a364bee7a3a7dcc1d2">ENPMR 固定数据版本</a></li>
+<li><a href="https://github.com/bowen-upenn/PersonaMem-v2/tree/d29d91d016add354e459dfeb0d24af08bc402e2a">PersonaMem-v2 固定代码</a></li>
+<li><a href="https://github.com/DEEP-JLU/MemAdapter/tree/6b517dc90d4c7e0ebc4d2305684d45051f792cc9">MemAdapter 固定代码</a></li>
+</ul>
+<p>完整审计输出、外部公开数据文件哈希、输入曝光登记、运行脚本、13 项补丁收据、14 项 Bridge 收据及原/补丁版测试日志均在 Assessment_Verification_Package.zip。所有本轮改动位于独立交付工作区，未推送用户远端仓库。</p>
+<footer>配套：Assessment_Implementation_Spec_ZH.md · Assessment_Verification_Package.zip<br>设计建议与已获得结果分别标明；原始证据、版本及运行范围见验证包。</footer></main></div></body></html>
