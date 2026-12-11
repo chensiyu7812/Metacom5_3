@@ -1,0 +1,35 @@
+{
+  "snapshot_at": "2026-12-11T19:44:12.161028+09:00",
+  "cleaned_worktrees": 12,
+  "worktree_observed_delta_sum_bytes": 50102964224,
+  "data0_net_available_increase_bytes": 50099511296,
+  "ignored_archives_total_bytes": 108621,
+  "moved_bytes_to_other_disks": 0,
+  "A_protected_manifests_verified": 8,
+  "D1_protected_files_unchanged": 13,
+  "D1_actual_output_present": false,
+  "notes": [
+    "Observed per-removal df deltas include Git worktree administrative metadata and any concurrent filesystem writes; net filesystem delta is separately measured.",
+    "No history, branches, original datasets, predictions, checkpoints, B run files or guards deleted or changed.",
+    "Directory totals can overlap through hardlinks and do not replace df; inaccessible other-user directories were not entered or cleaned."
+  ],
+  "filesystems": {
+    "system_and_home": {
+      "before_available_bytes": 36491419648,
+      "after_available_bytes": 36485562368,
+      "free_inodes": 53229641
+    },
+    "data0": {
+      "before_available_bytes": 5134303232,
+      "after_available_bytes": 55233814528,
+      "free_inodes": 56514877
+    },
+    "other_data": {
+      "before_available_bytes": 0,
+      "after_available_bytes": 0,
+      "free_inodes": 121219495
+    }
+  },
+  "inventory_scope": "All research worktrees, readable data/model/run/cache/temp roots, filesystem capacity, visible process descriptors/maps and deleted-open files. Other-user inaccessible files retained; no escalation.",
+  "deleted_open": "No nonzero disk-backed deleted file was visible; nonzero anonymous memfd entries are RAM, not reclaimable disk."
+}

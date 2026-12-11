@@ -1,0 +1,27 @@
+{
+  "status": "NOT_DELETED_NOT_CERTIFIED_DISPOSABLE",
+  "candidates": [
+    {
+      "identity": "Historical semcap g2r T1/T1i/T2, epochs 1 and 2: trainer_state.pt",
+      "files": 6,
+      "allocated_bytes": 13280321536,
+      "decision": "Researcher decides whether exact optimizer/resume states must remain online or may be migrated; training/evaluation manifests still reference this study."
+    },
+    {
+      "identity": "Same six epoch checkpoints: model.safetensors",
+      "files": 6,
+      "allocated_bytes": 4426366976,
+      "decision": "Distinct historical checkpoint evidence; preserve or migrate with complete byte verification, never infer duplication from equal size."
+    },
+    {
+      "identity": "Research model-download Xet cache",
+      "allocated_bytes": 11965689856,
+      "decision": "Potential rebuildable cache, retained this round; before removing, establish download completeness, no active consumer and no unique partial content."
+    },
+    {
+      "identity": "Python uv caches in research roots",
+      "decision": "Substantial hardlink overlap with live environments. Gross directory sizes are not additional reclaimable bytes; retain until link and consumer audit."
+    }
+  ],
+  "migration": "No existing local destination has adequate safe headroom. If archival migration is approved, provision separate storage with >=100 GiB free, inventory manifests and references, copy rather than move, verify full per-file SHA256 and readback, update an external location index while retaining historical seal bytes, then request deletion of each verified source copy. Do not use system disk or the full second data disk."
+}

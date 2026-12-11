@@ -1,0 +1,25 @@
+{
+  "basis": "Existing Qwen3.5-9B safetensors headers only; no tensor/model load",
+  "rank": 8,
+  "fp32_adapter_tensor_bytes": 14450688,
+  "optimizer_saved": false,
+  "training_saves": "One final adapter only; no base model save in current B train_capability.py",
+  "incremental_disk_reserve_GiB": {
+    "adapter_and_atomic_copy": 0.1,
+    "evaluation_outputs_ledgers_and_seals": 1,
+    "compiler_and_training_temporary_files": 1,
+    "new_compile_caches": 2,
+    "unallocated_operating_slack": 3.9
+  },
+  "required_unconsumed_guard_GiB": 4,
+  "recommended_free_before_one_run_GiB": 12,
+  "provisional": true,
+  "requires_B_actual_manifest_budget": true,
+  "existing_base_allocated_bytes": 19329421312,
+  "optimizer_note": "Adam states are GPU/RAM in the inspected implementation; no optimizer checkpoint write. An added optimizer checkpoint or full-model save invalidates this budget.",
+  "evaluation_bound_basis": "Existing B9 plan <=186 outputs; 1 GiB is a conservative reserve including serialized inputs, outputs, ledgers and one seal copy, not measured next-run consumption.",
+  "peak_estimate_note": "Up to 8 GiB incremental planning envelope plus unchanged 4 GiB guard; hardware/model-loading memory is not disk storage. Base weights and current inputs reused in place; no new checkout/model copy.",
+  "header_matching_modules_upper_bound": 42,
+  "header_parameter_upper_bound": 3612672,
+  "header_note": "Includes two MTP q/v tensors present in the checkpoint header; runtime may omit them. 14,450,688 bytes is a conservative fp32 payload upper bound, not an observed new adapter."
+}
