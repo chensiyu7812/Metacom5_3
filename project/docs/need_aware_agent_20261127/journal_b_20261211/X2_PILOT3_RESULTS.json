@@ -1,0 +1,183 @@
+{
+ "protocol": "nac-b-x2-pilot3-v1",
+ "model_calls": 0,
+ "population": {
+  "families": 32,
+  "candidates": 136,
+  "known": 105,
+  "masked_unresolved": 31,
+  "hard_negatives": 4
+ },
+ "cv": "leave-one-family-out (32 folds)",
+ "features": "TF-IDF word 1-2 grams fitted per training fold",
+ "training": {
+  "optimiser": "Adam",
+  "lr": 0.05,
+  "weight_decay": 0.001,
+  "epochs": 150,
+  "full_batch": true
+ },
+ "results": {
+  "position": {
+   "n": 105,
+   "auc": 0.9921,
+   "brier": 0.0273,
+   "acc": 0.9143,
+   "hard_negative_auc": 0.9412
+  },
+  "surface_rule": {
+   "n": 105,
+   "auc": 0.9386,
+   "brier": 0.0476,
+   "acc": 0.9524,
+   "hard_negative_auc": 0.4926
+  },
+  "direct": {
+   "seeds": [
+    17,
+    23,
+    42
+   ],
+   "per_seed": [
+    {
+     "n": 105,
+     "auc": 0.9714,
+     "brier": 0.1057,
+     "acc": 0.8571,
+     "hard_negative_auc": 0.7794
+    },
+    {
+     "n": 105,
+     "auc": 0.9718,
+     "brier": 0.1057,
+     "acc": 0.8571,
+     "hard_negative_auc": 0.7831
+    },
+    {
+     "n": 105,
+     "auc": 0.9714,
+     "brier": 0.1057,
+     "acc": 0.8571,
+     "hard_negative_auc": 0.7794
+    }
+   ],
+   "auc_mean": 0.9715,
+   "hard_negative_auc_mean": 0.7806
+  },
+  "stacked": {
+   "seeds": [
+    17,
+    23,
+    42
+   ],
+   "per_seed": [
+    {
+     "n": 105,
+     "auc": 0.9706,
+     "brier": 0.1058,
+     "acc": 0.8476,
+     "hard_negative_auc": 0.7794
+    },
+    {
+     "n": 105,
+     "auc": 0.9706,
+     "brier": 0.1058,
+     "acc": 0.8476,
+     "hard_negative_auc": 0.7794
+    },
+    {
+     "n": 105,
+     "auc": 0.9706,
+     "brier": 0.1058,
+     "acc": 0.8476,
+     "hard_negative_auc": 0.7794
+    }
+   ],
+   "auc_mean": 0.9706,
+   "hard_negative_auc_mean": 0.7794
+  },
+  "dependency": {
+   "seeds": [
+    17,
+    23,
+    42
+   ],
+   "per_seed": [
+    {
+     "n": 105,
+     "auc": 0.9666,
+     "brier": 0.0748,
+     "acc": 0.8952,
+     "hard_negative_auc": 0.7574
+    },
+    {
+     "n": 105,
+     "auc": 0.9666,
+     "brier": 0.0747,
+     "acc": 0.9048,
+     "hard_negative_auc": 0.7574
+    },
+    {
+     "n": 105,
+     "auc": 0.9666,
+     "brier": 0.0747,
+     "acc": 0.9048,
+     "hard_negative_auc": 0.7574
+    }
+   ],
+   "auc_mean": 0.9666,
+   "hard_negative_auc_mean": 0.7574
+  },
+  "dependency_noD": {
+   "seeds": [
+    17,
+    23,
+    42
+   ],
+   "per_seed": [
+    {
+     "n": 105,
+     "auc": 0.9706,
+     "brier": 0.0769,
+     "acc": 0.8952,
+     "hard_negative_auc": 0.7684
+    },
+    {
+     "n": 105,
+     "auc": 0.9722,
+     "brier": 0.0767,
+     "acc": 0.8952,
+     "hard_negative_auc": 0.7794
+    },
+    {
+     "n": 105,
+     "auc": 0.971,
+     "brier": 0.076,
+     "acc": 0.9048,
+     "hard_negative_auc": 0.7794
+    }
+   ],
+   "auc_mean": 0.9713,
+   "hard_negative_auc_mean": 0.7757
+  }
+ },
+ "auc_difference_family_bootstrap_95": {
+  "stacked-direct": [
+   -0.0038,
+   0.0012
+  ],
+  "dependency-stacked": [
+   -0.0145,
+   0.0042
+  ],
+  "dependency_noD-stacked": [
+   -0.0038,
+   0.0046
+  ],
+  "direct-surface_rule": [
+   -0.0101,
+   0.0763
+  ]
+ },
+ "caveat": "pilot3 is AI silver on 32 inherited fit families; D labels are a re-expression of y (every known action depends on one summary state); negatives are mostly caricatures; this measures the data, not a method claim"
+}

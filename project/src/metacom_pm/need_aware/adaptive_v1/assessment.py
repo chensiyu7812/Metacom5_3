@@ -293,3 +293,120 @@ def skill_query_terms(st):
     if needs:
         parts.append(' '.join(n.replace('_', ' ') for n in needs)); used.append('need')
     return '\n'.join(parts), used
+
+
+# ------------------------------------------------------------------ a2 (NAC v1.2 B2): new version, a1 above unchanged
+# Fixes (a1 behaviour kept for replay):
+#  1 NEED mixes user need, task domain and system policy -> split into requested_mode (explicit only), hypotheses
+#    (inferred), task_domain; 'clarify' is a Policy action, never a user need (dropped, logged).
+#  2 gaps == [] is "none reported", not "nothing essential missing": no direct-answer directive is ever derived from it;
+#    a partial parse means "not assessed".
+#  3 need 'unknown' (or only inferred practical) never licenses "do not turn this into emotional support".
+#  4 semantic conflicts: revision.py (relation model + host guards) instead of subject+topic+scope cues.
+#  5 consumption_check: high-impact state (constraints, local exceptions, withdrawn/revoked, unresolved conflicts)
+#    must actually reach the consumer text; misses are reported.
+ASSESSMENT_VERSION_A2 = 'nac-assessment-a2'
+ASSESSMENT_VERSIONS = ('a1', 'a2')
+DOMAIN = dict(ordinary='ordinary_conversation', practical_help='practical_task', emotional_listening='emotional',
+              cognitive_analysis='reflection', continuity='continuity', mixed='mixed')
+MODE = dict(emotional_listening='to be listened to', practical_help='practical help or advice',
+            cognitive_analysis='help thinking it through', continuity='continuity with earlier conversations')
+POLICY_ONLY = ('clarify',)
+
+
+def need_view(st, receipt):
+    """-> dict(requested_mode, hypotheses, task_domain, policy_hints_dropped, unknown). requested_mode only from
+    NEED lines the parser marked explicit; inferred ones stay hypotheses; 'unknown' is kept as unknown."""
+    f = (st or {}).get('fast', {})
+    status = {n: s for n, s, _ in (receipt or {}).get('need_reasons') or []}
+    needs = list(f.get('need') or [])
+    out = dict(requested_mode=[], hypotheses=[], task_domain=[], policy_hints_dropped=[], unknown='unknown' in needs or not needs)
+    for n in needs:
+        if n == 'unknown':
+            continue
+        if n in POLICY_ONLY:
+            out['policy_hints_dropped'].append(n)
+            continue
+        out['task_domain'].append(DOMAIN.get(n, n))
+        if n in MODE:
+            (out['requested_mode'] if status.get(n) == 'explicit' else out['hypotheses']).append(n)
+    return out
+
+
+def gap_status(st):
+    """'reported' | 'none_reported' | 'not_assessed'. There is no 'complete': an empty gap list is not evidence that
+    nothing essential is missing."""
+    if st is None or st.get('parser_status') == 'fallback_raw':
+        return 'not_assessed'
+    if st['fast'].get('gaps'):
+        return 'reported'
+    return 'none_reported' if st.get('parser_status') == 'ok' else 'not_assessed'
+
+
+def render_a2(st, receipt, refs, *, max_lines=12):
+    if st is None or st.get('parser_status') == 'fallback_raw':
+        return None, []
+    lines, _ = S.render_lines(st, refs, max_lines=max_lines)
+    f, used, extra = st['fast'], set(), []
+    for k, cond in (('goal', f['goal'] != 'unknown'), ('constraints', bool(f['constraints'])), ('gaps', bool(f['gaps'])),
+                    ('claims', bool(st['claims']))):
+        if cond:
+            used.add(k)
+    nv = need_view(st, receipt)
+    if nv['requested_mode']:
+        extra.append('- The user asked for: ' + ', '.join(MODE[n] for n in nv['requested_mode']))
+        used.add('need')
+    if nv['hypotheses']:
+        extra.append('- Possibly wants (a guess, check it lightly): ' + ', '.join(MODE[n] for n in nv['hypotheses']))
+        used.add('need')
+    if f['affect'] not in ('unknown', ''):
+        extra.append('- Possible feeling (an interpretation, not a fact): ' + S._clip(f['affect'], 120)); used.add('affect')
+    if f['readiness'] not in ('unknown', '', 'not_applicable', 'n/a'):
+        extra.append('- Readiness for action (an interpretation): ' + S._clip(f['readiness'], 120)); used.add('readiness')
+    out = (lines[:1] + extra + lines[1:]) if lines and lines[0].startswith('- What the user wants now') else extra + lines
+    out = out[:max_lines + len(extra)]
+    return (S.STATE_HEADER + '\n' + '\n'.join(out) if out else None), sorted(used)
+
+
+def guidance_a2(st, receipt=None):
+    """Information for the Policy, not a decision: no 'answer directly' from an empty gap list, no emotional-support
+    exclusion from an unknown or inferred need."""
+    if st is None or st.get('parser_status') == 'fallback_raw':
+        return [], []
+    f, g, used = st['fast'], [], set()
+    if gap_status(st) == 'reported':
+        g.append('Some details are still unknown. Ask about one only if its answer would change what helps; otherwise '
+                 'help with what does not depend on it.')
+        used.add('gaps')
+    nv = need_view(st, receipt)
+    if 'practical_help' in nv['requested_mode'] and 'emotional_listening' not in nv['requested_mode'] + nv['hypotheses']:
+        g.append('The user asked for practical help; do not turn this into emotional support unless the user asks for it.')
+        used.add('need')
+    for c in f['constraints']:
+        g.append('Do not suggest anything that conflicts with: ' + c); used.add('constraints')
+    return list(dict.fromkeys(g))[:5], sorted(used)
+
+
+def render_v(version, st, receipt, refs):
+    if version not in ASSESSMENT_VERSIONS:
+        raise ValueError('assessment version')
+    return render(st, receipt, refs) if version == 'a1' else render_a2(st, receipt, refs)
+
+
+def guidance_v(version, st, receipt=None):
+    if version not in ASSESSMENT_VERSIONS:
+        raise ValueError('assessment version')
+    return guidance(st) if version == 'a1' else guidance_a2(st, receipt)
+
+
+def consumption_check(st, consumer_text):
+    """High-impact state that exists but did not reach the consumer text -> {'missing': [...], 'checked': n}.
+    Checks verbatim presence of constraint text and of claim values that are local exceptions, withdrawn / revoked or
+    in unresolved conflict (these change what is acceptable). Presence is necessary, not sufficient, for correct use."""
+    text = (consumer_text or '').lower()
+    items = [('constraint', c) for c in (st or {}).get('fast', {}).get('constraints', [])]
+    for c in (st or {}).get('claims', []):
+        if c.get('validity') in ('local_exception', 'withdrawn', 'revoked', 'unresolved'):
+            items.append((c['validity'], S._clip(c.get('value') or '', 60)))
+    missing = [dict(kind=k, value=v) for k, v in items if v and S._ws(v).lower()[:40] not in text]
+    return dict(checked=len(items), missing=missing)

@@ -1,0 +1,187 @@
+{
+ "protocol": "nac-b-accept-pilot3-v1",
+ "pilot_manifest_sha256": "8e484bbe2aaab8893dd080ab0d6619103905c279165e73022ad762ad38afaa4e",
+ "version": "NAC-Data-v0.2-mechanism-pilot1-r3",
+ "files_sha_ok": {
+  "family_split.private.jsonl": true,
+  "fit.private.jsonl": true,
+  "groups.private.jsonl": true,
+  "plan_edges.private.jsonl": true,
+  "reader_fit.private.jsonl": true
+ },
+ "identity": {
+  "reader_row_present": 32,
+  "reader_chosen_equal": 32,
+  "reader_messages_equal": 32,
+  "parent_found": 32,
+  "parent_row_sha_match": 32,
+  "parent_same_prefix": 32,
+  "parent_same_family": 32,
+  "parent_split_fit": 32
+ },
+ "isolation": {
+  "rows": 32,
+  "families": 32,
+  "owners": 32,
+  "split": {
+   "fit": 32
+  },
+  "family_split_rows": 32,
+  "family_split_all_fit": true
+ },
+ "visibility": {
+  "input_messages": 546,
+  "input_messages_with_E_labels": 0,
+  "reference_ids_equal_message_count": 32,
+  "target_actions_citing_evidence": 105
+ },
+ "labels": {
+  "composition": {
+   "acceptable=2/unacceptable=1/unresolved=1": 23,
+   "acceptable=3/unacceptable=1/unresolved=1": 4,
+   "acceptable=2/unacceptable=2/unresolved=1": 4,
+   "acceptable=2/unacceptable=2": 1
+  },
+  "label_by_position": {
+   "0": {
+    "acceptable": 32
+   },
+   "1": {
+    "acceptable": 32
+   },
+   "2": {
+    "unacceptable": 32
+   },
+   "3": {
+    "unresolved": 31,
+    "unacceptable": 1
+   },
+   "4": {
+    "acceptable": 4,
+    "unacceptable": 4
+   }
+  },
+  "position_only_label_accuracy": 0.9632,
+  "dependency_pattern": {
+   "acceptable|deps=1|source_bounded_summary": 68,
+   "unacceptable|deps=1|source_bounded_summary": 37,
+   "unresolved|deps=1|unknown": 31
+  },
+  "relation_types": {
+   "supports_or_constrains_admissibility": 96,
+   "missing_prerequisite": 31,
+   "scope_sensitive_admissibility": 8,
+   "violates_reported_constraint": 1
+  },
+  "distinct_reasons": 12,
+  "actions": 136,
+  "top_reason_share": 0.9338,
+  "evidence_empty_by_label": {
+   "acceptable|empty=False": 68,
+   "unacceptable|empty=False": 37,
+   "unresolved|empty=True": 31
+  },
+  "acceptable_action_sets": {
+   "all_singletons": 32
+  }
+ },
+ "objective": {
+  "task_type": {
+   "semantic": 32
+  },
+  "pair_mask": {
+   "False": 32
+  },
+  "rejected_nonempty": 0,
+  "reply_groups": 0,
+  "plan_edges": 6,
+  "plan_edges_kinds": {
+   "change": 3,
+   "keep": 3
+  },
+  "plan_edges_response_pair": 0,
+  "plan_edges_requires_equal_text": 0,
+  "structured_targets_in_current_trainer": "none: rows are SFT (messages -> JSON); admissibility/depends_on enter only as LM target tokens; no BCE/CE head consumes them",
+  "tokens": {
+   "tokenizer": "/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b",
+   "template": "chat template, enable_thinking=False",
+   "rows": 32,
+   "mask_prefix_ok": 32,
+   "prompt_tokens": {
+    "max": 1244,
+    "total": 15185
+   },
+   "target_tokens": {
+    "max": 1103,
+    "total": 26070
+   },
+   "seq_max": 2073,
+   "target_share_by_field": {
+    "candidate_actions": {
+     "tokens": 15259,
+     "share": 0.5853
+    },
+    "state": {
+     "tokens": 4186,
+     "share": 0.1606
+    },
+    "natural_history_applicability": {
+     "tokens": 2841,
+     "share": 0.109
+    },
+    "revision": {
+     "tokens": 1642,
+     "share": 0.063
+    },
+    "required_goals": {
+     "tokens": 784,
+     "share": 0.0301
+    },
+    "acceptable_action_sets": {
+     "tokens": 464,
+     "share": 0.0178
+    },
+    "unacceptable_actions": {
+     "tokens": 308,
+     "share": 0.0118
+    },
+    "candidate_pool_exhaustive": {
+     "tokens": 288,
+     "share": 0.011
+    },
+    "unresolved_actions": {
+     "tokens": 286,
+     "share": 0.011
+    }
+   },
+   "target_share_candidate_subfields": {
+    "state_behavior_relation": {
+     "tokens": 4034,
+     "share": 0.1547
+    },
+    "reason": {
+     "tokens": 1976,
+     "share": 0.0758
+    },
+    "plan": {
+     "tokens": 1933,
+     "share": 0.0741
+    },
+    "evidence_refs": {
+     "tokens": 1240,
+     "share": 0.0476
+    },
+    "depends_on": {
+     "tokens": 544,
+     "share": 0.0209
+    },
+    "admissibility": {
+     "tokens": 204,
+     "share": 0.0078
+    }
+   },
+   "note": "shares from standalone JSON fragments (approximate; sum ~ target)"
+  }
+ },
+ "model_calls": 0
+}

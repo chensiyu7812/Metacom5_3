@@ -88,3 +88,39 @@ def test_acceptability_loss_masks_unknown_and_decision_weights_ignore_labels():
     w1 = AQ.decision_weights(fp, states, acc, (2, 2))
     w2 = AQ.decision_weights(fp, states, acc, (2, 2))          # no label argument exists: same observation -> same w
     assert all(torch.equal(a, b) for a, b in zip(w1, w2))
+
+
+# ------------------------------------------------------------------ v2 scope corrections (A/B review 2026-12-11)
+def test_marginals_do_not_identify_the_quotient_distribution():
+    assert MC.c10_marginals_do_not_identify_quotient()['equal']
+
+
+def test_equal_class_gradient_does_not_keep_within_class_ratio_under_logits():
+    r = MC.c11_class_gradient_vs_logit_update()
+    assert r['prob_grad'][0] == r['prob_grad'][1] and r['logit_grad'][0] != r['logit_grad'][1]
+    assert r['after_one_step'] != r['log_q1_over_q2_before']
+
+
+def test_single_field_effects_can_cancel():
+    r = MC.c12_single_field_cancellation()
+    assert all(r['single_flip_changes']) and not r['joint_flip_changes']
+
+
+def test_quotient_refuses_unknown_and_bounds_bracket_unknown_mass():
+    r = MC.c13_unknown_bounds_and_quotient_refusal()
+    assert r['quotient_refuses_imputed_half'] and all(lo <= hi for lo, hi in zip(r['lower'], r['upper']))
+    with pytest.raises(ValueError):
+        AQ.quotient(torch.tensor([[1.0, float('nan')]]))
+
+
+def test_evsi_is_bounded_by_evpi_and_a_useless_question_is_not_forced():
+    r = MC.c14_evsi_vs_evpi()
+    assert r['evsi_useless'] == 0.0 < r['evsi_noisy'] < r['evsi_perfect'] <= r['evpi']
+    assert not r['decision_with_useless_question']['clarify']
+
+
+def test_loss_share_is_not_gradient_share_and_mean_pair_loss_is_not_invertible():
+    r = MC.c15_loss_share_vs_gradient_share()
+    assert r['loss_share_term2'] < 0.01 and r['grad_share_term2'] > 0.99
+    r = MC.c16_mean_pair_loss_does_not_invert_mean_margin()
+    assert r['mean_loss_a'] == pytest.approx(r['mean_loss_b'], abs=1e-6) and abs(r['mean_margin_a'] - r['mean_margin_b']) > 0.3

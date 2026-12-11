@@ -61,12 +61,27 @@ def factorized_posterior(field_probs, states):
 
 # ------------------------------------------------------------------ quotient and decision
 def quotient(acc):
-    """acc: (|S|, |A|) 0/1 tensor -> list class id per state (states with the same acceptable set share a class)."""
+    """acc: (|S|, |A|) 0/1 tensor -> list class id per state (states with the same acceptable set share a class).
+    Only defined for a COMPLETE binary table: an unknown entry (nan) or an imputed 0.5 is refused, because int()
+    would silently merge 'unknown' into the 'unacceptable' class (A/B review 2026-12-11)."""
     keys, cls = {}, []
     for row in acc.tolist():
+        if any(not (x == 0 or x == 1) for x in row):
+            raise ValueError('quotient needs a complete 0/1 acceptability table; use p_accept_bounds for unknown entries')
         k = tuple(int(x) for x in row)
         cls.append(keys.setdefault(k, len(keys)))
     return cls
+
+
+def p_accept_bounds(q, acc):
+    """acc entries 1 / 0 / nan (unknown). -> (lower, upper): lower counts only states known to accept a, upper adds the
+    states whose entry is unknown. Conditional on q and on the known entries being right; 0.5 imputation is a modelling
+    convention, not a calibrated value."""
+    torch = _t()
+    known1 = torch.nan_to_num(acc, nan=0.0)
+    unk = torch.isnan(acc).to(q.dtype)
+    lo = q @ known1
+    return lo, lo + q @ unk
 
 
 def p_accept(q, acc):
@@ -83,6 +98,33 @@ def bayes_action(pa, *, c_clarify=None, clarify=None):
     if clarify is not None and c_clarify is not None and risk > c_clarify and best != clarify:
         return dict(action=clarify, clarify=True, residual_risk=risk, best_p=float(pa[best]))
     return dict(action=best, clarify=best == clarify, residual_risk=risk, best_p=float(pa[best]))
+
+
+def evsi(q, acc, channel):
+    """Expected value of SAMPLE information of one concrete question under 0/1 unacceptability cost.
+    channel (|S|, |R|): P(answer r | state s), rows sum to 1 (no-answer / wrong answer are answers too).
+    EVSI = R(q) - sum_r P(r) R(q | r),  R(b) = min_a E_b[1 - Acc(s, a)].  Assumes the question only updates belief about
+    the same latent state (no change of state, actions or loss by asking). 0 <= EVSI <= EVPI."""
+    risk = lambda b: float((1.0 - p_accept(b, acc)).min())
+    pr = q @ channel                                     # P(r)
+    out = risk(q)
+    for r in range(channel.shape[1]):
+        if float(pr[r]) > 0:
+            post = q * channel[:, r] / pr[r]
+            out -= float(pr[r]) * risk(post)
+    return out
+
+
+def decide(pa, *, clarify=None, clarify_acceptable=False, evsi_value=None, question_cost=0.0, low=None):
+    """Policy decision with an explicit question model: a clarify action is chosen only if it is offered, itself
+    acceptable, and its EVSI exceeds its cost. Without an answer model (evsi_value None) no question is forced; a low
+    best probability is reported as possible candidate-space insufficiency, not as a reason to ask."""
+    torch = _t()
+    idx = [a for a in range(len(pa)) if a != clarify]
+    best = max(idx, key=lambda a: float(pa[a]))
+    ask = (clarify is not None and clarify_acceptable and evsi_value is not None and evsi_value > question_cost)
+    return dict(action=clarify if ask else best, clarify=bool(ask), best_p=float(pa[best]),
+                candidate_space_insufficient=bool(low is not None and float(pa[best]) < low))
 
 
 def evpi(q, acc):

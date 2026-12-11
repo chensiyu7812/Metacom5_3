@@ -1,0 +1,107 @@
+{
+ "protocol": "nac-b-run-application-x1x2-v1",
+ "status": "NOT_RUN",
+ "approval": "NONE: needs an explicit, bounded approval; this file is not one",
+ "purpose": {
+  "X1": "whether model-judged relation + host verification (revision r1, guards G1-G7) lowers the six revision errors vs a strong prompt, a1 and a2, and whether a relation learner on frozen G0 features beats prompting",
+  "X2": "whether proposition-action dependency D_ij=g(p_i,a_j,c) adds admissibility signal beyond direct and stacked baselines on data where D is not a re-expression of y"
+ },
+ "model": {
+  "id": "G0 Qwen3.5-9B",
+  "path": "/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b",
+  "revision": "c2022362"
+ },
+ "code_sha256": {
+  "src/metacom_pm/need_aware/adaptive_v1/revision.py": "beedc7e9b1243a5c05fd5db42e54a4a2c9c3c8e68e6e7f1193020f6875fc39af",
+  "src/metacom_pm/need_aware/adaptive_v1/dependency.py": "d3f1d8fa5ab714fd88936f5878a2785ed3c838b2e37c9f7d76c812f75cd56e79",
+  "src/metacom_pm/need_aware/adaptive_v1/assessment.py": "b3413ec6802930fc9b076e9e4abdec28221452ada4aaa017685666952b495697",
+  "src/metacom_pm/need_aware/adaptive_v1/agent.py": "b7abcec4b004585e671061bb46b7f86cfe3c91176096e609030eb6b3b2a59a9d",
+  "src/metacom_pm/need_aware/adaptive_v1/acceptability.py": "314fbc9a01601968e353950ec175f90c1fb623593fb475b80fb67451f32b56cb",
+  "scripts/need_aware/adaptive_v1/b/x2_pilot3.py": "d512c50b5a891fd3e4f019e930a5493526477aa5d20a18b2f29f7f2598db6260"
+ },
+ "blocking_preconditions": [
+  "A delivers relation pairs under audience B_training: >=150 old/new proposition pairs, R-relation labels, >=10 per relation, subject/event link, time; fit/dev family split",
+  "A delivers nac-concrete-action-v1 data (PILOT3_ACCEPTANCE_ZH.md section 4): >=60 families, >=2 atomic propositions per case, shuffled candidates, >=1 hard negative per case, signed per-(p,a) relation labels",
+  "B reader acceptance of both batches passes (identity, visibility of E#, masks, position-only AUC on shuffled candidates close to 0.5)",
+  "explicit approval naming model, tree SHA, manifests, call count and GPU caps"
+ ],
+ "phases": [
+  {
+   "phase": "X1-P (prompting, generation)",
+   "arms": [
+    "X1-R0 rule_relation+guard (CPU, 0 calls)",
+    "X1-P1 strong relation prompt, no guard",
+    "X1-P1G same outputs + host guard (CPU)",
+    "X1-P2 a1 assessment (E1 identity) + host diff",
+    "X1-P3 a2 assessment + host diff"
+   ],
+   "population": "dev pairs only (~50)",
+   "generation_calls": 150,
+   "gpu_seconds_cap": 1800
+  },
+  {
+   "phase": "X1-L (relation learner, forward only)",
+   "arms": [
+    "frozen G0 mean-pooled features of (old, new, context) -> linear relation head, CPU training, host guard"
+   ],
+   "population": "fit+dev pairs (~150)",
+   "forward_passes": 150,
+   "generation_calls": 0,
+   "gpu_seconds_cap": 300
+  },
+  {
+   "phase": "X2-F (frozen features, forward only)",
+   "arms": [
+    "position",
+    "surface_rule",
+    "direct",
+    "stacked",
+    "dependency",
+    "dependency_noD"
+   ],
+   "note": "TF-IDF version runs first on CPU with 0 calls; frozen-feature version only after the reader gate passes",
+   "forward_passes_cap": 600,
+   "generation_calls": 0,
+   "gpu_seconds_cap": 900
+  },
+  {
+   "phase": "X1-S (clean SFT, LoRA) - SEPARATE approval, only if X1-L beats X1-P1G on dev beyond its CI",
+   "arms": [
+    "LoRA r=8 on relation targets, 3 seeds"
+   ],
+   "generation_calls": 50,
+   "gpu_seconds_cap": 2400,
+   "status": "NOT_REQUESTED_YET"
+  }
+ ],
+ "totals_requested_for_phase_1": {
+  "generation_calls": 150,
+  "forward_passes": 750,
+  "gpu_seconds_cap": 3000,
+  "gpu_wait_cap_hours": 12,
+  "basis": "E1 measured 1473.3 GPU s / 144 calls = 10.2 s per call"
+ },
+ "metrics_preregistered": {
+  "X1": [
+   "relation macro-F1 over R",
+   "rates of: wrong merge, overwrite of still-valid history, temporary->permanent, one refusal->permanent preference, inference written as fact, unknown read as negation (host checks on dev labels)"
+  ],
+  "X2": [
+   "AUC",
+   "hard-negative AUC",
+   "Brier",
+   "family bootstrap 2000 for paired differences"
+  ]
+ },
+ "stopping_rules": [
+  "stop at the GPU cap or at >5% failed calls; report partial",
+  "run only on idle GPUs (same mechanism as E1); stop waiting after 12 h",
+  "no loss or prompt change after any dev result is seen; one pre-registered pass per arm",
+  "if a simpler arm (rule, prompt, direct) reaches the method within the CI, report that result and do not add variants",
+  "no test-set access, no A_only files, no RL, no R2 joint training"
+ ],
+ "outputs": [
+  "public: counts, metrics, receipts, call/token/GPU ledger",
+  "private (B): raw outputs; any reply-level output goes to A blind with salted map"
+ ]
+}

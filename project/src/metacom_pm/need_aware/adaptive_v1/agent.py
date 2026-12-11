@@ -64,6 +64,7 @@ class NACConfig:
     #                 -> final; state / evidence roles / skill query / guidance recomputed from it (E1 arm D1)
     #   'post_expand' L2: after the one EXPAND the review call re-assesses state + plan on the NEW observation
     assessment: str = 'none'
+    assessment_version: str = 'a1'     # 'a2' = NAC v1.2 need/gap/unknown fixes (assessment.py); 'a1' keeps E1 identities
     assess_max_new_tokens: int = 512
     self_check: bool = False           # E1 arm D3: direct draft -> check-and-revise final, no state (compute control)
 
@@ -71,7 +72,7 @@ class NACConfig:
         d = dict(self.__dict__)
         if d['state_version'] == 'v1':     # legacy identity unchanged -> sealed manifests still verify
             d.pop('state_version')
-        for k, v0 in (('assessment', 'none'), ('assess_max_new_tokens', 512), ('self_check', False)):
+        for k, v0 in (('assessment', 'none'), ('assessment_version', 'a1'), ('assess_max_new_tokens', 512), ('self_check', False)):
             if d.get(k) == v0:
                 d.pop(k)
         return digest(d)
@@ -141,6 +142,8 @@ class Turn:
         self.roles, self.assess_skill = {}, None
         if cfg.assessment not in ('none', 'post', 'post_expand'):
             raise ValueError('assessment mode')
+        if cfg.assessment_version not in AS.ASSESSMENT_VERSIONS:
+            raise ValueError('assessment version')
         self.stage = 'resources'
         self.host_calls = []
         self._resources()
@@ -280,13 +283,13 @@ class Turn:
             # stale guard: the state is consumed only under the observation it was assessed on
             self.assess_env.require(AS.observe(ctx, units if self.assess_env.phase == 'post_expansion' else self.units,
                                                self.refs, self.assess_env.phase))
-            state_text, _ = AS.render(self.state, self.assess_env.receipt, self.refs)
-            g, _ = AS.guidance(self.state)
+            state_text, _ = AS.render_v(self.cfg.assessment_version, self.state, self.assess_env.receipt, self.refs)
+            g, _ = AS.guidance_v(self.cfg.assessment_version, self.state, self.assess_env.receipt)
             avoid = list(dict.fromkeys(g + avoid))[:8]
         elif self.cfg.assessment != 'none' and (ctx.forced or {}).get('state') is not None:
             # E1 D2 (oracle diagnostic): the verified state goes through the SAME a1 renderer / guidance as D1
-            state_text, _ = AS.render(self.state, {}, self.refs)
-            g, _ = AS.guidance(self.state)
+            state_text, _ = AS.render_v(self.cfg.assessment_version, self.state, {}, self.refs)
+            g, _ = AS.guidance_v(self.cfg.assessment_version, self.state, {})
             avoid = list(dict.fromkeys(g + avoid))[:8]
         if self.level == 'L2' or getattr(self, 'forced_plan', False):
             plan = dict(self.plan or dict(goal=None, use=[], ignore=[], do=[], avoid=[], unknown=[]))
@@ -484,15 +487,15 @@ class Turn:
     def assessment_trace(self):
         """Which assessed fields reached which consumer (deterministic; recomputed, not accumulated)."""
         env = self.assess_env
-        _, used_render = AS.render(self.state, env.receipt, self.refs)
-        _, used_guid = AS.guidance(self.state)
+        _, used_render = AS.render_v(self.cfg.assessment_version, self.state, env.receipt, self.refs)
+        _, used_guid = AS.guidance_v(self.cfg.assessment_version, self.state, env.receipt)
         consumed = [dict(consumer='final_prompt_notes', fields=used_render),
                     dict(consumer='final_guidance', fields=used_guid)]
         if self.assess_skill:
             consumed.append(dict(consumer='skill_query', fields=self.assess_skill['fields'],
                                  skill_before=self.assess_skill['before'], skill_after=self.assess_skill['after']))
         f = (self.state or {}).get('fast', {})
-        return dict(version=AS.ASSESSMENT_VERSION, phase=env.phase, observation_sha=env.observation_sha,
+        return dict(version=AS.ASSESSMENT_VERSION if self.cfg.assessment_version == 'a1' else AS.ASSESSMENT_VERSION_A2, phase=env.phase, observation_sha=env.observation_sha,
                     parser_status=env.state['parser_status'], issues=env.receipt.get('issues'),
                     dropped=env.receipt.get('dropped'), need_reasons=env.receipt.get('need_reasons'),
                     goal=f.get('goal'), need=f.get('need'), gaps=len(f.get('gaps', [])),

@@ -334,14 +334,25 @@ def evaluate(models, acc_table, Xte, s_te, acc_te, c_q=0.3):
         order = score.argsort(-1, descending=True)
         top1 = acc_te.gather(1, order[:, :1]).squeeze(1)
         top2 = acc_te.gather(1, order[:, 1:2]).squeeze(1)
+        fail = top1 == 0
         row = dict(top1_acceptable=round(float(top1.mean()), 4),
                    fallback_top2_acceptable=round(float(top2.mean()), 4))
+        # v2 (A/B review 2026-12-11): the v1 key above is the OVERALL second-rank acceptability, not a fallback rate
+        row['second_rank_acceptable_overall'] = row['fallback_top2_acceptable']
+        row['top2_acceptable_given_top1_failed'] = round(float(top2[fail].double().mean()), 4) if fail.any() else None
+        row['n_top1_failed'] = int(fail.sum())
+        row['both_top1_top2_acceptable'] = round(float(((top1 == 1) & (top2 == 1)).double().mean()), 4)
+        row['either_top1_or_top2_acceptable'] = round(float(((top1 == 1) | (top2 == 1)).double().mean()), 4)
         if prob is not None:
             best = prob.max(-1).values
             clar = (1 - best) > c_q
             row['clarify_rate'] = round(float(clar.double().mean()), 4)
             row['acceptable_or_clarify'] = round(float(((top1 == 1) | clar).double().mean()), 4)
             row['clarify_when_top1_was_acceptable'] = round(float((clar & (top1 == 1)).double().mean()), 4)
+            # v2: the key above is a JOINT rate over all cases; conditional share among clarified cases:
+            row['top1_acceptable_among_clarified'] = round(float((top1[clar] == 1).double().mean()), 4) if clar.any() else None
+            row['n_clarified'] = int(clar.sum())
+            row['acceptable_or_clarify_is_idealised_proxy'] = True    # any question counted as success; no answer model
             row['brier_top1'] = round(float(((best - top1) ** 2).mean()), 4)
             ordinary = t.tensor([STATES[i][0] == 0 for i in s_te.tolist()])
             row['ordinary_clarify_rate'] = round(float(clar[ordinary].double().mean()), 4)
@@ -382,12 +393,120 @@ def s_experiment(n_train=400, n_test=4000):
                        'what each supervision form can and cannot express, not that any method helps on NAC data')
 
 
+# ------------------------------------------------------------------ v2 scope corrections (A/B review 2026-12-11)
+def c10_marginals_do_not_identify_quotient():
+    t = torch()
+    # behaviours a,b,c; sets {a},{b,c} each 1/2 vs {b},{a,c} each 1/2 -> identical per-behaviour marginals
+    s1 = t.tensor([[1, 0, 0], [0, 1, 1]], dtype=t.float64); s2 = t.tensor([[0, 1, 0], [1, 0, 1]], dtype=t.float64)
+    q = t.tensor([0.5, 0.5], dtype=t.float64)
+    m1, m2 = AQ.p_accept(q, s1), AQ.p_accept(q, s2)
+    return dict(marginals_1=m1.tolist(), marginals_2=m2.tolist(), equal=bool(t.allclose(m1, m2)),
+                verdict='same quotient distribution => same behaviour marginals, but NOT conversely: marginal labels do '
+                        'not identify the quotient distribution without extra rank / joint-label conditions')
+
+
+def c11_class_gradient_vs_logit_update():
+    t = torch()
+    z = t.log(t.tensor([0.1, 0.4, 0.5], dtype=t.float64)).requires_grad_()
+    q = t.softmax(z, 0)
+    q.retain_grad()
+    L = -t.log(q[0] + q[1])
+    L.backward()
+    z2 = z.detach() - 1.0 * z.grad
+    ratio = lambda zz: float(zz[0] - zz[1])
+    return dict(prob_grad=[round(x, 6) for x in q.grad.tolist()], logit_grad=[round(x, 6) for x in z.grad.tolist()],
+                log_q1_over_q2_before=round(ratio(z.detach()), 6), after_one_step=round(ratio(z2), 6),
+                verdict='equal partial derivatives in probability coordinates inside a class do not keep the within-class '
+                        'ratio under softmax-logit (or shared-parameter) training: one step changes log(q1/q2)')
+
+
+def c12_single_field_cancellation():
+    act = lambda n, c: n ^ c          # XOR: action depends on both fields
+    base = act(0, 0)
+    return dict(single_flip_changes=[act(1, 0) != base, act(0, 1) != base], joint_flip_changes=act(1, 1) != base,
+                verdict='single-field edits can each change the decision while the joint edit restores it (cancellation): '
+                        'single-field effects are neither a lower nor an upper bound of joint influence in general; '
+                        'C8 shows the opposite case (missed synergy)')
+
+
+def c13_unknown_bounds_and_quotient_refusal():
+    t = torch()
+    nan = float('nan')
+    acc = t.tensor([[1, 0], [nan, 1], [0, nan]], dtype=t.float64)
+    q = t.tensor([0.5, 0.3, 0.2], dtype=t.float64)
+    lo, hi = AQ.p_accept_bounds(q, acc)
+    refused = False
+    try:
+        AQ.quotient(t.tensor([[1, 0.5], [1, 0]], dtype=t.float64))
+    except ValueError:
+        refused = True
+    return dict(lower=[round(x, 6) for x in lo.tolist()], upper=[round(x, 6) for x in hi.tolist()],
+                quotient_refuses_imputed_half=refused,
+                verdict='with unknown acceptability only [lower, upper] bounds follow (given q and correct known entries); '
+                        '0.5 imputation is a convention; quotient() now refuses non-binary tables instead of int-casting '
+                        'unknown into the unacceptable class')
+
+
+def c14_evsi_vs_evpi():
+    t = torch()
+    acc = t.tensor([[1, 0], [0, 1]], dtype=t.float64)
+    q = t.tensor([0.5, 0.5], dtype=t.float64)
+    perfect = t.eye(2, dtype=t.float64)
+    noisy = t.tensor([[0.8, 0.2], [0.2, 0.8]], dtype=t.float64)
+    useless = t.tensor([[0.5, 0.5], [0.5, 0.5]], dtype=t.float64)
+    ev = lambda ch: round(AQ.evsi(q, acc, ch), 6)
+    d = AQ.decide(AQ.p_accept(q, t.cat([acc, t.tensor([[1.0], [1.0]], dtype=t.float64)], 1)), clarify=2,
+                  clarify_acceptable=True, evsi_value=ev(useless), question_cost=0.05)
+    return dict(evpi=round(float(AQ.evpi(q, acc)), 6), evsi_perfect=ev(perfect), evsi_noisy=ev(noisy), evsi_useless=ev(useless),
+                decision_with_useless_question=d,
+                verdict='EVPI is the perfect-information ceiling; a real question has EVSI <= EVPI and can be 0; with no '
+                        'answer model or EVSI below the question cost no question is forced')
+
+
+def c15_loss_share_vs_gradient_share():
+    t = torch()
+    th = t.tensor(0.0, dtype=t.float64, requires_grad=True)
+    L1 = 10.0 + 1e-3 * th ** 2                       # large loss, flat
+    L2 = 0.01 * t.relu(1 - 100 * th)                 # tiny loss, steep
+    g1, = t.autograd.grad(L1, th, retain_graph=True); g2, = t.autograd.grad(L2, th)
+    share_loss = float(L2 / (L1 + L2)); share_grad = abs(float(g2)) / (abs(float(g1)) + abs(float(g2)))
+    return dict(loss_share_term2=round(share_loss, 6), grad_share_term2=round(share_grad, 6),
+                verdict='a term with ~0.1% of the loss can carry 100% of the gradient: the round-1 0.006% change-term '
+                        'loss share shows weak activation, not zero effect; gradient norms or ablations are needed')
+
+
+def c16_mean_pair_loss_does_not_invert_mean_margin():
+    sp = lambda x: math.log1p(math.exp(-x))
+    a = [0.5, 0.5]
+    target = 2 * sp(0.5) - sp(-0.25)                 # b = [-0.25, m2] with the same mean loss as a
+    lo, hi = 0.0, 20.0
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if sp(mid) > target else (lo, mid)
+    b = [-0.25, round(lo, 6)]
+    la, lb = sum(map(sp, a)) / 2, sum(map(sp, b)) / 2
+    return dict(margins_a=a, mean_loss_a=round(la, 6), mean_margin_a=0.5, margins_b=b, mean_loss_b=round(lb, 6),
+                mean_margin_b=round(sum(b) / 2, 6),
+                verdict='two margin sets with the SAME mean logistic pair loss (%.4f) have mean margins %.2f vs %.2f: the '
+                        'mean of a nonlinear loss cannot be inverted to a mean margin (the earlier "inferred delta ~ 0.37" '
+                        'is withdrawn)' % (la, 0.5, sum(b) / 2))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--v2', action='store_true', help='add C10-C16 scope corrections + conditional synthetic metrics')
     a = ap.parse_args(argv)
+    if Path(a.out).exists():
+        raise SystemExit('exists (never overwritten; v1 MATH_CHECKS.json is historical)')
     torch().set_num_threads(4)
-    rep = dict(protocol='nac-b-math-checks-v1', model_calls=0, gpu_seconds=0,
+    extra = dict(C10_marginals_do_not_identify_quotient=c10_marginals_do_not_identify_quotient(),
+                 C11_class_gradient_vs_logit_update=c11_class_gradient_vs_logit_update(),
+                 C12_single_field_cancellation=c12_single_field_cancellation(),
+                 C13_unknown_bounds_and_quotient_refusal=c13_unknown_bounds_and_quotient_refusal(),
+                 C14_evsi_vs_evpi=c14_evsi_vs_evpi(), C15_loss_share_vs_gradient_share=c15_loss_share_vs_gradient_share(),
+                 C16_mean_pair_loss_does_not_invert_mean_margin=c16_mean_pair_loss_does_not_invert_mean_margin()) if a.v2 else {}
+    rep = dict(protocol='nac-b-math-checks-v2' if a.v2 else 'nac-b-math-checks-v1', model_calls=0, gpu_seconds=0, **extra,
                C1_change_third_term=c1_change_third_term(), C2_identification=c2_identification(), C3_keep=c3_keep(),
                C4_shift_invariance=c4_shift_invariance(), C5_family_weighting=c5_family_weighting(),
                C6_quotient_gradient=c6_quotient_gradient(), C7_weight_tilt=c7_weight_tilt(), C8_interaction=c8_interaction(),
