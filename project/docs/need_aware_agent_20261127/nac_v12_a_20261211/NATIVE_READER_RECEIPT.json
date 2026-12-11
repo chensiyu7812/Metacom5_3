@@ -1,0 +1,49 @@
+{
+  "executor": "A invoking actual B train.py --plan-only",
+  "b_code_head": "201cbfccd61cf7a2ed56ccbbfa28d842ad81f89d",
+  "status": "NATIVE_READER_TOKENIZER_PLAN_PASS_NOT_TRAINED",
+  "source_manifest_sha256": "5c000027a1916721c261e9d7ccf6a19a571bdcd528fecdcfd8c60b5d915486ce",
+  "plan_file_sha256": "981c546e7faa6a08015f5fb8e654ca336e941e972020f1bb1e9a5a1ff624aa23",
+  "native": {
+    "over_cap": 0,
+    "prompt_equals_inference_chat_ids": true,
+    "rows_per_epoch": 813,
+    "seq_max": 4225,
+    "seq_p50": 791,
+    "target_tokens": 183018,
+    "turn_end": 248046
+  },
+  "accounting": {
+    "buckets": {
+      "semantic": {
+        "families": 133,
+        "mass": 32.75,
+        "objective_share": 1.0,
+        "ranked_rows": 0,
+        "rows": 1626,
+        "rows_per_family_max": 46,
+        "rows_per_family_mean": 12.23,
+        "steps": 131,
+        "target_tokens": 183018,
+        "token_share": 1.0
+      }
+    },
+    "method": "G-task",
+    "note": "objective_share = share of NLL gradient pressure under this method; token_share = pooled-SFT share"
+  },
+  "plan": {
+    "order_sha256": "1d791f732555e166d69513e2b17451c8758939edf1ff2bbbdac6c58a587b6b7c",
+    "steps_per_epoch": [
+      65,
+      66
+    ],
+    "total_steps": 131,
+    "warmup_steps": 7
+  },
+  "model_execution_authority_granted": false,
+  "independent_B_semantic_acceptance": "PENDING",
+  "exact_fit_bytes_unchanged_from_tested_r1": true,
+  "tested_B_manifest_sha256": "acd26dc283bdaaab36f942186894c72f4fcfb7b0f890d10ca2c7fc1552ea2d23",
+  "tested_fit_sha256": "a3cf4f59e96cbf7d59f9262f7d737018c98a073081395e8b43f1d9527c79034b",
+  "released_fit_sha256": "a3cf4f59e96cbf7d59f9262f7d737018c98a073081395e8b43f1d9527c79034b"
+}
