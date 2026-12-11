@@ -1,0 +1,193 @@
+{
+ "arms": {
+  "D0_direct": {
+   "call_finish": {
+    "eos": 24
+   },
+   "calls_by_kind": {
+    "final": 24
+   },
+   "finish": {
+    "eos": 24
+   },
+   "first_effective_ms_p50": 161.385,
+   "generation_s_p50_per_task": 7.4,
+   "generation_s_total": 212.5,
+   "input_tokens_total": 15483,
+   "output_tokens_total": 3576,
+   "status": {
+    "completed": 24
+   },
+   "tasks": 24,
+   "total_ms_p50": 7441.577
+  },
+  "D1_assess": {
+   "call_finish": {
+    "eos": 48
+   },
+   "calls_by_kind": {
+    "assess": 24,
+    "final": 24
+   },
+   "finish": {
+    "eos": 24
+   },
+   "first_effective_ms_p50": 7982.117,
+   "generation_s_p50_per_task": 14.2,
+   "generation_s_total": 425.3,
+   "input_tokens_total": 40826,
+   "output_tokens_total": 7194,
+   "status": {
+    "completed": 24
+   },
+   "tasks": 24,
+   "total_ms_p50": 14204.26
+  },
+  "D2_verified": {
+   "call_finish": {
+    "eos": 24
+   },
+   "calls_by_kind": {
+    "final": 24
+   },
+   "finish": {
+    "eos": 24
+   },
+   "first_effective_ms_p50": 203.911,
+   "generation_s_p50_per_task": 7.6,
+   "generation_s_total": 178.2,
+   "input_tokens_total": 21868,
+   "output_tokens_total": 3681,
+   "status": {
+    "completed": 24
+   },
+   "tasks": 24,
+   "total_ms_p50": 7563.82
+  },
+  "D3_selfcheck": {
+   "call_finish": {
+    "eos": 48
+   },
+   "calls_by_kind": {
+    "draft": 24,
+    "final": 24
+   },
+   "finish": {
+    "eos": 24
+   },
+   "first_effective_ms_p50": 7958.632,
+   "generation_s_p50_per_task": 15.0,
+   "generation_s_total": 430.2,
+   "input_tokens_total": 36270,
+   "output_tokens_total": 7300,
+   "status": {
+    "completed": 24
+   },
+   "tasks": 24,
+   "total_ms_p50": 15043.768
+  }
+ },
+ "caveat": "accounting of what the system did; no quality claim before A blind ratings; D1 = Assessment state + its consumption guidance (combined intervention); fixed evidence says nothing about retrieval",
+ "d1_assessment": {
+  "consumed_field_counts": {
+   "final_guidance:constraints": 1,
+   "final_guidance:gaps": 24,
+   "final_guidance:need": 24,
+   "final_prompt_notes:affect": 18,
+   "final_prompt_notes:claims": 6,
+   "final_prompt_notes:constraints": 1,
+   "final_prompt_notes:gaps": 24,
+   "final_prompt_notes:goal": 24,
+   "final_prompt_notes:need": 24,
+   "final_prompt_notes:readiness": 18
+  },
+  "gaps": {
+   "gaps>0": 24
+  },
+  "need": {
+   "['ordinary']": 1,
+   "['practical_help']": 23
+  },
+  "parser_status": {
+   "ok": 7,
+   "partial": 17
+  }
+ },
+ "d3_vs_d0": {
+  "pairs": 24,
+  "same_request": 24,
+  "same_text": 24
+ },
+ "held_until_A_lock": [
+  "d3_vs_d0_finals",
+  "reply_feature_defs",
+  "reply_features",
+  "response_chars_p50"
+ ],
+ "model_calls": 0,
+ "protocol": "nac-b-e1-mechanism-v1",
+ "rendered_markers_tasks": {
+  "D0_direct": {
+   "asked_for": 0,
+   "constraint_guard": 0,
+   "direct_guidance": 0,
+   "notes_block": 0,
+   "ordinary_guard": 0,
+   "possibly_wants": 0,
+   "question_guidance": 0
+  },
+  "D1_assess": {
+   "asked_for": 5,
+   "constraint_guard": 1,
+   "direct_guidance": 0,
+   "notes_block": 24,
+   "ordinary_guard": 24,
+   "possibly_wants": 19,
+   "question_guidance": 24
+  },
+  "D2_verified": {
+   "asked_for": 0,
+   "constraint_guard": 0,
+   "direct_guidance": 24,
+   "notes_block": 24,
+   "ordinary_guard": 0,
+   "possibly_wants": 0,
+   "question_guidance": 0
+  }
+ },
+ "stages": {
+  "D0": {
+   "agent_config_sha256": "caaa2961bdc6bdb1a0da94642031ef8d2c990131a0943be86c3e35e091d71247",
+   "blind_commitment": "e83fa8cdfb96e6e7b05874a6a7d7a95b402b856a3328c590e50504e8e4aad752",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "finished": 24,
+   "pending": 0,
+   "status": "FINAL_EXPORTED",
+   "statuses": {
+    "completed": 24
+   }
+  },
+  "D12": {
+   "agent_config_sha256": "f896f46b266fa82ebc6ace7052e503a724c5fd50d57f8b56a00bf4c7358db12e",
+   "blind_commitment": "eec70575cfa3176a2a120c9d0a6079e758a27077a1cde6399617c3c437ff6073",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "finished": 48,
+   "pending": 0,
+   "status": "FINAL_EXPORTED",
+   "statuses": {
+    "completed": 48
+   }
+  },
+  "D3": {
+   "agent_config_sha256": "00ec40399819cd009962b464c77856c1e84ed31046da808ca3ce1311a825ff48",
+   "blind_commitment": "dc061c3ce0e057740e4c482b52a2c7751ef1a99b0b9615092289a20c4fb90d9e",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "finished": 24,
+   "pending": 0,
+   "status": "FINAL_EXPORTED",
+   "statuses": {
+    "completed": 24
+   }
+  }
+ }
+}

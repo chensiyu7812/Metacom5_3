@@ -1,0 +1,303 @@
+{
+ "protocol": "nac-b-e1-receipts-v1",
+ "experiment": "E1 same-evidence mechanism arms on 24 ATTR positions",
+ "status": "COMPLETE",
+ "authorization": {
+  "instruction_sha256": "85193b315cc4cc3d1a822b477e08618d70ca6630d614fc67a96ba47ea76400ff",
+  "record_sha256": "69b289d70696ec7ba33177d6e21cce00e84098a01cf9e4b81384a98267a13ed8",
+  "recorded_utc": "2026-12-11T01:30:46.023584Z",
+  "gpu_total_cap_s": 4000.0,
+  "gpu_wait_cap_s": 43200,
+  "planned_physical_calls": 144,
+  "exec_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+  "stage0_manifests": {
+   "D0": "cfbc1f62626cccebdf359da08f52b72ddfdd7134d58e0968a268a9237b8946a7",
+   "D12": "7766809219a7951926a5ada86451a3b64b718ce7b12fdc17382a3a7f4dd5690a",
+   "D3": "f8ccfe3e6b94d7ce798b236e432381c2b473dd15a499b820a2f538def95a9e85"
+  },
+  "training": false,
+  "paid_api": false
+ },
+ "totals": {
+  "physical_calls": 144,
+  "attempts_started": 144,
+  "retries": 0,
+  "failed": 0,
+  "gpu_seconds": 1473.32,
+  "gpu_cap_remaining_s": 2526.68,
+  "queue_start_utc": "2026-12-11T01:31:01Z",
+  "queue_end_utc": "2026-12-11T03:32:48Z",
+  "gpu_wait_s": 5822.4,
+  "candidates_fixed_denominator": 96
+ },
+ "queue": {
+  "script_sha256": "a7335ec2e18bbba3196f7dadcbab6ee7c9610078652d4ca9de87ebc1022cc6db",
+  "run_ready_sha256_before_edit": "4675a2156d4933fa",
+  "edit": "wait cap changed from 12 h per stage to 12 h total across stages (approval: GPU 等待上限 12 小时); pre-edit copy kept; no other change",
+  "approval_helper_sha256": "ae5cd649807b769c366e73c0a2660dfb0bf6e7c86f20ae164e8dad0c4bd3ebbb"
+ },
+ "stages": [
+  {
+   "run": "e1_D0-E1-s0",
+   "manifest_sha256": "cfbc1f62626cccebdf359da08f52b72ddfdd7134d58e0968a268a9237b8946a7",
+   "run_start_utc": "2026-12-11T03:05:48.666220+00:00",
+   "run_summary_utc": "2026-12-11T03:10:06.885531+00:00",
+   "physical_calls": 24,
+   "completed_unique": 24,
+   "attempts_started": 24,
+   "attempts_result": 24,
+   "retries": 0,
+   "statuses": {
+    "completed": 24
+   },
+   "stop_reason": null,
+   "global_stop": null,
+   "model_stops": {},
+   "pending_logical": [],
+   "gpu_seconds": 258.15,
+   "ledger_rows": 80,
+   "ledger_chain_ok": true,
+   "seal_sha256": "ad2fb9a27fbc9db7899482c773175b3a066a8b24eb090aa440e8254cac9fb097",
+   "seal_files_rehash_ok": true,
+   "approval": {
+    "file": "BATCH11_E1_D0_S0_APPROVAL.json",
+    "sha256": "22033b0beaeb3b1a0ce5c5b8518b36fd35c886ec052fd9d03623bc8d0ad44fa7",
+    "max_gpu_seconds": 1500.0,
+    "max_physical_calls": 25,
+    "used_by_earlier_e1_runs": 0,
+    "executor_checkout_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f"
+   }
+  },
+  {
+   "run": "e1_D12-E1-s0",
+   "manifest_sha256": "7766809219a7951926a5ada86451a3b64b718ce7b12fdc17382a3a7f4dd5690a",
+   "run_start_utc": "2026-12-11T03:10:42.881507+00:00",
+   "run_summary_utc": "2026-12-11T03:18:12.238376+00:00",
+   "physical_calls": 48,
+   "completed_unique": 48,
+   "attempts_started": 48,
+   "attempts_result": 48,
+   "retries": 0,
+   "statuses": {
+    "completed": 48
+   },
+   "stop_reason": null,
+   "global_stop": null,
+   "model_stops": {},
+   "pending_logical": [],
+   "gpu_seconds": 449.3,
+   "ledger_rows": 152,
+   "ledger_chain_ok": true,
+   "seal_sha256": "51f07072fe0893ff7b2233e9b1964fc10b772f73dfaf30593393eadab8cc51d8",
+   "seal_files_rehash_ok": true,
+   "approval": {
+    "file": "BATCH11_E1_D12_S0_APPROVAL.json",
+    "sha256": "511dd6bdded6bcd3de44c9db82f7c6d5b26b0c1264df902460747f6bb66b3b80",
+    "max_gpu_seconds": 1500.0,
+    "max_physical_calls": 49,
+    "used_by_earlier_e1_runs": 258.2,
+    "executor_checkout_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f"
+   }
+  },
+  {
+   "run": "e1_D12-E1-s1",
+   "manifest_sha256": "623ce795762631a399388af680e51ae1c0d49436fd18aa442b8a83230eeb0133",
+   "run_start_utc": "2026-12-11T03:18:43.265299+00:00",
+   "run_summary_utc": "2026-12-11T03:22:50.702464+00:00",
+   "physical_calls": 24,
+   "completed_unique": 24,
+   "attempts_started": 24,
+   "attempts_result": 24,
+   "retries": 0,
+   "statuses": {
+    "completed": 24
+   },
+   "stop_reason": null,
+   "global_stop": null,
+   "model_stops": {},
+   "pending_logical": [],
+   "gpu_seconds": 247.36,
+   "ledger_rows": 80,
+   "ledger_chain_ok": true,
+   "seal_sha256": "0e73a8a9b7985a833450777a35357946970230743bd2318b6d516525021b3d5f",
+   "seal_files_rehash_ok": true,
+   "approval": {
+    "file": "BATCH11_E1_D12_S1_APPROVAL.json",
+    "sha256": "196dfce20401abf7150493e53bade52b205b6ca06ff2641f0a36df7fd0471b38",
+    "max_gpu_seconds": 1500.0,
+    "max_physical_calls": 25,
+    "used_by_earlier_e1_runs": 707.4,
+    "executor_checkout_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f"
+   }
+  },
+  {
+   "run": "e1_D3-E1-s0",
+   "manifest_sha256": "f8ccfe3e6b94d7ce798b236e432381c2b473dd15a499b820a2f538def95a9e85",
+   "run_start_utc": "2026-12-11T03:23:26.896686+00:00",
+   "run_summary_utc": "2026-12-11T03:27:41.883047+00:00",
+   "physical_calls": 24,
+   "completed_unique": 24,
+   "attempts_started": 24,
+   "attempts_result": 24,
+   "retries": 0,
+   "statuses": {
+    "completed": 24
+   },
+   "stop_reason": null,
+   "global_stop": null,
+   "model_stops": {},
+   "pending_logical": [],
+   "gpu_seconds": 254.93,
+   "ledger_rows": 80,
+   "ledger_chain_ok": true,
+   "seal_sha256": "28e747d1a7cbc140db8e740f85d2523ff6ceb91fc92f2f1d6564707d80da5b72",
+   "seal_files_rehash_ok": true,
+   "approval": {
+    "file": "BATCH11_E1_D3_S0_APPROVAL.json",
+    "sha256": "09d14b1dfe1c1f3be052d258143f91559cab586898d8d4aa973cb2d7e68d016c",
+    "max_gpu_seconds": 1500.0,
+    "max_physical_calls": 25,
+    "used_by_earlier_e1_runs": 954.8,
+    "executor_checkout_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f"
+   }
+  },
+  {
+   "run": "e1_D3-E1-s1",
+   "manifest_sha256": "0d956884f5a35d4b88bed8651e4003157e5c7076337fb999835fcc3608cd05a7",
+   "run_start_utc": "2026-12-11T03:28:13.418455+00:00",
+   "run_summary_utc": "2026-12-11T03:32:37.069785+00:00",
+   "physical_calls": 24,
+   "completed_unique": 24,
+   "attempts_started": 24,
+   "attempts_result": 24,
+   "retries": 0,
+   "statuses": {
+    "completed": 24
+   },
+   "stop_reason": null,
+   "global_stop": null,
+   "model_stops": {},
+   "pending_logical": [],
+   "gpu_seconds": 263.58,
+   "ledger_rows": 80,
+   "ledger_chain_ok": true,
+   "seal_sha256": "0eea4e2ecc9ccf829c37ae4b3c61cfa93dc68f1cceddc336913e981f4f33d918",
+   "seal_files_rehash_ok": true,
+   "approval": {
+    "file": "BATCH11_E1_D3_S1_APPROVAL.json",
+    "sha256": "5e5558426c07ff600a171ab2d33beb241f593cc1ca7a6ccb161749d0b9f9d596",
+    "max_gpu_seconds": 1500.0,
+    "max_physical_calls": 25,
+    "used_by_earlier_e1_runs": 1209.7,
+    "executor_checkout_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f"
+   }
+  }
+ ],
+ "finals": {
+  "D0": {
+   "run": "e1_D0-E1-final",
+   "agent_config_sha256": "caaa2961bdc6bdb1a0da94642031ef8d2c990131a0943be86c3e35e091d71247",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "candidates": 24,
+   "by_arm": {
+    "D0_direct": {
+     "completed": 24
+    }
+   },
+   "statuses": {
+    "completed": 24
+   },
+   "blind_packet_sha256": "bcfdb37a76fab4d709a10bc9eb090cc5ed6de04be8b7b48da39b20ca32a78130",
+   "blind_commitment": "e83fa8cdfb96e6e7b05874a6a7d7a95b402b856a3328c590e50504e8e4aad752",
+   "commitment_scheme": "nac-b-map-salt-v1",
+   "stage_sha256": "6cbc1237489f196bff17af0b342a64f5c40cd6cbc9b6adec7c9fb94c32004ece",
+   "seal_sha256": "e8ac9318215666447005cf4cf36fec3ddf32841df503056150f424fb59e36ee8",
+   "seal_files_rehash_ok": true
+  },
+  "D12": {
+   "run": "e1_D12-E1-final",
+   "agent_config_sha256": "f896f46b266fa82ebc6ace7052e503a724c5fd50d57f8b56a00bf4c7358db12e",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "candidates": 48,
+   "by_arm": {
+    "D1_assess": {
+     "completed": 24
+    },
+    "D2_verified": {
+     "completed": 24
+    }
+   },
+   "statuses": {
+    "completed": 48
+   },
+   "blind_packet_sha256": "51b304b9fc348e7ec5d9ba4fd7379dbc4b64b69746f155823475cb380f426607",
+   "blind_commitment": "eec70575cfa3176a2a120c9d0a6079e758a27077a1cde6399617c3c437ff6073",
+   "commitment_scheme": "nac-b-map-salt-v1",
+   "stage_sha256": "954ad7e5410dfa878d7a6f8573ccfbc7334b2cc6572800e33e60e2c2f3361a0e",
+   "seal_sha256": "8c8f62d513e037242b59b13b4c5fd046a58e29a00ca86d69ac3f81ead605a4d4",
+   "seal_files_rehash_ok": true
+  },
+  "D3": {
+   "run": "e1_D3-E1-final",
+   "agent_config_sha256": "00ec40399819cd009962b464c77856c1e84ed31046da808ca3ce1311a825ff48",
+   "code_head": "272e78669b6ae69e2ccdbdfa1cce8b3f012d341f",
+   "candidates": 24,
+   "by_arm": {
+    "D3_selfcheck": {
+     "completed": 24
+    }
+   },
+   "statuses": {
+    "completed": 24
+   },
+   "blind_packet_sha256": "a59acac7e072919b5267c88e8104440ba1074dc0d1141200857a7b8e060f799c",
+   "blind_commitment": "dc061c3ce0e057740e4c482b52a2c7751ef1a99b0b9615092289a20c4fb90d9e",
+   "commitment_scheme": "nac-b-map-salt-v1",
+   "stage_sha256": "342aed37b93cddeb955126ff161b3f243cd26efa9c52179ad0d555d77d7ba375",
+   "seal_sha256": "88c4652c16e3f41ef35a981574be681b9c536badd1183bcc01ab7f1c38e253ba",
+   "seal_files_rehash_ok": true
+  }
+ },
+ "joint_packet": {
+  "blind_packet_sha256": "9b276df14916c47260b425ab09d8b83b36fef1a1d57eacf1e39e9524512eff03",
+  "blind_commitment": "8f4214f5a755b6d76df2fb4139a02d6901dd9e6733908cba1d0723f7b3aceb6d",
+  "commitment_scheme": "nac-b-joint-of-salted-maps-v1",
+  "candidates": 96,
+  "statuses": {
+   "completed": 96
+  },
+  "parts": [
+   {
+    "name": "D0",
+    "rows": 24,
+    "blind_commitment": "e83fa8cdfb96e6e7b05874a6a7d7a95b402b856a3328c590e50504e8e4aad752"
+   },
+   {
+    "name": "D12",
+    "rows": 48,
+    "blind_commitment": "eec70575cfa3176a2a120c9d0a6079e758a27077a1cde6399617c3c437ff6073"
+   },
+   {
+    "name": "D3",
+    "rows": 24,
+    "blind_commitment": "dc061c3ce0e057740e4c482b52a2c7751ef1a99b0b9615092289a20c4fb90d9e"
+   }
+  ],
+  "stage_sha256": "4a90ca4d37380a77113b1fb7e097eecad16b25d249eaabe84699e7ca3886da90",
+  "release_rule": "after A BLIND_RATINGS_LOCKED on this joint packet: B releases EACH part map + salt (gpu/release_map.py, per-part commitment check), then the joint hash over the part commitments is re-checked; original part seals and releases are unchanged",
+  "coverage_population": {
+   "file": "batch11_e1/e1_logical_slots/logical_requests.private.jsonl",
+   "sha256": "b2004b4dcc94a9273ca8b29bd45f9b13190a76a96c41660f9d31281796cf9c31",
+   "slots": 96,
+   "tasks": 24,
+   "arms": 4
+  }
+ },
+ "not_released": [
+  "B_HELD map + salt (per part)",
+  "candidate_run.private",
+  "traces.private",
+  "stage outputs"
+ ],
+ "model_calls_by_this_script": 0
+}

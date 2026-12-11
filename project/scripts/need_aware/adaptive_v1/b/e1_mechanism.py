@@ -2,7 +2,8 @@
 """E1 mechanism accounting from REAL run artefacts (CPU, no model call). Reads B's own sealed final exports and stage
 outputs; writes a PUBLIC summary (counts / tokens / latency / field consumption, no text) and a PRIVATE per-task table.
 No outcome claim: quality needs A's blind ratings (original protocol); this is the 'what actually happened' layer.
-usage: e1_mechanism.py --runs RUNS_DIR --out-public E1_MECHANISM.json --out-private E1_MECHANISM.private.jsonl"""
+usage: e1_mechanism.py --runs RUNS_DIR --out-public E1_MECHANISM.json --out-private E1_MECHANISM.private.jsonl
+       --out-held E1_REPLY_SURFACE.held.json   (arm-linked reply-surface counts; public only after A locks ratings)"""
 from __future__ import annotations
 
 import argparse
@@ -10,9 +11,12 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics as S
 
 SEGS = ('D0', 'D12', 'D3')
+META_REVISION = re.compile(r"(?i)(my (previous|earlier|initial|first) (response|answer|draft)|previous response|the draft (above|response)|"
+                           r"revised (response|answer|version)|here is (the|a) (revised|corrected|improved)|upon review|on reflection)")
 NOTE_MARKERS = dict(asked_for='The user asked for', possibly_wants='Possibly wants',
                     direct_guidance='Nothing essential is missing: answer directly',
                     ordinary_guard='Do not turn this into emotional support',
@@ -49,7 +53,8 @@ def summarise(runs):
     texts, traces, cands = {}, {}, {}
     for seg in SEGS:
         f = runs / f'e1_{seg}-E1-final/final'
-        texts.update(stage_texts(runs, seg))
+        # keyed per segment: D0 final and D3 draft share one request_sha256, a merged dict would compare a text with itself
+        texts[seg] = stage_texts(runs, seg)
         for t in jl(f / 'traces.private.jsonl'):
             traces[(t['arm'], t['task_id'])] = t
         for c in jl(f / 'candidate_run.private.jsonl'):
@@ -83,12 +88,30 @@ def summarise(runs):
         d3 = [c for c in traces.get(('D3_selfcheck', t), {}).get('trace', {}).get('calls', []) if c['kind'] == 'draft']
         if d0 and d3:
             same_req = d0[0].get('request_sha256') == d3[0].get('request_sha256')
-            ta, tb = texts.get(d0[0].get('request_sha256'), {}).get('text'), texts.get(d3[0].get('request_sha256'), {}).get('text')
+            ta = texts['D0'].get(d0[0].get('request_sha256'), {}).get('text')
+            tb = texts['D3'].get(d3[0].get('request_sha256'), {}).get('text')
             det['pairs'] += 1; det['same_request'] += same_req; det['same_text'] += (ta is not None and ta == tb)
+            c3 = cands.get(('D3_selfcheck', t))
+            if c3 and tb is not None:
+                det['d3_final_unchanged_from_draft'] += (c3.get('response') or '').strip() == tb.strip()
         c3 = cands.get(('D3_selfcheck', t)); c0 = cands.get(('D0_direct', t))
         if c3 and c0:
             det['d3_final_differs_from_d0'] += (c3.get('response') or '') != (c0.get('response') or '')
     pub['d3_vs_d0'] = dict(det)
+    # reply surface features (mechanical, no quality claim): questions, revision talk leaking into the reply, identity to D0
+    feats = {}
+    for arm in arms:
+        c = Counter()
+        for t in tasks:
+            r = (cands.get((arm, t)) or {}).get('response') or ''
+            c['has_question_mark'] += '?' in r
+            c['ends_with_question'] += r.rstrip().rstrip('*_"\'').endswith('?')
+            c['meta_revision_talk'] += bool(META_REVISION.search(r))
+            c['identical_to_D0'] += r == ((cands.get(('D0_direct', t)) or {}).get('response') or '')
+        feats[arm] = dict(c)
+    pub['reply_features'] = feats
+    pub['reply_feature_defs'] = dict(meta_revision_talk=META_REVISION.pattern,
+                                     note='surface counts only; whether a question or a revision is right needs A labels')
     # D1 assessment: parse, fields, consumers; D1 vs D2 rendered notes
     need, cons, parse, gaps, guid = Counter(), Counter(), Counter(), Counter(), Counter()
     marks = {a: Counter() for a in ('D1_assess', 'D2_verified', 'D0_direct')}
@@ -115,17 +138,34 @@ def summarise(runs):
     return pub, priv
 
 
+# reply-surface facts tied to an arm: publishing them before A locks its blind ratings would let a rater map surface
+# patterns (revision talk, verbatim D0 copies, length) to arms. They go to a B-held file, public only after the lock.
+HELD_AFTER_LOCK = ('reply_features', 'reply_feature_defs')
+
+
+def split_held(pub):
+    held = {k: pub.pop(k) for k in HELD_AFTER_LOCK if k in pub}
+    d = pub.get('d3_vs_d0', {})
+    held['d3_vs_d0_finals'] = {k: d.pop(k) for k in ('d3_final_differs_from_d0', 'd3_final_unchanged_from_draft') if k in d}
+    held['response_chars_p50'] = {a: v.pop('response_chars_p50') for a, v in pub.get('arms', {}).items() if 'response_chars_p50' in v}
+    pub['held_until_A_lock'] = sorted(held)
+    return pub, held
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--runs', required=True); ap.add_argument('--out-public', required=True); ap.add_argument('--out-private', required=True)
+    ap.add_argument('--out-held', required=True, help='B-held arm-linked reply-surface counts (publish after A lock)')
     a = ap.parse_args(argv)
-    for p in (a.out_public, a.out_private):
+    for p in (a.out_public, a.out_private, a.out_held):
         if Path(p).exists():
             raise SystemExit(f'{p} exists (never overwritten)')
     pub, priv = summarise(a.runs)
+    pub, held = split_held(pub)
+    Path(a.out_held).write_text(json.dumps(held, ensure_ascii=False, indent=1, sort_keys=True))
     Path(a.out_public).write_text(json.dumps(pub, ensure_ascii=False, indent=1, sort_keys=True))
     Path(a.out_private).write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in priv))
-    print(json.dumps({k: pub[k] for k in ('d3_vs_d0', 'rendered_markers_tasks')}, indent=1))
+    print(json.dumps({k: pub[k] for k in ('d3_vs_d0', 'held_until_A_lock')}, indent=1))
 
 
 if __name__ == '__main__':
