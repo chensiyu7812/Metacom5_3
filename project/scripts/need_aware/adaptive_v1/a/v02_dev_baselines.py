@@ -12,12 +12,15 @@ import json
 from pathlib import Path
 import time
 
-import numpy as np
-import torch
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score, f1_score
-from metacom_pm.need_aware.adaptive_v1 import dependency as D
+def _analysis_dependencies():
+    """Load analysis libraries only after CLI parsing; --help stays dependency-free."""
+    global np, torch, TfidfVectorizer, LogisticRegression, roc_auc_score, f1_score, D
+    import numpy as np
+    import torch
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score, f1_score
+    from metacom_pm.need_aware.adaptive_v1 import dependency as D
 
 
 def readl(path):
@@ -79,7 +82,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--bundle',type=Path,required=True);ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--challenge',type=Path)
-    a=ap.parse_args();a.out.mkdir(exist_ok=False);torch.set_num_threads(1);start=time.monotonic()
+    a=ap.parse_args();_analysis_dependencies();a.out.mkdir(exist_ok=False);torch.set_num_threads(1);start=time.monotonic()
     train=load(readl(a.bundle/'concrete_fit.private.jsonl')); dev=load(readl(a.bundle/'concrete_dev.private.jsonl'))
     challenge = load(readl(a.challenge/'concrete_dev.private.jsonl')) if a.challenge else []
     dev += challenge

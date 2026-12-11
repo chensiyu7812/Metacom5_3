@@ -1,0 +1,96 @@
+{
+ "accounting": {
+  "method": "C-cap",
+  "rows": 321,
+  "steps_per_epoch": [
+   22,
+   22
+  ],
+  "tasks": {
+   "assess.feedback": {
+    "effective_label_units": {},
+    "families": 86,
+    "objective_share": 0.3333,
+    "rows": 142,
+    "rows_per_family_max": 8,
+    "rows_per_family_mean": 1.65,
+    "steps_present_epoch0": 21,
+    "supervised_tokens": 1509,
+    "token_groups": {
+     "decision": 1195,
+     "form": 314
+    },
+    "token_share": 0.3012
+   },
+   "assess.relation": {
+    "effective_label_units": {},
+    "families": 13,
+    "objective_share": 0.3333,
+    "rows": 13,
+    "rows_per_family_max": 1,
+    "rows_per_family_mean": 1.0,
+    "steps_present_epoch0": 11,
+    "supervised_tokens": 139,
+    "token_groups": {
+     "decision": 113,
+     "form": 26
+    },
+    "token_share": 0.0277
+   },
+   "assess.state": {
+    "effective_label_units": {},
+    "families": 81,
+    "objective_share": 0.3333,
+    "rows": 166,
+    "rows_per_family_max": 5,
+    "rows_per_family_mean": 2.05,
+    "steps_present_epoch0": 22,
+    "supervised_tokens": 3362,
+    "token_groups": {
+     "content": 1940,
+     "decision": 835,
+     "form": 587
+    },
+    "token_share": 0.6711
+   }
+  }
+ },
+ "base_g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+ "budget": {
+  "basis": "smoke-1 1,483.9 tok/s fwd+bwd + load/save; x1.5 + 300 s",
+  "expected_s": 592,
+  "grad_tokens": 700746,
+  "proposed_cap_s": 1200
+ },
+ "code_head": "1502f5402ce1dda0a4f8cc15e315f00353c01bee",
+ "fit_rows": 321,
+ "gpu_seconds": 0,
+ "heldout_by_task": {
+  "assess.feedback": 27,
+  "assess.relation": 3,
+  "assess.state": 52
+ },
+ "heldout_families": 34,
+ "heldout_frac": 0.2,
+ "heldout_rows": 82,
+ "lambdas": {
+  "assess.feedback": 1.0,
+  "assess.relation": 1.0,
+  "assess.state": 1.0
+ },
+ "method": "C-cap",
+ "mixed_replay": null,
+ "model_calls": 0,
+ "order_sha256": "6f982c190c02a3372cd22e3d40ab8e4c4d716f68dddbb12ae59dee9f7d07028a",
+ "rows_sha256": "24e6421022ad13dcf1cdcf6afa9bc9d46248b73689b1ae7a956f048f4f9f06e3",
+ "shared_config_sha256": "7fa7249c14b6582f22627e3107343d85e8a91966ec2442bfa54c187305ec3a57",
+ "split_seed": 20261211,
+ "split_sha256": "8fda0cf411e4d9568ea516a507a954c85387ee52894376fbd2082676847503b4",
+ "status": "PLAN_ONLY_NOT_RUN",
+ "steps_per_epoch": [
+  22,
+  22
+ ],
+ "total_steps": 44,
+ "version": "nac-capability-objective-v1"
+}

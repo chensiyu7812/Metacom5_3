@@ -1,0 +1,109 @@
+{
+ "model": "Qwen35",
+ "model_dir_sha": [
+  "chat_template.jinja",
+  "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+ ],
+ "turn_end_id": 248046,
+ "turn_end_in_eos": true,
+ "cap": 12000,
+ "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+ "tasks": {
+  "assess.feedback": {
+   "rows": 49,
+   "prompt_tokens": {
+    "p50": 972,
+    "max": 1779,
+    "total": 51404
+   },
+   "body_tokens": {
+    "p50": 11,
+    "max": 24,
+    "total": 602
+   },
+   "supervised_tokens": {
+    "p50": 10,
+    "max": 23,
+    "total": 553
+   },
+   "straddled_tokens": 0,
+   "supervised_by_field": {
+    "feedback.kind": 54,
+    "feedback.reaction": 53,
+    "feedback.target": 124,
+    "keyword": 212,
+    "sep": 4,
+    "syntax": 106
+   },
+   "masked_by_field": {
+    "terminal": 49
+   }
+  },
+  "assess.relation": {
+   "rows": 16,
+   "prompt_tokens": {
+    "p50": 1144,
+    "max": 1671,
+    "total": 18086
+   },
+   "body_tokens": {
+    "p50": 11,
+    "max": 13,
+    "total": 170
+   },
+   "supervised_tokens": {
+    "p50": 11,
+    "max": 13,
+    "total": 170
+   },
+   "straddled_tokens": 0,
+   "supervised_by_field": {
+    "keyword": 32,
+    "rel.pair": 80,
+    "rel.relation": 26,
+    "syntax": 16,
+    "terminal": 16
+   },
+   "masked_by_field": {}
+  },
+  "assess.state": {
+   "rows": 175,
+   "prompt_tokens": {
+    "p50": 1085,
+    "max": 2145,
+    "total": 204570
+   },
+   "body_tokens": {
+    "p50": 25,
+    "max": 40,
+    "total": 4033
+   },
+   "supervised_tokens": {
+    "p50": 23,
+    "max": 37,
+    "total": 3666
+   },
+   "straddled_tokens": 192,
+   "supervised_by_field": {
+    "claim.assertion": 96,
+    "claim.cite": 117,
+    "claim.kind": 96,
+    "claim.scope": 96,
+    "claim.value": 1097,
+    "claim.who": 96,
+    "constraint.cite": 24,
+    "constraint.text": 218,
+    "goal.text": 587,
+    "keyword": 417,
+    "syntax": 690,
+    "unknown.text": 132
+   },
+   "masked_by_field": {
+    "claim.topic": 96,
+    "claim.validity": 96,
+    "terminal": 175
+   }
+  }
+ },
+ "failures": {}
+}

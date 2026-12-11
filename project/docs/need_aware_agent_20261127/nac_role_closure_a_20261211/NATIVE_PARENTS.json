@@ -1,0 +1,83 @@
+{
+ "model": "Qwen35",
+ "model_dir_sha": [
+  "chat_template.jinja",
+  "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+ ],
+ "turn_end_id": 248046,
+ "turn_end_in_eos": true,
+ "cap": 12000,
+ "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+ "tasks": {
+  "assess.feedback": {
+   "rows": 143,
+   "prompt_tokens": {
+    "p50": 853,
+    "max": 2628,
+    "total": 127109
+   },
+   "body_tokens": {
+    "p50": 12,
+    "max": 24,
+    "total": 1780
+   },
+   "supervised_tokens": {
+    "p50": 10,
+    "max": 23,
+    "total": 1510
+   },
+   "straddled_tokens": 127,
+   "supervised_by_field": {
+    "feedback.kind": 26,
+    "feedback.reaction": 153,
+    "feedback.target": 403,
+    "keyword": 612,
+    "sep": 10,
+    "syntax": 306
+   },
+   "masked_by_field": {
+    "feedback.kind": 127,
+    "terminal": 143
+   }
+  },
+  "assess.state": {
+   "rows": 43,
+   "prompt_tokens": {
+    "p50": 1019,
+    "max": 3652,
+    "total": 68958
+   },
+   "body_tokens": {
+    "p50": 15,
+    "max": 43,
+    "total": 848
+   },
+   "supervised_tokens": {
+    "p50": 14,
+    "max": 42,
+    "total": 781
+   },
+   "straddled_tokens": 24,
+   "supervised_by_field": {
+    "claim.assertion": 12,
+    "claim.cite": 12,
+    "claim.kind": 12,
+    "claim.scope": 12,
+    "claim.value": 160,
+    "claim.who": 12,
+    "constraint.cite": 7,
+    "constraint.text": 122,
+    "goal.text": 23,
+    "keyword": 95,
+    "syntax": 91,
+    "unknown.text": 223
+   },
+   "masked_by_field": {
+    "claim.topic": 12,
+    "claim.validity": 12,
+    "terminal": 43
+   }
+  }
+ },
+ "failures": {}
+}

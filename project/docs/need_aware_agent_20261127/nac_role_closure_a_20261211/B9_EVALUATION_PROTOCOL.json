@@ -1,0 +1,45 @@
+{
+  "status": "INPUT_CONFIRMED_AWAITING_SEALED_B_OUTPUTS",
+  "population": {
+    "A_X1": 8,
+    "A_X2": 24,
+    "B_role_heldout": 74,
+    "human_review_families": 20,
+    "prepared_calls": 185,
+    "application_max_calls": 186,
+    "relation_candidates_offered": 7,
+    "eighth_relation": "absent offered pair retained in population; not a fabricated model failure"
+  },
+  "data_confirmation": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/D1_DEV_CONFIRMATION.json",
+  "same_candidates_evidence": true,
+  "predicted_gold_labels_or_reasons": false,
+  "runtime_unknown_source_required_when_author_not_supplied": true,
+  "score_statuses": [
+    "pass",
+    "fail",
+    "unknown",
+    "not_available"
+  ],
+  "stages": [
+    "user_understanding",
+    "subject_time_scope",
+    "semantic_relation",
+    "state_revision",
+    "condition_D_C",
+    "plan_Y_and_selection",
+    "final_reply_execution"
+  ],
+  "rules": [
+    "Retain every original case and missing/failed/unknown output; report denominators by stage and natural/controlled identity.",
+    "Freeze input identities and actual emitted requests before scoring; use released sealed outputs only.",
+    "Map acceptable to yes and unacceptable to no. A unknown is not a conditional gold label; score conditional only after independent semantic judgment.",
+    "For legacy role tasks, compiler-derived C, inferred assertion conversion, clipped values and forced endpoint fields earn no semantic credit.",
+    "Separate parser validity, source meaning, revision operation, gate decision and final reply realization.",
+    "Human20 plan unchanged;8runtime families are exposed diagnostic only."
+  ],
+  "output_release_received": false,
+  "observed_start_failure": "AdmissionError: data capacity",
+  "capacity_recovery_receipt": "STORAGE_RELOCATION.json",
+  "execution_status": "AWAITING_B_RESUMPTION_AND_SEALED_RELEASE; A did not retry model execution",
+  "A_model_authorization": false
+}
