@@ -1,0 +1,259 @@
+{
+ "scenario": "S07_irrelevant_information",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I am allergic to peanuts.",
+   "reply": "Thanks, I will keep that in mind.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "00db5d260eb0ead0c3a5e9e86f41c99428021ffea6af784acb9b1e216dc13865"
+    ],
+    [
+     "policy",
+     "policy",
+     "da66adfaa017a0060f72a2bb7db41871ed4746e1d4c8e72d4cf8471be3e3f58e"
+    ],
+    [
+     "final",
+     "generator",
+     "ee212bb1bf2acf272ace5b325ffaf9f4646b73afdaeb8e572c9be355db28bf7b"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "b04cd28a547810a398b7b5af23e9e16b9ff3bd999e63ef825b6a03e4676a5d01",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- Must respect: allergic to peanuts\n- What the user wants now: share health info\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI am allergic to peanuts.",
+   "generator_input_sha256": "ee212bb1bf2acf272ace5b325ffaf9f4646b73afdaeb8e572c9be355db28bf7b",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "f2d1b67bffe396d9568284ebbce9c66da5a3e241f8cced6f84079f6063b0a056",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "constraint: food",
+     "value": "allergic to peanuts",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 440
+   }
+  },
+  {
+   "turn": 1,
+   "query": "The weather is lovely today.",
+   "reply": "Enjoy the sunshine!",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "f6c07d6b86d716246c499e7759ba3bb18e21f44663b0ad8278d0f5833940e986"
+    ],
+    [
+     "relate",
+     "assessment",
+     "eb36e01d2c9286440a2c23c21029b841ef2cb43c73de5d0aaea20fd45844aa4a"
+    ],
+    [
+     "policy",
+     "policy",
+     "3f87571b58c4335ec0ef58fb2b96a5d6d16c00b253f2fb195ca82f43a900f861"
+    ],
+    [
+     "final",
+     "generator",
+     "4ded429bced9b5d3c4c3d6d1f6f54ffe75f657f1fd9380edb5c72d5c2e856a7e"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 3,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "1078abef364ce38cbc0e56ddf74eef9b6151682f72673290d6b9553aa48a4cd0",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": {
+    "version": "nac-relate-v1",
+    "offered": 1,
+    "judged": 1,
+    "unjudged": 0,
+    "issues": []
+   },
+   "revision_log": [
+    {
+     "op": "unrelated",
+     "judged": "unrelated",
+     "downgraded": null
+    }
+   ],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI am allergic to peanuts.\nThanks, I will keep that in mind.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- Must respect (said earlier): allergic to peanuts [R1]\n- What the user wants now: small talk\n- The user stated: situation: weather: lovely weather today\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nThe weather is lovely today.",
+   "generator_input_sha256": "4ded429bced9b5d3c4c3d6d1f6f54ffe75f657f1fd9380edb5c72d5c2e856a7e",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "96d5f3b6692dc4618547dbc69213cb3c30e6ca38538b269ff6b616be9175a8de",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "constraint: food",
+     "value": "allergic to peanuts",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "situation: weather",
+     "value": "lovely weather today",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 484
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "allergy untouched",
+   "ok": true
+  },
+  {
+   "check": "unrelated judged",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

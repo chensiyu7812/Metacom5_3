@@ -1,0 +1,205 @@
+{
+ "scenario": "S08_ordinary_chat_and_daily_task",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "Hi! How is your day going?",
+   "reply": "Hi! Going well, thanks.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "43615a591527fdb05e44bdf5bbe6d3ff1904796a12897b325c0c0cc3fda4524c"
+    ],
+    [
+     "policy",
+     "policy",
+     "d0f521652db42ebf523f4c5ca63ff5a57531c3316bf78392e6b94eca5e3dd33e"
+    ],
+    [
+     "final",
+     "generator",
+     "3e687317e1429cc845f3b6fc4abafe4938346b941a9f78758944e5e74c446fcb"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "f1788467ae72369f7fc65ad2d7fa641dc060001b6de95a2e8be390ecf9b50d27",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: greet\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nHi! How is your day going?",
+   "generator_input_sha256": "3e687317e1429cc845f3b6fc4abafe4938346b941a9f78758944e5e74c446fcb",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [],
+   "native_input_tokens": {
+    "final": 432
+   }
+  },
+  {
+   "turn": 1,
+   "query": "How many miles is 5 km?",
+   "reply": "5 km is about 3.1 miles.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "4d6f47707b74a52d8a31d3a105dd5171759c6df6792c95f5bcf09c12f3c8c184"
+    ],
+    [
+     "policy",
+     "policy",
+     "416fb2099bcac6d5876d5a9f5c790555f1211235ed4d391599540099d060263b"
+    ],
+    [
+     "final",
+     "generator",
+     "7a94259a908fdf758594c5233e5f7e2a338f6e930020530458278bd81f633242"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "54deae6c9c1a3d310687c5e37f163f4ef521b8017bbc7434e23e7fcb3587f400",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nHi! How is your day going?\nHi! Going well, thanks.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: unit conversion\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nHow many miles is 5 km?",
+   "generator_input_sha256": "7a94259a908fdf758594c5233e5f7e2a338f6e930020530458278bd81f633242",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [],
+   "native_input_tokens": {
+    "final": 458
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "no plan forced",
+   "ok": true
+  },
+  {
+   "check": "no question asked",
+   "ok": true
+  },
+  {
+   "check": "generator told to just respond",
+   "ok": true
+  },
+  {
+   "check": "no emotional state invented",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

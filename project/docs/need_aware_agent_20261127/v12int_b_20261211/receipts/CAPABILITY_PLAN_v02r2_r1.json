@@ -1,0 +1,384 @@
+{
+ "status": "PLAN_ONLY_NOT_RUN",
+ "version": "nac-capability-objective-v1",
+ "compiled": "/opt/tokkio-data0/naa/20261207/nac_v1/b/v12int/role_tasks_v02r2_r1",
+ "compile_receipt_sha256": "406f3512ba11c8cdcb72b87f322ecd2129a87e3e32ca6053159bf42e2a3e03f9",
+ "rows_sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+ "contract_digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+ "lambdas": {
+  "assess.state": 1.0,
+  "assess.relation": 1.0,
+  "assess.feedback": 1.0,
+  "policy.judge": 1.0
+ },
+ "cfg_shared_sha": "c22f663d6aace6d5f06d8f0398d53121a0fd01b06556525b5a59616b5b599808",
+ "steps_per_epoch": [
+  23,
+  23
+ ],
+ "order_sha": "b3a61dee7c49d380076ac283916ee5721a73f4340a48b12cac1abcc12bcae274",
+ "methods": {
+  "C-pool": {
+   "method": "C-pool",
+   "tasks": {
+    "assess.feedback": {
+     "rows": 176,
+     "families": 86,
+     "rows_per_family_mean": 2.05,
+     "rows_per_family_max": 8,
+     "supervised_tokens": 1933,
+     "token_share": 0.1391,
+     "objective_share": 0.1391,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 1524,
+      "form": 409
+     },
+     "effective_label_units": {
+      "feedback.kind:supervised": 32,
+      "feedback.reaction:supervised": 195,
+      "feedback.target:supervised": 195,
+      "keyword:supervised": 195,
+      "sep:supervised": 19,
+      "syntax:supervised": 390
+     }
+    },
+    "assess.relation": {
+     "rows": 29,
+     "families": 29,
+     "rows_per_family_mean": 1.0,
+     "rows_per_family_max": 1,
+     "supervised_tokens": 363,
+     "token_share": 0.0261,
+     "objective_share": 0.0261,
+     "steps_present_epoch0": 21,
+     "token_groups": {
+      "decision": 305,
+      "form": 58
+     },
+     "effective_label_units": {
+      "keyword:supervised": 29,
+      "rel.pair:supervised": 29,
+      "rel.relation:supervised": 29,
+      "syntax:supervised": 29
+     }
+    },
+    "assess.state": {
+     "rows": 66,
+     "families": 60,
+     "rows_per_family_mean": 1.1,
+     "rows_per_family_max": 3,
+     "supervised_tokens": 3504,
+     "token_share": 0.2521,
+     "objective_share": 0.2521,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 824,
+      "content": 2018,
+      "form": 662
+     },
+     "effective_label_units": {
+      "claim.assertion:supervised": 73,
+      "claim.cite:supervised": 73,
+      "claim.kind:supervised": 73,
+      "claim.scope:supervised": 20,
+      "claim.value:supervised": 73,
+      "claim.who:supervised": 57,
+      "constraint.cite:supervised": 23,
+      "constraint.text:supervised": 23,
+      "goal.text:supervised": 38,
+      "keyword:supervised": 194,
+      "sep:supervised": 128,
+      "syntax:supervised": 534,
+      "unknown.text:supervised": 60
+     }
+    },
+    "policy.judge": {
+     "rows": 66,
+     "families": 60,
+     "rows_per_family_mean": 1.1,
+     "rows_per_family_max": 3,
+     "supervised_tokens": 8100,
+     "token_share": 0.5827,
+     "objective_share": 0.5827,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 2329,
+      "form": 2955,
+      "content": 2816
+     },
+     "effective_label_units": {
+      "dep.ref:supervised": 311,
+      "dep.relation:supervised": 311,
+      "dep.status:supervised": 302,
+      "fits.label:supervised": 231,
+      "fits.reason:supervised": 231,
+      "keyword:supervised": 311,
+      "sep:supervised": 476,
+      "syntax:supervised": 1395
+     }
+    }
+   },
+   "steps_per_epoch": [
+    23,
+    23
+   ],
+   "rows": 337
+  },
+  "C-cap": {
+   "method": "C-cap",
+   "tasks": {
+    "assess.feedback": {
+     "rows": 176,
+     "families": 86,
+     "rows_per_family_mean": 2.05,
+     "rows_per_family_max": 8,
+     "supervised_tokens": 1933,
+     "token_share": 0.1391,
+     "objective_share": 0.25,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 1524,
+      "form": 409
+     },
+     "effective_label_units": {
+      "feedback.kind:supervised": 32,
+      "feedback.reaction:supervised": 195,
+      "feedback.target:supervised": 195,
+      "keyword:supervised": 195,
+      "sep:supervised": 19,
+      "syntax:supervised": 390
+     }
+    },
+    "assess.relation": {
+     "rows": 29,
+     "families": 29,
+     "rows_per_family_mean": 1.0,
+     "rows_per_family_max": 1,
+     "supervised_tokens": 363,
+     "token_share": 0.0261,
+     "objective_share": 0.25,
+     "steps_present_epoch0": 21,
+     "token_groups": {
+      "decision": 305,
+      "form": 58
+     },
+     "effective_label_units": {
+      "keyword:supervised": 29,
+      "rel.pair:supervised": 29,
+      "rel.relation:supervised": 29,
+      "syntax:supervised": 29
+     }
+    },
+    "assess.state": {
+     "rows": 66,
+     "families": 60,
+     "rows_per_family_mean": 1.1,
+     "rows_per_family_max": 3,
+     "supervised_tokens": 3504,
+     "token_share": 0.2521,
+     "objective_share": 0.25,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 824,
+      "content": 2018,
+      "form": 662
+     },
+     "effective_label_units": {
+      "claim.assertion:supervised": 73,
+      "claim.cite:supervised": 73,
+      "claim.kind:supervised": 73,
+      "claim.scope:supervised": 20,
+      "claim.value:supervised": 73,
+      "claim.who:supervised": 57,
+      "constraint.cite:supervised": 23,
+      "constraint.text:supervised": 23,
+      "goal.text:supervised": 38,
+      "keyword:supervised": 194,
+      "sep:supervised": 128,
+      "syntax:supervised": 534,
+      "unknown.text:supervised": 60
+     }
+    },
+    "policy.judge": {
+     "rows": 66,
+     "families": 60,
+     "rows_per_family_mean": 1.1,
+     "rows_per_family_max": 3,
+     "supervised_tokens": 8100,
+     "token_share": 0.5827,
+     "objective_share": 0.25,
+     "steps_present_epoch0": 23,
+     "token_groups": {
+      "decision": 2329,
+      "form": 2955,
+      "content": 2816
+     },
+     "effective_label_units": {
+      "dep.ref:supervised": 311,
+      "dep.relation:supervised": 311,
+      "dep.status:supervised": 302,
+      "fits.label:supervised": 231,
+      "fits.reason:supervised": 231,
+      "keyword:supervised": 311,
+      "sep:supervised": 476,
+      "syntax:supervised": 1395
+     }
+    }
+   },
+   "steps_per_epoch": [
+    23,
+    23
+   ],
+   "rows": 337
+  }
+ },
+ "legacy_g_task_same_rows": {
+  "task_share": {
+   "assess.feedback": 0.2351,
+   "assess.relation": 0.0238,
+   "assess.state": 0.2256,
+   "policy.judge": 0.5155
+  },
+  "same_row_weight_ratio_across_epochs": {
+   "p50": 1.656,
+   "p90": 2.949,
+   "max": 10.593220338983054
+  },
+  "corr_weight_vs_tokens": 0.901,
+  "note": "G-task weight on each row mean loss, averaged over epochs; C-cap gives every row of a (task, family) one constant weight"
+ },
+ "f10_edges": {
+  "edges": 6,
+  "carried": 6,
+  "kinds": {
+   "change": 3,
+   "keep": 3
+  },
+  "endpoints": [
+   {
+    "edge_id": "PE01",
+    "kind": "change",
+    "before": {
+     "row_id": "rt:cf:V02-MP29",
+     "plan": "P2",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE01",
+     "plan": "P1",
+     "fits": "no"
+    }
+   },
+   {
+    "edge_id": "PE02",
+    "kind": "keep",
+    "before": {
+     "row_id": "rt:cf:V02-MP29",
+     "plan": "P6",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE02",
+     "plan": "P1",
+     "fits": "yes"
+    }
+   },
+   {
+    "edge_id": "PE03",
+    "kind": "change",
+    "before": {
+     "row_id": "rt:cf:V02-MP31",
+     "plan": "P1",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE03",
+     "plan": "P1",
+     "fits": "no"
+    }
+   },
+   {
+    "edge_id": "PE04",
+    "kind": "keep",
+    "before": {
+     "row_id": "rt:cf:V02-MP14",
+     "plan": "P6",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE04",
+     "plan": "P1",
+     "fits": "yes"
+    }
+   },
+   {
+    "edge_id": "PE05",
+    "kind": "keep",
+    "before": {
+     "row_id": "rt:cf:V02-MP27",
+     "plan": "P2",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE05",
+     "plan": "P1",
+     "fits": "yes"
+    }
+   },
+   {
+    "edge_id": "PE06",
+    "kind": "change",
+    "before": {
+     "row_id": "rt:cf:V02-MP04",
+     "plan": "P1",
+     "fits": "yes"
+    },
+    "after": {
+     "row_id": "rt:cf:V02-CF-PE06",
+     "plan": "P1",
+     "fits": "no"
+    }
+   }
+  ],
+  "objective": "standard policy.judge supervision on both endpoints; group loss off"
+ },
+ "budget": {
+  "grad_tokens": 773790,
+  "nograd_tokens": 0,
+  "expected_s": 701,
+  "proposed_cap_s": 1400,
+  "basis": "smoke-1 1,483.9 tok/s fwd+bwd; + load/save; x1.5 + 300 s; per arm (C-pool, C-cap)"
+ },
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/manifest.json",
+   "sha256": "5c000027a1916721c261e9d7ccf6a19a571bdcd528fecdcfd8c60b5d915486ce",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/plan_edges.private.jsonl",
+   "sha256": "6a6ed411039ce7fd0425a29082285bed91df5e232c6c765d989425758d1a4ff7",
+   "audience": "B_training",
+   "purpose": "edges",
+   "rows": 6
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/fit.private.jsonl",
+   "sha256": "a3cf4f59e96cbf7d59f9262f7d737018c98a073081395e8b43f1d9527c79034b",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 813
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/v12int/role_tasks_v02r2_r1/role_tasks.private.jsonl",
+   "sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+   "audience": "B_own",
+   "purpose": "rows"
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "utc": "2026-12-11T07:21:51Z"
+}

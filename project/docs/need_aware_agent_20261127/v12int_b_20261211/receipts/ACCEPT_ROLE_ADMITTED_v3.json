@@ -1,0 +1,193 @@
+{
+ "protocol": "nac-b-independent-acceptance-summary-v1",
+ "role_admitted_403": {
+  "v3": {
+   "sha256": "934b9f5be3f2bdca7e79b7abc82e2474b8f065ae25c00dd35085deadd93ca269",
+   "content": {
+    "protocol": "nac-b-role-admitted-acceptance-v1",
+    "compiler_src": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b/project/src",
+    "contract": "nac-role-task-contract-v3",
+    "contract_digest": "45d67ace46da05a1badabd2911cce6da20077037578ea3a37a2aedb6e8791512",
+    "revision": "nac-revision-r2.2",
+    "rows": 403,
+    "rederive": {
+     "assess.feedback|equal": 169,
+     "assess.relation|equal": 16,
+     "assess.state|equal": 218
+    },
+    "split": {
+     "fit": 321,
+     "heldout": 82,
+     "ids_in_rows": true,
+     "covers_all_rows": true,
+     "fit_families": 135,
+     "heldout_families": 34,
+     "family_overlap": 0,
+     "overlap_with_b_d1_heldout_families": 0,
+     "heldout_by_task": {
+      "assess.state": 52,
+      "assess.feedback": 27,
+      "assess.relation": 3
+     },
+     "fit_by_task": {
+      "assess.relation": 13,
+      "assess.state": 166,
+      "assess.feedback": 142
+     }
+    },
+    "withheld": {
+     "B_inferred_assertion_not_preserved|pass": 10,
+     "blocked_declarative_retraction_semantics|pass": 2,
+     "relation_subject_not_fully_bound|pass": 1,
+     "single_citation_not_independently_sufficient|interface_gap_single_citation": 37,
+     "single_citation_not_independently_sufficient|pass": 1
+    },
+    "native": {
+     "failures": {},
+     "supervised_tokens": {
+      "assess.state": 4447,
+      "assess.feedback": 1788,
+      "assess.relation": 170
+     },
+     "supervised_by_field": {
+      "assess.state": {
+       "keyword": 512,
+       "claim.who": 108,
+       "syntax": 781,
+       "claim.kind": 108,
+       "claim.value": 1257,
+       "claim.assertion": 108,
+       "claim.scope": 108,
+       "claim.cite": 129,
+       "constraint.text": 340,
+       "constraint.cite": 31,
+       "goal.text": 610,
+       "unknown.text": 355
+      },
+      "assess.feedback": {
+       "keyword": 720,
+       "feedback.kind": 54,
+       "syntax": 360,
+       "feedback.target": 463,
+       "feedback.reaction": 180,
+       "sep": 11
+      },
+      "assess.relation": {
+       "keyword": 32,
+       "rel.pair": 80,
+       "syntax": 16,
+       "rel.relation": 26,
+       "terminal": 16
+      }
+     },
+     "turn_end_in_eos": true
+    },
+    "read_files": [
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_role_admitted_r1/role_tasks.private.jsonl",
+      "sha256": "24e6421022ad13dcf1cdcf6afa9bc9d46248b73689b1ae7a956f048f4f9f06e3",
+      "purpose": "admitted_role_rows",
+      "rows": 403
+     },
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/plans_r1/spec_cap/SPLIT.private.json",
+      "sha256": "9a527ec43e25e10bf7b859af26b98a88a97031985a96b196ece307f5b3692ce0",
+      "purpose": "split"
+     },
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_capacity_readiness_a/semantic_acceptance/withheld_semantics.private.jsonl",
+      "sha256": "a3dd71555ff01aa064f13838ff26bafb92ab912aa8a4684cef6495daa600afcd",
+      "purpose": "withheld_expectations"
+     },
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_reviewed_sources_r2/fit.private.jsonl",
+      "sha256": "ce2828a3439173109ed8ddf1b3c560c2d72f43d6db3b3667706b210dff2411db",
+      "audience": "B_training",
+      "rows": 240
+     },
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/parent_recovery_r1/for_b_parent_sources/fit.private.jsonl",
+      "sha256": "fb28383a2969d81d65be626aaca9103e727dfff0663f5b79f47cb153c50609ed",
+      "audience": "B_training",
+      "rows": 186
+     },
+     {
+      "path": "/opt/tokkio-data0/naa/20261211/nac_role_closure_a/for_b_reviewed_sources_r2/case_objects.private.jsonl",
+      "sha256": "685f333f9499253112b76815bb6da602220fbf7a5c672cea514e7988edf6d3b8",
+      "purpose": "case_objects_for_withheld"
+     }
+    ],
+    "model_calls": 0,
+    "gpu_seconds": 0,
+    "utc": "2026-12-11T14:09:24Z",
+    "not_evidence": "re-derivation / mask / reader checks are interface facts, never semantic capability"
+   }
+  },
+  "v2": {
+   "sha256": "a4386d427c13762d6bbe49eab66cca0d9540aafda6cec27f9f80a55f6b42bec4",
+   "rederive": {
+    "assess.feedback|equal": 169,
+    "assess.relation|equal": 16,
+    "assess.state|equal": 218
+   },
+   "withheld": {
+    "B_inferred_assertion_not_preserved|fail": 10,
+    "blocked_declarative_retraction_semantics|fail": 2,
+    "relation_subject_not_fully_bound|fail": 1,
+    "single_citation_not_independently_sufficient|interface_gap_single_citation": 37,
+    "single_citation_not_independently_sufficient|pass": 1
+   }
+  }
+ },
+ "policy20": {
+  "compile": {
+   "sha256": "0e01b9598619792c7dbc17bcabc9070b051340297fbdff0eb02bf752f394cccc",
+   "keys": [
+    "a_task_rows",
+    "code",
+    "compiled_rows",
+    "contract_digest",
+    "contract_version",
+    "feedback_labels",
+    "gpu_seconds",
+    "manifest_sha256",
+    "model_calls",
+    "native",
+    "not_evidence",
+    "package",
+    "protocol",
+    "read_files",
+    "refused",
+    "roundtrip_ok",
+    "roundtrip_rows",
+    "row_schema",
+    "status",
+    "tasks",
+    "utc",
+    "written",
+    "x2_pair_rows_carried"
+   ],
+   "contract_digest": "45d67ace46da05a1badabd2911cce6da20077037578ea3a37a2aedb6e8791512",
+   "counts": {
+    "compiled_rows": 20,
+    "roundtrip_ok": 20,
+    "roundtrip_rows": 20,
+    "model_calls": 0,
+    "gpu_seconds": 0
+   }
+  },
+  "native": {
+   "sha256": "a77b6caebce44f78fdbc4f5b33e2a5c277945379bba571acc076dc74d3aaf9dd",
+   "failures": {}
+  },
+  "a_checker": {
+   "sha256": "dd6633313539f2fb77986b7edac31b64bd0b03c40a0b6bd33a4a06e96946d9c1",
+   "cases": 20,
+   "passed": 20,
+   "errors": {},
+   "B_commit": "624c9cbc48bf2c285ca5bf21a5af58673a7f4106",
+   "model_calls": 0,
+   "scope": "Saved target/parser/mask regression only; not host gate, final reply or B independent acceptance."
+  }
+ }
+}

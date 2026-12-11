@@ -238,3 +238,41 @@ def slow_claims(slow, statelog_claims, units, *, version='v2'):
     merged, _ = S.update(wt, rt, version=version) if wt else (rt, [])
     return merged, dict(write_time=len(wt), runtime=len(rt), runtime_shadowed=shadow, runtime_kept_guarded=kept_guard,
                         mode=slow.mode if slow is not None else 'runtime_only')
+
+
+# ------------------------------------------------------------------ v13 reactions (NAC v1.2 integration, F04)
+REACTION_KINDS = ('accept', 'reject', 'report_result')      # correct / update revise facts (CLAIM + REL), not reactions
+
+
+def _overlap(a, b):
+    wa, wb = set(_ws(a).lower().split()), set(_ws(b).lower().split())
+    return len(wa & wb) / max(1, min(len(wa), len(wb)))
+
+
+def reaction_v13(fb, user_unit, actions=()):
+    """a3 FEEDBACK (reaction bound to NOW) -> reaction claim aimed at the object reacted to, or None.
+    target = an earlier reply: the ONE logged action of that reply whose content the quoted part overlaps (or the
+    reply's only action when nothing is quoted) -> status 'action', object = that action; several or none -> status
+    'reply' (the reply, not every suggestion in it); target unknown / unbound -> 'unidentified'. A thank-you or a
+    refusal is never spread over all earlier help."""
+    if fb.get('kind') not in REACTION_KINDS or fb.get('source_ids') != ['NOW'] or fb.get('bind') not in ('bound', 'bound_record'):
+        return None
+    t = fb.get('target') or {}
+    status, targets, obj, pick = 'unidentified', [], None, []
+    if t.get('status') in ('bound', 'bound_record'):
+        status, targets = 'reply', [t['unit_id']]
+        acts = [a for a in actions if a.get('reply_unit_id') == t['unit_id']]
+        if t.get('quote'):
+            scored = [(a, _overlap(a.get('content') or '', t['quote'])) for a in acts]
+            pick = [a for a, s in scored if s >= 0.5]
+        elif len(acts) == 1:
+            pick = acts
+        if len(pick) == 1:
+            status, targets, obj = 'action', [pick[0]['action_id']], pick[0].get('content')
+    effect = FB.KIND_TO_EFFECT.get(fb['kind'], 'reaction')
+    return dict(claim_id='r1', subject='user', attribute=f'reaction: {effect}', value=_ws(user_unit.original_text)[:200],
+                assertion_kind='report', source_ids=[user_unit.unit_id], report_order=user_unit.order, scope='topic',
+                validity='active', kind='reaction', order_basis='native', source_role='current_user',
+                relations=[dict(kind='reacts_to', targets=targets, feedback=fb['kind'], target_status=status, object=obj,
+                                target_role=t.get('source_role')),
+                           dict(kind='written_from_turn')])

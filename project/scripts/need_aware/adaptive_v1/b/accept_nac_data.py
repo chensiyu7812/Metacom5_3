@@ -1,8 +1,9 @@
 #!/usr/bin/env python
 """B acceptance of one A NAC-Data increment (CPU, no model call, no GPU).
 
-Reads ONLY the files A's manifest marks audience=B_training (fit / reader_fit / groups); A_only files (val, reader_val,
-family split, admission ledger, norm review) are never opened. Checks, against B's own sealed R2 view (--r2):
+Reads ONLY the files A's manifest marks audience=B_training (fit / reader_fit / groups), each through Guarded.open
+(manifest + audience + sha256 + rows + declared purpose BEFORE parsing; F13); A_only files (val, reader_val, family
+split, admission ledger, norm review) are never opened and every real read path is in the receipt. Checks, against B's own sealed R2 view (--r2):
   manifest      B_training file bytes == manifest sha256 / row counts
   compiler      generator_train.compile_data(fit, groups, forbidden_families=R2 val families) accepts every row
                 (validate_fit: pair_mask iff rejected, masks, splits) and its reader rows == A's reader_fit
@@ -45,24 +46,84 @@ def bare(row):
     return dict(row, origin={k: v for k, v in o.items() if k not in BOOKKEEPING}) if isinstance(o, dict) else row
 
 
+# F13: every file this tool opens passes manifest + audience + hash + purpose BEFORE its bytes are parsed. The old
+# version filtered audience only for the hash loop and then opened fit/groups unconditionally.
+PURPOSE = dict(fit=('fit.private.jsonl',), groups=('groups.private.jsonl',), reader=('reader_fit.private.jsonl',),
+               concrete=('concrete_fit.private.jsonl',), edges=('plan_edges.private.jsonl',),
+               masks=('admissibility_masks.private.jsonl',), split=('family_split.private.jsonl', 'family_split.jsonl'),
+               # B9-D1 (approved 12-11): A dev_interface inputs B may open for the diagnostic; gold / human review /
+               # plan_edges are A_only and have no purpose here
+               dev_x1=('x1_inputs.private.jsonl',), dev_x2_gold=('x2_gold_state_inputs.private.jsonl',),
+               dev_x2_pred=('x2_predicted_state_inputs.private.jsonl',))
+B_AUDIENCES = ('B_training',)
+B_EVAL_AUDIENCES = ('B_evaluation_input_only', 'B_evaluation_gold_state_only')
+
+
+class Refused(Exception):
+    pass
+
+
+class Guarded:
+    """Reads one A package through its manifest. open(name, purpose) refuses a file that is not in the manifest, whose
+    audience is not B's, whose purpose is not declared here, or whose bytes / row count differ; every actual read is
+    recorded (path, sha256, audience, purpose)."""
+
+    def __init__(self, root, audiences=B_AUDIENCES):
+        self.root, self.audiences = Path(root), tuple(audiences)
+        self.manifest_path = self.root / 'manifest.json'
+        self.manifest = json.loads(self.manifest_path.read_text())
+        self.reads = [dict(path=str(self.manifest_path), sha256=fsha(self.manifest_path), audience='index',
+                           purpose='manifest')]
+
+    def has(self, name):
+        m = self.manifest['files'].get(name)
+        return m is not None and m.get('audience') in self.audiences
+
+    def open(self, name, purpose):
+        m = self.manifest['files'].get(name)
+        if m is None:
+            raise Refused('%s is not in the A manifest' % name)
+        if m.get('audience') not in self.audiences:
+            raise Refused('%s has audience %s (not B)' % (name, m.get('audience')))
+        if name not in PURPOSE.get(purpose, ()):
+            raise Refused('%s is not a declared input for purpose %s' % (name, purpose))
+        p = self.root / name
+        raw = p.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != m['sha256']:
+            raise Refused('%s bytes differ from the manifest' % name)
+        rows = [json.loads(x) for x in raw.decode().splitlines() if x.strip()]
+        if m.get('rows') is not None and len(rows) != m['rows']:
+            raise Refused('%s row count differs from the manifest' % name)
+        self.reads.append(dict(path=str(p), sha256=m['sha256'], audience=m['audience'], purpose=purpose, rows=len(rows)))
+        return rows
+
+
 def accept(inc, r2):
     inc, r2 = Path(inc), Path(r2)
-    man = json.loads((inc / 'manifest.json').read_text())
-    files = {n: m for n, m in man['files'].items() if m.get('audience') == 'B_training'}
+    pkg = Guarded(inc)
+    files = {n: m for n, m in pkg.manifest['files'].items() if m.get('audience') in B_AUDIENCES}
     fails, checks = [], {}
-    for n, m in files.items():
-        p = inc / n
-        if fsha(p) != m['sha256'] or (m.get('rows') is not None and len(jl(p)) != m['rows']):
-            fails.append('manifest: %s differs from A manifest' % n)
     checks['manifest_b_training_files'] = sorted(files)
-    fit = jl(inc / 'fit.private.jsonl')
-    groups = jl(inc / 'groups.private.jsonl') if (inc / 'groups.private.jsonl').exists() else []
-    forb = set((r2 / 'forbidden_families.private.txt').read_text().split())
+    checks['not_opened_other_audience'] = sorted(n for n in pkg.manifest['files'] if n not in files)
+    try:
+        fit = pkg.open('fit.private.jsonl', 'fit')
+        groups = pkg.open('groups.private.jsonl', 'groups') if pkg.has('groups.private.jsonl') else []
+    except Refused as e:
+        return dict(protocol='nac-b-data-acceptance-v2', increment=str(inc), status='B_REFUSED',
+                    failures=['guard: %s' % e], checks=checks, read_files=pkg.reads, model_calls=0, gpu_seconds=0,
+                    utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    r2_reads = []
+
+    def own(name):
+        path = r2 / name
+        r2_reads.append(dict(path=str(path), sha256=fsha(path), audience='B_own_view', purpose='r2_reference'))
+        return path
+    forb = set(own('forbidden_families.private.txt').read_text().split())
     try:
         reader, meta, edges, summary = G.compile_data(fit, groups, forbidden_families=forb)
         checks['compile'] = dict(accepted=True, **{k: summary[k] for k in ('rows', 'families', 'task_types', 'pairs', 'edges',
                                                                          'edges_skipped', 'nll_duplicates_ranking_only')})
-        a_reader = jl(inc / 'reader_fit.private.jsonl') if 'reader_fit.private.jsonl' in files else None
+        a_reader = pkg.open('reader_fit.private.jsonl', 'reader') if pkg.has('reader_fit.private.jsonl') else None
         if a_reader is not None:
             core = lambda r: digest([r['messages'], r['chosen'], r['rejected'], r['pair_mask'], r.get('group_id')])
             mine = {r['example_id']: core(r) for r in reader}         # A's reader_fit is another schema
@@ -91,10 +152,10 @@ def accept(inc, r2):
         fails.append('duplicates: fit_id/bare row repeated')
     if dup_io:          # compile_data keeps ONE NLL term per (messages, chosen); flagged to A, not a refusal
         checks['duplicates']['note'] = 'same (messages, chosen, rejected) under distinct fit_ids; one NLL term each'
-    led = jl(r2 / 'REVISION_LEDGER.private.jsonl') if (r2 / 'REVISION_LEDGER.private.jsonl').exists() else []
+    led = jl(own('REVISION_LEDGER.private.jsonl')) if (r2 / 'REVISION_LEDGER.private.jsonl').exists() else []
     gone = {e['fit_id'] for e in led if e.get('op') in ('replace', 'exclude', 'hold', 'drop', 'pair_review_drop')
             and e.get('fit_id') and e.get('replacement_fit_id') != e.get('fit_id')}
-    r2fit = jl(r2 / 'fit.private.jsonl')
+    r2fit = jl(own('fit.private.jsonl'))
     r2_ids = {r['fit_id'] for r in r2fit}
     gone_absent_from_r2 = gone - r2_ids                      # superseded parents are not in the R2 view either
     back = sorted(set(ids) & gone_absent_from_r2)
@@ -116,9 +177,9 @@ def accept(inc, r2):
     checks['private_markers_in_messages'] = priv
     if priv:
         fails.append('private: %d messages carry Reason/Reaction markers' % priv)
-    return dict(protocol='nac-b-data-acceptance-v1', increment=str(inc), manifest_sha256=fsha(inc / 'manifest.json'),
-                r2_view=str(r2), r2_seal_sha256=fsha(r2 / 'SEAL.json'), status='B_ACCEPTED' if not fails else 'B_REFUSED',
-                failures=fails, checks=checks, read_files=sorted(files), model_calls=0, gpu_seconds=0,
+    return dict(protocol='nac-b-data-acceptance-v2', increment=str(inc), manifest_sha256=fsha(inc / 'manifest.json'),
+                r2_view=str(r2), r2_seal_sha256=fsha(own('SEAL.json')), status='B_ACCEPTED' if not fails else 'B_REFUSED',
+                failures=fails, checks=checks, read_files=pkg.reads + r2_reads, model_calls=0, gpu_seconds=0,
                 utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
 
 

@@ -100,6 +100,9 @@ class Context:
     max_expansions: int = 1                       # runtime budget.max_evidence_expansions (0 or 1)
     dialogue_situation: str = None                # framing of the visible turns (default: the source situation)
     skill_gate: object = None                     # applicability.SkillGate or None (default: no veto, unchanged)
+    # NAC v1.2 integration (a3 / pipeline only; legacy paths never read them):
+    recent_ids: list = None                       # host identity of ctx.recent: [{'source_id', 'order'}] (F01/F02)
+    max_pre_calls: int = 2                        # runtime budget.max_pre_calls (unified pre-call counter)
 
 
 def memory_query(ctx):
@@ -427,6 +430,11 @@ class Turn:
         added = self.expansion is not None and (self.expansion.get('added') or self.expansion.get('delivered'))
         self.stage = 'p2' if (added and cfg.l2_review) else 'final'
 
+    def understanding_receipt(self):
+        """The parse receipt of the call that produced this turn's state: the Assessment when one ran (post /
+        post_expand), else the L2 plan extraction. (F04: feedback used to be read from extract_receipt only.)"""
+        return self.assess_env.receipt if self.assess_env is not None else self.extract_receipt
+
     # ------------------------------------------------------------------ outputs
     def model_calls(self):
         return len(self.calls)
@@ -547,6 +555,7 @@ class NACAgent:
         t_start = time.perf_counter_ns()
         recent = h.recent(self.recent_k)
         visible_live = max(len(h.turns) - (self.recent_k or 0), 0)
+        recent_ids = [dict(source_id=h.live_id(i), order=h.offset + i) for i in range(visible_live, len(h.turns))]
         store = h.store(visible_live) if (self.pool is not None) else None
         s0 = time.perf_counter_ns()
         logged = self.statelog.current(version=sv)[0] if self.statelog else []
@@ -558,7 +567,8 @@ class NACAgent:
                       recent=recent, situation=h.situation, count_tokens=self.count, store=store, pool=self.pool,
                       meta=meta, library=self.library, scope=self.scope,
                       available_skill_ids=self.available, cached_claims=cached, max_level=self.max_level,
-                      dialogue_situation=I.SAME_AGENT)   # live turns are bound to this agent by its own log
+                      dialogue_situation=I.SAME_AGENT,   # live turns are bound to this agent by its own log
+                      recent_ids=recent_ids)
         route = dict(policy='fixed', level=level) if level else None
         route_ns, route_call_ns, control_calls = 0, None, 0
         if level is None:
@@ -583,7 +593,8 @@ class NACAgent:
             prev = u['index'] - 1
             target = live[h.live_id(prev)] if prev >= 0 and h.turns[prev]['role'] == 'assistant' else None
             claims, written = SL.rebind_turn_claims(turn.new_claims, uu)
-            fbs = (turn.extract_receipt or {}).get('feedback', [])
+            # F04: the understanding receipt of THIS turn, whichever call produced it (L2 plan extract or Assessment)
+            fbs = (turn.understanding_receipt() or {}).get('feedback', [])
             reactions = [r for r in (SL.reaction_from_feedback(fb, uu, target) for fb in fbs) if r]
             written = dict(written, reactions=len(reactions), feedback_not_reaction=len(fbs) - len(reactions))
             if claims or reactions:

@@ -1,0 +1,371 @@
+{
+ "protocol": "nac-role-task-contract-v2",
+ "row_schema": "nac-role-task-v2",
+ "contract_digest": "7c12f38e5206e53daa6009f250aab9cd79d195caaa351fcc46df42367ba86c72",
+ "status": "B_PROPOSED_PENDING_A_JOINT_RECEIPT",
+ "supersedes": {
+  "version": "nac-role-task-contract-v1",
+  "digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+  "note": "v1 file is frozen and unedited; v1 rows stay replayable under v1. v2 becomes the joint version only after A receipts this digest."
+ },
+ "maintainer": "B is the sole runtime/training compiler maintainer (12-11 §4). A delivers case-level semantic objects; training inputs are built only by B builders (A does not imitate prompts).",
+ "runtime_versions": {
+  "assessment": "nac-assessment-a3.1",
+  "relate": "nac-relate-v1",
+  "policy": "nac-policy-v1",
+  "revision": "nac-revision-r2.1",
+  "state_schema": "nac-state-v13",
+  "pipeline": "nac-pipeline-v13 (condition bounded|full_mechanism)"
+ },
+ "changelog_vs_v1": [
+  {
+   "id": "4.1",
+   "change": "addition is no longer mapped to same_or_refine. A subtypes map by semantics: addition_independent->unrelated, addition_refinement->same_or_refine, addition_coexisting->coexist, addition_undetermined->unresolved. A plain addition is fully masked (no false supervision) and scored by host outcome (non-destructive).",
+   "effect_on_v02r2": "assess.relation: v1 supervised 29/29 relation labels, 23 of them plain addition -> same_or_refine (false supervision). v2 supervises 6/29 (2 correction, 2 local_exception, 1 temporal_change, 1 coexist); 23 masked."
+  },
+  {
+   "id": "4.2",
+   "change": "compile_relation no longer defaults subject=user / attribute=statement / scope=session. Unsupplied subject -> unknown, attribute -> <kind>: unspecified, scope -> unknown, assertion from A epistemic else host-derived (basis recorded). revision r2.1 G12: an unknown subject is never assumed to be the same subject (-> unresolved, non-destructive).",
+   "effect_on_v02r2": "v0.2 relation rows carry no endpoint subject/scope -> all compiled as unknown; G12 makes their host outcome non-destructive."
+  },
+  {
+   "id": "4.3",
+   "change": "_status: y=1 never implies satisfied. C supervised only from A violated_pids (flagged co-annotated with y: not independent C evidence) or a per-prerequisite satisfaction with satisfaction_source=independent_review; otherwise masked.",
+   "effect_on_v02r2": "no change in counts (v0.2 has no y=1 needs/limits dep): 61 violated (co-annotated), 9 masked, 241 n/a (non-conditional). All 61 supervised C labels are violated -> C accuracy is trivial on v0.2 (same as X2 r2)."
+  },
+  {
+   "id": "4.4",
+   "change": "situation from A source (same_agent|imported_human|external|unknown); unsupplied -> U_unknown_supporter_identity, never this assistant. Feedback kind: A closed kind first, else whole-label B rule, else masked; open label / interpretation / causal_effect_observed / time_scope kept in source (a_open). Native order from A when an int.",
+   "effect_on_v02r2": "337/337 rows situation=unknown (v0.2 supplies none); feedback kind 29 B rule, 147 masked, 0 A closed kind (v0.2 has none)."
+  },
+  {
+   "id": "5.3",
+   "change": "assessment a3.1: a CONSTRAINT line enters hard notes only when bound to current-user words (else dropped with reason).",
+   "effect_on_v02r2": "runtime only; compiled targets unchanged."
+  }
+ ],
+ "host_identity": {
+  "unit_id": "<case_id>:<evidence_id>",
+  "order": "A native order (int) when supplied; else position in the visible prefix (0-based, oldest first), recorded as order_basis",
+  "current_request": "last evidence item, must be role user, label NOW",
+  "local_labels": "R<n> recent turns, H<n> quoted records, NOW, S<m> notes, P<n> plans, C<n>/S<m> pairs; the host maps them back; internal ids never shown",
+  "situation": "A supplies source situation per case (same_agent | imported_human | external | unknown); absent -> U_unknown_supporter_identity (an external or unknown supporter is never this assistant)"
+ },
+ "partial_supervision": {
+  "rule": "a part is supervised only if every decision it encodes is annotated (or follows by a listed b_map); unannotated fields are masked filler; a token that only encodes an unannotated decision is masked; the turn-end token is supervised only for complete coverage",
+  "token_mask": "native offsets of tok(target, add_special_tokens=False) == native_encoder body; a token is supervised iff all its characters are"
+ },
+ "tasks": {
+  "assess.state": {
+   "role": "assessment",
+   "request_kind": "assess",
+   "builder": "assess3.messages(assess3.observe(ctx, [], {}, sections=STATE_SECTIONS), records_text=None)",
+   "sections": [
+    "GOAL",
+    "CLAIM",
+    "CONSTRAINT",
+    "UNKNOWN"
+   ],
+   "output": "a3 lines: GOAL / CLAIM / CONSTRAINT / UNKNOWN",
+   "parser": "assess3.parse (strict, bound to the observation)",
+   "consumer": "contracts.validate_state(nac-state-v13) -> policy.state_notes",
+   "a_sources": [
+    "v0.2 X1_state",
+    "capability-fields-v2 state_attribution.* / state.goal_extraction (same fields)"
+   ],
+   "a_fields_required": [
+    "states[].kind",
+    "states[].epistemic",
+    "states[].subject",
+    "states[].proposition",
+    "states[].evidence_refs",
+    "situation (who wrote supporter turns)"
+   ],
+   "supervised": [
+    "keyword (line type = A kind)",
+    "goal.text",
+    "claim.who (current user / a named person)",
+    "claim.kind",
+    "claim.value",
+    "claim.assertion",
+    "claim.scope (session only)",
+    "claim.cite",
+    "constraint.text",
+    "constraint.cite",
+    "unknown.text"
+   ],
+   "masked": [
+    "claim.topic (not annotated)",
+    "claim.validity (not annotated)",
+    "claim.scope (other A scope texts)",
+    "claim.who (descriptive subjects)",
+    "terminal"
+   ],
+   "b_maps": {
+    "kind": {
+     "goal": "goal",
+     "constraint": "constraint",
+     "self_report": "situation",
+     "history": "event",
+     "fact": "fact",
+     "preference": "preference",
+     "appraisal": "appraisal",
+     "interaction": "interaction",
+     "emotion": "feeling",
+     "need_hypothesis": "need"
+    },
+    "scope": {
+     "this conversation and current task; not persistent identity": "session"
+    },
+    "assertion": "explicit iff the cited event is the current request, report iff an earlier user turn, inferred iff no user turn is cited for a user subject",
+    "citation": "the latest user evidence among A refs (NOW first); one citation per line (a3 format)",
+    "first_goal": "GOAL line; later goals are CLAIM goal lines"
+   },
+   "coverage": "partial",
+   "evaluation": "per line: kind, subject, epistemic, value, cited event vs A annotation; parser_status; line count (omission bias diagnostic)"
+  },
+  "assess.feedback": {
+   "role": "assessment",
+   "request_kind": "assess",
+   "builder": "assess3.messages(observe(..., sections=FEEDBACK_SECTIONS))",
+   "sections": [
+    "FEEDBACK"
+   ],
+   "output": "FEEDBACK: <kind> | R<n> | NOW (one line per target)",
+   "parser": "assess3.parse -> receipt.feedback",
+   "consumer": "slowstate.reaction_v13 (accept/reject/report_result); correct/update -> revision path",
+   "a_sources": [
+    "v0.2 X1_feedback",
+    "capability-fields-v2 feedback.attribution"
+   ],
+   "a_fields_required": [
+    "kind (closed: accept|reject|correct|update|report_result|unknown)",
+    "label (open, kept)",
+    "interpretation (open, kept)",
+    "target_refs",
+    "reaction_ref == current request",
+    "situation"
+   ],
+   "supervised": [
+    "feedback.target (the reply reacted to)",
+    "feedback.reaction (NOW)",
+    "feedback.kind = A closed kind when supplied, else when the open label maps by FEEDBACK_RULES"
+   ],
+   "masked": [
+    "feedback.kind when neither a closed kind nor a whole-label rule applies",
+    "terminal"
+   ],
+   "kept_not_trained": [
+    "open label",
+    "interpretation",
+    "causal_effect_observed",
+    "time_scope (row source + expect)"
+   ],
+   "b_maps": {
+    "feedback_rules": [
+     [
+      "correct",
+      "^(corrected|correction)_|_correction$"
+     ],
+     [
+      "reject",
+      "^(disagreement_with_|boundary_disagreement$|rejected_|dissatisfaction_with_)"
+     ],
+     [
+      "accept",
+      "^(general_agreement|agreement_and_gratitude|agreement_and_action_request|agreement_with_(interpretation|market_hypothesis|self_appraisal)|confirmed_[a-z_]+)$"
+     ]
+    ],
+    "multi_target": "one line per target"
+   },
+   "prompt_differences": [
+    "A candidate_target_refs are not shown (the runtime does not give them)"
+   ],
+   "coverage": "partial",
+   "evaluation": "target attribution accuracy; kind accuracy on mapped labels"
+  },
+  "assess.relation": {
+   "role": "assessment",
+   "request_kind": "relate",
+   "builder": "assess3.relate_messages(obs, None, pairs, new, old, refs)",
+   "output": "REL: C1 | S1 | <relation>",
+   "parser": "assess3.parse_relate (offered pairs only)",
+   "consumer": "revision.revise_r2 (r2.1 guards G1-G12)",
+   "a_sources": [
+    "v0.2 X1_relation",
+    "case objects relations[]"
+   ],
+   "a_fields_required": [
+    "label (plain addition only with a subtype: addition_independent|addition_refinement|addition_coexisting|addition_undetermined)",
+    "old_evidence_refs",
+    "new_evidence_refs",
+    "old/new proposition",
+    "old/new subject",
+    "old/new kind",
+    "old/new scope",
+    "old/new epistemic",
+    "time_basis"
+   ],
+   "supervised": [
+    "rel.pair",
+    "rel.relation (labels with a faithful runtime relation)"
+   ],
+   "masked": [
+    "every token of a plain addition row (no faithful runtime relation; scored by host outcome)"
+   ],
+   "b_maps": {
+    "relation": {
+     "same_meaning": "same_or_refine",
+     "explicit_correction": "correction",
+     "temporal_change": "temporal_change",
+     "local_exception": "local_exception",
+     "coexistence": "coexist",
+     "withdrawal": "retract",
+     "unresolved": "unresolved",
+     "unrelated": "unrelated",
+     "addition_independent": "unrelated",
+     "addition_refinement": "same_or_refine",
+     "addition_coexisting": "coexist",
+     "addition_undetermined": "unresolved"
+    },
+    "unsupervised": [
+     "addition"
+    ],
+    "endpoints": "subject / kind / scope from A when supplied, else unknown / unspecified / unknown; assertion from A epistemic, else host-derived from citation roles (recorded)",
+    "confidence": "not annotated -> omitted (G10 inactive for these rows)"
+   },
+   "prompt_differences": [
+    "endpoint attribute \"unspecified\" and subject \"unknown\" when A gives none (never invented)"
+   ],
+   "coverage": "complete (mapped label) | none (plain addition)",
+   "evaluation": "relation accuracy on mapped labels; host outcome (destructive vs non-destructive) for all rows"
+  },
+  "policy.judge": {
+   "role": "policy",
+   "request_kind": "policy",
+   "builder": "policy.messages(situation_note, recent_block, state_notes, None, query, candidates)",
+   "output": "DEP P<n>: S<m> | <relation> | <status> ... FITS P<n>: <fits> | <reason>",
+   "parser": "policy.parse(text, labels, candidates)",
+   "consumer": "policy.gate (H1-H4)",
+   "a_sources": [
+    "v0.2 concrete_fit (= X2_applicability + X2_dependency, case level)",
+    "capability-fields-v2 plan.acceptability / plan.dependency"
+   ],
+   "a_fields_required": [
+    "actions[].actor/content/y/unknown_type/violated_pids/reason",
+    "dependencies[].relation",
+    "propositions[]",
+    "prerequisites (needs slot)",
+    "situation"
+   ],
+   "supervised": [
+    "dep.ref",
+    "dep.relation",
+    "dep.status (A violated_pids / A independently reviewed prerequisite satisfaction only)",
+    "fits.label",
+    "fits.reason"
+   ],
+   "masked": [
+    "keyword.fits (only encodes \"no more DEP lines\")",
+    "dep.status when not derivable",
+    "fits.label when y is unknown without an unknown_type",
+    "CHOOSE (not annotated; not written)",
+    "terminal"
+   ],
+   "b_maps": {
+    "dep": {
+     "supports": "supports",
+     "enables": "supports",
+     "context": "shapes",
+     "implementation": "shapes",
+     "irrelevant": "irrelevant",
+     "uncertain": "unknown",
+     "unknown": "unknown",
+     "constrains": "limits"
+    },
+    "fits": "y=1 yes, y=0 no, unknown+unobserved_prerequisite conditional",
+    "status": "violated iff pid in A violated_pids (co-annotated with y: not independent C evidence); A prerequisites[{pid, satisfaction, satisfaction_source=independent_review}]; otherwise masked -- y=1 never implies satisfied (v2)"
+   },
+   "gaps": [
+    "needs (prerequisite) has no A source: prerequisites[] is empty in every v0.2 action",
+    "CHOOSE has no A source"
+   ],
+   "coverage": "partial",
+   "evaluation": "fits accuracy; dependency relation/status accuracy; gate refusal of y=0"
+  },
+  "generate.reply": {
+   "role": "generator",
+   "request_kind": "final",
+   "builder": "pipeline.ComposedTurn.final_messages (render.final_messages)",
+   "output": "the reply",
+   "parser": null,
+   "consumer": "user",
+   "a_sources": [
+    "R2 reply rows (existing reader/fit path)"
+   ],
+   "supervised": [
+    "reply tokens (existing generator objective)"
+   ],
+   "masked": [],
+   "coverage": "complete",
+   "evaluation": "blind reply quality (A); not compiled by this bridge"
+  }
+ },
+ "case_object_schema_for_A": {
+  "note": "A delivers semantic objects; B compiles. Every field optional unless marked required; an absent field is compiled as unknown/masked, never defaulted.",
+  "case": {
+   "case_id": "required",
+   "family_id": "required",
+   "split_purpose": "required (fit|dev|heldout; B_training audience only)",
+   "situation": "same_agent|imported_human|external|unknown",
+   "evidence": "required [{evidence_id, role, text, order:int?, speaker_identity?}] (last = current user request)"
+  },
+  "state": [
+   "proposition",
+   "kind",
+   "subject",
+   "event",
+   "time",
+   "scope",
+   "epistemic",
+   "evidence_refs"
+  ],
+  "feedback": [
+   "target_ref",
+   "kind (closed: accept|reject|correct|update|report_result|unknown)",
+   "open_label",
+   "interpretation",
+   "causal_effect_observed",
+   "time_scope",
+   "evidence_refs"
+  ],
+  "relation": [
+   "old_proposition/new_proposition",
+   "old/new subject",
+   "old/new kind",
+   "old/new scope",
+   "old/new epistemic",
+   "event identity",
+   "time_basis",
+   "label (no plain addition: addition_independent|addition_refinement|addition_coexisting|addition_undetermined or a runtime-faithful label)",
+   "old/new evidence_refs"
+  ],
+  "policy": [
+   "actions[{aid, actor, content, y, unknown_type, violated_pids, prerequisites[{pid, satisfaction: met|not_met|unknown, satisfaction_source: independent_review|derived_from_y|not_reviewed}]}]",
+   "dependencies[{aid, pid, relation}]",
+   "propositions[]"
+  ],
+  "forbidden": [
+   "prompts or rendered messages (B builders only)",
+   "derived C from y marked as independent_review",
+   "A_only Gold / formal evaluation labels in B_training audience"
+  ]
+ },
+ "a_side_request": [
+  "receipt v2 digest or name the field/rule you disagree with (v1 stays frozen)",
+  "deliver case-level semantic objects per case_object_schema_for_A (B compiles; A does not render prompts)",
+  "mark every independent C review with satisfaction_source=independent_review; co-annotated violated_pids stay flagged",
+  "replace plain addition by a subtype or leave it masked",
+  "source situation per case (same_agent | imported_human | external | unknown)"
+ ]
+}

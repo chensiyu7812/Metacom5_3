@@ -1,0 +1,95 @@
+{
+ "application": "NAC-B9-D1 strong-prompt capability diagnostic",
+ "status": "NOT_RUN_AWAITING_APPROVAL",
+ "grants_nothing": true,
+ "question": "Under the frozen runtime prompts (contract digest below), what can the base model already do per role, and where does the chain fail: user state (emotion/need/fact/subject), time/scope/relation, condition satisfaction, concrete-plan acceptability, gold-state vs predicted-state, and plan-correct-but-reply-fails?",
+ "identity": {
+  "model": {
+   "g_id": "G0 = Qwen3.5-9B base, no adapter",
+   "path": "/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b",
+   "revision": "c2022362",
+   "base_g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "decoding": "greedy, enable_thinking=False, max_new_tokens per role as in ROLE_TASK_CONTRACT",
+   "tokenizer": "native (NATIVE.json: turn_end 248046 in EOS)"
+  },
+  "contract": {
+   "digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+   "version": "nac-role-task-contract-v1"
+  },
+  "arms": [
+   "G0 base, runtime prompts (no adapter)"
+  ]
+ },
+ "data": {
+  "b_heldout": {
+   "source": "B family-held-out split of compiled role tasks (role_tasks_v02r2_r1, split_sha256 60517fa5d1c7523f93bda15a106784cf97ed635e36d2786e7be9515c74837585)",
+   "rows": 74,
+   "by_task": {
+    "assess.feedback": 44,
+    "assess.relation": 6,
+    "assess.state": 12,
+    "policy.judge": 12
+   },
+   "families": 27,
+   "scored_by": "B automatically against compiled expect fields (decision fields only; masked fields have no denominator)"
+  },
+  "a_dev_interface": {
+   "source": "A dev_interface_r3 (status DIAGNOSTIC_ONLY_ALREADY_EXPOSED_NOT_CONFIRMATORY)",
+   "b_reads": [
+    "x1_inputs.private.jsonl (8, B_evaluation_input_only)",
+    "x2_gold_state_inputs.private.jsonl (24, B_evaluation_gold_state_only)",
+    "x2_predicted_state_inputs.private.jsonl (24, B_evaluation_input_only)"
+   ],
+   "never_read": [
+    "gold.private.jsonl",
+    "existing_human_review.private.jsonl",
+    "plan_edges.private.jsonl (all A_only)"
+   ],
+   "scored_by": "A against A_only gold; D-6 (reply carries the plan) by A blind rating under the existing human/AI protocol"
+  }
+ },
+ "calls": {
+  "b_heldout_role_tasks": 74,
+  "x1_assess": 8,
+  "x1_relate_upper_bound": 8,
+  "x2_gold_state_policy": 24,
+  "x2_predicted_state_assess": 24,
+  "x2_predicted_state_policy": 24,
+  "d6_plan_to_reply": 24,
+  "total": 186,
+  "forward_only": 0,
+  "training_steps": 0
+ },
+ "cost": {
+  "basis": "4.63 s/call = the earlier estimate (2170 s / 469 calls), an estimate, not a measurement; same decoding",
+  "expected_gpu_s": 860,
+  "cap_gpu_s": 1800,
+  "wait_cap_h": 12,
+  "paid_api_calls": 0
+ },
+ "stop": [
+  "format failure (parser_status fallback_raw) > 50% in the first 20 calls of any one task -> stop that task, report",
+  "any non-finite logit / generation error rate > 10%",
+  "GPU-second cap 1800 or wait cap 12 h",
+  "a request whose messages_sha256 differs from the plan-only manifest -> stop all"
+ ],
+ "distinguishes": [
+  "role already solved by prompting (no SFT needed) vs format failure vs decision failure, per task",
+  "gold-state vs predicted-state gap on the same 24 plans: state errors propagating to plan errors",
+  "plan judged right but reply does not carry it (D-6)",
+  "shortcut exposure: FITS accuracy next to the D->Y lookup (relation_oracle) on the same plans"
+ ],
+ "cannot_distinguish": [
+  "dependency modelling vs D->Y lookup (labels are deterministic in v0.2 and v3, see ROLE_ACCEPT)",
+  "free-text proposition validity (A review)",
+  "confirmatory claims (A marks the dev set already exposed)"
+ ],
+ "preconditions": [
+  "explicit researcher approval of THIS application (no other approval is implied)",
+  "code at a fixed pushed SHA (this PR head); clean tree",
+  "GPU free under the global admission (RUN.train_admission / generation admission); ledger counts every call",
+  "plan-only compile of the 186 requests from the frozen builders (messages_sha256 manifest) before launch",
+  "A confirms dev_interface_r3 families are disjoint from B fit families (B checks ids once inputs are opened)"
+ ],
+ "rebinding": "replaces the earlier 469-call draft (337 compiled rows incl. 263 training rows + 66 + 66): diagnostic now uses only held-out and A-dev material; the old 150 gen / 750 fwd / 3000 s numbers are not used"
+}

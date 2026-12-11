@@ -1,0 +1,260 @@
+{
+ "scenario": "S05_withdrawal",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "Please remind me to call my mom every Sunday.",
+   "reply": "I will remind you on Sundays.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "dc4a7a81da61d7edf15915a59d179742422451fa3c8c21b2058f122187febb28"
+    ],
+    [
+     "policy",
+     "policy",
+     "41c838a97fc846205f007858c5e7d2fa9d060aa90940336c441d5c8015dd9d9b"
+    ],
+    [
+     "final",
+     "generator",
+     "8d6e3c007133ab9dc65b4d9fb8c7ae0b14c222ed0c9f4ecf827b7cb36964be41"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "caec91bf1b5c24fa1fb42aabf0b513ebc0f0d9747188ddb871df17e9e102435a",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: set a reminder\n- The user stated: plan: reminder: remind to call mom every Sunday\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nPlease remind me to call my mom every Sunday.",
+   "generator_input_sha256": "8d6e3c007133ab9dc65b4d9fb8c7ae0b14c222ed0c9f4ecf827b7cb36964be41",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "1d78305a7bb3f877ad517817351bc1377601540bb0fd36edb898605043dffd06",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "plan: reminder",
+     "value": "remind to call mom every Sunday",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 452
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Actually, drop the Sunday reminder, I do not want it anymore.",
+   "reply": "Okay, no more Sunday reminders.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "20ee5a6b59bc11d475ab8986b88bd04b16d24fb75bcf199d92158dcdde2f0b66"
+    ],
+    [
+     "relate",
+     "assessment",
+     "88b933f0ed43f362e6c367021277f86dfdec39c5b9bc818e06631cf92d02fde1"
+    ],
+    [
+     "policy",
+     "policy",
+     "f591b14bfe7190b2a4a43c9b24af1eadd60ccebb4b84c6c411caf75963c62c68"
+    ],
+    [
+     "final",
+     "generator",
+     "83f5299a6d2873a3b91dcf9256f79bc7fecba9bb6943599b027fed87a19f4492"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 3,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "1323f949ee8737b43f623c5ed3022593725a6cf0a3f621dd09cdbe8d3eaeaafd",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": {
+    "version": "nac-relate-v1",
+    "offered": 1,
+    "judged": 1,
+    "unjudged": 0,
+    "issues": []
+   },
+   "revision_log": [
+    {
+     "op": "retract",
+     "judged": "retract",
+     "downgraded": null
+    }
+   ],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 1,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nPlease remind me to call my mom every Sunday.\nI will remind you on Sundays.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: cancel reminder\n- The user withdrew this (no longer asked for): plan: reminder: remind to call mom every Sunday [R1]\n- The user stated: plan: reminder: no Sunday reminder wanted\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nActually, drop the Sunday reminder, I do not want it anymore.",
+   "generator_input_sha256": "83f5299a6d2873a3b91dcf9256f79bc7fecba9bb6943599b027fed87a19f4492",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "258e940052a0fce43ebad6524326d5dd84ff90a3b0ab6a5dc261210058a727d0",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "plan: reminder",
+     "value": "remind to call mom every Sunday",
+     "validity": "withdrawn",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "retracted_by",
+      "revised",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "plan: reminder",
+     "value": "no Sunday reminder wanted",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 506
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "request withdrawn (not deleted)",
+   "ok": true
+  },
+  {
+   "check": "withdrawal recorded as retraction",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

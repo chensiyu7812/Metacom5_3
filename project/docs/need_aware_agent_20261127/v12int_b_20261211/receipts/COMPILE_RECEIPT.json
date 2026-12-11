@@ -1,0 +1,391 @@
+{
+ "protocol": "nac-b-role-task-compile-v1",
+ "contract_version": "nac-role-task-contract-v1",
+ "row_schema": "nac-role-task-v1",
+ "contract_digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+ "code": {
+  "commit": "c4475957c417482033507842e53846932a7d8059",
+  "dirty": false
+ },
+ "package": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2",
+ "manifest_sha256": "5c000027a1916721c261e9d7ccf6a19a571bdcd528fecdcfd8c60b5d915486ce",
+ "a_task_rows": {
+  "X1_feedback": 176,
+  "X1_state": 66,
+  "X1_relation": 29,
+  "X2_applicability": 231,
+  "X2_dependency": 311
+ },
+ "compiled_rows": 337,
+ "refused": {},
+ "x2_pair_rows_carried": {
+  "X2_applicability:carried": 231,
+  "X2_dependency:carried": 311
+ },
+ "roundtrip_ok": 337,
+ "roundtrip_rows": 337,
+ "tasks": {
+  "assess.feedback": {
+   "rows": 176,
+   "families": 86,
+   "roundtrip_ok": 176,
+   "coverage": {
+    "partial": 176
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "feedback.kind:masked": 163,
+    "feedback.kind:supervised": 32,
+    "feedback.reaction:supervised": 195,
+    "feedback.target:supervised": 195,
+    "keyword:supervised": 195,
+    "sep:supervised": 19,
+    "syntax:supervised": 390
+   },
+   "situation_basis": {
+    "not_supplied_unknown_source": 176
+   },
+   "mismatches": {},
+   "runtime_kind": {
+    "masked": 147,
+    "accept": 10,
+    "correct": 15,
+    "reject": 4
+   },
+   "targets_per_row": {
+    "1": 161,
+    "2": 11,
+    "3": 4
+   },
+   "reactions": {
+    "action": 16
+   },
+   "a_candidate_target_refs_dropped": 255
+  },
+  "assess.relation": {
+   "rows": 29,
+   "families": 29,
+   "roundtrip_ok": 29,
+   "coverage": {
+    "complete": 29
+   },
+   "terminal_supervised": 29,
+   "field_parts": {
+    "keyword:supervised": 29,
+    "rel.pair:supervised": 29,
+    "rel.relation:supervised": 29,
+    "syntax:supervised": 29
+   },
+   "situation_basis": {
+    "not_supplied_unknown_source": 29
+   },
+   "mismatches": {},
+   "relation": {
+    "local_exception": 2,
+    "same_or_refine": 23,
+    "correction": 2,
+    "coexist": 1,
+    "temporal_change": 1
+   },
+   "revise_r2": {
+    "local_exception->local_exception": 2,
+    "same_or_refine->same_or_refine": 23,
+    "correction->correction": 2,
+    "coexist->coexist": 1,
+    "temporal_change->temporal_change": 1
+   }
+  },
+  "assess.state": {
+   "rows": 66,
+   "families": 60,
+   "roundtrip_ok": 66,
+   "coverage": {
+    "partial": 66
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "claim.assertion:supervised": 73,
+    "claim.cite:supervised": 73,
+    "claim.kind:supervised": 73,
+    "claim.scope:masked": 53,
+    "claim.scope:supervised": 20,
+    "claim.topic:masked": 73,
+    "claim.validity:masked": 73,
+    "claim.value:supervised": 73,
+    "claim.who:masked": 16,
+    "claim.who:supervised": 57,
+    "constraint.cite:supervised": 23,
+    "constraint.text:supervised": 23,
+    "goal.text:supervised": 38,
+    "keyword:supervised": 194,
+    "sep:supervised": 128,
+    "syntax:supervised": 534,
+    "unknown.text:supervised": 60
+   },
+   "situation_basis": {
+    "not_supplied_unknown_source": 66
+   },
+   "mismatches": {},
+   "lines": {
+    "keyword": 66
+   },
+   "claims": 73,
+   "claim_kind": {
+    "preference": 10,
+    "goal": 5,
+    "interaction": 5,
+    "situation": 20,
+    "appraisal": 6,
+    "event": 14,
+    "fact": 11,
+    "feeling": 2
+   },
+   "claim_assertion": {
+    "explicit": 41,
+    "report": 32
+   }
+  },
+  "policy.judge": {
+   "rows": 66,
+   "families": 60,
+   "roundtrip_ok": 66,
+   "coverage": {
+    "partial": 66
+   },
+   "terminal_supervised": 0,
+   "field_parts": {
+    "dep.ref:supervised": 311,
+    "dep.relation:supervised": 311,
+    "dep.status:masked": 9,
+    "dep.status:supervised": 302,
+    "fits.label:supervised": 231,
+    "fits.reason:supervised": 231,
+    "keyword.fits:masked": 231,
+    "keyword:supervised": 311,
+    "sep:supervised": 476,
+    "syntax:supervised": 1395
+   },
+   "situation_basis": {
+    "not_supplied_unknown_source": 66
+   },
+   "mismatches": {},
+   "plans": 231,
+   "fits": {
+    "yes": 107,
+    "conditional": 55,
+    "no": 69
+   },
+   "deps": {
+    "shapes/n/a": 131,
+    "supports/n/a": 52,
+    "unknown/n/a": 56,
+    "limits/violated": 61,
+    "irrelevant/n/a": 2,
+    "limits/masked": 9
+   },
+   "prerequisite_annotations": 0,
+   "dropped": {},
+   "gate_mode": {
+    "direct": 63,
+    "none": 3
+   },
+   "gate_h1_refusals": 17,
+   "gate_refused": 69,
+   "y0_plans": 69,
+   "hard_notes": 23
+  }
+ },
+ "feedback_labels": {
+  "distinct": 111,
+  "mapped": 29,
+  "masked": 147
+ },
+ "status": "COMPILED",
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/manifest.json",
+   "sha256": "5c000027a1916721c261e9d7ccf6a19a571bdcd528fecdcfd8c60b5d915486ce",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/fit.private.jsonl",
+   "sha256": "a3cf4f59e96cbf7d59f9262f7d737018c98a073081395e8b43f1d9527c79034b",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 813
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/concrete_fit.private.jsonl",
+   "sha256": "80a2ced71d7528f2de8416830449c2e0cf0e4135de9282edaaef32a9b9f483c5",
+   "audience": "B_training",
+   "purpose": "concrete",
+   "rows": 66
+  }
+ ],
+ "written": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/v12int/role_tasks_v02r2_r1/role_tasks.private.jsonl",
+   "sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/v12int/role_tasks_v02r2_r1/roundtrip.private.jsonl",
+   "sha256": "1bc25a285d876581bbd2e2b4e1b1503989042ccd71faed7be924861dd82b7ee5"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/v12int/role_tasks_v02r2_r1/feedback_label_map.private.json",
+   "sha256": "03b6a15ef67d4dd1f05d843c1e9afc8e78e6b75aec765ff8091a3ab73cd91577"
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "not_evidence": "round trip = format/consumer alignment only; never semantic capability",
+ "utc": "2026-12-11T07:16:52Z",
+ "native": {
+  "model": "Qwen35",
+  "model_dir_sha": [
+   "chat_template.jinja",
+   "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+  ],
+  "turn_end_id": 248046,
+  "turn_end_in_eos": true,
+  "cap": 12000,
+  "chat_template": "apply_chat_template(add_generation_prompt=True, enable_thinking=False) == runtime NativeTokenizer.chat_ids",
+  "tasks": {
+   "assess.feedback": {
+    "rows": 176,
+    "prompt_tokens": {
+     "p50": 857,
+     "max": 2628,
+     "total": 156377
+    },
+    "body_tokens": {
+     "p50": 12,
+     "max": 33,
+     "total": 2272
+    },
+    "supervised_tokens": {
+     "p50": 10,
+     "max": 29,
+     "total": 1933
+    },
+    "straddled_tokens": 163,
+    "supervised_by_field": {
+     "feedback.kind": 32,
+     "feedback.reaction": 195,
+     "feedback.target": 517,
+     "keyword": 780,
+     "sep": 19,
+     "syntax": 390
+    },
+    "masked_by_field": {
+     "feedback.kind": 163,
+     "terminal": 176
+    }
+   },
+   "assess.relation": {
+    "rows": 29,
+    "prompt_tokens": {
+     "p50": 710,
+     "max": 3693,
+     "total": 38938
+    },
+    "body_tokens": {
+     "p50": 13,
+     "max": 13,
+     "total": 363
+    },
+    "supervised_tokens": {
+     "p50": 13,
+     "max": 13,
+     "total": 363
+    },
+    "straddled_tokens": 0,
+    "supervised_by_field": {
+     "keyword": 58,
+     "rel.pair": 145,
+     "rel.relation": 102,
+     "syntax": 29,
+     "terminal": 29
+    },
+    "masked_by_field": {}
+   },
+   "assess.state": {
+    "rows": 66,
+    "prompt_tokens": {
+     "p50": 1036,
+     "max": 4003,
+     "total": 89271
+    },
+    "body_tokens": {
+     "p50": 57,
+     "max": 102,
+     "total": 3785
+    },
+    "supervised_tokens": {
+     "p50": 54,
+     "max": 92,
+     "total": 3504
+    },
+    "straddled_tokens": 215,
+    "supervised_by_field": {
+     "claim.assertion": 73,
+     "claim.cite": 120,
+     "claim.kind": 73,
+     "claim.scope": 20,
+     "claim.value": 770,
+     "claim.who": 57,
+     "constraint.cite": 32,
+     "constraint.text": 268,
+     "goal.text": 365,
+     "keyword": 449,
+     "sep": 128,
+     "syntax": 534,
+     "unknown.text": 615
+    },
+    "masked_by_field": {
+     "claim.scope": 53,
+     "claim.topic": 73,
+     "claim.validity": 73,
+     "claim.who": 16,
+     "terminal": 66
+    }
+   },
+   "policy.judge": {
+    "rows": 66,
+    "prompt_tokens": {
+     "p50": 1050,
+     "max": 3964,
+     "total": 87252
+    },
+    "body_tokens": {
+     "p50": 121,
+     "max": 246,
+     "total": 8637
+    },
+    "supervised_tokens": {
+     "p50": 114,
+     "max": 230,
+     "total": 8100
+    },
+    "straddled_tokens": 9,
+    "supervised_by_field": {
+     "dep.ref": 622,
+     "dep.relation": 311,
+     "dep.status": 543,
+     "fits.label": 231,
+     "fits.reason": 2816,
+     "keyword": 622,
+     "sep": 476,
+     "syntax": 2479
+    },
+    "masked_by_field": {
+     "dep.status": 9,
+     "keyword.fits": 462,
+     "terminal": 66
+    }
+   }
+  },
+  "failures": {}
+ }
+}

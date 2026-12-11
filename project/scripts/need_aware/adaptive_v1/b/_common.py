@@ -93,7 +93,13 @@ def contexts(tasks, runtime_root, lib, count, cfg, *, retrieval='bm25', encoder=
             vectors, _ = cache.get_or_build(store, store.units, encoder)
         pool = EV.EvidencePool(store, count, budget=cfg.memory_budget, vectors=vectors,
                                encoder=encoder if retrieval == 'dense' else None, meta=meta)
+        # host identity of the visible turns (F01/F02): the verified visible tail records carry their real source id
+        # and native order; without that verification the turns stay unidentified (order unknown, never invented)
+        rec_of = {r.source_id: r for r in records}
+        recent_ids = ([dict(source_id=i, order=rec_of[i].order) for i in meta['visible_ids']]
+                      if meta.get('visible_ids') and all(i in rec_of for i in meta['visible_ids']) else None)
         out[t.task_id] = AG.Context(task_id=t.task_id, owner_id=t.owner_id, query=t.user_query, recent=t.recent(),
+                                    recent_ids=recent_ids, max_pre_calls=t.budget.get('max_pre_calls', 2),
                                     situation=store.situation, count_tokens=count, store=store, pool=pool, meta=meta,
                                     library=lib, scope=t.scope, available_skill_ids=t.catalog.get('skill_ids'),
                                     max_level=t.max_level, observation_sha=t.observation_sha,

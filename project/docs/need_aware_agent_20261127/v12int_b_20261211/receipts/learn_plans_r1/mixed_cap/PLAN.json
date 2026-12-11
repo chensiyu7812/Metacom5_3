@@ -1,0 +1,132 @@
+{
+ "accounting": {
+  "method": "C-cap",
+  "rows": 350,
+  "steps_per_epoch": [
+   25,
+   24
+  ],
+  "tasks": {
+   "assess.feedback": {
+    "effective_label_units": {},
+    "families": 68,
+    "objective_share": 0.2,
+    "rows": 132,
+    "rows_per_family_max": 8,
+    "rows_per_family_mean": 1.94,
+    "steps_present_epoch0": 24,
+    "supervised_tokens": 1410,
+    "token_groups": {
+     "decision": 1116,
+     "form": 294
+    },
+    "token_share": 0.0618
+   },
+   "assess.relation": {
+    "effective_label_units": {},
+    "families": 23,
+    "objective_share": 0.2,
+    "rows": 23,
+    "rows_per_family_max": 1,
+    "rows_per_family_mean": 1.0,
+    "steps_present_epoch0": 17,
+    "supervised_tokens": 287,
+    "token_groups": {
+     "decision": 241,
+     "form": 46
+    },
+    "token_share": 0.0126
+   },
+   "assess.state": {
+    "effective_label_units": {},
+    "families": 48,
+    "objective_share": 0.2,
+    "rows": 54,
+    "rows_per_family_max": 3,
+    "rows_per_family_mean": 1.12,
+    "steps_present_epoch0": 22,
+    "supervised_tokens": 2774,
+    "token_groups": {
+     "content": 1587,
+     "decision": 658,
+     "form": 529
+    },
+    "token_share": 0.1216
+   },
+   "policy.judge": {
+    "effective_label_units": {},
+    "families": 48,
+    "objective_share": 0.2,
+    "rows": 54,
+    "rows_per_family_max": 3,
+    "rows_per_family_mean": 1.12,
+    "steps_present_epoch0": 22,
+    "supervised_tokens": 6517,
+    "token_groups": {
+     "content": 2279,
+     "decision": 1863,
+     "form": 2375
+    },
+    "token_share": 0.2857
+   },
+   "reply": {
+    "effective_label_units": {},
+    "families": 22,
+    "objective_share": 0.2,
+    "rows": 87,
+    "rows_per_family_max": 10,
+    "rows_per_family_mean": 3.95,
+    "steps_present_epoch0": 17,
+    "supervised_tokens": 11823,
+    "token_groups": {},
+    "token_share": 0.5183
+   }
+  }
+ },
+ "base_g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+ "budget": {
+  "basis": "smoke-1 1,483.9 tok/s fwd+bwd + load/save; x1.5 + 300 s",
+  "expected_s": 628,
+  "grad_tokens": 753434,
+  "proposed_cap_s": 1300
+ },
+ "code_head": "3386017b025d455aac9a778cf00d0a47b416d796",
+ "fit_rows": 263,
+ "gpu_seconds": 0,
+ "heldout_by_task": {
+  "assess.feedback": 44,
+  "assess.relation": 6,
+  "assess.state": 12,
+  "policy.judge": 12
+ },
+ "heldout_families": 27,
+ "heldout_frac": 0.2,
+ "heldout_rows": 74,
+ "lambdas": {
+  "assess.feedback": 1.0,
+  "assess.relation": 1.0,
+  "assess.state": 1.0,
+  "policy.judge": 1.0,
+  "reply": 1.0
+ },
+ "method": "C-cap",
+ "mixed_replay": {
+  "families": 22,
+  "fit_sha256": "5dbdfe132b97755a47c33f1d64d32eb6fc6755058c67f264dc6634150ddb72fc",
+  "rows": 87,
+  "supervised_tokens": 11823
+ },
+ "model_calls": 0,
+ "order_sha256": "eb88ed1adaf5ab84c3d3d2eeaaf6e41d9a1c70342e1c7ca5a836ce2326f2ebc7",
+ "rows_sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+ "shared_config_sha256": "18fc3858d5511871077f756d8fb62727aca220bceab1aec2b2b8426dc6c29d97",
+ "split_seed": 20261211,
+ "split_sha256": "60517fa5d1c7523f93bda15a106784cf97ed635e36d2786e7be9515c74837585",
+ "status": "PLAN_ONLY_NOT_RUN",
+ "steps_per_epoch": [
+  25,
+  24
+ ],
+ "total_steps": 49,
+ "version": "nac-capability-objective-v1"
+}

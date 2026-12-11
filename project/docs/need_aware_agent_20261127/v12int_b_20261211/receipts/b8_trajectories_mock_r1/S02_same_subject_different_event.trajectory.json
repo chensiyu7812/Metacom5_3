@@ -1,0 +1,245 @@
+{
+ "scenario": "S02_same_subject_different_event",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "My dog had surgery last spring.",
+   "reply": "I hope the recovery went well.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "e3ed679dbc6d2d0a3b19de5fe7cec1ebbbf40773d849073aa6b86cf674ee0385"
+    ],
+    [
+     "policy",
+     "policy",
+     "5b1867c54d504b63444b7045c76a05f2df114fc0c5b853e220a103fc1e6df3b6"
+    ],
+    [
+     "final",
+     "generator",
+     "cb5d931fd8044b7c91ffbdfe491b93b34634759bfa50e475ce1270d0960282cb"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "7a6072566568ebde51b3ec641137fe3550a0be551ea3810d022045c6836b8a38",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: share news\n- True in the past, not necessarily now: event: dog surgery: surgery last spring\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nMy dog had surgery last spring.",
+   "generator_input_sha256": "cb5d931fd8044b7c91ffbdfe491b93b34634759bfa50e475ce1270d0960282cb",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "fc6bd1052a4f057bdfc4e315cf5f8a57b229df5d5feb9e6e5bd06061f591bcc0",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "event: dog surgery",
+     "value": "surgery last spring",
+     "validity": "historical",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 451
+   }
+  },
+  {
+   "turn": 1,
+   "query": "My dog needs another surgery next week, a different problem.",
+   "reply": "That is a lot for both of you.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "f0401ba12ad06b7201487a383776806d590d8906f29c06a3bb8e9de030900441"
+    ],
+    [
+     "policy",
+     "policy",
+     "92bd55797882db181743a3fe437e326e87b7c066ab91c69cfe10c91f7822028b"
+    ],
+    [
+     "final",
+     "generator",
+     "dab5c90e20a1d8cb93f02f65de1044e29b413ca874cc0feef21d058b2d34fb75"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "0221d0dba5d7e56c44fd47b75a38494353116efdfcdbed575ef383fc453d276e",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nMy dog had surgery last spring.\nI hope the recovery went well.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: worry about dog\n- The user stated: event: dog surgery: another surgery next week\n- True in the past, not necessarily now: event: dog surgery: surgery last spring [R1]\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nMy dog needs another surgery next week, a different problem.",
+   "generator_input_sha256": "dab5c90e20a1d8cb93f02f65de1044e29b413ca874cc0feef21d058b2d34fb75",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "48d36a7390a907148826436f7f8e463aac933b3cbe01a62978eb1db4fcb7dfe2",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "event: dog surgery",
+     "value": "surgery last spring",
+     "validity": "historical",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "event: dog surgery",
+     "value": "another surgery next week",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 500
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "earlier event kept (not overwritten)",
+   "ok": true
+  },
+  {
+   "check": "new event active",
+   "ok": true
+  },
+  {
+   "check": "no destructive op",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}
