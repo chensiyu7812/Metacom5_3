@@ -29,7 +29,8 @@ from ..data.contracts import digest
 from . import contracts as C
 from . import state as S
 
-ASSESS3_VERSION = 'nac-assessment-a3'
+ASSESS3_VERSION = 'nac-assessment-a3.1'   # a3.1 (5.3): a CONSTRAINT line enters the hard 'must respect' notes only
+                                          # when bound to the current user's own words; else dropped + reason
 RELATE_VERSION = 'nac-relate-v1'
 SECTIONS = ('GOAL', 'NEED', 'CLAIM', 'CONSTRAINT', 'AFFECT', 'READINESS', 'UNKNOWN', 'FEEDBACK')
 KINDS3 = ('goal', 'situation', 'fact', 'event', 'plan', 'tried', 'result', 'constraint', 'preference', 'feeling',
@@ -317,6 +318,10 @@ def parse(text, obs, *, finish_reason='eos', model_id='unknown'):
             u, _, st = bind(lab, q, by_label, obs.query) if lab else (None, None, 'no_citation')
             if u is None:
                 dropped.append(('constraint', st)); continue
+            if u != 'NOW' and not getattr(u, 'is_current_user', False):
+                # a limit quoted from a supporter / third-party record is not the user's constraint: never promoted
+                # to a hard 'must respect' note (5.3); kept in the receipt, not silently lost
+                dropped.append(('constraint', 'not_user_words')); continue
             fast['constraints'].append(_ws(parts[0])[:200])
         elif kind == 'FEEDBACK':
             feedback.append(_feedback(parts, by_label, obs, issues))

@@ -123,11 +123,33 @@ def test_relation_row_is_complete_and_reaches_revision():
     assert row['coverage'] == 'complete' and row['terminal_supervised'] is True and masked(row) == []
     assert 'Pairs to judge: C1-S1' in row['messages'][1]['content']
     rt = RT.roundtrip(row, obs)
-    assert rt['ok'] and rt['consumer']['log'][0]['op'] == 'temporal_change'
+    # v2 (4.2): A gave no subject -> both endpoints 'unknown' -> the host never assumes the same subject (G12)
+    assert row['claims']['old'][0]['subject'] == 'unknown' and row['claims']['old'][0]['scope'] == 'unknown'
+    assert row['claims']['old'][0]['attribute'] == 'unspecified'
+    assert rt['ok'] and rt['consumer']['log'][0]['op'] == 'unresolved' and rt['consumer']['log'][0]['guard'].startswith('G12')
+    r2 = fit_row('X1_relation', dict(old_proposition='Budget under $800.', new_proposition='Budget is now $1000.',
+                                     subject='current user', kind='constraint', prior_observed=True),
+                 dict(label='temporal_change', old_evidence_refs=['E0'], new_evidence_refs=['E2'], time_basis='now'))
+    row2, (_, obs2) = RT.compile_relation(r2)
+    assert row2['claims']['old'][0]['subject'] == 'user' and row2['claims']['old'][0]['attribute'] == 'constraint: unspecified'
+    assert RT.roundtrip(row2, obs2)['consumer']['log'][0]['op'] == 'temporal_change'
 
 
-def test_relation_label_map_is_A_own_map():
-    assert RT.RELATION_A2R['addition'] == 'same_or_refine' and RT.RELATION_A2R['withdrawal'] == 'retract'
+def test_plain_addition_is_never_supervised_as_refinement():
+    # v1 mapped A 'addition' -> same_or_refine (asserts the SAME proposition refined): false supervision (4.1)
+    assert 'addition' not in RT.RELATION_A2R and RT.RELATION_A2R['addition_refinement'] == 'same_or_refine'
+    assert RT.RELATION_A2R['addition_independent'] == 'unrelated'
+    r = fit_row('X1_relation', dict(old_proposition='Likes hiking.', new_proposition='Also plays the cello.'),
+                dict(label='addition', old_evidence_refs=['E0'], new_evidence_refs=['E2']))
+    row, (_, obs) = RT.compile_relation(r)
+    assert row['coverage'] == 'none' and row['terminal_supervised'] is False
+    assert not any(sp['supervised'] for sp in row['spans'])
+    assert row['expect']['relation'] is None and row['expect']['host_outcome'] == 'non_destructive'
+    assert RT.roundtrip(row, obs)['ok']
+
+
+def test_relation_label_map_refuses_unknown_labels():
+    assert RT.RELATION_A2R['withdrawal'] == 'retract'
     r = fit_row('X1_relation', dict(old_proposition='a', new_proposition='b'), dict(label='mystery', old_evidence_refs=['E0'],
                                                                                     new_evidence_refs=['E2']))
     with pytest.raises(RT.Refused):
@@ -154,17 +176,27 @@ def cf_case():
 def test_policy_judge_row_targets_dep_fits_and_gate_refuses_violation():
     row, (_, obs) = RT.compile_policy(cf_case())
     lines = row['target'].splitlines()
-    assert lines == ['DEP P1: S1 | limits | satisfied', 'DEP P1: S2 | supports | n/a', 'FITS P1: yes | Fits.',
+    # v2 (4.3): y=1 no longer yields 'satisfied' -- P1's limit status is masked filler ('unknown'), not a C label
+    assert lines == ['DEP P1: S1 | limits | unknown', 'DEP P1: S2 | supports | n/a', 'FITS P1: yes | Fits.',
                      'DEP P2: S1 | limits | violated', 'FITS P2: no | Over budget.',
                      'DEP P3: S2 | unknown | n/a', 'FITS P3: conditional | Stock unknown.']
     assert row['expect']['hard'] == ['S1']                                   # the user's constraint note
     assert 'Choose a laptop for coding.' in row['messages'][1]['content']
     assert row['messages'][1]['content'].count('Choose a laptop for coding.') == 1    # unused twin endpoint not shown
     assert 'Candidate plans:\nP1: assistant | Compare the T14 within $800.' in row['messages'][1]['content']
-    assert [t for t, f in masked(row)] == ['FITS', 'FITS', 'FITS']           # "no more DEP lines" is not annotated
+    assert [t for t, f in masked(row)] == ['unknown', 'FITS', 'FITS', 'FITS']   # P1 status + "no more DEP lines"
+    assert row['source']['status_basis'] == {'not_annotated_masked': 1, 'not_conditional': 2, 'a_violated_pids': 1}
     rt = RT.roundtrip(row, obs)
     assert rt['ok'], rt['mismatches']
     assert rt['consumer']['h1'] == ['P2'] and rt['consumer']['plan_id'] == 'P1'
+
+
+def test_policy_status_uses_independent_prerequisite_satisfaction_only():
+    c = cf_case()
+    c['actions'][0]['prerequisites'] = [dict(pid='p-c', satisfaction='met')]     # A's own C annotation
+    row, _ = RT.compile_policy(c)
+    assert row['target'].splitlines()[0] == 'DEP P1: S1 | limits | satisfied'
+    assert row['source']['status_basis']['a_prerequisite_satisfaction'] == 1
 
 
 def test_policy_status_masked_when_not_derivable():

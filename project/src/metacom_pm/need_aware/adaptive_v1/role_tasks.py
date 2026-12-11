@@ -38,8 +38,19 @@ from . import policy as PO
 from . import revision as REV
 from . import slowstate as SS
 
-ROLE_TASK_VERSION = 'nac-role-task-v1'
-CONTRACT_VERSION = 'nac-role-task-contract-v1'
+ROLE_TASK_VERSION = 'nac-role-task-v2'
+CONTRACT_VERSION = 'nac-role-task-contract-v2'
+# v2 (researcher 12-11 §4; v1 digest 7d1d904d stays frozen, never edited):
+#   4.1 A 'addition' no longer maps to same_or_refine (that asserts the SAME proposition refined); a plain 'addition'
+#       carries NO relation supervision (masked) and is scored by host outcome only; A addition subtypes map exactly.
+#   4.2 relation claims no longer default subject=user / attribute 'statement' / scope=session: unknown stays unknown.
+#   4.3 C 'satisfied' is never derived from y=1; C comes only from A's independent annotation, else masked.
+#   4.4 A situation, native order and closed feedback kind are consumed when supplied; open feedback semantics kept.
+SITUATION_A2R = dict(same_agent=I.SAME_AGENT, imported_human=I.IMPORTED_HUMAN, imported_human_supporter=I.IMPORTED_HUMAN,
+                     unknown=I.UNKNOWN_SOURCE, unknown_supporter=I.UNKNOWN_SOURCE, external=I.EXTERNAL_CASE,
+                     external_case=I.EXTERNAL_CASE)
+FEEDBACK_KINDS_CLOSED = ('accept', 'reject', 'correct', 'update', 'report_result', 'unknown')
+STATUS_A2R = dict(met='satisfied', satisfied='satisfied', not_met='violated', violated='violated', unknown='unknown')
 STATE_SECTIONS = ('GOAL', 'CLAIM', 'CONSTRAINT', 'UNKNOWN')
 FEEDBACK_SECTIONS = ('FEEDBACK',)
 
@@ -52,9 +63,13 @@ PERSON_WORDS = frozenset('wife husband partner friend brother sister mother fath
                          'supervisor boss manager girlfriend boyfriend son daughter child children teacher colleague '
                          'roommate coworker doctor therapist'.split())
 # A's own fine->coarse map (state_action_v02.py @ 9ca0dde7, line 189), kept verbatim.
-RELATION_A2R = dict(same_meaning='same_or_refine', addition='same_or_refine', explicit_correction='correction',
+RELATION_A2R = dict(same_meaning='same_or_refine', explicit_correction='correction',
                     temporal_change='temporal_change', local_exception='local_exception', coexistence='coexist',
-                    withdrawal='retract', unresolved='unresolved', unrelated='unrelated')
+                    withdrawal='retract', unresolved='unresolved', unrelated='unrelated',
+                    # v2 (4.1): addition subtypes A may supply; a plain 'addition' is NOT here (no relation supervision)
+                    addition_independent='unrelated', addition_refinement='same_or_refine',
+                    addition_coexisting='coexist', addition_undetermined='unresolved')
+UNSUPERVISED_RELATIONS = ('addition',)       # kept as rows; relation masked; scored by host outcome (non-destructive)
 # A's feedback labels are open-vocabulary; a label maps only when ALL of it is one runtime kind. First match wins.
 FEEDBACK_RULES = (
     ('correct', re.compile(r'^(corrected|correction)_|_correction$')),
@@ -117,6 +132,18 @@ def field_counts(spans):
 
 
 # ------------------------------------------------------------------ evidence -> host observation
+def situation_of(*sources):
+    """A-supplied source situation (case or row level) -> runtime constant, else UNKNOWN_SOURCE (never same-agent
+    by default). -> (situation, supplied: bool)."""
+    for src in sources:
+        v = (src or {}).get('situation') or (src or {}).get('source_situation')
+        if isinstance(v, str) and v.strip().lower() in SITUATION_A2R:
+            return SITUATION_A2R[v.strip().lower()], True
+        if v in SITUATION_A2R.values():
+            return v, True
+    return I.UNKNOWN_SOURCE, False
+
+
 def context(row_id, case_id, evidence, situation, *, sections=A3.SECTIONS):
     """A evidence (visible prefix, oldest first; last item = the current user request) -> (ctx, obs, eid -> label,
     eid -> unit_id). The observation is built by the runtime's own observe()."""
@@ -127,7 +154,8 @@ def context(row_id, case_id, evidence, situation, *, sections=A3.SECTIONS):
         if e.get('role') not in ('user', 'assistant'):
             raise Refused('evidence role %r' % e.get('role'))
         recent.append(dict(role=e['role'], content=e['text']))
-        ids.append(dict(source_id=f"{case_id}:{e['evidence_id']}", order=i))
+        # native order: A's own message position when supplied (int), else the position in the visible prefix
+        ids.append(dict(source_id=f"{case_id}:{e['evidence_id']}", order=e['order'] if type(e.get('order')) is int else i))
     ctx = AG.Context(task_id=row_id, owner_id=f'a-case:{case_id}', query=evidence[-1]['text'], recent=recent,
                      situation=situation, count_tokens=lambda s: len(str(s).split()), dialogue_situation=situation,
                      recent_ids=ids)
@@ -186,8 +214,9 @@ def _row(task_key, row_id, family_id, source, messages, target, *, coverage, sit
 
 
 # ------------------------------------------------------------------ assess.state  (A: X1_state)
-def compile_state(fit_row, *, situation=I.UNKNOWN_SOURCE):
+def compile_state(fit_row, *, situation=None):
     u = json.loads(fit_row['messages'][-1]['content'])
+    situation, sit_supplied = (situation, True) if situation else situation_of(u, fit_row.get('origin'))
     ch = json.loads(fit_row['chosen'])
     case_id = fit_row['origin']['case_id']
     ev = u['evidence']
@@ -249,20 +278,21 @@ def compile_state(fit_row, *, situation=I.UNKNOWN_SOURCE):
     if first:
         raise Refused('no annotated state line')
     msgs = A3.messages(obs, None)
-    src = _source(fit_row, 'X1_state')
+    src = _source(fit_row, 'X1_state', sit_supplied)
     return _row('assess.state', 'rt:' + fit_row['fit_id'], fit_row['family_id'], src, msgs, tgt, coverage='partial',
                 situation=situation, obs=obs, labels=dict(evidence=label), expect=expect), (ctx, obs)
 
 
-def _source(fit_row, task):
+def _source(fit_row, task, situation_supplied=False):
     return dict(a_fit_id=fit_row['fit_id'], a_task=task, case_id=fit_row['origin'].get('case_id'),
                 variant_kind=fit_row['origin'].get('variant_kind'), a_origin_type=fit_row['origin'].get('origin_type'),
-                situation_supplied=False)
+                situation_supplied=situation_supplied)
 
 
 # ------------------------------------------------------------------ assess.feedback  (A: X1_feedback)
-def compile_feedback(fit_row, *, situation=I.UNKNOWN_SOURCE):
+def compile_feedback(fit_row, *, situation=None):
     u = json.loads(fit_row['messages'][-1]['content'])
+    situation, sit_supplied = (situation, True) if situation else situation_of(u, fit_row.get('origin'))
     ch = json.loads(fit_row['chosen'])
     ev = u['evidence']
     case_id = fit_row['origin']['case_id']
@@ -270,7 +300,10 @@ def compile_feedback(fit_row, *, situation=I.UNKNOWN_SOURCE):
         raise Refused('the reaction is not the current request')
     ctx, obs, label, unit = context(fit_row['fit_id'], case_id, ev, situation, sections=FEEDBACK_SECTIONS)
     roles = _roles(ev)
-    kind = feedback_kind(ch.get('label'))
+    closed = ch.get('kind') if ch.get('kind') in FEEDBACK_KINDS_CLOSED else None
+    kind, kind_basis = (closed, 'a_closed_kind') if closed else (feedback_kind(ch.get('label')), 'b_whole_label_rule')
+    if kind is None:
+        kind_basis = 'masked_open_label'
     targets = ch.get('target_refs') or []
     if not targets:
         raise Refused('feedback without a target')
@@ -283,50 +316,76 @@ def compile_feedback(fit_row, *, situation=I.UNKNOWN_SOURCE):
         tgt.add('FEEDBACK: ', 'keyword').add(kind or 'unknown', 'feedback.kind', kind is not None).add(' | ')
         tgt.add(label[t], 'feedback.target').add(' | ').add('NOW', 'feedback.reaction')
         expect.append(dict(kind=kind, unit=unit[t]))
-    src = dict(_source(fit_row, 'X1_feedback'), a_label=ch.get('label'), runtime_kind=kind,
+    # open semantics are KEPT (not trained into the closed kind): label, interpretation, causal / time fields
+    src = dict(_source(fit_row, 'X1_feedback', sit_supplied), a_label=ch.get('label'), runtime_kind=kind,
+               kind_basis=kind_basis, a_open=dict(label=ch.get('label'), interpretation=ch.get('interpretation'),
+                                                  causal_effect_observed=ch.get('causal_effect_observed'),
+                                                  time_scope=ch.get('time_scope')),
                a_candidate_target_refs_dropped=len(u['query'].get('candidate_target_refs') or []))
     return _row('assess.feedback', 'rt:' + fit_row['fit_id'], fit_row['family_id'], src, A3.messages(obs, None), tgt,
                 coverage='partial', situation=situation, obs=obs, labels=dict(evidence=label),
-                expect=dict(feedback=expect)), (ctx, obs)
+                expect=dict(feedback=expect, open_label=ch.get('label'), interpretation=ch.get('interpretation'))), (ctx, obs)
 
 
 # ------------------------------------------------------------------ assess.relation  (A: X1_relation)
-def _claim(cid, value, refs, roles, last, unit, order_of, *, kind='statement'):
+def _claim(cid, value, refs, roles, last, unit, order_of, *, subject=None, kind=None, scope=None, epistemic=None):
+    """A relation endpoint as a host claim. v2 (4.2): subject / kind / scope come from A when supplied, else they
+    stay unknown ('unknown' subject never counts as the same subject: revision G12); assertion kind = A's epistemic
+    when supplied, else host-derived from the citation roles (recorded as such); order = native evidence order."""
     now = last in refs
     src = [unit[r] for r in refs if r != last and r in unit]
     users = [r for r in refs if roles.get(r) == 'user']
-    ak = 'explicit' if now else 'report' if users else 'inferred'
+    ak = {'explicit': 'explicit', 'report': 'report', 'inferred': 'inferred', 'unknown': 'unknown'}.get(epistemic)
+    basis = 'a_epistemic' if ak else 'host_from_citation_roles'
+    ak = ak or ('explicit' if now else 'report' if users else 'inferred')
     order = None if now or not src else max(order_of[r] for r in refs if r != last and r in order_of)
-    c = dict(claim_id=cid, subject='user', attribute=f'{kind}: statement', value=_clean(value, 200), assertion_kind=ak,
-             source_ids=[] if now else src, report_order=order, scope='session', validity='active',
+    who = _who(subject)[0] if subject and _who(subject)[1] else 'unknown'
+    rk = KIND_A2R.get(kind or '')
+    c = dict(claim_id=cid, subject=who, attribute=f'{rk}: unspecified' if rk else 'unspecified', value=_clean(value, 200),
+             assertion_kind=ak, source_ids=[] if now else src, report_order=order,
+             scope=SCOPE_A2R.get(_ws(scope or '')) or 'unknown', validity='active',
              relations=[dict(kind='current_request')] if now else [], order_basis='native',
              source_role='current_user' if (now or users) else 'unknown_supporter')
-    return c
+    return c, dict(subject='a' if who != 'unknown' else 'unknown', kind='a' if rk else 'unknown',
+                   scope='a' if c['scope'] != 'unknown' else 'unknown', assertion=basis)
 
 
-def compile_relation(fit_row, *, situation=I.UNKNOWN_SOURCE):
+def compile_relation(fit_row, *, situation=None):
     u = json.loads(fit_row['messages'][-1]['content'])
     ch = json.loads(fit_row['chosen'])
     ev = u['evidence']
     case_id = fit_row['origin']['case_id']
+    situation, sit_supplied = (situation, True) if situation else situation_of(u, fit_row.get('origin'))
     rel = RELATION_A2R.get(ch.get('label'))
-    if rel is None:
+    if rel is None and ch.get('label') not in UNSUPERVISED_RELATIONS:
         raise Refused('relation label %r has no runtime relation' % ch.get('label'))
     ctx, obs, label, unit = context(fit_row['fit_id'], case_id, ev, situation)
     roles, last = _roles(ev), ev[-1]['evidence_id']
     order_of = {e['evidence_id']: i for i, e in enumerate(ev)}
     q = u['query']
-    old = _claim('s_old', q['old_proposition'], ch.get('old_evidence_refs') or [], roles, last, unit, order_of)
-    new = _claim('c_new', q['new_proposition'], ch.get('new_evidence_refs') or [], roles, last, unit, order_of)
+    old, old_basis = _claim('s_old', q['old_proposition'], ch.get('old_evidence_refs') or [], roles, last, unit, order_of,
+                            subject=q.get('old_subject') or q.get('subject'), kind=q.get('old_kind') or q.get('kind'),
+                            scope=q.get('old_scope'), epistemic=q.get('old_epistemic'))
+    new, new_basis = _claim('c_new', q['new_proposition'], ch.get('new_evidence_refs') or [], roles, last, unit, order_of,
+                            subject=q.get('new_subject') or q.get('subject'), kind=q.get('new_kind') or q.get('kind'),
+                            scope=q.get('new_scope'), epistemic=q.get('new_epistemic'))
     if old['source_ids'] == [] and not old['relations']:
         raise Refused('old proposition has no evidence')
     pairs = [(0, old['claim_id'])]
     msgs, labs = A3.relate_messages(obs, None, pairs, [new], [old], obs.all_refs)
-    tgt = Target().add('REL: ', 'keyword').add('C1 | S1', 'rel.pair').add(' | ').add(rel, 'rel.relation')
-    src = dict(_source(fit_row, 'X1_relation'), a_label=ch.get('label'), confidence='not_annotated_omitted')
-    return _row('assess.relation', 'rt:' + fit_row['fit_id'], fit_row['family_id'], src, msgs, tgt, coverage='complete',
+    sup = rel is not None
+    # a plain A 'addition' has no faithful runtime relation: parse-valid masked filler, no supervised token (4.1)
+    tgt = Target().add('REL: ', 'keyword', sup).add('C1 | S1', 'rel.pair', sup).add(' | ', 'syntax', sup)
+    tgt.add(rel or 'unresolved', 'rel.relation', sup)
+    src = dict(_source(fit_row, 'X1_relation', sit_supplied), a_label=ch.get('label'), confidence='not_annotated_omitted',
+               a_scope_text=ch.get('scope'), a_time_basis=ch.get('time_basis'),
+               claim_basis=dict(old=old_basis, new=new_basis))
+    return _row('assess.relation', 'rt:' + fit_row['fit_id'], fit_row['family_id'], src, msgs, tgt,
+                coverage='complete' if sup else 'none',
                 situation=situation, obs=obs, labels=dict(evidence=label),
-                expect=dict(relation=rel, pairs=[list(p) for p in pairs],
+                expect=dict(relation=rel, a_label=ch.get('label'),
+                            host_outcome='non_destructive' if ch.get('label') in UNSUPERVISED_RELATIONS else None,
+                            pairs=[list(p) for p in pairs],
                             rel_labels=dict(C={str(k): v for k, v in labs['C'].items()}, S=dict(labs['S']))),
                 extra=dict(claims=dict(old=[old], new=[new]))), (ctx, obs)
 
@@ -348,17 +407,20 @@ def _prop_claim(p, roles, last, unit, order_of):
 
 
 def _status(dep, action):
-    """C status of a limits dependency from A's annotation: violated iff A lists the proposition in violated_pids;
-    satisfied iff the plan is acceptable (y = 1: no limit of an acceptable plan is broken); otherwise not annotated."""
+    """C status of a needs/limits dependency from A's INDEPENDENT annotation only (v2, 4.3): violated iff A lists the
+    proposition in violated_pids; a per-prerequisite satisfaction A supplies ({pid, satisfaction}) is used as given;
+    y = 1 NEVER implies 'satisfied' (that would leak Y into C). -> (status, supervised, basis)."""
     if dep['pid'] in (action.get('violated_pids') or []):
-        return 'violated', True
-    if action.get('y') == 1:
-        return 'satisfied', True
-    return 'unknown', False
+        return 'violated', True, 'a_violated_pids'
+    for pr in action.get('prerequisites') or []:
+        if isinstance(pr, dict) and pr.get('pid') == dep['pid'] and pr.get('satisfaction') in STATUS_A2R:
+            return STATUS_A2R[pr['satisfaction']], True, 'a_prerequisite_satisfaction'
+    return 'unknown', False, 'not_annotated_masked'
 
 
-def compile_policy(cf, *, situation=I.UNKNOWN_SOURCE):
+def compile_policy(cf, *, situation=None):
     ev, case_id = cf['evidence'], cf['case_id']
+    situation, sit_supplied = (situation, True) if situation else situation_of(cf)
     row_id = 'rt:cf:' + case_id
     ctx, obs, label, unit = context(row_id, case_id, ev, situation)
     roles, last = _roles(ev), ev[-1]['evidence_id']
@@ -374,7 +436,7 @@ def compile_policy(cf, *, situation=I.UNKNOWN_SOURCE):
     if not cands:
         raise Refused('no candidate plan')
     msgs = PO.messages(PO.situation_note(situation), A3.recent_block(obs), notes_text, None, ctx.query, cands)
-    tgt, expect, dropped = Target(), {}, Counter()
+    tgt, expect, dropped, status_basis = Target(), {}, Counter(), Counter()
     by_aid = {}
     for d in cf['dependencies']:
         if d.get('annotation_status', 'annotated') == 'annotated':
@@ -390,7 +452,8 @@ def compile_policy(cf, *, situation=I.UNKNOWN_SOURCE):
             s = s_of.get(d['pid'])
             if s is None:
                 dropped['dep_note_not_shown'] += 1; continue
-            st, st_sup = _status(d, a) if rel in PO.CONDITIONAL_DEPS else ('n/a', True)
+            st, st_sup, basis = _status(d, a) if rel in PO.CONDITIONAL_DEPS else ('n/a', True, 'not_conditional')
+            status_basis[basis] += 1
             deps.append((int(s[1:]), s, rel, st, st_sup))
         deps.sort()
         exp_deps = []
@@ -420,8 +483,9 @@ def compile_policy(cf, *, situation=I.UNKNOWN_SOURCE):
                            violated=[s_of[v] for v in a.get('violated_pids') or [] if v in s_of])
     src = dict(a_task='concrete_fit', case_id=case_id, a_protocol=cf.get('protocol'), variant_kind=cf.get('variant_kind'),
                candidate_pool_exhaustive=cf.get('candidate_pool_exhaustive'),
-               unlabeled_is_irrelevant=cf.get('unlabeled_is_irrelevant'), situation_supplied=False,
-               prerequisite_annotations=sum(len(a.get('prerequisites') or []) for a in actions), dropped=dict(dropped))
+               unlabeled_is_irrelevant=cf.get('unlabeled_is_irrelevant'), situation_supplied=sit_supplied,
+               prerequisite_annotations=sum(len(a.get('prerequisites') or []) for a in actions), dropped=dict(dropped),
+               status_basis=dict(status_basis))
     return _row('policy.judge', row_id, cf['family_id'], src, msgs, tgt, coverage='partial', situation=situation, obs=obs,
                 labels=dict(evidence=label, notes=s_labels),
                 expect=dict(plans=expect, hard=sorted(hard)),
@@ -492,7 +556,7 @@ def roundtrip(row, obs):
         labs = dict(C={int(k): v for k, v in e['rel_labels']['C'].items()}, S=dict(e['rel_labels']['S']))
         js, rec = A3.parse_relate(row['target'], pairs, labs)
         out['parser'] = rec
-        if rec['issues'] or len(js) != 1 or js[0]['relation'] != e['relation']:
+        if rec['issues'] or len(js) != 1 or (e['relation'] is not None and js[0]['relation'] != e['relation']):
             mism.append('relation parse')
         old, new = row['claims']['old'], row['claims']['new']
         units = [u.unit_id for u in obs.recent]
@@ -606,22 +670,32 @@ ROLE_TASK_CONTRACT = {
         sections=list(FEEDBACK_SECTIONS), output='FEEDBACK: <kind> | R<n> | NOW (one line per target)',
         parser='assess3.parse -> receipt.feedback', consumer='slowstate.reaction_v13 (accept/reject/report_result); '
         'correct/update -> revision path', a_sources=['v0.2 X1_feedback', 'capability-fields-v2 feedback.attribution'],
-        a_fields_required=['label', 'target_refs', 'reaction_ref == current request', 'situation'],
+        a_fields_required=['kind (closed: accept|reject|correct|update|report_result|unknown)', 'label (open, kept)',
+                           'interpretation (open, kept)', 'target_refs', 'reaction_ref == current request', 'situation'],
         supervised=['feedback.target (the reply reacted to)', 'feedback.reaction (NOW)',
-                    'feedback.kind when the A label maps by FEEDBACK_RULES'],
-        masked=['feedback.kind for open-vocabulary labels with no single runtime kind', 'terminal'],
+                    'feedback.kind = A closed kind when supplied, else when the open label maps by FEEDBACK_RULES'],
+        masked=['feedback.kind when neither a closed kind nor a whole-label rule applies', 'terminal'],
+        kept_not_trained=['open label', 'interpretation', 'causal_effect_observed', 'time_scope (row source + expect)'],
         b_maps=dict(feedback_rules=[(k, rx.pattern) for k, rx in FEEDBACK_RULES], multi_target='one line per target'),
         prompt_differences=['A candidate_target_refs are not shown (the runtime does not give them)'],
         coverage='partial', evaluation='target attribution accuracy; kind accuracy on mapped labels'),
     'assess.relation': dict(
         role='assessment', request_kind='relate', builder='assess3.relate_messages(obs, None, pairs, new, old, refs)',
         output='REL: C1 | S1 | <relation>', parser='assess3.parse_relate (offered pairs only)',
-        consumer='revision.revise_r2 (guards G1-G11)', a_sources=['v0.2 X1_relation', 'capability-fields-v2 revision.relation'],
-        a_fields_required=['label', 'old_evidence_refs', 'new_evidence_refs', 'old/new proposition', 'time_basis'],
-        supervised=['rel.pair', 'rel.relation'], masked=[],
-        b_maps=dict(relation=RELATION_A2R, confidence='not annotated -> omitted (G10 inactive for these rows)'),
-        prompt_differences=['claim attribute shown as "statement: statement" (A gives no attribute)'],
-        coverage='complete', evaluation='relation accuracy; revise_r2 outcome (applied / guarded) vs A label'),
+        consumer='revision.revise_r2 (r2.1 guards G1-G12)', a_sources=['v0.2 X1_relation', 'case objects relations[]'],
+        a_fields_required=['label (plain addition only with a subtype: addition_independent|addition_refinement|'
+                           'addition_coexisting|addition_undetermined)', 'old_evidence_refs', 'new_evidence_refs',
+                           'old/new proposition', 'old/new subject', 'old/new kind', 'old/new scope', 'old/new epistemic',
+                           'time_basis'],
+        supervised=['rel.pair', 'rel.relation (labels with a faithful runtime relation)'],
+        masked=['every token of a plain addition row (no faithful runtime relation; scored by host outcome)'],
+        b_maps=dict(relation=RELATION_A2R, unsupervised=list(UNSUPERVISED_RELATIONS),
+                    endpoints='subject / kind / scope from A when supplied, else unknown / unspecified / unknown; '
+                              'assertion from A epistemic, else host-derived from citation roles (recorded)',
+                    confidence='not annotated -> omitted (G10 inactive for these rows)'),
+        prompt_differences=['endpoint attribute "unspecified" and subject "unknown" when A gives none (never invented)'],
+        coverage='complete (mapped label) | none (plain addition)',
+        evaluation='relation accuracy on mapped labels; host outcome (destructive vs non-destructive) for all rows'),
     'policy.judge': dict(
         role='policy', request_kind='policy', builder='policy.messages(situation_note, recent_block, state_notes, '
         'None, query, candidates)', output='DEP P<n>: S<m> | <relation> | <status> ... FITS P<n>: <fits> | <reason>',
@@ -630,11 +704,13 @@ ROLE_TASK_CONTRACT = {
                    'capability-fields-v2 plan.acceptability / plan.dependency'],
         a_fields_required=['actions[].actor/content/y/unknown_type/violated_pids/reason', 'dependencies[].relation',
                            'propositions[]', 'prerequisites (needs slot)', 'situation'],
-        supervised=['dep.ref', 'dep.relation', 'dep.status (violated / satisfied by rule)', 'fits.label', 'fits.reason'],
+        supervised=['dep.ref', 'dep.relation', 'dep.status (A violated_pids / A per-prerequisite satisfaction only)',
+                    'fits.label', 'fits.reason'],
         masked=['keyword.fits (only encodes "no more DEP lines")', 'dep.status when not derivable',
                 'fits.label when y is unknown without an unknown_type', 'CHOOSE (not annotated; not written)', 'terminal'],
         b_maps=dict(dep=DEP_A2R, fits='y=1 yes, y=0 no, unknown+unobserved_prerequisite conditional',
-                    status='violated iff pid in violated_pids; satisfied iff y=1; else masked'),
+                    status='violated iff pid in A violated_pids; A prerequisites[{pid, satisfaction}] as given; '
+                           'otherwise masked -- y=1 never implies satisfied (v2)'),
         gaps=['needs (prerequisite) has no A source: prerequisites[] is empty in every v0.2 action',
               'CHOOSE has no A source'],
         coverage='partial', evaluation='fits accuracy; dependency relation/status accuracy; gate refusal of y=0'),

@@ -12,7 +12,14 @@ do their own job. Legacy Turn (agent.py) is untouched; this is a new versioned p
   feedback   next turn's a3 FEEDBACK -> reaction on the reacted-to action (slowstate.reaction_v13)
 Each call kind has a ROLE (assessment / policy / generator) so a run can bind base or adapter per role (F08).
 Budget: one counter of pre-generation calls against the task's max_pre_calls; a stage that does not fit is SKIPPED
-and recorded (relate is dropped before policy). Mock outputs prove plumbing only, never semantic ability."""
+and recorded (relate is dropped before policy). Mock outputs prove plumbing only, never semantic ability.
+
+Conditions (researcher 12-11 §5.1; recorded in trace()['mechanism'], never mixed):
+  bounded         (default) the task's own max_pre_calls, strictly; skipped stages are recorded. A turn whose relate was
+                  needed (host-offered pairs) but skipped is mechanism.complete = False: it is NOT evidence of the full
+                  state-revision mechanism.
+  full_mechanism  every enabled pre-stage (assess, relate when pairs exist, policy) may run; calls beyond the task's
+                  budget are counted as budget_extension. Any real model call it adds needs its own approval."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -34,6 +41,7 @@ from . import slowstate as SL
 from . import state as S
 
 PIPELINE_VERSION = 'nac-pipeline-v13'
+CONDITIONS = ('bounded', 'full_mechanism')
 ROLE_OF_KIND = dict(assess='assessment', relate='assessment', policy='policy', final='generator')
 PRE_KINDS = ('assess', 'relate', 'policy')
 
@@ -54,9 +62,13 @@ class PipelineConfig:
     relate_max_new_tokens: int = 160
     policy_max_new_tokens: int = 384
     final_max_new_tokens: int = 1024
+    condition: str = 'bounded'
 
     def identity(self):
-        return digest(dict(asdict(self), version=PIPELINE_VERSION, sections=list(self.sections)))
+        d = dict(asdict(self), version=PIPELINE_VERSION, sections=list(self.sections))
+        if d['condition'] == 'bounded':          # the default keeps the pre-5.1 identity (sealed traces replay unchanged)
+            del d['condition']
+        return digest(d)
 
 
 def memory_query(ctx):
@@ -72,7 +84,13 @@ class ComposedTurn:
         self.actions = list(actions)
         self.t0 = time.perf_counter_ns()
         self.calls, self.host_calls, self.fallbacks, self.retrieval_calls = [], [], [], 0
-        self.budget = dict(max_pre_calls=int(ctx.max_pre_calls), pre_calls=0, skipped=[])
+        if cfg.condition not in CONDITIONS:
+            raise ValueError('pipeline condition %r' % cfg.condition)
+        task_max = int(ctx.max_pre_calls)
+        n_pre = sum((cfg.assess, cfg.relate, cfg.policy))
+        eff = task_max if cfg.condition == 'bounded' else max(task_max, n_pre)
+        self.budget = dict(max_pre_calls=eff, task_max_pre_calls=task_max, condition=cfg.condition, pre_calls=0,
+                           skipped=[])
         self.env = self.obs = self.pairs = self.rel_labels = None
         self.judgments, self.relate_receipt, self.revision_log = [], None, []
         self.plans, self.choice, self.policy_receipt, self.decision, self.notes = {}, None, None, None, None
@@ -242,10 +260,25 @@ class ComposedTurn:
         chk['plan_present'] = None if not p else S._ws(p['content']).lower()[:40] in txt.lower()
         return chk
 
+    def mechanism(self):
+        """Which stages actually ran under which budget condition (5.1). complete = assessment parsed, relate ran
+        whenever the host offered pairs, and policy ran."""
+        kinds = [c['kind'] for c in self.calls]
+        relate_needed = bool(self.pairs)
+        ran = dict(assess='assess' in kinds, relate='relate' in kinds, policy='policy' in kinds)
+        complete = (ran['assess'] and (ran['relate'] or not relate_needed) and ran['policy']
+                    and not (self.env and self.env.state['parser_status'] == 'fallback_raw'))
+        used = sum(k in PRE_KINDS for k in kinds)
+        return dict(condition=self.budget['condition'], task_max_pre_calls=self.budget['task_max_pre_calls'],
+                    effective_max_pre_calls=self.budget['max_pre_calls'],
+                    budget_extension=max(0, used - self.budget['task_max_pre_calls']), relate_needed=relate_needed,
+                    stages_ran=ran, skipped=list(self.budget['skipped']), revision_applied=bool(self.revision_log),
+                    complete=bool(complete))
+
     def trace(self):
         units = self.units
         return dict(version=PIPELINE_VERSION, config=self.cfg.identity(), fallbacks=list(self.fallbacks),
-                    budget=dict(self.budget), roles=[dict(kind=c['kind'], role=c['role'], g_id=c.get('g_id'))
+                    budget=dict(self.budget), mechanism=self.mechanism(), roles=[dict(kind=c['kind'], role=c['role'], g_id=c.get('g_id'))
                                                      for c in self.calls],
                     delivered_ids=[u.unit_id for u in units], delivered_hashes=[u.original_text_sha256 for u in units],
                     withheld_revoked=[u.unit_id for u in self.withheld], evidence_sha=EV.units_sha(units),

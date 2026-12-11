@@ -602,7 +602,7 @@ class StateLog:
     def add(self, kind, **payload):
         if kind not in self.KINDS:
             raise ValueError('state log kind')
-        if kind == 'revision' and (payload.get('revision_version') != 'nac-revision-r2'
+        if kind == 'revision' and (payload.get('revision_version') not in ('nac-revision-r2', 'nac-revision-r2.1')
                                    or payload.get('state_schema') != C.STATE_SCHEMA_V13):
             raise ValueError('a revision event names its revision version and state schema (r2 / nac-state-v13)')
         e = dict(index=len(self.events), kind=kind, previous=self.head(), **payload)
@@ -633,7 +633,8 @@ class StateLog:
             elif e['kind'] == 'revision':
                 from . import revision as REV
                 n_before = len(claims)
-                claims, lg = REV.revise_r2(claims, e['claims'], e.get('judgments', []), tau=e.get('tau', REV.TAU))
+                claims, lg = REV.revise_r2(claims, e['claims'], e.get('judgments', []), tau=e.get('tau', REV.TAU),
+                                           version=e['revision_version'])
                 log.extend(lg)
                 if e.get('expire_turn_scope'):        # written after the turn: its turn-scoped notes are now past
                     for c in claims[n_before:]:

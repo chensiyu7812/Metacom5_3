@@ -162,7 +162,10 @@ def rule_relation(old, new):
 #           retracted -> unresolved
 # Destructive operations are RECOVERABLE: the old claim keeps its prior validity in a 'revised' relation with a
 # revision id; undo() restores it. Output claims validate as nac-state-v13 ('withdrawn' and 'window' are legal).
-REVISION_VERSION_R2 = 'nac-revision-r2'
+REVISION_VERSION_R2 = 'nac-revision-r2.1'   # r2.1: G12 -- an unknown subject is neither the same nor a different
+                                            # subject: only unrelated / unresolved / coexist pass, others -> unresolved
+UNKNOWN_SUBJECTS = ('', 'unknown', 'unspecified', 'not known')
+REVISION_VERSIONS_R2 = ('nac-revision-r2', REVISION_VERSION_R2)   # a log replays with the version it recorded
 TAU = 0.5
 RETRACTABLE = ('goal', 'plan', 'preference', 'constraint', 'interaction', 'need')
 REQUEST_WORDS = ('request', 'asked', 'ask', 'wants', 'want', 'permission', 'consent', 'allowed', 'plan', 'prefer')
@@ -202,13 +205,17 @@ def _user_said(c):
     return role == 'current_user' if role else c.get('assertion_kind') in ('explicit', 'report')
 
 
-def guard_r2(old, new, rel, p=None, tau=TAU):
+def guard_r2(old, new, rel, p=None, tau=TAU, version=REVISION_VERSION_R2):
     if rel not in RELATIONS:
         return 'unresolved', 'unknown relation label'
     if rel == 'unrelated':
         return rel, None
     if not _bound(new):
         return 'unresolved', 'G1 new claim not bound to visible evidence'
+    if version != 'nac-revision-r2' and (_subj(old) in UNKNOWN_SUBJECTS or _subj(new) in UNKNOWN_SUBJECTS):
+        if rel in ('unresolved', 'coexist'):
+            return rel, None
+        return 'unresolved', 'G12 subject identity not established: an unknown subject is never assumed the same'
     if _subj(old) and _subj(new) and _subj(old) != _subj(new):
         return 'unrelated', 'G2 different subjects never revise each other'
     if rel in REVISING + ('same_or_refine',) and _is_unknown(new):
@@ -251,7 +258,7 @@ def _v13(c):
     return c
 
 
-def revise_r2(old_claims, new_claims, judgments, *, tau=TAU, delivered_ids=None):
+def revise_r2(old_claims, new_claims, judgments, *, tau=TAU, delivered_ids=None, version=REVISION_VERSION_R2):
     """r2 revision -> (merged, log). Unjudged new claims are added; no relation is assumed. Deterministic."""
     from . import contracts as CT
     merged = [_v13(c) for c in old_claims]
@@ -273,10 +280,12 @@ def revise_r2(old_claims, new_claims, judgments, *, tau=TAU, delivered_ids=None)
         if old is None:
             log.append(dict(op='refused', new=new['claim_id'], old=j['old'], reason='unknown old claim id'))
             continue
-        rel, why = guard_r2(old, new, j['relation'], j.get('p'), tau)
+        if version not in REVISION_VERSIONS_R2:
+            raise ValueError('unknown revision version %r' % version)
+        rel, why = guard_r2(old, new, j['relation'], j.get('p'), tau, version)
         rid = digest_ids(new['claim_id'], old['claim_id'], rel)
         entry = dict(op=rel, new=new['claim_id'], old=old['claim_id'], judged=j['relation'], p=j.get('p'),
-                     revision_id=rid, version=REVISION_VERSION_R2)
+                     revision_id=rid, version=version)
         if why:
             entry['downgraded'] = why
         mark = lambda op, after: old['relations'].append(dict(kind='revised', op=op, revision_id=rid, by=new['claim_id'],

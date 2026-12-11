@@ -276,6 +276,30 @@ def test_pipeline_budget_counts_every_precall_and_skips_relate_before_policy(tmp
     assert [c['kind'] for c in t.calls] == ['final'] and t.budget['skipped'] == ['assess', 'policy']
 
 
+def test_5_1_bounded_skips_relate_and_is_not_mechanism_evidence_full_mechanism_runs_it_and_counts_extension(tmp_path):
+    ctx, *_ = ctx_for(tmp_path, query='Sadly my knee is injured, ideas?')
+    ctx.max_pre_calls = 2
+    prior = [claim('c0', 'runs every morning', src=['syn-fam1:m2'], order=2, kind='constraint')]
+    prior[0]['attribute'] = 'constraint: running'
+    t = P.run_turn(P.ComposedTurn(ctx, prior_claims=prior), _gen())
+    m = t.mechanism()
+    assert m['condition'] == 'bounded' and m['relate_needed'] and not m['stages_ran']['relate']
+    assert m['complete'] is False and m['budget_extension'] == 0 and m['skipped'] == ['relate']
+    assert t.trace()['mechanism'] == m
+    t = P.run_turn(P.ComposedTurn(ctx, P.PipelineConfig(condition='full_mechanism'), prior_claims=prior), _gen())
+    m = t.mechanism()
+    assert [c['kind'] for c in t.calls] == ['assess', 'relate', 'policy', 'final']
+    assert m['complete'] is True and m['budget_extension'] == 1 and m['task_max_pre_calls'] == 2
+    assert m['effective_max_pre_calls'] == 3 and m['revision_applied']
+    # no pairs -> relate is not needed; bounded is then complete without an extension
+    t = P.run_turn(P.ComposedTurn(ctx), _gen())
+    assert t.mechanism()['relate_needed'] is False and t.mechanism()['complete'] is True
+    assert t.mechanism()['budget_extension'] == 0
+    with pytest.raises(ValueError):
+        P.ComposedTurn(ctx, P.PipelineConfig(condition='bigger'))
+    assert P.PipelineConfig().identity() != P.PipelineConfig(condition='full_mechanism').identity()
+
+
 def test_pipeline_live_agent_reload_rebuilds_the_same_state(tmp_path):
     ctx, task, store = ctx_for(tmp_path)
     hist = CMP.History(F.OWNER, path=tmp_path / 'live.jsonl', base=store, source_family=F.FAMILY)
