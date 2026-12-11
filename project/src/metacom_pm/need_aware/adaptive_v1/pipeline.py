@@ -140,10 +140,7 @@ class ComposedTurn:
         if self.stage == 'policy':
             obs = self.obs or A3.observe(ctx, self.units, self.refs, sections=cfg.sections)
             self.notes = PO.state_notes(self.claims, self.fast, obs.all_refs)
-            note = {I.SAME_AGENT: 'Earlier assistant turns were written by this companion.',
-                    I.IMPORTED_HUMAN: 'Earlier supporter turns were written by a previous human supporter, not by this '
-                                      'companion.'}.get(ctx.dialogue_situation or ctx.situation,
-                                                        'Who wrote earlier supporter turns is not established.')
+            note = PO.situation_note(ctx.dialogue_situation or ctx.situation)
             msgs = PO.messages(note, A3.recent_block(obs), self.notes[0],
                                RD.skill_block(self.skill) if self.skill else None, ctx.query)
             return dict(kind='policy', role='policy', messages=msgs, max_new_tokens=cfg.policy_max_new_tokens)

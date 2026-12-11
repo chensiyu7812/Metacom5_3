@@ -205,12 +205,16 @@ _FMT = dict(
 
 
 def format_text(sections=SECTIONS):
-    head = 'Report only these line types: ' + ', '.join(sections) + '. Lines (at most 8 CLAIM lines):'
+    """Line formats of the requested sections. CLAIM-specific text (cap, kinds, who, assertion kinds) only when CLAIM
+    is requested (a FEEDBACK-only request must not describe lines it may not write); with CLAIM the text is unchanged."""
+    claim = 'CLAIM' in sections
+    head = 'Report only these line types: ' + ', '.join(sections) + ('. Lines (at most 8 CLAIM lines):' if claim else '. Lines:')
     rules = ('Rules: <label> is H<n> (quoted record), R<n> (recent turn) or NOW (current request); the quote must be '
-             'copied exactly from that record (it may be left out to cite the whole record). <kind> is one of '
-             + ', '.join(KINDS3) + '. <who> is "user" only when the user speaks about themself; otherwise name the '
-             'person. explicit = stated now by the user; report = reported by the user earlier; inferred = your '
-             'guess; unknown = unclear. Write UNKNOWN instead of guessing.')
+             'copied exactly from that record (it may be left out to cite the whole record).')
+    if claim:
+        rules += (' <kind> is one of ' + ', '.join(KINDS3) + '. <who> is "user" only when the user speaks about themself; '
+                  'otherwise name the person. explicit = stated now by the user; report = reported by the user earlier; '
+                  'inferred = your guess; unknown = unclear. Write UNKNOWN instead of guessing.')
     return '\n'.join([head] + [_FMT[s] for s in sections] + [rules])
 
 

@@ -56,6 +56,14 @@ def _ws(s):
     return ' '.join(str(s).split())
 
 
+def situation_note(situation):
+    """Who wrote the earlier supporter turns, for the Policy prompt (shared by the pipeline and role_tasks)."""
+    from ...rl1v3.semcap import identity as I
+    return {I.SAME_AGENT: 'Earlier assistant turns were written by this companion.',
+            I.IMPORTED_HUMAN: 'Earlier supporter turns were written by a previous human supporter, not by this '
+                              'companion.'}.get(situation, 'Who wrote earlier supporter turns is not established.')
+
+
 def hard_constraint(c):
     """A RELIABLE hard constraint note: kind constraint, in force, said by the user (or bound to NOW)."""
     kind = c.get('kind') or S.claim_kind(c.get('attribute', '')) or ''
