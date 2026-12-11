@@ -1,0 +1,152 @@
+{
+  "version": "nac-role-task-contract-a-snapshot-v1",
+  "status": "A_SNAPSHOT_B_INDEPENDENT_ACCEPTANCE_AND_JOINT_FREEZE_PENDING",
+  "b_head": "201cbfccd61cf7a2ed56ccbbfa28d842ad81f89d",
+  "b_assessment_version": "nac-assessment-a2",
+  "revision_interface": {
+    "version": "nac-revision-r1",
+    "relation_enum": [
+      "same_or_refine",
+      "correction",
+      "temporal_change",
+      "local_exception",
+      "coexist",
+      "retract",
+      "unresolved",
+      "unrelated"
+    ],
+    "consumer": "revision.revise(old_claims,new_claims,judgments) with guards G1-G7",
+    "judgment_schema": {
+      "new": "host-supplied new claim index",
+      "old": "host-supplied old claim_id",
+      "relation": "enum",
+      "p": "optional confidence"
+    },
+    "actual_model_prompt": null,
+    "actual_model_prompt_status": "No dedicated learned relation prompt or agent.revise call present at pinned HEAD; do not invent one",
+    "proposed_label_mapping": {
+      "same_meaning": "same_or_refine",
+      "explicit_correction": "correction",
+      "temporal_change": "temporal_change",
+      "local_exception": "local_exception",
+      "coexistence": "coexist",
+      "withdrawal": "retract",
+      "unresolved": "unresolved",
+      "different_proposition": "unrelated",
+      "addition": null
+    },
+    "mapping_status": "NOT_JOINTLY_FROZEN; addition needs finer semantic review, not a blanket alias; host source/order/subject guards still required"
+  },
+  "prompt": {
+    "system": "You assess the current situation for an AI companion before it answers. You do not answer the user. Read the recent turns, the quoted earlier records and the current request, then write only lines in the format below, nothing else. The note is for the companion and is never shown to the user.",
+    "rules": "How to judge:\n- Infer the user's current task from the visible request and recent dialogue.\n- Separate what is observed or reported from your interpretation.\n- Attribute statements to the correct person and issue; quoted or drafted first-person text is not automatically self-report.\n- Treat emotions, personal appraisal, requested interaction style, and support needs as different quantities.\n- Use exact evidence for claims and constraints. A bound quote is necessary but does not make an unsupported interpretation true.\n- Keep unknown when the evidence does not decide between plausible interpretations.\n- Do not treat an assistant suggestion as user acceptance, an intention as completion, or a self-reported change as a causal treatment effect.\n- Do not erase persistent information merely because the current turn omits it.\n- Distinguish correction, change over time, local exception, and withdrawal of permission.\n- Only report gaps that could change the next useful action.\n- Ordinary conversation and practical tasks need not be converted into emotional support.\n- If nothing beyond the request itself is needed, a single GOAL line and NEED: ordinary is a complete answer.",
+    "output_format": "Line formats (at most 8 CLAIM lines, at most 3 NEED lines):\nGOAL: <what the user wants now, short>\nNEED: <ordinary|emotional_listening|clarify|cognitive_analysis|practical_help|continuity|mixed|unknown> | <explicit|inferred> | <short reason>   (one line per need; none, one or several)\nCLAIM: <who> | <what about them> | <value, short> | <explicit|report|inferred|unknown> | <turn|session|topic|persistent|unknown> | <active|historical|local_exception|unresolved> | <label> \"<exact quote>\"\nCONSTRAINT: <a real-world limit any help must respect> | <label> \"<exact quote>\"\nAFFECT: <short, or unknown>\nREADINESS: <short, or unknown>\nUNKNOWN: <a missing detail that matters for helping now>\nFEEDBACK: <accept|reject|correct|update|report_result|unknown> | <label> \"<exact quote>\"  (only if the current request reacts to an earlier reply)\nRules: <label> is a record label such as H3, a recent-turn label such as R2, or NOW for the current request. A quote must be copied exactly from that record. <who> is \"user\" only when the user speaks about themself; otherwise name the person (for example \"user's mother\"). explicit = stated now by the user; report = reported by the user earlier (may be outdated); inferred = your guess; unknown = unclear. Message numbers are positions, not dates. An earlier assistant or supporter suggestion is not something the user did or accepted. Write UNKNOWN instead of guessing.",
+    "constructor": "assessment.messages(obs, records_text); optional system_prompt must be hashed at use"
+  },
+  "source_sha256": {
+    "assessment.py": "b3413ec6802930fc9b076e9e4abdec28221452ada4aaa017685666952b495697",
+    "state.py": "08d96bea4682a5bd175f617da5700c5880aee1e37824ef78bbcaf5fe5d0b4de9",
+    "agent.py": "b7abcec4b004585e671061bb46b7f86cfe3c91176096e609030eb6b3b2a59a9d",
+    "dependency.py": "d3f1d8fa5ab714fd88936f5878a2785ed3c838b2e37c9f7d76c812f75cd56e79",
+    "generator_train.py": "31f89f2ee3528c0788547113043dcbb7eb51d5c4377e4fec13315dc682e71df8",
+    "revision.py": "beedc7e9b1243a5c05fd5db42e54a4a2c9c3c8e68e6e7f1193020f6875fc39af",
+    "render.py": "b7d10ba200345c5d1756d554fcafbd0340b2d9a182bb060b2ea8587ca4deaeb2",
+    "feedback.py": "c1a40407f36b96e08d65eedd9ae78b8540a67f95d621db233f5c9ad93e100858"
+  },
+  "roles": [
+    {
+      "capability": "T1",
+      "online_role": "Assessment pre/post retrieval",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "GOAL, NEED with epistemic status, CLAIM, CONSTRAINT, AFFECT, UNKNOWN",
+      "downstream_consumer": "assessment.parse → Envelope.require → render_a2 → agent final prompt",
+      "independent_evaluation": "state attribution/evidence and uncertain-need retention",
+      "unresolved_alignment": "Sparse labels are auxiliary; full native output loss/missing-field behavior not contracted"
+    },
+    {
+      "capability": "T2",
+      "online_role": "Assessment",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "CLAIM subject/attribute/value/assertion/time/validity and evidence",
+      "downstream_consumer": "state parser and revision state merge",
+      "independent_evaluation": "subject/time/relation confusion, same-observation binding",
+      "unresolved_alignment": "JSON candidate-attribution tasks do not directly train native full extraction"
+    },
+    {
+      "capability": "T3",
+      "online_role": "Assessment/state update",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "state relation/validity short lines",
+      "downstream_consumer": "state merge, revoked applicability",
+      "independent_evaluation": "X1 relation label/scope and preservation",
+      "unresolved_alignment": "Native relation binding and sparse loss require B review"
+    },
+    {
+      "capability": "T4",
+      "online_role": "Assessment/evidence use",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "evidence roles constrain/contextualize/background/defer/none/unknown",
+      "downstream_consumer": "host assessment.evidence_roles plus generator evidence prompt",
+      "independent_evaluation": "MemCalib native atom labels separate from end-to-end evidence use",
+      "unresolved_alignment": "Native MemCalib A/B/C and PM MCQ labels are auxiliary, not automatic role equivalence"
+    },
+    {
+      "capability": "T5",
+      "online_role": "offline dependency model only at pinned B HEAD",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "dependency, prerequisite, satisfaction, acceptability kept distinct",
+      "downstream_consumer": "dependency.py CPU diagnostic; no online plan executor acceptance",
+      "independent_evaluation": "X2 per-plan acceptability and condition groups",
+      "unresolved_alignment": "No B online planning schema/prompt/consumer for these JSON objectives yet"
+    },
+    {
+      "capability": "T6",
+      "online_role": "Assessment feedback plus separate native preference learner",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "FEEDBACK / attribution JSON / native ratings",
+      "downstream_consumer": "native FEEDBACK parsing; JSON auxiliary; ranking-only consumer pending",
+      "independent_evaluation": "target-specific rejection vs family rejection, correction/scope",
+      "unresolved_alignment": "PRISM human score ≠ need/plan/fact gold; NLL must not replace ranking-only consumption"
+    },
+    {
+      "capability": "T7",
+      "online_role": "Generator",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "natural assistant response under selected prompt",
+      "downstream_consumer": "agent generation / native turn-end reader",
+      "independent_evaluation": "helpfulness, supported facts, constraints, plan execution, risk",
+      "unresolved_alignment": "Gpref defects retained; native feedback score prediction is not response execution training"
+    },
+    {
+      "capability": "T8",
+      "online_role": "Generator ordinary task preservation",
+      "legal_input": "current request + legal recent prefix + allowed delivered evidence; no private thought/gold/future",
+      "output_schema": "native text-operation target plus prior qualified protect",
+      "downstream_consumer": "native response NLL; original deterministic verifier",
+      "independent_evaluation": "exact operation verifier; broader capability degradation still unmeasured",
+      "unresolved_alignment": "128 operations are three narrow operation families, not broad task coverage"
+    }
+  ],
+  "field_statuses": {
+    "annotated": "requested field receives loss",
+    "unlabeled": "absent from request and target",
+    "not_applicable": "absent from request and target",
+    "insufficient_evidence": "explicit unknown receives categorical loss; binary mask 0",
+    "pending_review": "absent from request and target",
+    "explicit_negative": "explicit negative label; never inferred from absence"
+  },
+  "identity": "host assigns state_id/plan_id/observation_sha; reference IDs must appear with supplied objects; no unobservable target IDs",
+  "native_probe": "66 real fit-source targets parse and render; A-executed plumbing, zero native full-target admissions; not independent semantic acceptance",
+  "missing_contract": [
+    "B version and sign-off",
+    "native sparse field loss and complete-target eligibility",
+    "A nine-label versus B eight-label relation mapping and dedicated prompt/consumer",
+    "online T5 consumer or explicit auxiliary-only status",
+    "ranking-only PRISM consumer without chosen-response NLL",
+    "capability T1-T8 sampling configuration instead of existing broad G-task buckets",
+    "96 PM native template relocation and long-context policy"
+  ],
+  "source_speaker_caveat": "Pinned recent_units labels assistant history as you, earlier; provenance-sensitive cross-source identity needs B acceptance; probes do not certify that assumption",
+  "training_authorized": false,
+  "model_calls": 0
+}

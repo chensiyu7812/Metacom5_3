@@ -1,0 +1,49 @@
+{
+  "controlled_edges": 8,
+  "existing_human_review_families": 20,
+  "exposed_original_families_excluded_from_x1": 12,
+  "independent_humans_returned": 0,
+  "model_predictions": 0,
+  "prediction_schema": {
+    "arm": "gold_state|predicted_state",
+    "assessment": "actual parsed state and raw-output hash required for predicted arm",
+    "case_id": "host provided",
+    "plans": [
+      {
+        "aid": "supplied id",
+        "condition_satisfaction": "met|not_met|unknown when annotated",
+        "label": "acceptable|unacceptable|unknown"
+      }
+    ],
+    "relations": [
+      {
+        "evidence_refs": [
+          "visible id"
+        ],
+        "label": "relation enum",
+        "new_proposition": "supplied text",
+        "old_proposition": "supplied text",
+        "scope": "text"
+      }
+    ]
+  },
+  "rules": [
+    "No gold_state copied to predicted-state arm",
+    "No target labels, rationale or relation names in raw input",
+    "12 original ESConv families with fit exposure remain human-review materials only; excluded from independent X1 and X2",
+    "Human protocol scope unchanged; no new human requirement or completed-human claim",
+    "Dependencies, prerequisites, satisfaction and acceptance are separately scored; absent labels have no denominator"
+  ],
+  "scoring": {
+    "aggregation": "natural and controlled separate; family macro; both state-source arms separate",
+    "e2e": "existing human protocol: helpful completion, factual support, user constraints, execution, risk; AI and human raters separate; unknown allowed, no keyword-only proxy",
+    "paired": "same aid across conditions, both-correct and directed score change; keep invariance; no reply preference interpretation",
+    "x1": "separate relation macro-F1, attribution/temporal fields and evidence precision/recall; free-text proposition validity reviewed without substring-as-truth",
+    "x2": "per-plan label exact match; binary metrics exclude gold unknown, report unknown retention separately; missing predictions remain failures"
+  },
+  "status": "DIAGNOSTIC_ONLY_ALREADY_EXPOSED_NOT_CONFIRMATORY",
+  "version": "nac-learning-dev-v1",
+  "x1_families": 8,
+  "x2_controlled_cases": 16,
+  "x2_natural_cases": 8
+}

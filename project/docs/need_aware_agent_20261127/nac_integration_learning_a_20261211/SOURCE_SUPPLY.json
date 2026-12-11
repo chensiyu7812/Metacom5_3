@@ -1,0 +1,513 @@
+{
+  "counts_are_candidates_not_qualified": true,
+  "lineage_audit": {
+    "exact_reviewed_replacements_retained": 17,
+    "historical_qualified_objects": 573,
+    "legacy_operations": {
+      "exclude": 1,
+      "quarantine": 10,
+      "retain": 3251
+    },
+    "new_WF_exposed_links": 53,
+    "new_review_and_native_objectives": 199,
+    "newly_recovered_WF_links": 125,
+    "plan_edges_entered_reply_ranking": 0,
+    "plan_edges_retained_as_sidecar": 6,
+    "r2_candidates": 3468,
+    "r2_not_promoted": 2721,
+    "r2_present_in_prior_A_allowlist": 747,
+    "r2_revision_operations": {
+      "add": 5,
+      "derived": 10,
+      "derived_pair_mask": 1,
+      "exclude": 5,
+      "group_replace": 3,
+      "hold": 10,
+      "pair_review": 2,
+      "replace": 12
+    },
+    "recompiled_v02_objectives": 979,
+    "retired_ids_present": 0,
+    "v02_old_targets_replaced": 813
+  },
+  "model_calls": 0,
+  "native_supply": {
+    "added_to_main_sft": 0,
+    "ai_state_labels_added": 0,
+    "branch_issues": 158,
+    "fit_visible_prefixes": {
+      "prism": 19164,
+      "thoughttrace": 6454
+    },
+    "model_calls": 0,
+    "native_pairwise_distinct_score_pairs": 41181,
+    "native_preference_sets": 19164,
+    "native_ratings": 48379,
+    "prefix_families": {
+      "prism": 1000,
+      "thoughttrace": 799
+    },
+    "source_sha256": {
+      "prism": "55ec67a194ca59d567b57acaeab813cb30abe801e73f9e495597a77ab674d638",
+      "thoughttrace": "6ee409aeb6e9523c551452fd9ed5b0ffbdd999fe59f9f333c296ab9b97b80dab"
+    },
+    "unique_selected_branches": 19006
+  },
+  "protected_gold_opened": false,
+  "review_counts": "joined to exact admitted rows by build_integration_learning.py; no count-based promotion",
+  "sources": {
+    "ENPMR-Bench": {
+      "actual_canonical_targets": 0,
+      "benchmark_content_opened": false,
+      "candidate_count": null,
+      "canonical_source_families": 0,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_independent_corpus": true,
+      "new_review_state_unknowns": 0,
+      "pinned_units": {
+        "dialogues": 2692,
+        "memories": 11846,
+        "personas": 50
+      },
+      "reason": "HELD: permission and target as-of time unresolved",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "usage": "HELD: permission and target as-of time unresolved"
+    },
+    "ESCA": {
+      "actual_canonical_targets": 27,
+      "annotated_seeker_turns": 15067,
+      "annotation_code_sha256": "d0c1af80ca8f4e3da02d3c30794977df1ae9563ec12367d68e1a95f477b45100",
+      "canonical_source_families": 6,
+      "future_window_risk": true,
+      "native_state_field_counts": {
+        "behavior": 15067,
+        "emotion_intensity": 15067,
+        "perceived_understandability": 15067,
+        "reliability": 15067,
+        "response_competence": 15067,
+        "stage_of_change": 15067,
+        "trust": 15067
+      },
+      "new_AI_prefix_reviews": 6,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 6,
+      "raw_records": 1300,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_family": "ESConv",
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "nac-capability-fields-v3": 27
+      },
+      "training_release": "No native retrospective state promoted without prefix evidence review"
+    },
+    "ESCoT": {
+      "actual_canonical_targets": 0,
+      "canonical_source_families": 0,
+      "cognitive_annotation_candidates": 1195,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 1195,
+      "reason": "No explicit upstream data grant; cognition still requires prefix-grounding review",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "root_ids": 1195,
+      "source_family": "ESConv",
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "training_rows": 0
+    },
+    "ESConv": {
+      "actual_canonical_targets": 1475,
+      "allocated_fit_roots": 629,
+      "canonical_source_families": 282,
+      "feedback_annotations": 4914,
+      "native_train_roots": 835,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 1300,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "seeker_prefix_candidates": 12849,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "AI_authored_not_native_human_reply_or_real_feedback": 5,
+        "AI_source_only_reviewed_support_plan": 561,
+        "a_semantic_reviewed_b_feedback_target": 7,
+        "b_model_output": 5,
+        "nac-capability-fields-v3": 621,
+        "native_human": 276
+      },
+      "supporter_strategy_annotations": 11760
+    },
+    "EvoEmo": {
+      "actual_canonical_targets": 0,
+      "canonical_source_families": 0,
+      "dataset_labels": {
+        "ESConv": 675,
+        "MemCalib": 32,
+        "WildFeedback": 20281
+      },
+      "indexed_source_records": 0,
+      "metadata_sha256": "e50b8261a9d074750c053c54bcfc51860ece2f0e54a078eee5d224dff188829d",
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_evaluation_content_opened": false,
+      "raw_source_metadata": {
+        "commit": "692624208acc077b8867698c1d6fcd998dee641a",
+        "file": "data/evo_emo.json",
+        "observed_counts": {
+          "dialogue_generation_scenarios": 34,
+          "qa": 1427,
+          "sessions": 401,
+          "summaries": 125,
+          "users": 18
+        },
+        "repository": "https://github.com/slptongji/ES-MemEval",
+        "sha256": "f30698e87fddaeff51270a666c654da604f487a3456ec60d2b6ae08a6fecd420",
+        "tag": "v1.0.0"
+      },
+      "reason": "Recovered pinned v1.0.0 identity: 18 users, 401 sessions, 1427 QA,125 summary,34 generation. Old cross-fitting/exposure is not a current NAC fit release; preserve formal/outcome-used material. No new independent corpus from EvoEmo aliases.",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reported_paper_counts": {
+        "dialogue_generation_scenarios": 34,
+        "qa": 1209,
+        "sessions": 401,
+        "summaries": 125,
+        "users": 18
+      },
+      "reviewer_humans": 0,
+      "source_index_sha256": "64f1f6ee225dcb5f1d9f4107043a52d63e37fe340f8f0282c34df712fb9e6cae",
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "training_rows": 0
+    },
+    "FADO": {
+      "actual_canonical_targets": 0,
+      "benchmark_content_opened": false,
+      "candidate_count": 0,
+      "canonical_source_families": 0,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_independent_corpus": false,
+      "new_review_state_unknowns": 0,
+      "pinned_units": null,
+      "reason": "Existing ESConv feedback annotations acquired and source-linked; no separate FADO corpus assumed",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "usage": "UNAVAILABLE"
+    },
+    "IF-RLVR": {
+      "canonical_targets": 128,
+      "constraint_ids": 4,
+      "operation_families": 3,
+      "origin": "deterministic native operations; no model-written gold",
+      "protected_exact_query_hits": 0,
+      "qualified_native_objects": 128,
+      "raw_records": 95373
+    },
+    "MSC": {
+      "actual_canonical_targets": 0,
+      "canonical_source_families": 0,
+      "conservative_persona_components": 3937,
+      "fit_eligible": null,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "persona_signatures": 7936,
+      "protected_content_opened": false,
+      "raw_records": 9001,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "root_dialogues": 4000,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "training_rows": 0,
+      "utterance_prefix_candidates": 105549
+    },
+    "MemAdapter": {
+      "actual_canonical_targets": 0,
+      "benchmark_content_opened": false,
+      "candidate_count": 0,
+      "canonical_source_families": 0,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_independent_corpus": false,
+      "new_review_state_unknowns": 0,
+      "pinned_units": null,
+      "reason": "Existing resource_learning_run.py bridge and B_W3_DECISION3; not an additional source corpus",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "usage": "REFERENCE_ONLY"
+    },
+    "MemCalib": {
+      "actual_canonical_targets": 432,
+      "benchmark_content_opened": false,
+      "candidate_count": 519,
+      "canonical_source_families": 27,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_independent_corpus": true,
+      "new_review_state_unknowns": 0,
+      "pinned_units": {
+        "inherited_fit_families": 32,
+        "inherited_native_atoms": 519
+      },
+      "reason": "519 historical atoms retained; 432 fit and 87 B validation; label integrity, not new semantic audit",
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "unchanged_native_u_star": 432
+      },
+      "usage": "519 historical atoms retained; 432 fit and 87 B validation; label integrity, not new semantic audit"
+    },
+    "PersonaMem-v2": {
+      "actual_canonical_targets": 0,
+      "actual_main_training_rows": 0,
+      "canonical_source_families": 0,
+      "native_candidate_types": {
+        "pref_type_anti_stereotypical_pref": 3309,
+        "pref_type_ask_to_forget": 3617,
+        "pref_type_health_and_medical_conditions": 2178,
+        "pref_type_neutral_preferences": 3168,
+        "pref_type_sensitive_info": 1854,
+        "pref_type_stereotypical_pref": 1933,
+        "pref_type_therapy_background": 2490,
+        "updated_False": 14932,
+        "updated_True": 3617,
+        "who_others": 2073,
+        "who_self": 16476
+      },
+      "native_context": {
+        "families": 96,
+        "input_tokens": 3154440,
+        "original_template_rejections": 96,
+        "over_cap": 96,
+        "rows": 96,
+        "sequence_max": 34154,
+        "sequence_min": 24449,
+        "sources": {
+          "PersonaMem-v2": 96
+        },
+        "target_tokens": 480
+      },
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "origin": "synthetic_identity_and_history",
+      "personas": 800,
+      "profile_or_future_answer_used_as_input": false,
+      "raw_records": 18549,
+      "reason": "Native train personas overlap prior validation; no automatic release from native split",
+      "recovered_qualified_mcq": 96,
+      "recovered_synthetic_personas": 96,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "remaining_blocker": "96 original templates repaired in separate candidate, all full histories exceed 12000; B context policy needed. 17 forget and8 third-party are MCQ-only.",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "training_rows": 0
+    },
+    "Personal Facts (MSC)": {
+      "actual_canonical_targets": 0,
+      "basis_counts": {
+        "normalized_context_or_contiguous_window": 1
+      },
+      "canonical_source_families": 0,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 2223,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "remaining_blocker": "MSC original data terms and historical exposure closure; ambiguous links not assigned",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "status_counts": {
+        "unique_train_root": 1,
+        "unresolved": 2222
+      },
+      "supervision_origin_counts": {},
+      "trained_rows": 0
+    },
+    "PrefEval-Gpref": {
+      "canonical_targets": 445,
+      "conservative_families": 810,
+      "dev_families": 113,
+      "duplicate_records": 6,
+      "explicit_fit_conflicts_excluded": 4,
+      "nonterminal_punctuation_risk_flag": 399,
+      "protected_or_ambiguous": 252,
+      "qualified_fit": 445,
+      "raw_official_train": 820,
+      "targets": "unchanged released synthetic responses; not complete natural-help semantic certification"
+    },
+    "R2-rev17": {
+      "actual_canonical_targets": 0,
+      "automatic_admission": false,
+      "canonical_source_families": 0,
+      "families": 331,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 3468,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "task_counts": {
+        "conditioned": 861,
+        "memory": 432,
+        "pair": 188,
+        "protect": 520,
+        "response": 298,
+        "semantic": 1138,
+        "skill": 31
+      }
+    },
+    "WildFeedback": {
+      "actual_canonical_targets": 38,
+      "canonical_source_families": 25,
+      "invalid_history_segments": 4,
+      "linkage": {
+        "exact_prefix": 17189,
+        "unresolved": 3092
+      },
+      "new_AI_prefix_reviews": 4,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 4,
+      "original_dialogues": 12368,
+      "original_feedback_not_equal_author_extraction": true,
+      "preference_extraction_records": 24070,
+      "raw_records": 20281,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "rewritten_chosen_not_native_feedback": true,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "nac-capability-fields-v3": 17,
+        "released_model_response_origin_unspecified": 21
+      }
+    },
+    "prism": {
+      "actual_canonical_targets": 284,
+      "candidates": {
+        "T1": 19164,
+        "T6_context_candidates": 13413,
+        "T7_native_candidate_ratings": 48379,
+        "T7_same_input_rated_sets": 19148
+      },
+      "canonical_source_families": 114,
+      "fit_root_dialogues": 5751,
+      "fit_users": 1000,
+      "new_AI_prefix_reviews": 4,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 4,
+      "partition_counts": {
+        "dev": 416,
+        "exposed_quarantine": 40,
+        "fit": 5751,
+        "judge_qualification_reserve": 444,
+        "legal_fit_prefixes": 19164,
+        "test_reserve": 1360
+      },
+      "prefix_model_text_scope": "quoted observation only; no automatic response-target training rights",
+      "private_reason_reaction_input": false,
+      "raw_records": 8011,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "root_dialogues": 8011,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "ai_silver_current_goal": 100,
+        "nac-capability-fields-v2": 13,
+        "nac-capability-fields-v3": 171
+      },
+      "users": 1396
+    },
+    "thoughttrace": {
+      "actual_canonical_targets": 419,
+      "candidates": {
+        "T1": 6454,
+        "T6_context_candidates": 4825
+      },
+      "canonical_source_families": 112,
+      "fit_root_dialogues": 1629,
+      "fit_users": 801,
+      "new_AI_prefix_reviews": 8,
+      "new_controlled_contexts": 28,
+      "new_review_state_unknowns": 8,
+      "partition_counts": {
+        "dev": 97,
+        "exposed_quarantine": 8,
+        "fit": 1629,
+        "judge_qualification_reserve": 87,
+        "legal_fit_prefixes": 6454,
+        "test_reserve": 334
+      },
+      "prefix_model_text_scope": "quoted observation only; no automatic response-target training rights",
+      "private_reason_reaction_input": false,
+      "raw_records": 2155,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "root_dialogues": 2155,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {
+        "ai_silver_current_goal": 90,
+        "nac-capability-fields-v3": 329
+      },
+      "users": 1058
+    },
+    "v0.1": {
+      "actual_canonical_targets": 0,
+      "automatic_admission": false,
+      "canonical_source_families": 0,
+      "families": 531,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 1508,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "task_counts": {
+        "conditioned": 4,
+        "memory": 432,
+        "protect": 1,
+        "response": 298,
+        "semantic": 768,
+        "skill": 5
+      }
+    },
+    "v0.2": {
+      "actual_canonical_targets": 0,
+      "automatic_admission": false,
+      "canonical_source_families": 0,
+      "families": 133,
+      "new_AI_prefix_reviews": 0,
+      "new_controlled_contexts": 0,
+      "new_review_state_unknowns": 0,
+      "raw_records": 813,
+      "reject_count_note": "No whole-source semantic pass/reject adjudication; physical admission/exclusion and native unknown labels reported separately, unreviewed is not rejected",
+      "reviewer_humans": 0,
+      "source_semantic_reject_count": null,
+      "supervision_origin_counts": {},
+      "task_counts": {
+        "semantic": 813
+      }
+    }
+  },
+  "version": "nac-all-source-scan-v2-final"
+}
