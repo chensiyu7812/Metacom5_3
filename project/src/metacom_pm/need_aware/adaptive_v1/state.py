@@ -506,6 +506,18 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
         if kind == 'reaction' and c['validity'] == 'active':
             fb = next((r.get('feedback') for r in c['relations'] if r.get('kind') == 'reacts_to'), None)
             tgt = next((r.get('targets') for r in c['relations'] if r.get('kind') == 'reacts_to'), []) or []
+            obj = next((r.get('object') for r in c['relations'] if r.get('kind') == 'reacts_to'), None)
+            tstat = next((r.get('target_status') for r in c['relations'] if r.get('kind') == 'reacts_to'), None)
+            if tstat is not None:                      # v13 reaction: the reacted-to object, never 'all earlier help'
+                how = {'reject': 'declined', 'accept': 'agreed to try (not reported done)',
+                       'report_result': 'reported a result of'}.get(fb, 'reacted to')
+                tr = next((r.get('target_role') for r in c['relations'] if r.get('kind') == 'reacts_to'), None)
+                whose = '' if tr in (None, 'same_agent') else ' (made by the earlier supporter, not by you)'
+                what = (f'this earlier suggestion{whose}: {_clip(obj, 100)}' if obj else
+                        f'an earlier reply{whose} (which part is not established)' if tstat == 'reply' else
+                        'something said earlier (what exactly is not established)')
+                cand.append((3, 'reaction', f"- Earlier the user {how} {what}{lab(c)}"))
+                continue
             tl = ', '.join(refs[t] for t in tgt if t in refs)
             how = {'reject': 'declined', 'accept': 'agreed to try (not reported done)', 'correct': 'corrected',
                    'update': 'updated', 'report_result': 'reported a result'}.get(fb) or _clip(_topic(c), 60)
@@ -519,11 +531,15 @@ def render_lines(state, refs, *, max_lines=12, max_chars=1600):
         elif c['validity'] == 'active':
             cand.append((5, 'fact', '- Reported earlier (may be outdated): ' + body))
         elif c['validity'] == 'local_exception':
-            cand.append((6, 'exception', '- Only for now / an exception: ' + body))
+            win = (c.get('window') or {}).get('text') if c.get('scope') == 'window' else None
+            cand.append((6, 'exception', (f"- Only for {_clip(win, 40)} (an exception): " if win else
+                                          '- Only for now / an exception: ') + body))
         elif c['validity'] == 'historical':
             cand.append((7, 'past', '- True in the past, not necessarily now: ' + body))
         elif c['validity'] == 'superseded':
             cand.append((7, 'past', '- Corrected by a later statement: ' + body))
+        elif c['validity'] == 'withdrawn':          # v13: a request the user took back (not a negated fact)
+            cand.append((3, 'withdrawn', '- The user withdrew this (no longer asked for): ' + body))
     for g in f['gaps']:
         cand.append((8, 'gap', '- Still unknown: ' + _clip(g)))
     uniq, seen = [], set()
@@ -581,9 +597,14 @@ class StateLog:
     def head(self):
         return self.events[-1]['event_sha256'] if self.events else 'genesis'
 
+    KINDS = ('claims', 'feedback', 'assistant_action', 'revision', 'revision_undo')
+
     def add(self, kind, **payload):
-        if kind not in ('claims', 'feedback', 'assistant_action'):
+        if kind not in self.KINDS:
             raise ValueError('state log kind')
+        if kind == 'revision' and (payload.get('revision_version') != 'nac-revision-r2'
+                                   or payload.get('state_schema') != C.STATE_SCHEMA_V13):
+            raise ValueError('a revision event names its revision version and state schema (r2 / nac-state-v13)')
         e = dict(index=len(self.events), kind=kind, previous=self.head(), **payload)
         e['event_sha256'] = digest(e)
         self.events.append(e)
@@ -601,12 +622,33 @@ class StateLog:
             prev = e['event_sha256']
 
     def current(self, *, version='v2'):
+        """Replay -> (claims, log). 'claims' events (legacy) merge with update(version); 'revision' events (r2) replay
+        revision.revise_r2 with their recorded judgments; 'revision_undo' restores a recoverable revision. A log is
+        replayed with the versions its events recorded, so a reload rebuilds the same state."""
         claims, log = [], []
         for e in self.events:
             if e['kind'] == 'claims':
                 claims, lg = update(claims, e['claims'], version=version)
                 log.extend(lg)
+            elif e['kind'] == 'revision':
+                from . import revision as REV
+                n_before = len(claims)
+                claims, lg = REV.revise_r2(claims, e['claims'], e.get('judgments', []), tau=e.get('tau', REV.TAU))
+                log.extend(lg)
+                if e.get('expire_turn_scope'):        # written after the turn: its turn-scoped notes are now past
+                    for c in claims[n_before:]:
+                        if c['scope'] == 'turn' and c['validity'] in ('active', 'local_exception'):
+                            c['validity'] = 'historical'
+                            c['relations'].append(dict(kind='scope_expired'))
+                            log.append(dict(op='expire', claim=c['claim_id']))
+            elif e['kind'] == 'revision_undo':
+                from . import revision as REV
+                claims = REV.undo(claims, e['revision_id'])
+                log.append(dict(op='undo', revision_id=e['revision_id']))
         return claims, log
+
+    def actions(self):
+        return [e for e in self.events if e['kind'] == 'assistant_action']
 
     def feedback(self):
         return [e for e in self.events if e['kind'] == 'feedback']

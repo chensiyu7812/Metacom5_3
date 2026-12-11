@@ -25,7 +25,15 @@ from . import contracts as C
 
 RUN_VERSION = 'nac-run-v1'
 ARM_REQUIRED = ('task_id', 'arm', 'level', 'generator')
-ARM_OPTIONAL = ('forced', 'logical_id', 'slow')     # slow: none | teacher | model (slowstate.SLOW_MODES)
+ARM_OPTIONAL = ('forced', 'logical_id', 'slow', 'pipeline')   # slow: none | teacher | model; pipeline: v13
+ROLES = ('assessment', 'policy', 'generator')
+# F08: the logical role of every call kind (legacy kinds included), so each role can bind base or an adapter
+LEGACY_ROLE = dict(route='policy', plan='policy', review='policy', assess='assessment', relate='assessment',
+                   policy='policy', draft='generator', final='generator', annotate='assessment')
+
+
+def role_of(req):
+    return req.get('role') or LEGACY_ROLE[req['kind']]
 KINDS = ('route', 'plan', 'review', 'final')
 NAC_TRAIN_APPROVAL = 'nac-train-approval-v1'
 
@@ -40,6 +48,8 @@ def parse_arm(row):
     C.allow(fz, (), ('evidence_ids', 'skill_id', 'state', 'plan'), 'arm.forced')
     if row.get('slow') is not None and row['slow'] not in ('none', 'teacher', 'model'):
         raise C.ContractError('arm.slow')
+    if row.get('pipeline') is not None and row['pipeline'] != 'v13':
+        raise C.ContractError('arm.pipeline')
     return row
 
 
@@ -62,7 +72,11 @@ def forced_for(spec, refs_hint=None):
 def replay(ctx, spec, outputs, cfg=AG.NACConfig()):
     """-> (turn, next_request or None, next_call_id or None). outputs: call_id -> result dict incl. request_sha256."""
     base = spec.get('logical_id') or logical(ctx.task_id, spec['arm'], spec['generator'])
-    t = AG.Turn(ctx, spec['level'], cfg)
+    if spec.get('pipeline') == 'v13':               # composed path (pipeline.py): same request/feed protocol
+        from . import pipeline as PL
+        t = PL.ComposedTurn(ctx, PL.PipelineConfig(), prior_claims=ctx.cached_claims or [])
+    else:
+        t = AG.Turn(ctx, spec['level'], cfg)
     i = 0
     while True:
         req = t.next_request()

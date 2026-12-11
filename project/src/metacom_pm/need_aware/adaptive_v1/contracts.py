@@ -260,17 +260,37 @@ HISTORY_MSG_OPTIONAL = ('session_id', 'reported_at')
 CLAIM_REQUIRED = ('claim_id', 'subject', 'attribute', 'value', 'assertion_kind', 'source_ids', 'report_order', 'scope',
                   'validity', 'relations')
 CLAIM_OPTIONAL = ('span', 'event_time', 'confidence', 'quote', 'kind')   # quote: bound source text (kept verbatim)
+# nac-state-v13 (NAC v1.2 integration, F06): one versioned protocol for revision r2 / StateLog / slow state / renderer /
+# reload. Adds 'withdrawn' (a request the user took back; not a negated fact) and the 'window' scope (a bounded time
+# window, e.g. 'this week'); claims may carry the host's event identity, source role and order basis. v1 rows validate
+# exactly as before (sealed runs replay unchanged).
+STATE_SCHEMA_V13 = 'nac-state-v13'
+STATE_SCHEMAS = (STATE_SCHEMA, STATE_SCHEMA_V13)
+VALIDITY_V13 = VALIDITY + ('withdrawn',)
+SCOPES_V13 = SCOPES + ('window',)
+CLAIM_OPTIONAL_V13 = CLAIM_OPTIONAL + ('event_ref', 'window', 'source_role', 'order_basis', 'local_ref')
+ORDER_BASES = ('native', 'unknown')       # native = the host's message order of the cited event; unknown = not comparable
+SOURCE_ROLES = ('current_user', 'same_agent', 'imported_human_supporter', 'unknown_supporter', 'external', 'host')
 FAST_FIELDS = ('goal', 'situation', 'affect', 'need', 'readiness', 'constraints', 'gaps', 'unknowns')
 STATE_FIELDS = ('schema_version', 'task_id', 'observation_sha', 'fast', 'slow_refs', 'claims', 'source_status',
                 'parser_status', 'model_id', 'version')
 
 
-def validate_claim(c, delivered_ids=None):
-    allow(c, CLAIM_REQUIRED, CLAIM_OPTIONAL, 'claim')
+def validate_claim(c, delivered_ids=None, schema=STATE_SCHEMA):
+    v13 = schema == STATE_SCHEMA_V13
+    allow(c, CLAIM_REQUIRED, CLAIM_OPTIONAL_V13 if v13 else CLAIM_OPTIONAL, 'claim')
     for k in ('claim_id', 'subject', 'attribute', 'value'):
         _str(c[k], 'claim.' + k)
-    if c['assertion_kind'] not in ASSERTION_KINDS or c['scope'] not in SCOPES or c['validity'] not in VALIDITY:
+    if c['assertion_kind'] not in ASSERTION_KINDS or c['scope'] not in (SCOPES_V13 if v13 else SCOPES) \
+            or c['validity'] not in (VALIDITY_V13 if v13 else VALIDITY):
         raise ContractError('claim enum')
+    if v13:
+        if c.get('order_basis', 'native') not in ORDER_BASES or c.get('source_role', 'host') not in SOURCE_ROLES:
+            raise ContractError('claim order_basis / source_role enum')
+        if c.get('order_basis') == 'unknown' and c['report_order'] is not None:
+            raise ContractError('an unknown order never carries a number (no position may stand in for time)')
+        if c['scope'] == 'window' and not c.get('window'):
+            raise ContractError('a window-scoped claim names its window')
     _strs(c['source_ids'], 'claim.source_ids')
     if not isinstance(c['relations'], list):
         raise ContractError('claim.relations')
@@ -288,7 +308,7 @@ def validate_claim(c, delivered_ids=None):
 
 def validate_state(row, delivered_ids=None):
     exact(row, STATE_FIELDS, 'state')
-    if row['schema_version'] != STATE_SCHEMA:
+    if row['schema_version'] not in STATE_SCHEMAS:
         raise ContractError('state schema_version')
     exact(row['fast'], FAST_FIELDS, 'state.fast')
     f = row['fast']
@@ -297,7 +317,7 @@ def validate_state(row, delivered_ids=None):
     for k in ('constraints', 'gaps', 'unknowns'):
         _strs(f[k], 'state.fast.' + k)
     for c in row['claims']:
-        validate_claim(c, delivered_ids)
+        validate_claim(c, delivered_ids, schema=row['schema_version'])
     if len({c['claim_id'] for c in row['claims']}) != len(row['claims']):
         raise ContractError('duplicate claim_id')
     return row

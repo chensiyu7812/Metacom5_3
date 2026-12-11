@@ -107,7 +107,7 @@ def load_status(paths):
 
 
 def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mock, adapter_identity,
-                        extra_kinds=(), scope='NAC v1 stage: pending calls of replayed turns'):
+                        extra_kinds=(), scope='NAC v1 stage: pending calls of replayed turns', role_bindings=None):
     """Pending calls -> requests.private.jsonl + MANIFEST.json (authorized=false) + budget fields in `stage`."""
     from metacom_pm.need_aware.runtime import models as M
     from metacom_pm.need_aware.runtime import requests as Q
@@ -122,19 +122,30 @@ def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mo
     variants = {k: X.decode_for(binding)(k, n) for k, n in (('final', cfg.final_max_new_tokens),
                 ('plan', cfg.plan_max_new_tokens), ('review', cfg.review_max_new_tokens),
                 ('route', cfg.route_max_new_tokens), *extra_kinds)}
+    # F08: one manifest binding per DISTINCT label actually used by a request (base and adapters of one base model
+    # are separate labels with separate g_id / checkpoint+adapter headers; the worker loads them one at a time)
+    used = {r['model_label'] for r in rows}
+    labelled = {b['label']: (b, sp, ai) for b, sp, ai in ((role_bindings or {}).values() if role_bindings else
+                                                          [(binding, spec, adapter_identity)])}
+    if not used <= set(labelled):
+        raise SystemExit('a request names a model label without a binding')
+    labelled = {k: v for k, v in labelled.items() if k in used}
     if mock:
         checkpoints, runtime = {}, {}
     else:
         import naa_agent as NA
-        ck = NA.checkpoint_headers(spec)
-        if binding.get('adapter'):
-            ident = json.loads(Path(adapter_identity).read_text())
-            ck = dict(ck, adapter=dict(path=ident['adapter_path'], sha256=ident['adapter_sha256'],
-                                       config_sha256=ident['adapter_config_sha256']))
-        checkpoints, runtime = {binding['label']: ck}, NA.runtime_pins()
+        checkpoints = {}
+        for lab, (b, sp, ai) in labelled.items():
+            ck = NA.checkpoint_headers(sp)
+            if b.get('adapter'):
+                ident = json.loads(Path(ai).read_text())
+                ck = dict(ck, adapter=dict(path=ident['adapter_path'], sha256=ident['adapter_sha256'],
+                                           config_sha256=ident['adapter_config_sha256']))
+            checkpoints[lab] = ck
+        runtime = NA.runtime_pins()
     manifest = dict(protocol=MANIFEST_PROTOCOL, authorized=False, research_qualified=False,
                     scope=scope, nac_stage=stage,
-                    model_order=[binding['label']], bindings={binding['label']: binding}, checkpoints=checkpoints,
+                    model_order=sorted(labelled), bindings={k: v[0] for k, v in labelled.items()}, checkpoints=checkpoints,
                     runtime=runtime, caps=caps, counts=dedupe, decode=variants,
                     requests_file='requests.private.jsonl', requests_sha256=C.file_sha(out / 'requests.private.jsonl'),
                     requests=index)
@@ -159,7 +170,7 @@ def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mo
 def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Qwen35', adapter_identity=None,
                 retrieval='dense', embed_cache=None, gpu_seconds=3600., blind_seed=20261207, provenance=None,
                 identity=None, final=False, state_version=None, slow_dir=None, skill_scope_override=None,
-                config_overrides=None):
+                config_overrides=None, role_bindings=None):
     t0 = time.monotonic()
     out = Path(out)
     if out.exists():
@@ -185,6 +196,17 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         # the frozen messages stay identical across generators
         from metacom_pm.need_aware.runtime import models as M
         chat_ids = native.chat_ids if spec.label == 'Qwen35' else M.NativeTokenizer(spec).chat_ids
+    # F08 role binding: assessment / policy / generator may each use base or an adapter; default = one binding for all
+    roles = {r: (binding, spec, adapter_identity, chat_ids) for r in RUN.ROLES}
+    for role, (label, adapter) in (role_bindings or {}).items():
+        if role not in RUN.ROLES:
+            raise SystemExit('unknown role ' + role)
+        if mock:
+            b, sp, ids = dict(X.mock_binding(), label=f'MOCK-{role}', g_id=f'mock-g-{role}'), None, chat_ids
+        else:
+            b, sp = X.real_binding(label, adapter)
+            ids = native.chat_ids if sp.label == 'Qwen35' else M.NativeTokenizer(sp).chat_ids
+        roles[role] = (b, sp, adapter, ids)
     encoder = cache = None
     if retrieval == 'dense':
         from metacom_pm.need_aware.agent.retrieval import BGEEncoder, EmbeddingCache
@@ -196,6 +218,13 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     for tid in need:
         ctxs.update(X.contexts([tasks[tid]], runtime_root, lib_of(tid), count, cfg, retrieval=retrieval,
                                encoder=encoder, cache=cache, identity=identity))
+    gbind = roles['generator'][0]          # the reply is produced by the generator role (candidate rows name it)
+    if any(r.get('pipeline') for r in arms):
+        from metacom_pm.need_aware.adaptive_v1 import pipeline as PL
+        pipe = dict(version=PL.PIPELINE_VERSION, config=asdict(PL.PipelineConfig()),
+                    config_sha256=PL.PipelineConfig().identity(), arms=sum(bool(r.get('pipeline')) for r in arms))
+    else:
+        pipe = None
     if skill_scope_override:      # B-side training generation only (fit tasks): recorded in STAGE.json, never evaluation
         for c in ctxs.values():
             c.scope = dict(c.scope or {}, skill_ids=list(skill_scope_override))
@@ -224,8 +253,9 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
             finished.append((spec_row, turn)); continue
         if final:            # fixed denominator: the slot is exported with the status of its unproduced call
             unfinished.append((spec_row, turn, prev_status.get(cid) or dict(status='missing', call_id=cid))); continue
-        rows.append(RUN.request_row(cid, dict(spec_row, _owner=ctx.owner_id), req, binding=binding, chat_ids=chat_ids,
-                                    decode_for=X.decode_for(binding), capacity=M.capacity))
+        rb, _, _, rids = roles[RUN.role_of(req)]
+        rows.append(RUN.request_row(cid, dict(spec_row, _owner=ctx.owner_id), req, binding=rb, chat_ids=rids,
+                                    decode_for=X.decode_for(rb), capacity=M.capacity))
     out.mkdir(parents=True)
     stage = dict(run_version=RUN.RUN_VERSION, provenance=provenance or {}, prev=[dict(path=str(p), sha256=C.file_sha(p))
                  for p in prev], generator=binding['label'], g_id=binding['g_id'], agent_config=asdict(cfg),
@@ -233,7 +263,11 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
                  finished=len(finished), code_head=X.git('rev-parse', 'HEAD'), result_kind='mock' if mock else 'model',
                  situations=dict(Counter(f"{c.situation}|{c.meta.get('situation_basis')}" for c in ctxs.values())),
                  identity_bound=sum(bool(c.meta.get('identity_bound')) for c in ctxs.values()),
-                 visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())))
+                 visible_tail_excluded=dict(Counter(c.meta.get('visible_check') for c in ctxs.values())),
+                 role_bindings={r: dict(label=b['label'], g_id=b['g_id'], base_g_id=b.get('base_g_id') or b['g_id'],
+                                        adapter_sha256=(b.get('adapter') or {}).get('adapter_sha256'))
+                                for r, (b, *_rest) in roles.items()},
+                 **({'pipeline': pipe} if pipe else {}))
     if skill_scope_override:
         stage['skill_scope_override'] = dict(skill_ids=list(skill_scope_override),
                                              why='B-side fit-split training generation; A runtime declares no skills')
@@ -244,6 +278,7 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
     if rows and not final:
         write_request_stage(out, rows, stage, binding=binding, spec=spec, cfg=cfg, gpu_seconds=gpu_seconds, mock=mock,
                             adapter_identity=adapter_identity,
+                            role_bindings={r: v[:3] for r, v in roles.items()} if role_bindings else None,
                             extra_kinds=(('assess', cfg.assess_max_new_tokens), ('draft', cfg.final_max_new_tokens))
                             if (cfg.assessment != 'none' or cfg.self_check) else ())
     else:
@@ -251,8 +286,8 @@ def materialize(arms, tasks, runtime_root, lib_of, out, *, prev=(), generator='Q
         if len(kinds) > 1:
             raise SystemExit('stage outputs mix result kinds: ' + ','.join(sorted(map(str, kinds))))
         rk = kinds.pop() if kinds else ('mock' if mock else 'model')       # plumbing/mock is never labelled model
-        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind=rk) for s, t in finished]
-        cands += [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=binding, result_kind=rk, pending=p)
+        cands = [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=gbind, result_kind=rk) for s, t in finished]
+        cands += [RUN.candidate_row(ctxs[s['task_id']], s, t, binding=gbind, result_kind=rk, pending=p)
                   for s, t, p in unfinished]
         order = {(s.get('logical_id') or RUN.logical(s['task_id'], s['arm'], s['generator'])): i for i, s in enumerate(arms)}
         cands.sort(key=lambda c: order[c['logical_id']])
@@ -314,8 +349,17 @@ def main(argv=None):
                     help='Assessment mode of a FRESH run (journal E1); inherited and checked with --prev')
     ap.add_argument('--self-check', action='store_true', default=None,
                     help='D3 compute control: draft -> check-and-revise final (fresh run; inherited with --prev)')
+    ap.add_argument('--role-binding', action='append', default=[],
+                    help='ROLE=LABEL[@ADAPTER_IDENTITY.json] for ROLE in assessment|policy|generator (F08); roles not '
+                         'named use --generator/--adapter-identity')
     a = ap.parse_args(argv)
+    rb = {}
+    for x in a.role_binding:
+        role, _, spec_ = x.partition('=')
+        label, _, adapter = spec_.partition('@')
+        rb[role] = (label, adapter or None)
     kw = dict(prev=a.prev, generator=a.generator, adapter_identity=a.adapter_identity, retrieval=a.retrieval,
+              role_bindings=rb or None,
               embed_cache=a.embed_cache, gpu_seconds=a.gpu_seconds, blind_seed=a.blind_seed, final=a.final,
               state_version=a.state_version, slow_dir=a.slow_cache,
               config_overrides=dict(assessment=a.assessment, self_check=a.self_check))
