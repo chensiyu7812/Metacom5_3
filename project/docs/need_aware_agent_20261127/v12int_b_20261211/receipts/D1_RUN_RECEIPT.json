@@ -1,0 +1,431 @@
+{
+ "protocol": "nac-b-d1-run-receipt-v1",
+ "application": "APPLICATION_B9_D1_DIAGNOSTIC.json",
+ "approval_record": {
+  "path": "receipts/RESEARCHER_INSTRUCTION_RECORD.nac-d1-approval.json (B private tree)",
+  "sha256": "4786181fe061dd2382e0b958c1e3321d2c567acc682d9a8a0001be794f02b281"
+ },
+ "identity": {
+  "model": "G0 Qwen3.5-9B, no adapter (naag:Qwen35:8ab8d77b...)",
+  "exec_head": "a3d0c1d7578d910d0e4165dbad67cfdcc49c61d0",
+  "plan_sha256": "601f6208431ef5e3ec8da7a2312bfdef4e137ff0f2f4a6f8f45a009d7ceb53df",
+  "plan_items_sha256": "5c6cffc5436caa427f449e479e677f4df10ce4a9df24004dc3ec633eaa1b39b9",
+  "contract": "nac-role-task-contract-v2 7c12f38e (plan-bound; delta vs application v1 7d1d904d recorded in the plan)",
+  "runtime": {
+   "assessment": "a3.1",
+   "relate": "relate-v1",
+   "policy": "policy-v1",
+   "revision": "r2.1",
+   "pipeline": "v13 (roles called separately; no composed run)"
+  }
+ },
+ "stages": [
+  {
+   "stage": 0,
+   "physical_calls": 50,
+   "gpu_seconds": 452.5,
+   "status": "FINISHED",
+   "stop_reason": null,
+   "input_tokens": 62544,
+   "output_tokens": 7302,
+   "approval_sha256": "30fd835fd5dd22482463d906065350de5cd6047c078ab99028afa3e10f2b0283",
+   "approval_cap_gpu_s": 1800.0,
+   "approval_max_physical": 50,
+   "seal_sha256": "27b07404146ac465ae07b32d3596d1515f81cb2c5104188def5b1cf10ece6548",
+   "manifest_sha256": "2153eb09686029c4bc81b4eb8950af7090593aef44f2bfa6703200a9134433ba"
+  },
+  {
+   "stage": 1,
+   "physical_calls": 65,
+   "gpu_seconds": 392.2,
+   "status": "FINISHED",
+   "stop_reason": null,
+   "input_tokens": 49478,
+   "output_tokens": 6396,
+   "approval_sha256": "f1e73e9f6c736a6039ba7ffe518127f908317db7306a2599f04ac1a204bbdafb",
+   "approval_cap_gpu_s": 1347.5,
+   "approval_max_physical": 65,
+   "seal_sha256": "15a22de66f125eec5d3c4a36f57f39502b55249a6a7bc464a2ebc162d0a0e8a4",
+   "manifest_sha256": "e220ccb24308435c3744d43689193d5d58d34248dbc0e2567858dedd92a8905c"
+  },
+  {
+   "stage": 2,
+   "physical_calls": 43,
+   "gpu_seconds": 397.2,
+   "status": "FINISHED",
+   "stop_reason": null,
+   "input_tokens": 29306,
+   "output_tokens": 6565,
+   "approval_sha256": "35bf351f731acd1e90c79e7c188c3831a91b8dc862e3f682b3cf82ff4f03a122",
+   "approval_cap_gpu_s": 955.3,
+   "approval_max_physical": 43,
+   "seal_sha256": "846f4a9093d2e3222dd11a5058ae0c119ffaafe57c557f8b45789117c268b796",
+   "manifest_sha256": "f70da6ab23ed33be851c85511069e7d31b437d9c34d14547269990fef4790f37"
+  },
+  {
+   "stage": 3,
+   "physical_calls": 8,
+   "gpu_seconds": 128.1,
+   "status": "FINISHED",
+   "stop_reason": null,
+   "input_tokens": 5549,
+   "output_tokens": 1107,
+   "approval_sha256": "d2c68fcab038f296d823c8c0901fd2d8686841796aacea3f0aeecc5a7338202f",
+   "approval_cap_gpu_s": 558.1,
+   "approval_max_physical": 8,
+   "seal_sha256": "dd5cb7a154dc1868a6de868aed2425e470bcce317f110bb96c361df44f208a49",
+   "manifest_sha256": "da65b5c09e38318676ce521b6305b7f7202aef3d65a4c6096b24190da41ca398"
+  }
+ ],
+ "totals": {
+  "logical_items": 185,
+  "logical_outputs": 185,
+  "missing": 0,
+  "physical_generation_calls": 166,
+  "approved_max_calls": 186,
+  "within_stage_exact_reuse": 19,
+  "cross_stage_identical_requests": 9,
+  "cross_stage_identical_outputs": 9,
+  "gpu_seconds": 1370.0,
+  "gpu_cap_s": 1800,
+  "gpu_wait_seconds": 0,
+  "wait_cap_h": 12,
+  "model_loads": 4,
+  "training_steps": 0,
+  "extra_forward": 0,
+  "paid_calls": 0,
+  "retries": 0,
+  "reissued": 0,
+  "finish": {
+   "eos": 183,
+   "length": 2
+  },
+  "stops_triggered": "none (all 10 tasks passed the first-20 probe; error rate 0)"
+ },
+ "attempts_refused_before_load": [
+  {
+   "stage": 0,
+   "attempt": 1,
+   "receipt_sha256": "b764914373a4d138c27787dccfee64f672901fe149da79f0c9f3397dd0651f13",
+   "cause": "storage guard (disk ~1 GiB) before A restored the disk; 0 calls"
+  },
+  {
+   "stage": 2,
+   "attempt": 1,
+   "receipt_sha256": "1a4fb5eec616fc827390d7589773250c92cf4dc3884fd2ee3ca6dfa8bbe3a848",
+   "cause": "B's own CPU settlement dry run wrote 2 ignored .pyc into the exec tree; executor guard refused; 0 calls; pyc removed, settlement now never writes bytecode"
+  }
+ ],
+ "settlement": {
+  "sha256": "fdeb73d3829e01e5745c11e4acf1b0a49cff7acbc923b77965f9de5e2c7ea19e",
+  "content": {
+   "protocol": "nac-b-d1-settlement-v1",
+   "exec_head": "a3d0c1d7578d910d0e4165dbad67cfdcc49c61d0",
+   "plan_items_sha256": "5c6cffc5436caa427f449e479e677f4df10ce4a9df24004dc3ec633eaa1b39b9",
+   "runs": [
+    "/opt/tokkio-data0/naa/20261207/nac_v1/b/runs/d1-s0/stage",
+    "/opt/tokkio-data0/naa/20261207/nac_v1/b/runs/d1-s1/stage",
+    "/opt/tokkio-data0/naa/20261207/nac_v1/b/runs/d1-s2/stage",
+    "/opt/tokkio-data0/naa/20261207/nac_v1/b/runs/d1-s3/stage"
+   ],
+   "gpu_seconds": 1370.1,
+   "model_loads": 4,
+   "logical_outputs": 185,
+   "physical_calls": 157,
+   "reused_exact": 19,
+   "accounting": {
+    "D6.reply|output": 24,
+    "H.feedback|output": 44,
+    "H.policy|output": 12,
+    "H.relation|output": 6,
+    "H.state|output": 12,
+    "X1.assess|output": 8,
+    "X1.relate|output": 7,
+    "X2G.policy|output": 24,
+    "X2P.assess|output": 24,
+    "X2P.policy|output": 24
+   },
+   "finish": {
+    "eos": 183,
+    "length": 2
+   },
+   "code": {
+    "d1_diag": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b-exec-d1/project/scripts/need_aware/adaptive_v1/b/d1_diag.py",
+    "metacom_pm.need_aware.adaptive_v1.assess3": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b-exec-d1/project/src/metacom_pm/need_aware/adaptive_v1/assess3.py",
+    "metacom_pm.need_aware.adaptive_v1.policy": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b-exec-d1/project/src/metacom_pm/need_aware/adaptive_v1/policy.py",
+    "metacom_pm.need_aware.adaptive_v1.revision": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b-exec-d1/project/src/metacom_pm/need_aware/adaptive_v1/revision.py",
+    "metacom_pm.need_aware.adaptive_v1.role_tasks": "/opt/tokkio-data0/tokkio_projects/Metacom5_3-v12int-b-exec-d1/project/src/metacom_pm/need_aware/adaptive_v1/role_tasks.py"
+   },
+   "revision_version": "nac-revision-r2.1",
+   "format": {
+    "H.state": {
+     "items": 12,
+     "outputs": 12,
+     "format_ok": 12,
+     "length_stops": 0,
+     "output_tokens_p50": 253
+    },
+    "H.feedback": {
+     "items": 44,
+     "outputs": 44,
+     "format_ok": 44,
+     "length_stops": 1,
+     "output_tokens_p50": 63
+    },
+    "H.relation": {
+     "items": 6,
+     "outputs": 6,
+     "format_ok": 6,
+     "length_stops": 0,
+     "output_tokens_p50": 18
+    },
+    "H.policy": {
+     "items": 12,
+     "outputs": 12,
+     "format_ok": 12,
+     "length_stops": 1,
+     "output_tokens_p50": 213
+    },
+    "X1.assess": {
+     "items": 8,
+     "outputs": 8,
+     "format_ok": 8,
+     "length_stops": 0,
+     "output_tokens_p50": 241
+    },
+    "X1.relate": {
+     "items": 7,
+     "outputs": 7,
+     "format_ok": 7,
+     "length_stops": 0,
+     "output_tokens_p50": 17
+    },
+    "X2G.policy": {
+     "items": 24,
+     "outputs": 24,
+     "format_ok": 24,
+     "length_stops": 0,
+     "output_tokens_p50": 91
+    },
+    "X2P.assess": {
+     "items": 24,
+     "outputs": 24,
+     "format_ok": 24,
+     "length_stops": 0,
+     "output_tokens_p50": 182
+    },
+    "X2P.policy": {
+     "items": 24,
+     "outputs": 24,
+     "format_ok": 24,
+     "length_stops": 0,
+     "output_tokens_p50": 87
+    },
+    "D6.reply": {
+     "items": 24,
+     "outputs": 24,
+     "format_ok": 24,
+     "length_stops": 0,
+     "output_tokens_p50": 224
+    }
+   },
+   "H": {
+    "state": {
+     "rows": 12,
+     "parser_ok": 12,
+     "pred_claims": 0,
+     "exp_claims": 15,
+     "claim_lines": 61,
+     "claim_lines_fields_9": 14,
+     "salv_unit_recall": 9,
+     "salv_kind_eq": 2,
+     "salv_assert_said_eq": 8,
+     "salv_subject_n": 9,
+     "salv_subject_eq": 9,
+     "salv_claims": 61,
+     "salv_unbound": 14,
+     "pred_inferred": 0,
+     "pred_unit_unmatched": 0,
+     "exp_goal": 7,
+     "goal_present": 7,
+     "exp_constraints": 3,
+     "pred_constraints": 0,
+     "exp_gaps": 12,
+     "pred_gaps": 17,
+     "dropped_lines": 0,
+     "claim_lines_fields_6": 15,
+     "claim_lines_fields_8": 30,
+     "claim_lines_fields_10": 2
+    },
+    "feedback": {
+     "rows": 44,
+     "parser_ok": 43,
+     "pred_lines": 49,
+     "exp_targets": 53,
+     "extra_targets": 43,
+     "salv_lines": 49,
+     "salv_kind_named": 12,
+     "salv_target_recall": 34,
+     "salv_kind_n": 6,
+     "salv_kind_eq": 1,
+     "note": "kind_n counts only targets whose A open label maps to one runtime kind"
+    },
+    "relation": {
+     "rows": 6,
+     "judged": 6,
+     "addition_rows": 5,
+     "addition_raw_label_destructive": 0,
+     "addition_host_non_destructive": 5,
+     "label_n": 1,
+     "label_eq": 1,
+     "labels": {
+      "addition->coexist": 1,
+      "addition->same_or_refine": 4,
+      "coexistence->coexist": 1
+     },
+     "note": "endpoint subjects are unknown (v0.2 supplies none) -> r2.1 G12 makes every outcome non-destructive by construction; the raw label is the informative fact"
+    },
+    "policy": {
+     "rows": 12,
+     "plans": 44,
+     "fits_present": 24,
+     "fits_eq": 19,
+     "bin_n": 32,
+     "bin_eq": 18,
+     "oracle_eq": 32,
+     "actor_user_no": 20,
+     "c_n": 12,
+     "c_eq": 4,
+     "y0": 12,
+     "y0_refused_by_gate": 4,
+     "bin_judged_n": 20,
+     "bin_judged_eq": 18,
+     "chose_plan": 11,
+     "rewrote_given_plan_lines": 25,
+     "rows_all_plans_judged": 3,
+     "chosen_supervised": 11,
+     "chosen_exp_yes": 11,
+     "final_unjudged_plan": 1,
+     "final_mode_direct": 9,
+     "final_supervised": 12,
+     "final_exp_yes": 11,
+     "final_mode_conditional": 3,
+     "final_exp_conditional": 1,
+     "note": "oracle_eq = D->Y lookup from compiled DEP statuses (v0.2: deterministic); actor_user_no = actor-only rule; both on the same yes/no plans"
+    }
+   },
+   "dev_facts": {
+    "x2_gold_state_final_mode_none": 5,
+    "x2_gold_state_final_unjudged_plan": 0,
+    "x2_gold_state_plans_judged": 34,
+    "x2_gold_state_plans": 40,
+    "x2_gold_state_rewrote_given_plan_lines": 28,
+    "x2_gold_state_final_mode_direct": 14,
+    "x2_gold_state_final_mode_ask": 4,
+    "x2_gold_state_final_mode_conditional": 1,
+    "x2_predicted_state_final_mode_direct": 17,
+    "x2_predicted_state_final_unjudged_plan": 0,
+    "x2_predicted_state_plans_judged": 38,
+    "x2_predicted_state_plans": 40,
+    "x2_predicted_state_rewrote_given_plan_lines": 29,
+    "x2_predicted_state_final_mode_none": 2,
+    "x2_predicted_state_final_mode_ask": 5,
+    "x2_paired_plans": 40,
+    "x2_same_label": 34,
+    "x2_gold_missing": 6,
+    "x2_pred_missing": 2,
+    "d6_replies": 24,
+    "d6_with_plan": 15,
+    "d6_plan_prefix_in_text": 0,
+    "d6_length_stop": 0,
+    "note": "x2_same_label = gold vs predicted state arm agree on the same aid (no gold needed); d6_plan_prefix_in_text is a surface presence check, never execution quality"
+   },
+   "policy_input_audit": {
+    "gold_state": {
+     "gold_field_not_reaching_policy|goal->fast.goal (not shown to Policy)": 30,
+     "gold_field_not_reaching_policy|event (no runtime field)": 18,
+     "gold_field_not_reaching_policy|time (no runtime field)": 18,
+     "gold_field_not_reaching_policy|unknown->fast.gaps (not shown to Policy)": 24,
+     "cases": 24,
+     "note_rows": 18,
+     "notes_cut_by_cap_12": 0,
+     "cases_over_cap": 0,
+     "values_clipped_160": 0,
+     "attributes_clipped_60": 0,
+     "goal_not_shown": 24,
+     "gaps_not_shown": 24,
+     "needs_not_shown": 0,
+     "affect_not_shown": 0,
+     "evidence_units": 92,
+     "units_in_recent_block": 92,
+     "units_reachable_only_via_note": 0,
+     "units_unreachable": 0
+    },
+    "predicted_state": {
+     "cases": 24,
+     "note_rows": 0,
+     "notes_cut_by_cap_12": 0,
+     "cases_over_cap": 0,
+     "values_clipped_160": 0,
+     "attributes_clipped_60": 0,
+     "goal_not_shown": 24,
+     "gaps_not_shown": 27,
+     "needs_not_shown": 14,
+     "affect_not_shown": 11,
+     "evidence_units": 92,
+     "units_in_recent_block": 92,
+     "units_reachable_only_via_note": 0,
+     "units_unreachable": 0
+    },
+    "note": "counts over the actual D1 Policy inputs; unreachable = an evidence unit neither shown in the recent block nor cited by a shown note (the Policy cannot read it). Not a performance number."
+   },
+   "handoff": {
+    "assessment.private.jsonl": {
+     "sha256": "b4711f6b5ff25bdd34dd026581bd15da32c36900b99f1a78702458eb61462d8d",
+     "rows": 32,
+     "audience": "A_evaluation"
+    },
+    "x1_relations.private.jsonl": {
+     "sha256": "8fe70a72a19bc2361b9a4bd36aaabb51b8b56400e18876ddba8986d50b8d1df2",
+     "rows": 7,
+     "audience": "A_evaluation"
+    },
+    "x2_plans.private.jsonl": {
+     "sha256": "a9ef2c55d795775cde8c85706bd912f2c284bbd1e79eb2d36c5b799ba9ebaa4b",
+     "rows": 48,
+     "audience": "A_evaluation"
+    },
+    "d6_replies.private.jsonl": {
+     "sha256": "b68883b58fec70b2b2661d4440bd0a80660446bd85a22275626a620ce0519d14",
+     "rows": 24,
+     "audience": "A_evaluation"
+    }
+   },
+   "utc": "2026-12-11T14:29:19Z",
+   "not_evidence": "dev items are diagnostic (A: DIAGNOSTIC_ONLY_ALREADY_EXPOSED_NOT_CONFIRMATORY); B held-out scores are development diagnostics on v0.2 labels with known D->Y shortcut; format facts are not semantic evaluation"
+  }
+ },
+ "addendum_cpu": {
+  "template_defect": "a3 CLAIM/FEEDBACK templates use | both as field separator and inside <a|b|c> alternatives; G0 copies <...> literally, puts the citation label in the scope field and splits label/quote -> 0 runtime-accepted CLAIM lines (H.state 0/61, X1 0/20, X2P 0/61); 7-field X2P lines (26) failed on enum (<explicit>, <active>, \"turn: R1\") and citation",
+  "dev_assessment_lenient": {
+   "X1": {
+    "cases": 8,
+    "claim_lines": 20,
+    "bound": 20,
+    "cases_with_bound_claim": 8
+   },
+   "X2P": {
+    "cases": 24,
+    "claim_lines": 61,
+    "bound": 60,
+    "cases_with_bound_claim": 24
+   },
+   "note": "diagnostic lenient reader (d1_settle._salvage, runtime bind incl. record-level fallback); runtime gave 0 notes to the X2P Policy in 24/24 cases"
+  },
+  "x2_identical_policy_input": {
+   "cases": 6,
+   "of": 24,
+   "why": "gold state of these cases holds only goal/unknown items, which never reach the Policy; predicted arm had 0 notes"
+  }
+ }
+}

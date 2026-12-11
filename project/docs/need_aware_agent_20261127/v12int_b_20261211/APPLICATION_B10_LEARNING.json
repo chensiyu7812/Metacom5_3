@@ -1,0 +1,59 @@
+{
+ "application": "NAC-B10: minimal protocol fix measurement (step 1, no training) then a limited Assessment learning run (step 2, conditional), each with module-level and downstream plan validation",
+ "status": "NOT_RUN_AWAITING_APPROVAL",
+ "grants_nothing": true,
+ "approval_units": "step 1 and step 2 are separate approvals; approving step 1 does not approve step 2",
+ "supersedes_unapproved": ["APPLICATION_B9_L1_LEARNING.json (old 263 v0.2 rows; stays unapproved and unused)", "the 3 earlier adapter applications (stay unapproved)"],
+ "basis": {
+  "d1": "D1_RESULTS_ZH.md / receipts/D1_RUN_RECEIPT.json (49217dbb...)",
+  "assessment": "0 runtime-accepted CLAIM lines (H.state 0/61, X1 0/20, X2P 0/61) caused by B's ambiguous a3 template ('|' both field separator and alternative separator); a diagnostic lenient reader recovers content: H.state unit recall 9/15 (subject 9/9, said-vs-inferred 8/9, kind 2/9), constraints 0/3, feedback target recall 34/53, feedback kind 1/6; X2P 60/61 claims bind to real evidence -> the Policy received 0 notes in 24/24 cases only because of the protocol",
+  "policy": "coverage failure: 24/44 held-out plans judged, given candidates rewritten (25/28/29 lines); on judged yes/no plans 18/20 (v0.2, D->Y shortcut); final choice never an expected-'no' plan; unjudged plans admitted as conditional by the v1 gate (1 final)",
+  "revision": "6 held-out + 7 dev rows; not a training target (16 admitted rows)",
+  "generator": "24 replies await A blind rating"
+ },
+ "step1_protocol_fix_no_training": {
+  "question": "Is the D1 Assessment failure the template or the model? Does an unambiguous template recover runtime state, and does the recovered state change downstream plan decisions? Does requiring a FITS for every given plan (policy v1.1) close the Policy coverage gap?",
+  "changes": {
+   "assess a3.2": "same line grammar and the same strict parser; alternatives listed in the rules instead of inline '<a|b|c>' between field separators; one worked example line per type (synthetic, not from any evaluated case); no lenient runtime reading (the D1 lenient reader stays a diagnostic)",
+   "policy v1.1": "the judge note lists the required FITS line for every given P<n>; gate H5: a plan without FITS is never chosen (all unjudged -> none). Measured only on gold-state inputs, so it is attributable separately"
+  },
+  "arms": {"Base-a3.1": "D1 outputs, reused (no call)", "Base-a3.2": "G0, new template", "Base-policy-v1.1": "G0 on gold-state inputs"},
+  "rows_and_calls": {
+   "B held-out assessment (H.state 12 + H.feedback 44)": 56,
+   "A held-out assessment (state 52 + feedback 27; relation 3 excluded: other prompt)": 79,
+   "dev X1.assess": 8, "dev X2P.assess": 24,
+   "downstream dev X2P.policy (policy v1 unchanged, a3.2 predicted state)": 24,
+   "policy v1.1: H.policy 12 + dev X2G.policy 24": 36,
+   "total_generation": 227, "training": 0, "extra_forward": 0
+  },
+  "metrics": ["runtime strict acceptance per line type and claims/feedback produced", "content under the strict reader and under the D1 lenient reader (same reader across arms): unit recall, subject, said-vs-inferred, kind, constraint recall, feedback target and kind", "X2P: notes received by the Policy; plan labels (A scores vs A_only gold); gap to X2G and to D1 X2P", "policy v1.1: plans judged, rewrites, final choices; A scores X2G labels"],
+  "cost": {"expected_gpu_s": 2100, "cap_gpu_s": 2400, "wait_cap_h": 12, "paid_calls": 0, "basis": "D1 measured: ~6-7.5 s per assessment call, ~15 s per policy call, ~40 s per load"},
+  "stop": ["field-level format check (not only fallback_raw): first 20 rows of a task with > 50% lines rejected -> stop that task", "error rate > 10% -> stop all", "cap reached -> remaining calls missing; no growth, no retries, no reissue"],
+  "preconditions": ["approval of step 1", "a3.2 / policy v1.1 committed at a pushed SHA with CPU tests; A joint receipt of the contract export that names a3.2 (rows re-compiled by B; target grammar unchanged)", "A available to score X1/X2 against A_only gold"]
+ },
+ "step2_assessment_learning": {
+  "enter_only_if": "after step 1 and A's scoring, an Assessment content capability remains below 0.7 on held-out under the step-1 template (kind, constraint recall, feedback kind) or runtime acceptance stays below 0.8; otherwise no Assessment training is requested",
+  "question": "Does supervised learning on B-compiled, A-admitted Assessment rows improve held-out CONTENT (not only format) over Base with the same fixed template, and does the better predicted state move downstream plan decisions toward the gold-state decisions?",
+  "arms": {"Base-a3.2": "step 1 outputs, reused", "Spec-cap-a3.2 (primary)": "G0 + one LoRA adapter bound ONLY to the Assessment role (F08); Policy and Generator stay G0"},
+  "primary_matched_condition": "same model, template, builders, parser, decoding and held-out rows; the only difference is the Assessment adapter. Training compute is not matched (Base has none) and is reported as cost",
+  "not_included": {"Mixed": "no independent reply-evaluation asset/budget; the Generator is untouched by the role binding, so reply protection is not at stake", "C-pool": "with two tasks it tests the state/feedback weight, not the core question; separate approval only"},
+  "data": {
+   "source": "A for_b_role_admitted_r1 (24e64210...), re-compiled by B's builders with the a3.2 template; B independent acceptance must pass again (re-derive, native mask, split)",
+   "split": "A plans_r1 SPLIT (9a527ec4...): fit 321 / held-out 82; family overlap 0; overlap with the D1 held-out families 0",
+   "train_rows": {"assess.state": 166, "assess.feedback": 142, "total": 308, "families": {"state": 81, "feedback": 86}},
+   "excluded": {"assess.relation": "13 fit rows", "withheld": "37 multi-evidence objects (interface gap) and all other withheld objects", "v0.2 policy rows": "D->Y shortcut"},
+   "tokens_a3_1_prompts": {"prompt_tokens_train": 330311, "target_tokens_train": 5146},
+   "checks": ["native role compile", "legal sources (Guarded reads)", "real field masks", "per-capability target tokens", "family-disjoint split", "no replay"]
+  },
+  "training": {"method": "C-cap (fixed per-task objective share), 2 epochs, accumulation 16, LoRA as the B G-task adapters, seed 17", "grad_tokens_expected": 671000, "steps_expected": 39},
+  "evaluation": {
+   "module": "A held-out 79 + B held-out 56: strict and lenient-reader content metrics; a semantic gain is claimed only if Spec beats Base on content under the same reader",
+   "downstream_plan": "dev X2P (24): Spec Assessment -> G0 Policy; plan labels scored by A; gap to X2G",
+   "downstream_reply": "not included (no independent reply-quality asset/budget); next step only if plan decisions move"
+  },
+  "calls": {"spec_generation": 159, "downstream_policy_G0": 24, "total_generation": 183, "extra_forward": 0},
+  "cost": {"train_expected_s": 760, "train_cap_s": 1200, "eval_expected_s": 1400, "eval_cap_s": 1800, "cap_gpu_s": 3000, "wait_cap_h": 12, "paid_calls": 0, "basis": "smoke-1 1,483.9 tok/s fwd+bwd + 120 s load + 60 s save + margin; D1 per-call times"},
+  "stop": ["admission mismatch -> refuse before load", "non-finite loss / gradient -> stop", "caps -> stop, remaining missing", "field-level format failure > 50% in the first 20 rows of a task -> stop that task", "error rate > 10% -> stop all; no retries", "loss decrease is never reported as success"]
+ },
+ "cannot_distinguish": ["capability weighting (no C-pool)", "mixing / negative transfer (no Mixed)", "reply quality", "Revision or Policy learning", "generalisation beyond the admitted source mix"]
+}

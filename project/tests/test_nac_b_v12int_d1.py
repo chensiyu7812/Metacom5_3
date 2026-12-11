@@ -109,3 +109,24 @@ def test_gold_state_goes_through_the_same_runtime_structures_as_a3_output():
     msgs, notes = D.policy_request(k, claims, fast, [('assistant', 'Suggest a late drive')])
     assert notes[2] == {'S1'}                                            # the constraint is a reliable hard note
     assert 'budget not stated' not in msgs[-1]['content']               # gaps never reach the runtime Policy (5.2)
+
+
+def test_settlement_lenient_reader_is_diagnostic_only_and_condition_summary_rule():
+    import d1_settle as ST
+    case = dict(case_id='T2', evidence=[dict(evidence_id='E0', role='user', text='I cannot drive at night.'),
+                                        dict(evidence_id='E1', role='assistant', text='Noted.'),
+                                        dict(evidence_id='E2', role='user', text='Any evening plan ideas?')])
+    k = D._case_ctx(case, 't')
+    lab = k['obs'].all_refs[k['unit']['E0']]
+    text = ('GOAL: evening plan\n'
+            f'CLAIM: user | constraint: driving | cannot drive at night | <explicit> | <turn: {lab}> | <active> | '
+            f'"I cannot drive at night."\n'
+            f'CLAIM: user | constraint: driving | cannot drive at night | report | {lab} | "I cannot drive at night."')
+    env = D.A3.parse(text, k['obs'])
+    assert env.state['claims'] == [] and env.state['parser_status'] == 'partial'     # the D1 failure: 0 runtime claims
+    sv = ST._salvage(D.A3, D.S, text, k['obs'])
+    assert sv['nf'] == {7: 1, 6: 1} and [c['unit'] for c in sv['claims']] == [k['unit']['E0']] * 2
+    assert sv['claims'][1]['assertion'] == 'report' and sv['claims'][0]['kind'] == 'constraint'
+    need = lambda *st: dict(needs=[dict(relation='needs' if i % 2 else 'limits', status=s) for i, s in enumerate(st)])
+    assert ST._cond(need('satisfied', 'violated')) == 'not_met' and ST._cond(need('satisfied')) == 'met'
+    assert ST._cond(need('satisfied', 'unknown')) == 'unknown' and ST._cond(dict(needs=[])) is None

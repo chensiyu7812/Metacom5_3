@@ -389,3 +389,33 @@ def test_r2_2_user_takes_back_own_statement_without_asserting_the_opposite():
     old2 = dict(old, source_role='unknown_supporter')
     m2, lg2 = REV.revise_r2([old2], [new], [dict(new=0, old='c1', relation='retract')])
     assert lg2[0]['op'] == 'unresolved' and 'G11' in (lg2[0].get('downgraded') or lg2[0].get('reason') or '')
+
+
+# ------------------------------------------------------------------ 5.3 behaviour gate (characterisation)
+def _c(kind, *, validity='active', ak='explicit', role='current_user', now=True):
+    return dict(claim_id='c1', subject='user', attribute=f'{kind}: x', kind=kind, value='v', assertion_kind=ak,
+                source_ids=[] if now else ['u1'], relations=[dict(kind='current_request')] if now else [],
+                validity=validity, source_role=role, scope='session')
+
+
+def test_5_3_only_a_user_said_constraint_in_force_is_hard_soft_kinds_and_inferences_never_are():
+    assert PO.hard_constraint(_c('constraint'))
+    for k in ('preference', 'feeling', 'need', 'appraisal', 'situation', 'fact'):
+        assert not PO.hard_constraint(_c(k)), k                       # soft preference / emotion / need stay soft
+    assert not PO.hard_constraint(_c('constraint', ak='inferred'))      # an unconfirmed inference is never hard
+    assert not PO.hard_constraint(_c('constraint', ak='unknown'))
+    assert not PO.hard_constraint(_c('constraint', role='imported_human_supporter', now=False))   # not the user's words
+    assert not PO.hard_constraint(_c('constraint', validity='withdrawn'))
+    notes, labels, hard = PO.state_notes([_c('preference'), _c('constraint')], dict(constraints=[]), {})
+    assert len(hard) == 1 and labels[next(iter(hard))] == 'c1' and 'must respect' not in notes.split('\n')[1]
+
+
+def test_5_3_no_dependency_found_is_not_feasibility_unjudged_plan_is_at_most_conditional_known_gap():
+    """policy v1 (the D1 identity): a given plan without FITS is admitted as 'conditional' (never 'yes'), so the H3
+    fallback can still pick it. Recorded as a known gap (D1 counts it: final_unjudged_plan); a fix is a new policy
+    version with its own evaluation, not a silent edit."""
+    plans, choice, rec = PO.parse('FITS P1: no | clashes\nCHOOSE: P1 | direct', {},
+                                  [('assistant', 'plan one'), ('assistant', 'plan two')])
+    assert plans['P2']['fits'] is None and 'fits_missing:P2' in rec['issues']
+    d = PO.gate(plans, choice, set())
+    assert d['plan_id'] == 'P2' and d['mode'] == 'conditional' and d['fallback']     # never 'direct' / 'yes'
