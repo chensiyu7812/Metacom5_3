@@ -296,3 +296,196 @@ L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 
 - **Skill 执行正例生成**（`b/batch10_skill_exec`，d276a2fe）：R2-Core 只有 26 行 Skill 执行；154 个教师判“适用且需要方法”的 fit 任务从未运行过技能臂。准备了强制卡 L1MK 臂 296 个（A 150 / B 146；grounding 无适用任务，其目标仍为 NONE），预计 3,996 s、上限 6,000；`OPERATION_SPEC.json` 从卡片逐字解析（适用/不适用/前提/步骤/停止与自主/完成标准），作为评审细则。只有经评审确认“执行了方法”的回复才算正例。m1ab runtime 未声明技能，scope 覆盖已记入 STAGE。
 - **DG 解读提示（交 A 的证据台账）**：已封存的 DG“L1MK”槽位没有送达任何技能（m1ab 技能目录为空，按 A 的 runtime 定义合法回退），因此是 L1M 证据；RQ2 的 Skill 证据只来自 DS。A 的评价定义未作任何改动。
 
+
+## 15. 12-11 期刊研究推进指令（Codex B：Assessment 实现、机制验证与训练准备）
+
+分支 `work/journal-b-20261211`（不合并 main）。本节全部为 CPU 工作：0 次模型调用、0 GPU 秒、0 付费调用。测试 `project/tests/test_nac_b_*.py` 共 82 项通过（mock 或合成数据，不代表语义能力）。
+
+| 工作包 | 状态 | 提交 / 回执 |
+|---|---|---|
+| B0 GEVAL 发布 | 8 个总体的原始映射已释放 | `handoff/B_GEVAL_MAPS_RELEASED_20261211.json`（d86e17c9）；MIX_KEY/SALT 见 `B_GEVAL_UNMIX_RELEASED_20261211.json` |
+| B0 ATTR 发布 | 已发布，A 已完成分析 | `B_ATTR120_RELEASED_20261211.json`；A `attr_analysis/SUMMARY.json` |
+| B0 续跑修复 | 已修复 | 056bae73 |
+| B0 A 修订验收 | 已验收 | 590eae12；`B_ACCEPT_A_REV17_20261211.json` |
+| B1 Assessment | 已实现，作为选择性开启的配置 | 23a371f4 |
+| B2 E1 | NOT_RUN，待批准 | 272e7866；`B_RUN_READY_E1_20261211.json`（9c4d67cb） |
+| B3 NAC-Data | R1 与 R2_v01 均通过验收 | 本节提交；`B_ACCEPT_A_NAC_DATA_20261211.json`（98cd1651）及附录 613ff9ae |
+| B4 评测工具 | 已盘点，未运行 | 见 15.6 |
+| B5 正式训练 | 未启动 | 条件不满足，见 15.7 |
+
+### 15.1 B0：原协议发布、续跑与修订验收
+- **GEVAL**：A 在 `A_GEVAL_POPULATIONS_LOCKED_RELEASE_REQUEST_20261210.json` 中锁定了 8 个总体：DG/DS × G0/G-SFT/G-task/G-adapt，432 或 240 行。
+  - 发布前逐一核对了 A 的锁定回执（BLIND_RATINGS_LOCKED，ratings_sha256 与请求一致）和交换包，确认它们绑定 blind_packet 与 blind_commitment。
+  - 然后用原工具 `gpu/release_map.py`（scheme nac-b-map-salt-v1）发布到各 `final/RELEASE/`。B_HELD 未改动，也没有重新生成任何内容。
+  - 配对统计由 A 负责。
+- **ATTR**：A 的分析结论是 C（已验证状态）− B（合法证据）h_help = +0.033，95% CI [−0.167, 0.233]，与 0 无显著差异；D（已验证计划）− C = **+0.233**，CI [0.033, 0.467]；A − B = −0.033。
+  - 这说明在旧的 v2 渲染下，已验证状态本身没有带来收益，收益出现在计划层。
+  - 对应地，代码排查发现 v2 渲染器从未渲染 NEED、affect、readiness，也没有给出回答方式的指导。E1 要检验的正是这一点。
+- **续跑**：`prepare_run.inherited_config` 会从前一 stage 的 STAGE.json 重建冻结的 NACConfig，并校验身份。它拒绝以下情况：混合配置、链不完整、缺少溯源、输出被改动、显式参数与冻结值冲突。（056bae73，测试 6 项）
+- **A 修订**（`b/r2_revise.py`）：按精确父行执行 12 条替换、5 条排除、10 条 hold、5 行 Skill、3 组分组替换、22 条依赖。
+  - 结果：train 3468 / val 326，331 个家族，change 80 / keep 45。
+  - 原生 reader 显示 prompt 等于推理时的 chat ids，over_cap 为 0。G-SFT 共 451 步，预计 5,044 s。
+  - 尚未完成：6 行 notes 的重新渲染，以及 10 条 hold 正例。
+
+### 15.2 B1：Assessment a1（`adaptive_v1/assessment.py`，23a371f4）
+- **Observation**：绑定 task、截止 turn、检索到的记录、最近未入库的话段 R#、阶段（pre_retrieval / post_retrieval / post_expansion）和 observation_sha。观察与 Envelope 不一致时抛出 `StaleAssessment`，状态不会被静默复用。
+- **严格解析**：`state.parse_extraction(strict=True)` 丢弃未绑定或无原文引用的 CONSTRAINT，以及引用无法绑定的 CLAIM，并在回执中记录。截断时回退为无 Assessment。
+- **对 Turn 的影响**：配置 `assessment=post` 时，在固定证据上增加一次 assess 调用。合并后：
+  - 用评估出的 goal/need 重新查询 Skill；
+  - a1 渲染器给 Generator 的输入包括：用户明确要的内容；推测的需求，标为“轻量确认”；仅在明确陈述时才写入的 affect 与 readiness；约束。
+  - guidance 规则：有缺口时只问一个短问题，否则直接回答。`NEED: ordinary` 时明确写“不要转成情绪支持”，因此普通对话不会被强行归入心理类别。
+- **其他模式与审计**：
+  - `post_expand` 模式下，L2 扩展后会在 post_expansion 观察上重新评估状态，而不只是重写计划。
+  - `self_check` 模式用于 D3 的算力对照。
+  - 每回合的 `assessment_trace()` 记录评估出的字段被哪个下游组件实际消费。
+- **默认值**：`assessment=none`、`self_check=false` 不进入身份哈希，已封存运行的身份不变（caaa2961 / f83ac045）。
+
+### 15.3 B2：E1 同证据机制对照（NOT_RUN）
+- **臂**（`b/e1_arms.py`）：位置为 24 个 ATTR 位置，均为 L1M，证据 id 与 ATTR B_legal_evidence 完全相同。
+  - D0：直接回答（caaa2961）。
+  - D1：Assessment → a1 渲染（f896f46b）。
+  - D2：A 的已验证状态经 a1 渲染，作为 oracle 上界（f896f46b）。
+  - D3：草稿 + 自检修改，与 D1 算力匹配（00ec4039）。
+  - ATTR 的 A/B/C/D 直接复用，不重跑。
+- **stage0**（执行树 `Metacom5_3-journal-b-exec1` @272e7866，干净）：
+
+  | stage0 | manifest | 调用 |
+  |---|---|---|
+  | D0 | cfbc1f62 | 24 |
+  | D12 | 77668092 | 24 次 assess + 24 次 D2 终稿 |
+  | D3 | f8ccfe3e | 24 次草稿 |
+
+  - 第二阶段为 D1 终稿 24 次、D3 修改 24 次，全程共 144 次调用。
+  - GPU 时间：预计约 2,250 s（含 5 次加载），最坏约 6,700 s，**提议总上限 4,000 s**，三段共享。
+- **执行**：`gpu/E1_QUEUE.sh` + `gpu/make_e1_stage_approval.py` 需要研究者逐字记录，其中 `segment_caps.E1 = 4000`。每个 stage 的上限 = 4000 − 此前所有 E1 运行的实际 GPU 秒数。
+  - 队列会等待 A6000 上没有其他用户的进程，最长 12 h，超时则停止，不会结束他人的任务。
+  - 审批脚本已在 scratch 中试运行：成功生成 3 份审批，引用不符、manifest 不符、覆盖已有文件这三种情况都会被拒绝。
+- **当前阻塞**：一是没有批准；二是 A6000 被其他用户占用约 21 GB，device guard 会拒绝启动。语义层面的结论只能来自真实输出，并经 A 盲评。
+
+### 15.4 B3：NAC-Data 验收（`b/accept_nac_data.py`，测试 3 项）
+- **只读文件**：只读取 manifest 中 audience=B_training 的文件。val、reader_val、family split、admission ledger、norm review、pilot review 等 A_only 文件不打开，B 的验证集留在 A 侧。
+- **R2_v01**（6bf37c07）：fit 1508 行、531 个家族，验收通过。
+  - compile_data 与 validate_fit 全部通过。
+  - 在训练字段上，A 的 reader_fit 与 B 编译结果 1508/1508 一致。
+  - 与 R2 的 val/forbidden 家族重叠为 0；被替换、排除或 hold 的父行（27 条）没有重新出现。
+  - 747 行继承行保留 R2 的 fit_id，训练内容一致，只有 origin 中新增了 admission 溯源。
+  - 原生 reader：over_cap 0，seq p50 512 / 最大 1989，206 步，G-SFT 预计 1,169 s。
+- **R1 请求**（27434872）：200 行，验收通过；这 200 行在 R2_v01 中全部存在，且内容一致。
+- **交给 A 的发现**：
+  - 新增的 ThoughtTrace silver 中有 7 份重复，分 3 组：5 字问候语在不同家族下对应同一个 ordinary 目标。compile 对同一组 (messages, chosen) 只计一次 NLL，不拒收。
+  - groups 为空，因此在 v0.1 上 G-adapt 没有 change/keep 对比，G-adapt 与 G-task 的比较检验不到分组目标。
+  - 目标占比：G-SFT 为 semantic 0.687 / memory 0.201 / reply 0.102；G-task 为 reply 0.689 / semantic 0.194。
+
+### 15.5 工程项：PR #120 CI（单独处理，不删测试）
+- **现象**：PR #120 基于 main，CI 结果为 1762 passed / 60 errors，全部来自 `test_rl1_task_reference.py`（28）和 `test_rl1_relation_reference.py`（32）的 setUpClass。它们读取 `/opt/tokkio-data0/tokkio_projects/Metacom5_3/...` 下的绝对路径输入，在 GitHub runner 上不存在。
+- **根因**：这两个测试的门控修复（`_has_original_frozen_tree`：只有当原始绝对路径输入全部存在时才运行历史集成，否则 skip；轻量接口检查仍在 `test_rl1_reference_contracts.py` 中）在提交 b0a1c9e4、9fba9fb4、fa52e74d 中，这三个提交在功能分支谱系上，但**不在 main**。
+- **建议**：另开一个只含测试的小 PR，把这三个提交 cherry-pick 到 main。本机原树存在时，这些测试仍然真实运行，也不会屏蔽真实错误。本分支已包含这些修复。
+
+### 15.6 B4：评测工具盘点（不运行）
+- **ESC-Eval**：本地克隆 `tokkio_external/ESC-Eval`（9ad46e7）。ESC-RANK 权重在 `tokkio_models/huggingface/hub/models--haidequanbu--ESC-RANK`，环境为 `paper1-esc-rank-py311`。paper1 已有 01（overlap）和 26（24 GiB 运行时鉴定）两个脚本，可复用。
+- **ES-MemEval / LongMemEval**：本机只有 LongMemEval 的 LICENSE 元数据，没有数据或评分器。
+- **Ragas / NeMo**：任何环境都未安装。
+- 获取这些资产需要下载或安装，下载新外部资产应先获得批准。原生基准改编后的结果一律标为“改编”，不当作官方成绩。
+
+### 15.7 B5：正式训练的前提（当前未满足）
+1. A 对 NAC-Data 的监督验收（v0.1 的 human_reviewers 为 0，A 自己标为 silver / 来源级审阅）。
+2. Assessment 证明存在可实现的收益空间：E1 中 D2 − D0 > 0 且 D1 能达到其中一部分；ATTR 已显示状态本身在 v2 渲染下没有收益。
+3. 研究者对具体训练包给出批准（身份 + 上限）。
+
+在此之前不启动训练或 RL。
+
+## 16. 12-11 第二条指令：E1 结算、机制验证与核心数学方法
+
+详细文档见 `docs/need_aware_agent_20261127/journal_b_20261211/`：
+- `EXISTING_MATH_AUDIT_ZH.md`：现有数学方法审查；
+- `MATH_CANDIDATES_ZH.md`：候选方法的形式化设计；
+- `MINIMAL_EXPERIMENT_AND_A_INTERFACE_ZH.md`：最小实验与 A 数据接口；
+- `ASSESSMENT_MECHANISM_ANALYSIS_ZH.md`：Assessment 机制分析；
+- `MATH_CHECKS.json`：CPU 验证结果。
+
+### 16.1 E1
+- **核查结论**：在收到研究者批准之前，本地没有任何 E1 运行工件：没有 runs/e1_*，没有队列日志，没有批准记录。A 在 00:56 JST 的交接中也写明 “E1 remains unrun”。此前“E1 已完成”的说法没有工件支持。
+- **批准**：研究者在 12-11 的批准原文已逐字记录在 `receipts/RESEARCHER_INSTRUCTION_RECORD.nac-e1-approval.json`（instruction 85193b31）：G0，执行树 272e7866，D0 cfbc1f62 / D12 77668092 / D3 f8ccfe3e，144 次调用，GPU 总上限 4000 s，GPU 等待上限 12 h。
+- **队列**：`gpu/E1_QUEUE.sh` 于 01:31Z 启动。为与“等待上限 12 h”一致，等待改为全程累计 12 h（原来是每个 stage 12 h）。
+  - D0 s0 审批已生成，上限 1500 s。
+  - A6000 被其他用户的进程占用，队列在等待，不会结束他人进程。
+- **实际运行（结算，`E1_RUN_RECEIPTS.json`）**：对方进程退出后，03:05:48Z 首段开跑，03:32:48Z 队列结束。
+  - 144/144 次调用完成，重试 0，失败 0，全部 eos 结束；固定分母 96/96 completed。
+  - GPU 1473.3 s（上限 4000），GPU 等待 5822 s（上限 12 h）。
+  - 5 段台账哈希链完整；8 个 SEAL 重算一致；3 个分段承诺与 B_HELD 映射 + salt 重算一致。
+- **交给 A**：`handoff/B_E1_COMPLETION_TO_A_20261211.json`，对应 A 的请求 `A_REQUEST_E1_COMPLETION_20261211.json`。
+  - 主评分包是用原协议工具 `eval_exec.py joint-attr` 生成的联合匿名包：96 行跨段打乱，联合承诺 8f4214f5。
+  - 3 个分段包同时列出。D0 和 D3 的分段包各只含一个臂，所以评分应使用联合包，并对评分者隐藏分段名。
+  - 映射、salt、traces 未释放，等 A 锁定全部 96 个评分后再按原协议释放。
+- **机制实测**：见 `ASSESSMENT_MECHANISM_ANALYSIS_ZH.md` §3。
+  - D1 与 D3 计算量相近但不相同（生成 425 vs 430 s，输入 token +12.6%）；四臂实际送达内容 24/24 相同（`E1_EVIDENCE_RECONCILE.json`）。
+  - 批准绑定、硬件与负载条件见 `E1_RECEIPTS_ADDENDUM.json`：5 段 RUN_START 的批准摘要都与批准文件一致。
+  - 主终点引用已更正为 A 锁定的 H_help D1−D0（`ASSESSMENT_MECHANISM_ANALYSIS_ZH.md` §4）。
+  - D3 草稿与 D0 24/24 逐字相同。
+  - D1 的 Assessment 24/24 报告缺口，D2 24/24 被告知直接回答，因此两者的实质差别在澄清决策。
+  - Assessment 有 17/24 是部分解析后被消费。
+  - 和臂绑定的回复表面计数由 B 保管，A 锁定评分后再公开。
+
+### 16.2 数学审查要点（详见审查文档）
+- **change 第三项**：被前两项蕴含，只作用于条件对比 Δ，单独使用时不保证反转。生成器定向形式下三项梯度同号，不提供新的约束方向。
+- **第一轮 G-adapt 的实际作用**：change 只在 10/79 个 step 中非零，占总损失 0.006%；pair 占 2.5%。因此成组目标实际未被检验。
+- **成组数据的作用**：辨识因果靠的是反事实锚点这份数据，不是 change 项（C2）。
+- **keep 等式**：只适合信息等价的锚点。
+- **pair**：只能辨识到一个平移。
+- **family weighting**：实际与平均目标长度成正比；bucket λ 按 step 生效，稀有 bucket 被放大（skill 行占 0.33%，目标份额 3.5%）。
+- **router**：calibrate 的文档与代码不一致。
+
+### 16.3 候选方法（详见候选文档，未训练）
+- **核心**：可接受集合与决策相关商 κ，加上 EVPI 澄清规则。
+- **已验证的有限性质**：
+  - P1：行为监督只能辨识 κ；
+  - P2：行为标签的梯度只在 κ 类之间移动质量，不会制造决策无关的心理类别；
+  - P3：决策遗憾 ≤ 2·TV(κ 上的误差)；
+  - P4：只依赖观察的权重保持校准，依赖标签的权重使后验偏移，Judge 偏差会因此变成状态偏差；
+  - P5：单字段干预会漏掉字段间的交互。
+- **合成机制演示**（不代表 NAC 数据）：
+  - 集合监督的回退正确率为 0.36，单一最优为 0.23；**（此句已撤回：口径错误，更正见 §17.5，原值保留）**
+  - 与使用相同数据的对照相比，商结构把不必要的澄清从 0.147 降到 0.076；
+  - joint 与 pipeline 基本相同；
+  - 在伪相关漂移下，top-1 没有优势。
+
+### 16.4 新增代码
+- `adaptive_v1/acceptability.py`：参考实现，未接入 agent。
+- `b/math_checks.py`。
+- `b/e1_mechanism.py`：E1 实际记录汇总。
+- `tests/test_nac_b_math.py`：10 项测试。
+- `tests/test_nac_b_e1_mechanism.py`：3 项。修正了 e1_mechanism 的键冲突（D0 终稿与 D3 草稿共用 request_sha256，原来是和自己比较），并测试按臂回复表面计数不进入公开汇总。
+- B 测试合计 95 项通过。
+
+## 17. 12-11 v1.2 指令：证据条件下的状态修订与计划调整（Codex B）
+
+本节所有文件都在 `docs/need_aware_agent_20261127/journal_b_20261211/` 下。全部工作 0 次新模型调用、0 GPU。
+
+### 17.1 E1（B1）
+- **运行**：144/144 次调用，GPU 1473.3/4000 s，没有重跑。额外 48 次 D2 拆分调用没有启动。
+- **释放**：A 锁定全部 96 条后，B 核验每段锁的评分与联合锁逐行相同，用原 `release_map.py` 释放 D0、D12、D3 的映射和 salt，并重算联合承诺 8f4214f5，与原值一致（`E1_MAPS_RELEASED.json`）。
+- **解封**：锁定前暂存的回复表面计数已公开（`E1_REPLY_SURFACE_AFTER_LOCK.json`）。
+- **分析**：由 A 按 E1 锁执行（主终点 H_help D1−D0）。D2 与算力上限的注意事项保持不变。
+
+### 17.2 模块契约与 a2（B2）
+- **契约**：`MODULE_CONTRACT_ZH.md` 和 `.json`，覆盖 Assessment、Memory、PM、Skill、Policy、Generator、Feedback 七个模块。
+- **a2**：`assessment.py` 新增 a2，修正 a1 的五个问题：NEED 混用、空 gap 当作“无缺”、unknown 当否定、主体/话题/范围关键词冲突、状态未被正确消费。
+- **版本与可重放性**：`agent.py` 新增 `assessment_version` 字段，默认 a1，取 a1 时不进入身份，因此 E1 与所有旧运行的身份不变，a2 的身份不同。
+
+### 17.3 修订与依赖（B3/B4）
+- **修订**：`revision.py` r1，模型判断 8 类关系，宿主用 G1–G7 校验后执行。6 种禁止错误都有单测。
+- **依赖**：`dependency.py` d1，实现 D_ij = g(p_i, a_j, c)，含 Direct、Stacked、Dependency 三种打分器和 masked BCE/CE。未标注 ≠ 无依赖。
+
+### 17.4 数据验收（B6）
+- **pilot3**：`PILOT3_ACCEPTANCE_ZH.md` 和 `.json`。身份 32/32 通过；作为 X2 监督不合格：只看位置准确率 0.963，D 退化，37 个负例中 33 个是稻草人负例，输入里 E# 标签 0/546 可见。B 的 AI 语义复核有 3 处分歧，原标签保留。具体行动接口 v1 见第 4 节。
+- **feedback_reader_r1**：manifest 把全部文件标为 A_only，B 没有读取内容，只确认 sha 与行数 9/9 一致，并已请 A 发出 B_training 副本。
+
+### 17.5 数学（B5）与更正
+- **文档**：`V1_2_METHOD_MATH_ZH.md`，附 `MATH_CHECKS_V2.json`（新增 c10–c16）。
+- **更正一**：§16.3 中“集合监督回退正确率 0.36 vs 单一最优 0.23”口径错误。按条件口径（top-1 失败时第二名可接受的比例），单一最优为 **0.716**，集合为 **0.509**，集合并不更好。
+- **更正二**：此前“推断 δ≈0.37”的说法撤回（C16）。
+
+### 17.6 X1/X2（B7）
+- **X2**：在 pilot3 上用 CPU 跑了 TF-IDF 留一家族实验。只看位置的 AUC 为 0.992，高于 direct 0.972 和 dependency 0.967；dependency 相对 stacked 的 CI 包含 0。测到的是数据伪影，依赖结构的主张在这份数据上不可检验。
+- **X1**：NOT_RUN。阻塞是缺少合格的关系数据和 GPU 批准。
+- 有限运行申请见 `RUN_APPLICATION_X1X2.json`（未批准）；状态说明见 `X1_X2_STATUS_ZH.md`。

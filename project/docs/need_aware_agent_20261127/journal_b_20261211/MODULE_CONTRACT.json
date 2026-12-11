@@ -1,0 +1,131 @@
+{
+ "protocol": "nac-module-contract-v1",
+ "authority": "JOURNAL_EXECUTION_UPDATE_V1_2_ZH.md §3 @9b13bd8a",
+ "principle": "logical responsibilities, not separate models; one call may serve several roles but each output is logged and evaluated separately; one owner per decision",
+ "modules": [
+  {
+   "name": "Observation/Host",
+   "owns": "legal visible text, roles, subject, time, cutoff, permission, observation identity",
+   "code": [
+    "adaptive_v1/assessment.py: Observation, observe, Envelope.require (stale guard)",
+    "adaptive_v1/evidence.py"
+   ],
+   "never": "certifies semantic entailment from a quote existing"
+  },
+  {
+   "name": "Assessment",
+   "owns": "grounded goal, requested interaction mode (explicit only), facts/self-reports, affect and appraisal (interpretations), need hypotheses, constraints, preferences, readiness, unknowns; relation judgments new-vs-old (revision proposals)",
+   "code": [
+    "assessment.py a2: need_view, gap_status, render_a2, guidance_a2 (a1 unchanged)",
+    "revision.py: RELATIONS, judgments input",
+    "state.py parse_extraction (shared parser)"
+   ],
+   "outputs_not_decisions": true,
+   "never": "chooses the final action; treats current behaviour value as semantic truth; fills every field; turns unknown into negation"
+  },
+  {
+   "name": "Memory",
+   "owns": "records, subject/event identity, report and event time, scope, versions; validates and EXECUTES revisions; permission and revocation",
+   "code": [
+    "revision.py: guard G1-G7, revise (host executor, nac-revision-r1)",
+    "state.py: StateLog (hash chain), update v1/v2 (baselines)",
+    "slowstate.py"
+   ],
+   "never": "lets the model override user permission; persists a guess as fact; treats irrelevant-now as invalid/forgotten"
+  },
+  {
+   "name": "PM (resources)",
+   "owns": "GET/STOP over evidence and skills under budget; delivered evidence and cost receipts",
+   "code": [
+    "router.py",
+    "agent.py stages",
+    "opportunity.py"
+   ],
+   "never": "uses retrieval similarity as fact, need probability or action admissibility; skips re-assessment after new evidence"
+  },
+  {
+   "name": "Support Skill",
+   "owns": "candidate methods, prerequisites, steps; NONE allowed",
+   "code": [
+    "skills.py"
+   ],
+   "never": "a hit is not an obligation to use"
+  },
+  {
+   "name": "Behavior Policy",
+   "owns": "finite concrete candidate plans; consumes semantic state AND state-action dependencies; admissibility; final plan / clarify / conditional help",
+   "code": [
+    "behavior.py (plan parse)",
+    "dependency.py: DirectScorer, StackedScorer, DependencyScorer, masked BCE/CE (nac-dependency-d1)",
+    "acceptability.py: decide (EVSI-gated question), p_accept_bounds"
+   ],
+   "never": "invents user facts; treats unknown as 0; forces a question by threshold without an answer model"
+  },
+  {
+   "name": "Generator",
+   "owns": "natural expression of the chosen plan from legal evidence + semantic state",
+   "code": [
+    "render.py",
+    "generator_train.py"
+   ],
+   "never": "violates plan prerequisites; plan admissibility does not certify execution"
+  },
+  {
+   "name": "Feedback",
+   "owns": "binds user reactions to propositions/actions/time: correction, thanks, attempt, accept/reject, execution, result report",
+   "code": [
+    "feedback.py",
+    "state.py StateLog feedback events"
+   ],
+   "never": "reads thanks as execution or outcome; attributes later original-dialogue reactions to a new reply"
+  },
+  {
+   "name": "Evaluation",
+   "owns": "independent norms, supervision qualification, blind review, statistics",
+   "code": [
+    "A side; b/e1_* receipts"
+   ],
+   "never": "feeds gold or future turns to a deployed arm"
+  }
+ ],
+ "interfaces": [
+  {
+   "name": "Assessment->Memory",
+   "payload": "new claims (bound sources, assertion_kind, scope, report_order) + relation judgments [{new, old, relation, p}]",
+   "executor": "revision.revise",
+   "version": "nac-revision-r1"
+  },
+  {
+   "name": "Assessment->Policy (state-action dependency)",
+   "payload": "propositions p_i (text, status source|inferred|unknown, scope, evidence) and concrete actions a_j; D_ij = g(p_i, a_j, c) computed Policy-side",
+   "executor": "dependency.DependencyScorer (candidate); baselines DirectScorer, StackedScorer",
+   "version": "nac-dependency-d1",
+   "rule": "after any revision touching p_i: full re-score of all candidates; selective re-evaluation deferred until coverage + invalidation detection are shown"
+  },
+  {
+   "name": "Assessment->Generator",
+   "payload": "render_a2 notes + guidance_a2 information (not decisions)",
+   "consumption_receipt": "agent.assessment_trace + assessment.consumption_check"
+  }
+ ],
+ "a2_fixes": [
+  "NEED split: requested_mode (explicit) / hypotheses (inferred) / task_domain; clarify dropped as policy action",
+  "gap_status reported|none_reported|not_assessed; no \"answer directly\" from empty gaps",
+  "unknown or inferred need never excludes emotional support",
+  "semantic conflict via revision.py relation + host guards (not subject+topic+scope cues)",
+  "consumption_check: constraints, local exceptions, withdrawn/revoked, unresolved conflicts must reach the consumer"
+ ],
+ "identities": {
+  "E1_unchanged": {
+   "D0": "caaa2961",
+   "D12": "f896f46b",
+   "D3": "00ec4039"
+  },
+  "new_config_field": "assessment_version (default a1, dropped from identity when a1)"
+ },
+ "not_done": [
+  "a2 not run on any model (no calls); its semantic effect is untested",
+  "relation model (Assessment side) not trained; rule_relation is the cue baseline",
+  "no Policy wiring of DependencyScorer into agent.py turns"
+ ]
+}

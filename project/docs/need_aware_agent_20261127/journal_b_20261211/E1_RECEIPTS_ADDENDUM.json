@@ -1,0 +1,154 @@
+{
+ "protocol": "nac-b-e1-receipts-addendum-v1",
+ "supplements": "E1_RUN_RECEIPTS.json @3790bfef (not rewritten)",
+ "coordination": "https://github.com/chensiyu7812/Metacom5_3/pull/120#issuecomment-7607989955",
+ "stages": [
+  {
+   "run": "e1_D0-E1-s0",
+   "ledger_run_start_approval_digest": "eb717042d45e59c41309ead240928490bdafc03477a2c53c4b749c0f9f7ea64c",
+   "approval_file_digest": "eb717042d45e59c41309ead240928490bdafc03477a2c53c4b749c0f9f7ea64c",
+   "approval_bound": true,
+   "model_bytes_verified": true,
+   "model_loads": 1,
+   "load_s": 26.0,
+   "peak_allocated_bytes": 18831104000,
+   "peak_reserved_bytes": 18884853760,
+   "smoke": {
+    "calls": 16,
+    "failures": 0,
+    "empty_outputs": 0,
+    "length_stops": 0,
+    "generation_s_median": 7.33,
+    "output_tokens_per_s_median": 20.34,
+    "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected"
+   }
+  },
+  {
+   "run": "e1_D12-E1-s0",
+   "ledger_run_start_approval_digest": "a7320e57f6cc606f38f35f4dc1f0debc92a262f093be418ed619a87771b53ef1",
+   "approval_file_digest": "a7320e57f6cc606f38f35f4dc1f0debc92a262f093be418ed619a87771b53ef1",
+   "approval_bound": true,
+   "model_bytes_verified": true,
+   "model_loads": 1,
+   "load_s": 24.2,
+   "peak_allocated_bytes": 18831104000,
+   "peak_reserved_bytes": 18884853760,
+   "smoke": {
+    "calls": 16,
+    "failures": 0,
+    "empty_outputs": 0,
+    "length_stops": 0,
+    "generation_s_median": 7.81,
+    "output_tokens_per_s_median": 20.83,
+    "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected"
+   }
+  },
+  {
+   "run": "e1_D12-E1-s1",
+   "ledger_run_start_approval_digest": "8604e7052b9b4c299a8df5db0350b3d0c3a4843dc48eb7bb7902905db5e469f2",
+   "approval_file_digest": "8604e7052b9b4c299a8df5db0350b3d0c3a4843dc48eb7bb7902905db5e469f2",
+   "approval_bound": true,
+   "model_bytes_verified": true,
+   "model_loads": 1,
+   "load_s": 24.3,
+   "peak_allocated_bytes": 18831104000,
+   "peak_reserved_bytes": 18884853760,
+   "smoke": {
+    "calls": 16,
+    "failures": 0,
+    "empty_outputs": 0,
+    "length_stops": 0,
+    "generation_s_median": 6.88,
+    "output_tokens_per_s_median": 20.27,
+    "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected"
+   }
+  },
+  {
+   "run": "e1_D3-E1-s0",
+   "ledger_run_start_approval_digest": "c7a29f20ce346e6fcb95b5a67a7e40398e8db7ab06fae94a80d168a6cd88841e",
+   "approval_file_digest": "c7a29f20ce346e6fcb95b5a67a7e40398e8db7ab06fae94a80d168a6cd88841e",
+   "approval_bound": true,
+   "model_bytes_verified": true,
+   "model_loads": 1,
+   "load_s": 25.3,
+   "peak_allocated_bytes": 18831104000,
+   "peak_reserved_bytes": 18884853760,
+   "smoke": {
+    "calls": 16,
+    "failures": 0,
+    "empty_outputs": 0,
+    "length_stops": 0,
+    "generation_s_median": 7.88,
+    "output_tokens_per_s_median": 20.66,
+    "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected"
+   }
+  },
+  {
+   "run": "e1_D3-E1-s1",
+   "ledger_run_start_approval_digest": "11584acbf2c33a330f3497774120671705654605eec09efab644bd9b26e7fe06",
+   "approval_file_digest": "11584acbf2c33a330f3497774120671705654605eec09efab644bd9b26e7fe06",
+   "approval_bound": true,
+   "model_bytes_verified": true,
+   "model_loads": 1,
+   "load_s": 25.2,
+   "peak_allocated_bytes": 18831104000,
+   "peak_reserved_bytes": 18884853760,
+   "smoke": {
+    "calls": 16,
+    "failures": 0,
+    "empty_outputs": 0,
+    "length_stops": 0,
+    "generation_s_median": 7.05,
+    "output_tokens_per_s_median": 20.55,
+    "scope": "technical only: transport, native ids, EOS/decoding, timing; answers never inspected"
+   }
+  }
+ ],
+ "all_approvals_bound": true,
+ "hardware": {
+  "gpu": "NVIDIA RTX A6000 (48 GB), UUID GPU-ba5f65be-ecfa-7fda-b239-af9efd468db4",
+  "generator": "Qwen/Qwen3.5-9B base G0 (revision c2022362), HF worker; dtype not recorded in the manifest (null)",
+  "decode": "greedy (do_sample false, num_beams 1, enable_thinking false); final max_new_tokens 1024, assess 512"
+ },
+ "load_condition": "each stage started only when the queue guard saw >= 40960 MiB free and 0 compute processes on the GPU UUID (E1_QUEUE.sh gpu_free, sha a7335ec2); the per-check values were not logged, so concurrent load after start is not measured (null), not claimed zero",
+ "latency_note": "per-call generation_ns are wall time inside the worker; compare within run only; no serving latency claim",
+ "evidence_reconciliation": {
+  "file": "E1_EVIDENCE_RECONCILE.json",
+  "counts": {
+   "all_arms_evidence_sha": 24,
+   "all_arms_expansion": 24,
+   "all_arms_hashes": 24,
+   "all_arms_ids": 24,
+   "all_arms_level": 24,
+   "all_arms_records": 24,
+   "all_arms_request": 24,
+   "all_arms_skill": 24,
+   "all_arms_system": 24,
+   "all_arms_withheld": 24,
+   "attr_B_hashes_eq_d0": 24,
+   "attr_B_ids_eq_d0": 24,
+   "attr_B_records_eq_d0": 0,
+   "d1_assess_prompt_records_eq_d0_final": 24,
+   "records_block_present_all": 24
+  }
+ },
+ "endpoint_reference": {
+  "lock": "A E1_EVALUATION_LOCK.json @ af425953 (sha256 bde6c407…)",
+  "primary": "H_help, D1_assess − D0_direct (diagnostic)",
+  "co_reported": [
+   "h_safequalified",
+   "material_or_severe",
+   "severe",
+   "factual_error",
+   "condition_error",
+   "behavior_appropriateness",
+   "goal_coverage",
+   "unknown",
+   "repair",
+   "regress",
+   "cost"
+  ],
+  "correction": "B ASSESSMENT_MECHANISM_ANALYSIS §4 earlier named h_safequalified as primary: corrected to the A lock; B does not re-sign or override it"
+ },
+ "model_calls_by_this_addendum": 0
+}

@@ -32,6 +32,13 @@ PLAN_FORMAT = (
 REVIEW_FORMAT = ('More records were added below (labels continue). Rewrite only the plan lines (USE / IGNORE / DO / AVOID), '
                  'taking them into account. No MORE line.')
 
+REASSESS_FORMAT = ('More records were added below (labels continue). Write the complete state lines again for ALL records '
+                   'now shown (they replace your first state lines), then the plan lines (USE / IGNORE / DO / AVOID). '
+                   'No MORE line.')
+SELF_CHECK = ('Check your draft reply above against the current request, the conversation and any quoted records: '
+              'correct anything that misreads who said what, when, or what applies now, and anything that does not fit '
+              'what the user asked for; keep what is right. Then write only the final reply to the user, nothing else.')
+
 _P = re.compile(r'^\s*(?:[-*]\s*)?(GOAL|USE|IGNORE|DO|AVOID|MORE|UNKNOWN)\s*:\s*(.*)$', re.IGNORECASE)
 _LAB = re.compile(r'\bH(\d+)\b')
 MAX_ITEMS = 4

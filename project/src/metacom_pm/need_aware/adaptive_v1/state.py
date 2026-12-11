@@ -48,6 +48,7 @@ _LINE = re.compile(r'^\s*(?:[-*]\s*)?(GOAL|NEED|CLAIM|CONSTRAINT|AFFECT|READINES
                    r'USE|IGNORE|DO|AVOID|MORE)\s*:\s*(.*)$', re.IGNORECASE)
 PLAN_ONLY = ('USE', 'IGNORE', 'DO', 'AVOID', 'MORE')      # parsed by behavior.parse_plan in the merged L2 call
 _CITE = re.compile(r'(H\d+|NOW)\s*[:,]?\s*["“”「『](.+?)["“”」』]\s*$')
+_CITE_STRICT = re.compile(r'(H\d+|R\d+|NOW)\s*[:,]?\s*["“”「『](.+?)["“”」』]\s*$')   # + recent-turn labels
 
 
 def _ws(s):
@@ -95,8 +96,16 @@ def bind_quote(label, quote, refs_rev, query):
     return [unit.unit_id], dict(start=i, end=i + len(q), text_sha256=unit.original_text_sha256), 'bound'
 
 
-def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id='mock', task_id='', observation_sha=''):
-    """refs: unit_id -> H label (reader.refs). Returns a validated state row + parse receipt."""
+def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id='mock', task_id='', observation_sha='',
+                     strict=False):
+    """refs: unit_id -> H label (reader.refs). Returns a validated state row + parse receipt.
+
+    strict (opt-in, assessment.parse; the legacy default is byte-identical): R# labels of citable recent turns are
+    accepted; a CONSTRAINT without a bound quote never becomes a hard constraint; a CLAIM whose citation does not bind
+    is dropped (a wrong quote is not evidence) instead of being downgraded; NEED lines keep their explicit/inferred
+    status and reason in the receipt. Dropped lines are counted in the receipt."""
+    cite_re = _CITE_STRICT if strict else _CITE
+    need_reasons, dropped = [], []
     by_label = {lab: u for u in units for uid, lab in refs.items() if uid == u.unit_id}
     fast = dict(goal='unknown', situation='unknown', affect='unknown', need=[], readiness='unknown', constraints=[],
                 gaps=[], unknowns=[])
@@ -122,20 +131,28 @@ def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id=
             label = _ws(body.split('|')[0]).lower()
             if label in C.NEEDS and label not in fast['need'] and len(fast['need']) < MAX_NEEDS:
                 fast['need'].append(label)
+                if strict:
+                    np = [_ws(x) for x in body.split('|')[1:]]
+                    status = np[0].lower() if np and np[0].lower() in ('explicit', 'inferred') else 'inferred'
+                    need_reasons.append((label, status, (np[1] if len(np) > 1 else np[0] if np and np[0].lower()
+                                                         not in ('explicit', 'inferred') else '')[:200]))
             elif label not in C.NEEDS:
                 issues.append('need_not_in_enum')
         elif kind == 'CONSTRAINT':
             parts = [p.strip() for p in body.split('|')]
-            cite = _CITE.search(parts[-1]) if len(parts) > 1 else None
+            cite = cite_re.search(parts[-1]) if len(parts) > 1 else None
+            st = None
             if cite:
                 ids, _, st = bind_quote(cite.group(1), cite.group(2), by_label, query)
                 if st != 'bound':
                     issues.append('constraint_' + st)
+            if strict and st != 'bound':
+                dropped.append(('constraint', st or 'no_quote')); continue
             fast['constraints'].append(_ws(parts[0])[:200])
         elif kind == 'FEEDBACK':
             parts = [p.strip() for p in body.split('|')]
             fk = parts[0].lower()
-            cite = _CITE.search(parts[-1]) if len(parts) > 1 else None
+            cite = cite_re.search(parts[-1]) if len(parts) > 1 else None
             ids, span, st = bind_quote(cite.group(1), cite.group(2), by_label, query) if cite else ([], None, 'no_quote')
             feedback.append(dict(kind=fk if fk in C.FEEDBACK else 'unknown', source_ids=ids, bind=st))
         elif kind == 'CLAIM':
@@ -151,8 +168,10 @@ def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id=
                 issues.append('claim_enum'); continue
             if not (attr and value and who):
                 issues.append('claim_empty'); continue
-            cite = _CITE.search(cite_txt)
+            cite = cite_re.search(cite_txt)
             ids, span, st = bind_quote(cite.group(1), cite.group(2), by_label, query) if cite else ([], None, 'no_quote')
+            if strict and cite and st != 'bound':
+                dropped.append(('claim', st)); issues.append('claim_dropped_' + st); continue
             subject = _subject(who)
             order = None
             note = None
@@ -192,10 +211,14 @@ def parse_extraction(text, refs, units, query, *, finish_reason='eos', model_id=
     row = dict(schema_version=C.STATE_SCHEMA, task_id=task_id, observation_sha=observation_sha, fast=fast,
                slow_refs=[], claims=claims, source_status=dict(bound=sum(bool(c['source_ids']) for c in claims),
                                                               unbound=sum(not c['source_ids'] for c in claims)),
-               parser_status=status, model_id=model_id, version=EXTRACTOR_VERSION)
+               parser_status=status, model_id=model_id, version=EXTRACTOR_VERSION + ('-strict' if strict else ''))
     delivered = [u.unit_id for u in units]
     C.validate_state(row, delivered_ids=delivered)
-    return row, dict(recognised_lines=recognised, issues=issues, feedback=feedback, finish_reason=finish_reason)
+    rec = dict(recognised_lines=recognised, issues=issues, feedback=feedback, finish_reason=finish_reason)
+    if strict:
+        rec.update(strict=True, dropped=[list(x) for x in dropped],
+                   need_reasons=[list(x) for x in need_reasons] if status != 'fallback_raw' else [])
+    return row, rec
 
 
 # ------------------------------------------------------------------ deterministic host state (L1, no model call)

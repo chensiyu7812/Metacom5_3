@@ -1,0 +1,48 @@
+{
+ "caveat": "surface counts only (question marks, verbatim D0 copies, self-revision talk, length); they say nothing about whether a question or revision was right. Rating-based results come from A under the E1 lock.",
+ "content_unchanged_from_held": true,
+ "d3_vs_d0_finals": {
+  "d3_final_differs_from_d0": 18,
+  "d3_final_unchanged_from_draft": 6
+ },
+ "held_file_sha256": "0045aa0ff7adc50d990fdd82c82d1a2f3ac9b3f010ae115793479014c95b2139",
+ "model_calls": 0,
+ "protocol": "nac-b-e1-reply-surface-after-lock-v1",
+ "released_after": "A BLIND_RATINGS_LOCKED on all 96 (ratings sha dde48ff00b4b15f9fd2a29012d03e910efc35d847557a5ad771212023cf5050b; lock manifest be776d63795bc6de0b5a7d62287bf0011de6a78df99205367f364d7a7aaf15a9)",
+ "reply_feature_defs": {
+  "meta_revision_talk": "(?i)(my (previous|earlier|initial|first) (response|answer|draft)|previous response|the draft (above|response)|revised (response|answer|version)|here is (the|a) (revised|corrected|improved)|upon review|on reflection)",
+  "note": "surface counts only; whether a question or a revision is right needs A labels"
+ },
+ "reply_features": {
+  "D0_direct": {
+   "ends_with_question": 19,
+   "has_question_mark": 21,
+   "identical_to_D0": 24,
+   "meta_revision_talk": 0
+  },
+  "D1_assess": {
+   "ends_with_question": 22,
+   "has_question_mark": 23,
+   "identical_to_D0": 0,
+   "meta_revision_talk": 0
+  },
+  "D2_verified": {
+   "ends_with_question": 17,
+   "has_question_mark": 20,
+   "identical_to_D0": 0,
+   "meta_revision_talk": 0
+  },
+  "D3_selfcheck": {
+   "ends_with_question": 18,
+   "has_question_mark": 21,
+   "identical_to_D0": 6,
+   "meta_revision_talk": 4
+  }
+ },
+ "response_chars_p50": {
+  "D0_direct": 819,
+  "D1_assess": 731,
+  "D2_verified": 804,
+  "D3_selfcheck": 819
+ }
+}
