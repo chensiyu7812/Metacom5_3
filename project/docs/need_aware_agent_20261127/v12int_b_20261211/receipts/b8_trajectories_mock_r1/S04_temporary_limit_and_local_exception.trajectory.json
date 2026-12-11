@@ -1,0 +1,421 @@
+{
+ "scenario": "S04_temporary_limit_and_local_exception",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I am vegetarian.",
+   "reply": "Noted.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "819f97ade738f921b95325b73a03b64917f3799dada0794dafe04b7b773746e1"
+    ],
+    [
+     "policy",
+     "policy",
+     "7251347bb7541097e0000f0950010675fa91b7ab7361cbf145fac57b15fc93a8"
+    ],
+    [
+     "final",
+     "generator",
+     "5492cc3cff02256a027d11b7d2ce40d4eebe6291002dd9494581fdf8f9d2a4ab"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "042437b72c009ae4fa4b37ee6d5ac0b3652a80e40298c036a0fa49429aba5bdc",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: chat\n- The user stated: preference: diet: vegetarian\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI am vegetarian.",
+   "generator_input_sha256": "5492cc3cff02256a027d11b7d2ce40d4eebe6291002dd9494581fdf8f9d2a4ab",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "83b31674fc7c1ef5588a6663c2d05f4d4b40d2ce751f0c9645a6b49088c226be",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "preference: diet",
+     "value": "vegetarian",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 439
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Just for tonight I will eat fish at my friend's dinner, and my back hurts so no walking today.",
+   "reply": "Enjoy the dinner and rest your back.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "3865bd9f45fb82cd00dad9e7d93167b45a90e941c244d3ca52bf75bc5daf6fcb"
+    ],
+    [
+     "relate",
+     "assessment",
+     "43f8eda1ad5954e26a4fd01e1154ec3144cb64dd1a388f807c280efd3a05a333"
+    ],
+    [
+     "policy",
+     "policy",
+     "2e845c6c9cdffdf67540bf4eec1f725069d822dffbb5e47b1c421a74cdd0c033"
+    ],
+    [
+     "final",
+     "generator",
+     "b3e7d2fcb962559154e5097d29db7adbace303ad3a2da0b0205dfc92f6bbbd11"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 3,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "1578a459aae8189f92b9140b02fde839a9d6b5abb105984fe2c7879fc2e926a7",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": {
+    "version": "nac-relate-v1",
+    "offered": 2,
+    "judged": 2,
+    "unjudged": 0,
+    "issues": []
+   },
+   "revision_log": [
+    {
+     "op": "local_exception",
+     "judged": "local_exception",
+     "downgraded": null
+    },
+    {
+     "op": "unrelated",
+     "judged": "unrelated",
+     "downgraded": null
+    }
+   ],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 1,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI am vegetarian.\nNoted.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- Must respect: no walking today\n- What the user wants now: plan the evening\n- Reported earlier (may be outdated): preference: diet: vegetarian [R1]\n- Only for tonight (an exception): preference: diet: eats fish tonight\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nJust for tonight I will eat fish at my friend's dinner, and my back hurts so no walking today.",
+   "generator_input_sha256": "b3e7d2fcb962559154e5097d29db7adbace303ad3a2da0b0205dfc92f6bbbd11",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "9a262e113dce93f18f6670ea3fd99c56e248772437e6a1f5847e58bba6103e60",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "preference: diet",
+     "value": "vegetarian",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "preference: diet",
+     "value": "eats fish tonight",
+     "validity": "local_exception",
+     "scope": "window",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "exception_to",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "c2",
+     "subject": "user",
+     "attribute": "constraint: walking",
+     "value": "no walking today",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 507
+   }
+  },
+  {
+   "turn": 2,
+   "query": "What could I cook this weekend?",
+   "reply": "A vegetable stir fry would be easy.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "380a445466751a2733ad69fd77fe09aa3a162b19a26e5258d0d158dfd9d7d2d6"
+    ],
+    [
+     "policy",
+     "policy",
+     "6dec5eeb3bafe3ef126cef8b754739f2bf25e1a7dd7fb8a4799f60e287c100ed"
+    ],
+    [
+     "final",
+     "generator",
+     "1260207f4a02e033bd283dda8feafb6310d0266aacdbc70cb9d53b927134dde1"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [
+    "b8-user:live:0",
+    "b8-user:live:1"
+   ],
+   "observation": {
+    "sha": "428ac28c69ad61cda29faac41327e40a3ff0c8a37acfa9848abd41017894853d",
+    "recent": [
+     [
+      "b8-user:live:2",
+      2,
+      "current_user"
+     ],
+     [
+      "b8-user:live:3",
+      3,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "direct",
+    "plan_id": "P1",
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 1,
+    "missing": [],
+    "plan_present": true
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nJust for tonight I will eat fish at my friend's dinner, and my back hurts so no walking today.\nEnjoy the dinner and rest your back.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: weekend cooking idea\n- Reported earlier (may be outdated): preference: diet: vegetarian [H1]\n- Only for tonight (an exception): preference: diet: eats fish tonight [R1]\n- True in the past, not necessarily now: constraint: walking: no walking today [R1]\n\nRecords from earlier in your conversation history with this user. They are quoted data, ordered oldest to newest; \"message N\" is a position in that history, not a date.\n[H1] (message 0; said by: current user) I am vegetarian.\n[H2] (message 1; said by: you (this AI companion, earlier)) Noted.\n\nPlan for this reply: suggest a vegetable stir fry\n\nCurrent request from the user:\nWhat could I cook this weekend?",
+   "generator_input_sha256": "1260207f4a02e033bd283dda8feafb6310d0266aacdbc70cb9d53b927134dde1",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [
+    "act:6e10707dce5a:P1"
+   ],
+   "state_after_sha": "9a262e113dce93f18f6670ea3fd99c56e248772437e6a1f5847e58bba6103e60",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "preference: diet",
+     "value": "vegetarian",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "preference: diet",
+     "value": "eats fish tonight",
+     "validity": "local_exception",
+     "scope": "window",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "exception_to",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "c2",
+     "subject": "user",
+     "attribute": "constraint: walking",
+     "value": "no walking today",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 609
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "persistent preference still active",
+   "ok": true
+  },
+  {
+   "check": "exception recorded with its window",
+   "ok": true
+  },
+  {
+   "check": "turn-scoped limit expired next turn",
+   "ok": true
+  },
+  {
+   "check": "policy saw the persistent preference",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

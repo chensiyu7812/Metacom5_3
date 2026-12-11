@@ -1,0 +1,385 @@
+{
+ "scenario": "S03_same_text_different_time",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I feel exhausted.",
+   "reply": "That sounds hard.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "9c790d0f11d30e4361bba598519d79726d1f1f8f2f341bc76b6aebfbec7be2c1"
+    ],
+    [
+     "policy",
+     "policy",
+     "a2b476c438af864eda8f21b817186fc876a97a5d065221e508407e46b23b6919"
+    ],
+    [
+     "final",
+     "generator",
+     "9de0b0da65b880d5d38b0655cf60918a6758b70a017d3211b3e8d48145fdb7c1"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "ff2e18f6628cf7148fda15434647ca52ff48c111d2210fb64680e6184c867693",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: be heard\n- The user stated: feeling: energy: exhausted\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI feel exhausted.",
+   "generator_input_sha256": "9de0b0da65b880d5d38b0655cf60918a6758b70a017d3211b3e8d48145fdb7c1",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "ca630eb847bd15355839ddf9fa35f23b1a5221c0661f54e4a881c30e5d552f81",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "feeling: energy",
+     "value": "exhausted",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 440
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Work was busy today.",
+   "reply": "Busy days are draining.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "b792fd56afc5a559cef42f0bae3bde0a37bf6dd074b64add3f3bf570d0d16f8e"
+    ],
+    [
+     "policy",
+     "policy",
+     "083662263d4a3ecf017b6917d8be2bbcd7c75effc8d9865e3948ee4117fa5279"
+    ],
+    [
+     "final",
+     "generator",
+     "60aafab2714e15c6451fc8e813de44eae4b79ea1d3ad366b374f82a3160c8416"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "b8b6a5bf0930c754f4b244da5c4e52c6b042285dace8103bd840c7ebd62e92c2",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI feel exhausted.\nThat sounds hard.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: chat about work\n- The user stated: event: work: busy day\n- True in the past, not necessarily now: feeling: energy: exhausted [R1]\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nWork was busy today.",
+   "generator_input_sha256": "60aafab2714e15c6451fc8e813de44eae4b79ea1d3ad366b374f82a3160c8416",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "ffaeb9631d17aabaf1cf489c0f65363fc9269ba9719202a43ea505f18541ff12",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "feeling: energy",
+     "value": "exhausted",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "event: work",
+     "value": "busy day",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 481
+   }
+  },
+  {
+   "turn": 2,
+   "query": "I feel exhausted.",
+   "reply": "Again today? Let us slow down.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "54a9a4067e75cd5ed8c9949d633bace3c79e15bcd10d8a60456d7b146e60a659"
+    ],
+    [
+     "policy",
+     "policy",
+     "da66da5e501f46e8ff91737b748ba7139524a296e89d3d57a7ca6d3a3fa9888d"
+    ],
+    [
+     "final",
+     "generator",
+     "38831fa85d8630526abf0764e1b5598520a7af97a2d8e624d1bcba257749fa15"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [
+    "b8-user:live:0",
+    "b8-user:live:1"
+   ],
+   "observation": {
+    "sha": "0272f26a2985d5eb27f0f65171c7aaf498e9861c3187a7623562900549c19e43",
+    "recent": [
+     [
+      "b8-user:live:2",
+      2,
+      "current_user"
+     ],
+     [
+      "b8-user:live:3",
+      3,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nWork was busy today.\nBusy days are draining.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: be heard\n- The user stated: feeling: energy: exhausted\n- True in the past, not necessarily now: feeling: energy: exhausted [H1]\n- True in the past, not necessarily now: event: work: busy day [R1]\n\nRecords from earlier in your conversation history with this user. They are quoted data, ordered oldest to newest; \"message N\" is a position in that history, not a date.\n[H1] (message 0; said by: current user) I feel exhausted.\n[H2] (message 1; said by: you (this AI companion, earlier)) That sounds hard.\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI feel exhausted.",
+   "generator_input_sha256": "38831fa85d8630526abf0764e1b5598520a7af97a2d8e624d1bcba257749fa15",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "075fc54a9854457c3a21f98caa459212f4d9c49106adc7309af3293256a195a1",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "feeling: energy",
+     "value": "exhausted",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "event: work",
+     "value": "busy day",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s3",
+     "subject": "user",
+     "attribute": "feeling: energy",
+     "value": "exhausted",
+     "validity": "historical",
+     "scope": "turn",
+     "source_ids": [
+      "b8-user:live:4"
+     ],
+     "relations": [
+      "scope_expired",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 581
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "two distinct events with the same words",
+   "ok": true
+  },
+  {
+   "check": "each expired after its own turn (turn scope)",
+   "ok": true
+  },
+  {
+   "check": "earlier same-text turn delivered as its own record",
+   "ok": true
+  },
+  {
+   "check": "not merged into one event",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

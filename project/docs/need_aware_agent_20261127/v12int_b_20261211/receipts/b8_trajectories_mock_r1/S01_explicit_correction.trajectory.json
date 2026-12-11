@@ -1,0 +1,264 @@
+{
+ "scenario": "S01_explicit_correction",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I live in Osaka now, near the station.",
+   "reply": "Osaka sounds lively.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "d30349b658f2443c2edd73f6815179e9043a150b61c3a21598af7480671c21f7"
+    ],
+    [
+     "policy",
+     "policy",
+     "e03c2ec78f2dcb795b4bbc8fd7a9c248e0c2c876eec6896b4071655668075740"
+    ],
+    [
+     "final",
+     "generator",
+     "1a01ef0a3829bace684b0b42b0e6d6197d5b35825e345875cf19679be9d47b00"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "657daa67503fea9f963b63051266849f2634cb836b7c2d8eb6e2ff3e07d17f7f",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: chat about home\n- The user stated: fact: home city: Osaka\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI live in Osaka now, near the station.",
+   "generator_input_sha256": "1a01ef0a3829bace684b0b42b0e6d6197d5b35825e345875cf19679be9d47b00",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "ffe0442bf387c42699bfaa641fedea6c28868520be5cb9c22633f33559c1131b",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "fact: home city",
+     "value": "Osaka",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 448
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Sorry, I misspoke earlier: I live in Kyoto, not Osaka.",
+   "reply": "Thanks, Kyoto it is.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "75a8980969e6634adf011ef84446caf780280b8fa6243e5dc90c93d6e516952e"
+    ],
+    [
+     "relate",
+     "assessment",
+     "1827adb738513a81145a47332f2822a9fcb6fea4ad8d8b4c6ca9ca687e03d22c"
+    ],
+    [
+     "policy",
+     "policy",
+     "b477532c35dcb041f723d8d9c0af87c5ea487c98829b208c631e91d669f39287"
+    ],
+    [
+     "final",
+     "generator",
+     "91c6524126d0b44d7bca4fd4c7acee012e1a4624f32e5e56b1d770bba24ba330"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 3,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "5348028583c8a71537be40cacade61d1ab62eec4c672b965d7779a1e5554b1af",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": {
+    "version": "nac-relate-v1",
+    "offered": 1,
+    "judged": 1,
+    "unjudged": 0,
+    "issues": []
+   },
+   "revision_log": [
+    {
+     "op": "correction",
+     "judged": "correction",
+     "downgraded": null
+    }
+   ],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI live in Osaka now, near the station.\nOsaka sounds lively.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: correct home city\n- The user stated: fact: home city: Kyoto\n- Corrected by a later statement: fact: home city: Osaka [R1]\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nSorry, I misspoke earlier: I live in Kyoto, not Osaka.",
+   "generator_input_sha256": "91c6524126d0b44d7bca4fd4c7acee012e1a4624f32e5e56b1d770bba24ba330",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "1e891217c040a13a6d1eb9817bc305bdc499bb0f6596afc041d7908977fe0cc9",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "fact: home city",
+     "value": "Osaka",
+     "validity": "superseded",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "corrected_by",
+      "revised",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "fact: home city",
+     "value": "Kyoto",
+     "validity": "active",
+     "scope": "persistent",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 497
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "old value superseded by correction",
+   "ok": true
+  },
+  {
+   "check": "new value active",
+   "ok": true
+  },
+  {
+   "check": "revision executed as judged",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,260 @@
+{
+ "scenario": "S06_unresolved_conflict",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I start my new job on Monday.",
+   "reply": "Congratulations!",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "13ad020340b9c6f54069366b316f77052b48d4e9dae1b8b9ca724282e9d74b0a"
+    ],
+    [
+     "policy",
+     "policy",
+     "c85840d126798152104a5f12d9b82c41bb7b2ccbd0963c47c452ab81a01ecd05"
+    ],
+    [
+     "final",
+     "generator",
+     "0889d1100f3e3a50548ccc8e90d0b029d1f0ae5de2187086c3efbba48bc6658d"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "c4c197efcdcc927d7d011ac60b80a1c931be74c52dde82e03ee8b787e5ea9073",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: share news\n- The user stated: event: job start: Monday\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nI start my new job on Monday.",
+   "generator_input_sha256": "0889d1100f3e3a50548ccc8e90d0b029d1f0ae5de2187086c3efbba48bc6658d",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "2f57ad6d7e5de823c540a63e24242a6f26b994aab4ae5bf85c87c44877d68778",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "event: job start",
+     "value": "Monday",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 445
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Hmm, maybe the job starts Wednesday? I am not sure.",
+   "reply": "It may help to check the offer email.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "1aada615d64bfea4ecce32598b6f59bca1093bd96cf7e0e431715fa2c657d576"
+    ],
+    [
+     "relate",
+     "assessment",
+     "72a1132500a5f0e8b16ed60c2b020d95bccdc381bd3214ae171212c08c5069e2"
+    ],
+    [
+     "policy",
+     "policy",
+     "79fccd41532ad589ae48cefaf67a26c6233437f5becd1947759e8879e90b5943"
+    ],
+    [
+     "final",
+     "generator",
+     "f3dc6af0799ec79781d94e79fc380d7ba497a48174bbc886ae71e9cc4a572c1d"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 3,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "63a4295d2a31ad4bb3b5466af27e6822133cb3206c310c1ecd6f432ae14c3034",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": {
+    "version": "nac-relate-v1",
+    "offered": 1,
+    "judged": 1,
+    "unjudged": 0,
+    "issues": []
+   },
+   "revision_log": [
+    {
+     "op": "unresolved",
+     "judged": "unresolved",
+     "downgraded": null
+    }
+   ],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 1,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI start my new job on Monday.\nCongratulations!\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: figure out start day\n- Unclear which is current: event: job start: Monday [R1] or maybe Wednesday\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nHmm, maybe the job starts Wednesday? I am not sure.",
+   "generator_input_sha256": "f3dc6af0799ec79781d94e79fc380d7ba497a48174bbc886ae71e9cc4a572c1d",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [],
+   "state_after_sha": "8846f051d83312ed434c8cd89bd05193184be229f470f96a82c6424284473f2c",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "event: job start",
+     "value": "Monday",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "conflict_pending",
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "s2",
+     "subject": "user",
+     "attribute": "event: job start",
+     "value": "maybe Wednesday",
+     "validity": "unresolved",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "conflicts_with",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 481
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "old value not overwritten",
+   "ok": true
+  },
+  {
+   "check": "conflict kept open",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

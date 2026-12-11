@@ -1,0 +1,124 @@
+{
+ "application": "NAC-B9-L1 first real X1/X2 learning run (Base / Specialist / Mixed)",
+ "status": "NOT_RUN_AWAITING_APPROVAL",
+ "grants_nothing": true,
+ "question": "Does supervised learning on runtime-aligned role tasks improve X1 (state/feedback/relation) and X2 (DEP + FITS) on family-held-out rows; does the capability objective (C-cap: fixed per-task objective share) beat ordinary token pooling (C-pool); does mixing with reply replay (Mixed-cap) cost role accuracy (negative transfer) or keep reply ability?",
+ "identity": {
+  "model": {
+   "g_id": "G0 = Qwen3.5-9B base, no adapter",
+   "path": "/opt/tokkio-data0/tokkio_models/paper1_judges/qwen35_9b",
+   "revision": "c2022362",
+   "base_g_id": "naag:Qwen35:8ab8d77bb4e7d2b741e1f4582a659d874cdecb49e704f03202d1598bae513ceb",
+   "decoding": "greedy, enable_thinking=False, max_new_tokens per role as in ROLE_TASK_CONTRACT",
+   "tokenizer": "native (NATIVE.json: turn_end 248046 in EOS)"
+  },
+  "contract": {
+   "digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+   "version": "nac-role-task-contract-v1"
+  },
+  "objective": "nac-capability-objective-v1",
+  "arms": {
+   "spec_pool": {
+    "method": "C-pool",
+    "code_head": "3386017b025d455aac9a778cf00d0a47b416d796",
+    "rows_sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+    "split_sha256": "60517fa5d1c7523f93bda15a106784cf97ed635e36d2786e7be9515c74837585",
+    "order_sha256": "78bd0cd307da3eb2eecb978378a5fb1e67bf87d1db8020a121b8f6bc5c2eeeb4",
+    "shared_config_sha256": "d995cf484cb0a0a695b28cdeb9d90df36cd6e64577b52f02690fddef6caeda64",
+    "plan_sha256": "3fe4ce616f989ef426fe13d1107816bf840ba246903f2b792a30e4e99500c8c1"
+   },
+   "spec_cap": {
+    "method": "C-cap",
+    "code_head": "3386017b025d455aac9a778cf00d0a47b416d796",
+    "rows_sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+    "split_sha256": "60517fa5d1c7523f93bda15a106784cf97ed635e36d2786e7be9515c74837585",
+    "order_sha256": "78bd0cd307da3eb2eecb978378a5fb1e67bf87d1db8020a121b8f6bc5c2eeeb4",
+    "shared_config_sha256": "d995cf484cb0a0a695b28cdeb9d90df36cd6e64577b52f02690fddef6caeda64",
+    "plan_sha256": "0f9331d837a18885d830b1324522310da1193b9295703df4f71fa80044d28019"
+   },
+   "mixed_cap": {
+    "method": "C-cap",
+    "code_head": "3386017b025d455aac9a778cf00d0a47b416d796",
+    "rows_sha256": "08b2dfd4e7e08ea764a3e0706705638f8f2a3ded4b467ab5c9d01003363d8e12",
+    "split_sha256": "60517fa5d1c7523f93bda15a106784cf97ed635e36d2786e7be9515c74837585",
+    "order_sha256": "eb88ed1adaf5ab84c3d3d2eeaaf6e41d9a1c70342e1c7ca5a836ce2326f2ebc7",
+    "shared_config_sha256": "18fc3858d5511871077f756d8fb62727aca220bceab1aec2b2b8426dc6c29d97",
+    "plan_sha256": "1d1ed512c82b0bff604610cdbd3ec44f2dff4ba9421f2792de901ab710bf45c2"
+   },
+   "base": "G0 (no training; generations shared with D1 when D1 ran first under the same identity)"
+  }
+ },
+ "data": {
+  "fit_rows": 263,
+  "heldout_rows": 74,
+  "heldout_families": 27,
+  "families_disjoint": true,
+  "mixed_replay": {
+   "families": 22,
+   "fit_sha256": "5dbdfe132b97755a47c33f1d64d32eb6fc6755058c67f264dc6634150ddb72fc",
+   "rows": 87,
+   "supervised_tokens": 11823,
+   "source": "B sealed R2 view train_r2_core_rev17 (B_ACCEPTED)"
+  },
+  "note": "A canonical for_b_mixed_final_v2 capability rows are AUXILIARY_ONLY (A prompt, not runtime); not used in L1"
+ },
+ "steps": {
+  "spec_pool": 37,
+  "spec_cap": 37,
+  "mixed_cap": 49,
+  "epochs": 2,
+  "grad_tokens": {
+   "spec_pool": 601436,
+   "spec_cap": 601436,
+   "mixed_cap": 753434
+  }
+ },
+ "calls": {
+  "eval_generation": 222,
+  "eval_forward_heldout_nll": 296,
+  "total_generation": 222,
+  "total_forward": 296
+ },
+ "cost": {
+  "train_expected_s": 1678,
+  "train_cap_s": 3500,
+  "eval_expected_s": 1200,
+  "eval_cap_s": 2000,
+  "expected_gpu_s": 2878,
+  "cap_gpu_s": 5500,
+  "wait_cap_h": 24,
+  "paid_api_calls": 0,
+  "basis": "smoke-1 1,483.9 tok/s fwd+bwd + load/save, x1.5 + 300 s per arm; eval 4.63 s/call (estimate, not measured)"
+ },
+ "stop": [
+  "non-finite loss or gradient in any step -> stop that arm",
+  "per-arm cap (spec 1100 s, mixed 1300 s); eval cap 2000 s",
+  "admission mismatch (rows/split/fit sha differ from PLAN.json) -> refuse before loading the model",
+  "held-out format failure > 50% in the first 20 rows of a task for one adapter -> stop that adapter eval"
+ ],
+ "metrics": [
+  "per task: decision-field accuracy on held-out (masked fields no denominator), format rate, held-out token NLL",
+  "X2: DEP relation accuracy, FITS accuracy, FITS consistency with own DEP lines, user-actor plans reported separately",
+  "shortcut control: every X2 number next to relation_oracle (gold D -> Y lookup) and plan_only on the same rows",
+  "replay: reply NLL on held-out replay families (Mixed vs Spec)",
+  "per-task gradient cosines and objective shares from the training log"
+ ],
+ "distinguishes": [
+  "specialist learning effect per task (Spec-cap vs Base)",
+  "objective weighting (C-cap vs C-pool) at equal rows/tokens/steps",
+  "negative transfer or retention from mixing (Mixed-cap vs Spec-cap on role tasks; on replay NLL)"
+ ],
+ "cannot_distinguish": [
+  "dependency mechanism vs D->Y lookup (deterministic in current data)",
+  "human helpfulness (no reply rating in L1)",
+  "generalisation beyond 27 held-out families of one source mix"
+ ],
+ "preconditions": [
+  "explicit researcher approval of THIS application (no other approval is implied)",
+  "code at a fixed pushed SHA (this PR head); clean tree",
+  "GPU free under the global admission (RUN.train_admission / generation admission); ledger counts every call",
+  "A receipt of contract digest 7d1d904d...",
+  "D1 run first (Base generations shared) or Base generated here under the same identity"
+ ],
+ "rebinding": "old 150 gen / 750 fwd / 3000 s -> 222 gen + 296 fwd + 123 optimizer steps (~1.96M grad tokens); expected ~2878 s, cap ~5500 s"
+}

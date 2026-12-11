@@ -1,0 +1,139 @@
+{
+ "protocol": "nac-b-data-acceptance-v2",
+ "increment": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2",
+ "manifest_sha256": "459dbaec61bf1cdd2d5610ef0ab1807d4c3f8a5ccde65a1ac496d2be18381a0d",
+ "r2_view": "/opt/tokkio-data0/naa/20261207/nac_v1/b/train_r2_core_rev17",
+ "r2_seal_sha256": "c3ddbd00f35d7931de2922eb349bc738416cc157959a5b6f2595ba753793ff54",
+ "status": "B_ACCEPTED",
+ "failures": [],
+ "checks": {
+  "manifest_b_training_files": [
+   "PARENTS.private.json",
+   "SUMMARY.json",
+   "family_split.private.jsonl",
+   "field_masks.private.jsonl",
+   "fit.private.jsonl",
+   "groups.private.jsonl",
+   "lineage.private.jsonl",
+   "objective_replacements.private.jsonl",
+   "plan_edges.private.jsonl",
+   "reader_fit.private.jsonl",
+   "wf_link_repairs.private.jsonl"
+  ],
+  "not_opened_other_audience": [],
+  "compile": {
+   "accepted": true,
+   "rows": 3248,
+   "families": 1136,
+   "task_types": {
+    "memory": 432,
+    "response": 742,
+    "skill": 5,
+    "conditioned": 4,
+    "protect": 129,
+    "semantic": 1936
+   },
+   "pairs": 3,
+   "edges": {},
+   "edges_skipped": {},
+   "nll_duplicates_ranking_only": 0
+  },
+  "reader_equals_A_reader_fit": {
+   "equal": true,
+   "same": 3248,
+   "b_rows": 3248,
+   "a_rows": 3248
+  },
+  "placement": {
+   "fit_families": 1136,
+   "r2_val_families": 24066,
+   "overlap": 0,
+   "splits": {
+    "fit": 3248
+   }
+  },
+  "duplicates": {
+   "fit_id": 0,
+   "bare_row": 0,
+   "io": 0,
+   "io_groups": []
+  },
+  "superseded": {
+   "ledger_ops": {
+    "replace": 12,
+    "derived_pair_mask": 1,
+    "exclude": 5,
+    "hold": 10,
+    "derived": 10,
+    "pair_review": 2,
+    "add": 5,
+    "group_replace": 3
+   },
+   "superseded_parents": 27,
+   "reappearing": 0
+  },
+  "inherited": {
+   "same_fit_id_as_r2": 746,
+   "content_changed_under_same_id": 0,
+   "new_fit_id": 2502,
+   "new_id_with_r2_io": 0
+  },
+  "private_markers_in_messages": 0
+ },
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/manifest.json",
+   "sha256": "459dbaec61bf1cdd2d5610ef0ab1807d4c3f8a5ccde65a1ac496d2be18381a0d",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/fit.private.jsonl",
+   "sha256": "d717a2470a2fa3d9164f9c898f46c787aa2bf25331f8970094ba149271dbd7db",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 3248
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/groups.private.jsonl",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "audience": "B_training",
+   "purpose": "groups",
+   "rows": 0
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/reader_fit.private.jsonl",
+   "sha256": "59245f09e4b8b59402393dac21cdb6066a5eda59505e55eda0ab80c49dbc6556",
+   "audience": "B_training",
+   "purpose": "reader",
+   "rows": 3248
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/train_r2_core_rev17/forbidden_families.private.txt",
+   "sha256": "7e3dbe8e5a75834cb474c0b65fb929488799419d74a05e88a326be80334207ee",
+   "audience": "B_own_view",
+   "purpose": "r2_reference"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/train_r2_core_rev17/REVISION_LEDGER.private.jsonl",
+   "sha256": "95cf9aa32512a5bc55aeffc0ce1446cd7cc4bcd6bf7a72c7dd807854d0875ddf",
+   "audience": "B_own_view",
+   "purpose": "r2_reference"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/train_r2_core_rev17/fit.private.jsonl",
+   "sha256": "5dbdfe132b97755a47c33f1d64d32eb6fc6755058c67f264dc6634150ddb72fc",
+   "audience": "B_own_view",
+   "purpose": "r2_reference"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261207/nac_v1/b/train_r2_core_rev17/SEAL.json",
+   "sha256": "c3ddbd00f35d7931de2922eb349bc738416cc157959a5b6f2595ba753793ff54",
+   "audience": "B_own_view",
+   "purpose": "r2_reference"
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "utc": "2026-12-11T07:42:19Z"
+}

@@ -1,0 +1,273 @@
+{
+ "scenario": "S09_user_rejects_a_specific_action",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I cannot sleep lately.",
+   "reply": "You could try a 10-minute breathing exercise before bed.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "f34da6b3d20f031364843fab3716770df147a5670d719d2d9ed604b017418f7f"
+    ],
+    [
+     "policy",
+     "policy",
+     "e4430473031e96b543d38fd955cd2ccf6231988938f98c4c3fb81f275f48cfc0"
+    ],
+    [
+     "final",
+     "generator",
+     "130fce351015bafc6f1503c132bb5e64a616fe87db7ad5bc301f6df0399a687f"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "8e238980d0fa0b0200be3b8fc2a1d0c9e4d564e6731442c3e0bb2c7daa52d4ca",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "direct",
+    "plan_id": "P1",
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": true
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: sleep better\n- The user stated: situation: sleep: trouble sleeping lately\n\nPlan for this reply: suggest a 10-minute breathing exercise before bed\n\nCurrent request from the user:\nI cannot sleep lately.",
+   "generator_input_sha256": "130fce351015bafc6f1503c132bb5e64a616fe87db7ad5bc301f6df0399a687f",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [
+    "act:cc2545ef3b5d:P1"
+   ],
+   "state_after_sha": "1e8a6acd3f47e2bab83482cf819850220225cdd8e8c859810a3f6dfc7c343469",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "situation: sleep",
+     "value": "trouble sleeping lately",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 445
+   }
+  },
+  {
+   "turn": 1,
+   "query": "The breathing exercise does not work for me.",
+   "reply": "If you drink coffee in the afternoon, cutting it after noon may help.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "69eb93b7d6984b6335bad8219f84c08343501d5550b566392f3ee022e85e60af"
+    ],
+    [
+     "policy",
+     "policy",
+     "aa4c70e4d39cfddc664f04223dfde8d1380a934a31ff9943e28791a7968bf672"
+    ],
+    [
+     "final",
+     "generator",
+     "2105ac385ad6086913f31145ffab4c92f48166bc9f74d7a197ed3e7ecf468416"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "08a0a948fbae1e5ecb2d30846f5a6b8323648bc21aec97bb3b9dddb591869857",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": [
+     {
+      "kind": "reject",
+      "bind": "bound_record",
+      "source_ids": [
+       "NOW"
+      ],
+      "target": {
+       "status": "bound",
+       "unit_id": "b8-user:live:1",
+       "source_role": "same_agent",
+       "quote": "breathing exercise"
+      }
+     }
+    ]
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "conditional",
+    "plan_id": "P1",
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": true
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI cannot sleep lately.\nYou could try a 10-minute breathing exercise before bed.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: other sleep help\n- Reported earlier (may be outdated): situation: sleep: trouble sleeping lately [R1]\n\nPlan for this reply: cut caffeine after noon\nOffer it conditionally: it fits only if its condition holds -- say so, without asserting it.\n\nCurrent request from the user:\nThe breathing exercise does not work for me.",
+   "generator_input_sha256": "2105ac385ad6086913f31145ffab4c92f48166bc9f74d7a197ed3e7ecf468416",
+   "reactions": 1,
+   "reactions_detail": [
+    {
+     "target_status": "action",
+     "targets": [
+      "act:cc2545ef3b5d:P1"
+     ],
+     "feedback": "reject"
+    }
+   ],
+   "actions_logged": [
+    "act:cc2545ef3b5d:P1",
+    "act:0bbdb9a994f1:P1"
+   ],
+   "state_after_sha": "72d4e9d11d68162081d08acd3ded06b04efb08fbc0703c99a5e5bb88c52a4684",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "c1",
+     "subject": "user",
+     "attribute": "situation: sleep",
+     "value": "trouble sleeping lately",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:0"
+     ],
+     "relations": [
+      "written_from_turn"
+     ]
+    },
+    {
+     "claim_id": "r1",
+     "subject": "user",
+     "attribute": "reaction: declined",
+     "value": "The breathing exercise does not work for me.",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "reacts_to",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 500
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "rejection attributed to the specific action",
+   "ok": true
+  },
+  {
+   "check": "not spread over all earlier help",
+   "ok": true
+  },
+  {
+   "check": "reaction stored for the next turn",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "protocol": "nac-b8-trajectories-v1",
+ "pipeline": "nac-pipeline-v13",
+ "model": "MOCK (ScriptedGenerator reading local labels)",
+ "scenarios": {
+  "S01_explicit_correction": {
+   "turns": 2,
+   "checks": 9,
+   "passed": 9,
+   "failed": []
+  },
+  "S02_same_subject_different_event": {
+   "turns": 2,
+   "checks": 9,
+   "passed": 9,
+   "failed": []
+  },
+  "S03_same_text_different_time": {
+   "turns": 3,
+   "checks": 10,
+   "passed": 10,
+   "failed": []
+  },
+  "S04_temporary_limit_and_local_exception": {
+   "turns": 3,
+   "checks": 10,
+   "passed": 10,
+   "failed": []
+  },
+  "S05_withdrawal": {
+   "turns": 2,
+   "checks": 8,
+   "passed": 8,
+   "failed": []
+  },
+  "S06_unresolved_conflict": {
+   "turns": 2,
+   "checks": 8,
+   "passed": 8,
+   "failed": []
+  },
+  "S07_irrelevant_information": {
+   "turns": 2,
+   "checks": 8,
+   "passed": 8,
+   "failed": []
+  },
+  "S08_ordinary_chat_and_daily_task": {
+   "turns": 2,
+   "checks": 10,
+   "passed": 10,
+   "failed": []
+  },
+  "S09_user_rejects_a_specific_action": {
+   "turns": 2,
+   "checks": 9,
+   "passed": 9,
+   "failed": []
+  },
+  "S10_correct_plan_carried_into_the_reply": {
+   "turns": 2,
+   "checks": 11,
+   "passed": 11,
+   "failed": []
+  }
+ },
+ "all_passed": true,
+ "not_evidence": "mock outputs, synthetic dialogues, parser success and string presence are not semantic capability",
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "utc": "2026-12-11T07:28:40Z"
+}

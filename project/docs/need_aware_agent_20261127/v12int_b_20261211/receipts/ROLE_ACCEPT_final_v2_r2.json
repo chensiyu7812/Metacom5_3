@@ -1,0 +1,398 @@
+{
+ "protocol": "nac-b-role-acceptance-v1",
+ "contract_digest": "7d1d904d23fc9a4b8b6c7c601223fab6f2f4e74d0247506e2f822e73fc3a1e5a",
+ "canonical": {
+  "root": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2",
+  "manifest_sha256": "459dbaec61bf1cdd2d5610ef0ab1807d4c3f8a5ccde65a1ac496d2be18381a0d",
+  "rows": 3248,
+  "role": {
+   "conditioned": {
+    "A_own:f386910a": 4
+   },
+   "feedback.attribution": {
+    "A_own:a79bfa18": 187
+   },
+   "memory": {
+    "A_own:84e2a1de": 432
+   },
+   "native_feedback.candidate_ratings": {
+    "A_own:a79bfa18": 13
+   },
+   "plan.acceptability": {
+    "A_own:a79bfa18": 287
+   },
+   "plan.dependency": {
+    "A_own:a79bfa18": 311
+   },
+   "protect": {
+    "A_own:f386910a": 1,
+    "A_own:e3b0c442": 128
+   },
+   "response": {
+    "A_own:e04e521b": 297,
+    "A_own:5fb627c1": 445
+   },
+   "revision.relation": {
+    "A_own:a79bfa18": 30
+   },
+   "semantic": {
+    "legacy:semantic.annotate": 7,
+    "A_own:41375f32": 561,
+    "A_own:63d719cd": 190
+   },
+   "skill": {
+    "A_own:f386910a": 5
+   },
+   "state.goal_extraction": {
+    "A_own:a79bfa18": 55
+   },
+   "state_attribution.appraisal": {
+    "A_own:a79bfa18": 12
+   },
+   "state_attribution.constraint": {
+    "A_own:a79bfa18": 28
+   },
+   "state_attribution.emotion": {
+    "A_own:a79bfa18": 8
+   },
+   "state_attribution.fact": {
+    "A_own:a79bfa18": 11
+   },
+   "state_attribution.goal": {
+    "A_own:a79bfa18": 60
+   },
+   "state_attribution.history": {
+    "A_own:a79bfa18": 14
+   },
+   "state_attribution.interaction": {
+    "A_own:a79bfa18": 5
+   },
+   "state_attribution.need_hypothesis": {
+    "A_own:a79bfa18": 2
+   },
+   "state_attribution.preference": {
+    "A_own:a79bfa18": 13
+   },
+   "state_attribution.self_report": {
+    "A_own:a79bfa18": 60
+   },
+   "state_attribution.unknown": {
+    "A_own:a79bfa18": 82
+   }
+  },
+  "masks": {
+   "status_x_loss": {
+    "annotated/loss=True": 9818,
+    "explicit_negative/loss=True": 83,
+    "insufficient_evidence/loss=True": 207,
+    "not_applicable/loss=False": 224,
+    "unlabeled/loss=False": 491
+   },
+   "inconsistent": {},
+   "no_loss_field_present_in_target": {},
+   "masks_without_row": 0,
+   "rows_without_mask": 0
+  },
+  "vocab": {
+   "feedback": {
+    "rows": 187,
+    "distinct_labels": 120,
+    "runtime_kind_by_b_rule": {
+     "masked": 158,
+     "accept": 10,
+     "correct": 15,
+     "reject": 4
+    },
+    "closed_runtime_kind_field_present": false
+   },
+   "dependency": {
+    "labels": {
+     "implementation": 131,
+     "constrains": 70,
+     "unknown": 56,
+     "enables": 52,
+     "irrelevant": 2
+    },
+    "unmapped": [],
+    "runtime": {
+     "shapes": 131,
+     "limits": 70,
+     "unknown": 56,
+     "supports": 52,
+     "irrelevant": 2
+    },
+    "needs_supervised": 0
+   },
+   "relation": {
+    "labels": {
+     "local_exception": 2,
+     "addition": 24,
+     "explicit_correction": 2,
+     "coexistence": 1,
+     "temporal_change": 1
+    },
+    "unmapped": [],
+    "destructive": 3
+   },
+   "acceptability": {
+    "labels": {
+     "acceptable": 143,
+     "unknown": 63,
+     "unacceptable": 81
+    }
+   },
+   "state_attribution": {
+    "kind_map": {
+     "appraisal->appraisal": 12,
+     "constraint->constraint": 28,
+     "emotion->feeling": 8,
+     "fact->fact": 11,
+     "goal->goal": 60,
+     "history->event": 14,
+     "interaction->interaction": 5,
+     "need_hypothesis->need": 2,
+     "preference->preference": 13,
+     "self_report->situation": 60,
+     "unknown->UNMAPPED": 82
+    },
+    "scope": {
+     "mapped": 83,
+     "unmapped": 212
+    }
+   },
+   "evidence_item_keys": {
+    "evidence_id+role+text": 12338
+   },
+   "situation_supplied": false
+  },
+  "shortcuts": {
+   "plans_with_label": 233,
+   "plans_with_dependency_rows": 225,
+   "dependency_to_label": {
+    "has_constrains": {
+     "unacceptable": 69
+    },
+    "has_unknown": {
+     "unknown": 55
+    },
+    "no_dependency_row": {
+     "acceptable": 4,
+     "unacceptable": 4
+    },
+    "supports_or_shapes_only": {
+     "acceptable": 101
+    }
+   },
+   "actor_to_label": {
+    "assistant": {
+     "acceptable": 105,
+     "unacceptable": 72,
+     "unknown": 4
+    },
+    "user": {
+     "unknown": 51,
+     "unacceptable": 1
+    }
+   },
+   "prerequisites": {
+    "none": 231,
+    "with_prerequisites": 56
+   },
+   "condition_satisfaction": {
+    "met": 47,
+    "not_met": 3,
+    "unknown": 6
+   },
+   "limits_and_acceptable": 0
+  },
+  "consumer_status": {
+   "AUXILIARY_ONLY_B_ROLE_CONTRACT_PENDING": 1178,
+   "none": 2070
+  }
+ },
+ "interface": {
+  "root": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2",
+  "manifest_sha256": "1ce917f994e58efa576d53d672ffd178c40b4c40acb423aca709fc17e20ddc4c",
+  "rows": 64,
+  "role": {
+   "conditioned": {
+    "A_own:f386910a": 1
+   },
+   "feedback.attribution": {
+    "A_own:a79bfa18": 4
+   },
+   "memory": {
+    "A_own:84e2a1de": 1
+   },
+   "native_feedback.candidate_ratings": {
+    "A_own:a79bfa18": 1
+   },
+   "plan.acceptability": {
+    "A_own:a79bfa18": 3
+   },
+   "plan.dependency": {
+    "A_own:a79bfa18": 3
+   },
+   "protect": {
+    "A_own:f386910a": 1,
+    "A_own:e3b0c442": 1
+   },
+   "response": {
+    "A_own:e04e521b": 2,
+    "A_own:5fb627c1": 1
+   },
+   "revision.relation": {
+    "A_own:a79bfa18": 3
+   },
+   "semantic": {
+    "legacy:semantic.annotate": 1,
+    "A_own:63d719cd": 2
+   },
+   "skill": {
+    "A_own:f386910a": 1
+   },
+   "state.goal_extraction": {
+    "A_own:a79bfa18": 5
+   },
+   "state_attribution.appraisal": {
+    "A_own:a79bfa18": 4
+   },
+   "state_attribution.constraint": {
+    "A_own:a79bfa18": 4
+   },
+   "state_attribution.emotion": {
+    "A_own:a79bfa18": 2
+   },
+   "state_attribution.fact": {
+    "A_own:a79bfa18": 1
+   },
+   "state_attribution.goal": {
+    "A_own:a79bfa18": 5
+   },
+   "state_attribution.history": {
+    "A_own:a79bfa18": 2
+   },
+   "state_attribution.interaction": {
+    "A_own:a79bfa18": 2
+   },
+   "state_attribution.need_hypothesis": {
+    "A_own:a79bfa18": 1
+   },
+   "state_attribution.preference": {
+    "A_own:a79bfa18": 3
+   },
+   "state_attribution.self_report": {
+    "A_own:a79bfa18": 5
+   },
+   "state_attribution.unknown": {
+    "A_own:a79bfa18": 5
+   }
+  },
+  "masks": {
+   "status_x_loss": {
+    "annotated/loss=True": 270,
+    "explicit_negative/loss=True": 1,
+    "insufficient_evidence/loss=True": 6,
+    "not_applicable/loss=False": 2,
+    "unlabeled/loss=False": 9
+   },
+   "inconsistent": {},
+   "no_loss_field_present_in_target": {},
+   "masks_without_row": 0,
+   "rows_without_mask": 0
+  },
+  "probes": {
+   "rows": 8,
+   "checks": {
+    "system:shared:a2|a3.assess": 8,
+    "recent_without_order": 8,
+    "user_bytes_differ_current_a3": 8,
+    "rules_line_not_current_a3": 8,
+    "rules_line_legacy_a2": 8,
+    "parser_status:ok": 8,
+    "claims_parsed": 3,
+    "claims_source_bound": 0
+   },
+   "speaker_labels": {
+    "current user": 12,
+    "assistant (you, earlier)": 12
+   },
+   "runtime_parse_issues": {},
+   "f03_assistant_you_earlier": 12
+  }
+ },
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/manifest.json",
+   "sha256": "459dbaec61bf1cdd2d5610ef0ab1807d4c3f8a5ccde65a1ac496d2be18381a0d",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/fit.private.jsonl",
+   "sha256": "d717a2470a2fa3d9164f9c898f46c787aa2bf25331f8970094ba149271dbd7db",
+   "audience": "B_training",
+   "purpose": "fit",
+   "rows": 3248
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_mixed_final_v2/field_masks.private.jsonl",
+   "sha256": "9e9e48e83e701ac2f439f15ee15ee4b63a9e0a942a924fe29c56a7cab374cff5",
+   "audience": "B_training",
+   "purpose": "field_masks",
+   "rows": 3248
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/manifest.json",
+   "sha256": "1ce917f994e58efa576d53d672ffd178c40b4c40acb423aca709fc17e20ddc4c",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/fit.private.jsonl",
+   "sha256": "170a54f1a6491ab11261d03c2c307e7f2c902a8fb407d45a38a6265344a9ec6b",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "fit",
+   "rows": 64
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/field_masks.private.jsonl",
+   "sha256": "d0f6e0057ece804f4516d552bd97a9968b5e0b551c62b76f04cc2eccb5d9e18b",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "field_masks",
+   "rows": 64
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/native_probe.private.jsonl",
+   "sha256": "d5a5ce59b5935d6faaeb0b3420edc569758bc665ff840f1ff63208d7eaa34a55",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "probe",
+   "rows": 8
+  }
+ ],
+ "unguarded_reads_before_this_tool": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/fit.private.jsonl",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "exploration"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/field_masks.private.jsonl",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "exploration"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_integration_learning_a/for_b_acceptance_r2/native_probe.private.jsonl",
+   "audience": "B_training_interface_acceptance",
+   "purpose": "exploration"
+  }
+ ],
+ "not_opened": [
+  "dev_interface_r3/* (A_only gold, B_evaluation_*: diagnostic not approved)",
+  "for_b_native_supply_r1/* (auxiliary scope, not needed)"
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "utc": "2026-12-11T07:49:21Z",
+ "not_evidence": "prompt identity, mask consistency and parser replay are interface facts, not semantic capability"
+}

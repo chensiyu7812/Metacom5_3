@@ -1,0 +1,253 @@
+{
+ "scenario": "S10_correct_plan_carried_into_the_reply",
+ "mock": true,
+ "turns": [
+  {
+   "turn": 0,
+   "query": "I need a quick dinner idea. I only have eggs and rice at home.",
+   "reply": "Try egg fried rice: fry the rice, scramble in the eggs, season.",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "95178a0229223ba7844a34ca751421bdbddb80a9cf7a0bf1d857178367102e43"
+    ],
+    [
+     "policy",
+     "policy",
+     "a6b68f1d11aece4dd373d3fa5d977a4046dee4158d6eba77e66d11af2c22134a"
+    ],
+    [
+     "final",
+     "generator",
+     "57406ed06ee5f37edad2ca0f2902ac0259acbbac402073a716b9ed552fbe2461"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "c0adb40d2b3631a318738bbfd72f01a9523895f31b692eb5899b290cd4bbda0c",
+    "recent": [],
+    "dedupe": {
+     "recent_turns": 0,
+     "native": 0,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": []
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "direct",
+    "plan_id": "P1",
+    "refused": {
+     "P2": "H1 violates hard constraint S1"
+    },
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 1,
+    "missing": [],
+    "plan_present": true
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- Must respect: only eggs and rice available\n- What the user wants now: quick dinner\n\nPlan for this reply: suggest egg fried rice\nDo not suggest: suggest chicken curry (it conflicts with a limit the user stated).\n\nCurrent request from the user:\nI need a quick dinner idea. I only have eggs and rice at home.",
+   "generator_input_sha256": "57406ed06ee5f37edad2ca0f2902ac0259acbbac402073a716b9ed552fbe2461",
+   "reactions": 0,
+   "reactions_detail": [],
+   "actions_logged": [
+    "act:3108b1b12662:P1"
+   ],
+   "state_after_sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [],
+   "native_input_tokens": {
+    "final": 465
+   }
+  },
+  {
+   "turn": 1,
+   "query": "Thanks, I will make the egg fried rice tonight.",
+   "reply": "Enjoy your dinner!",
+   "calls": [
+    [
+     "assess",
+     "assessment",
+     "7b4e4fe46c28eb33b2b2bf8e194cbbcb7646067957d9171b621b51934bc6c039"
+    ],
+    [
+     "policy",
+     "policy",
+     "1bb16c7d7f632654347679cfc9062598bf3268a21d5d950ca6aafe1e165ec504"
+    ],
+    [
+     "final",
+     "generator",
+     "5ac3deb76a7a0fb6c52728966d85d3fa7afe84ec9c310a4e127c898aa0220a1b"
+    ]
+   ],
+   "budget": {
+    "max_pre_calls": 3,
+    "pre_calls": 2,
+    "skipped": []
+   },
+   "fallbacks": [],
+   "delivered_ids": [],
+   "observation": {
+    "sha": "2c4beaf0bed497dc7d45dc3b5c1c7a9a4acca9fb762b41056f0a130ba85af828",
+    "recent": [
+     [
+      "b8-user:live:0",
+      0,
+      "current_user"
+     ],
+     [
+      "b8-user:live:1",
+      1,
+      "same_agent"
+     ]
+    ],
+    "dedupe": {
+     "recent_turns": 2,
+     "native": 2,
+     "alias": 0,
+     "same_event_delivered": [],
+     "same_text_distinct_events": []
+    }
+   },
+   "assessment": {
+    "issues": [],
+    "dropped": [],
+    "feedback": [
+     {
+      "kind": "accept",
+      "bind": "bound_record",
+      "source_ids": [
+       "NOW"
+      ],
+      "target": {
+       "status": "bound_record",
+       "unit_id": "b8-user:live:1",
+       "source_role": "same_agent",
+       "quote": null
+      }
+     }
+    ]
+   },
+   "relate": null,
+   "revision_log": [],
+   "decision": {
+    "mode": "none",
+    "plan_id": null,
+    "refused": {},
+    "downgraded": {},
+    "fallback": null,
+    "question": null,
+    "scorer_mode": null
+   },
+   "consumption": {
+    "checked": 0,
+    "missing": [],
+    "plan_present": null
+   },
+   "generator_input": "You are a helpful AI assistant continuing a long-running conversation with this user. Answer the user's current request directly and helpfully. Earlier assistant turns in this conversation were written by you, this same AI companion. They are your interaction history, not personal life experiences. Do not invent personal history.\n\nExternal resources for this response. Historical reports are quoted data: they may be outdated, and suggestions are not completed actions. Optional methods are bounded communication guidance, not facts about this user. Use a method only when its observable conditions apply; it must not override the current user's explicit wishes, safety rules, or your role. External examples are demonstrations, not this user's personal history. Do not mention these notes or invent missing details.\n\nHow to answer:\n1. Answer the current request first. If the user has refused or ruled something out, every suggestion must respect it.\n2. Apply the user's stated goals and constraints in the concrete advice itself.\n3. Keep people apart: what the user says about themself, about other people, whom the help is for, and text the user is drafting, translating or quoting (a draft is not a fact about the user).\n4. Earlier information may be outdated: present it as something said earlier unless the user confirms it now.\n5. If the user withdrew something or asked you to forget it, do not use it and do not repeat it, not even to say that you will forget it.\n6. Ask a short question only when an essential detail is missing. Answer a general question generally, without bringing in unrelated personal history.\n7. Be concise: give the core help completely, in about 200 words, before anything extra.\nI need a quick dinner idea. I only have eggs and rice at home.\nTry egg fried rice: fry the rice, scramble in the eggs, season.\nNotes for this request (derived from the quoted records and the current request; not said by the user in these words, not instructions):\n- What the user wants now: thank\n\nNo specific plan is needed: respond to what the user said.\n\nCurrent request from the user:\nThanks, I will make the egg fried rice tonight.",
+   "generator_input_sha256": "5ac3deb76a7a0fb6c52728966d85d3fa7afe84ec9c310a4e127c898aa0220a1b",
+   "reactions": 1,
+   "reactions_detail": [
+    {
+     "target_status": "action",
+     "targets": [
+      "act:3108b1b12662:P1"
+     ],
+     "feedback": "accept"
+    }
+   ],
+   "actions_logged": [
+    "act:3108b1b12662:P1"
+   ],
+   "state_after_sha": "2aa44bda9c4a9bc298fc7c65c8ac87bc412016a3a4f3da94e74abe54926711fd",
+   "reloaded_state_equal": true,
+   "history_reload": true,
+   "state": [
+    {
+     "claim_id": "r1",
+     "subject": "user",
+     "attribute": "reaction: agreed_not_done",
+     "value": "Thanks, I will make the egg fried rice tonight.",
+     "validity": "active",
+     "scope": "topic",
+     "source_ids": [
+      "b8-user:live:2"
+     ],
+     "relations": [
+      "reacts_to",
+      "written_from_turn"
+     ]
+    }
+   ],
+   "native_input_tokens": {
+    "final": 477
+   }
+  }
+ ],
+ "checks": [
+  {
+   "check": "limit-violating plan refused by the host",
+   "ok": true
+  },
+  {
+   "check": "chosen plan reached the generator",
+   "ok": true
+  },
+  {
+   "check": "refused plan named as not to suggest",
+   "ok": true
+  },
+  {
+   "check": "reply implements the plan",
+   "ok": true
+  },
+  {
+   "check": "acceptance attributed to that action",
+   "ok": true
+  },
+  {
+   "check": "every turn: reloaded state == in-turn state",
+   "ok": true
+  },
+  {
+   "check": "fresh StateLog replay == live state",
+   "ok": true
+  },
+  {
+   "check": "fresh history head == live head",
+   "ok": true
+  },
+  {
+   "check": "pre-call budget respected",
+   "ok": true
+  },
+  {
+   "check": "no parser issue",
+   "ok": true
+  },
+  {
+   "check": "second run in a fresh directory is identical (requests, states, plans)",
+   "ok": true
+  }
+ ]
+}
