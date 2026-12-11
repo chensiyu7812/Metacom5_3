@@ -50,8 +50,13 @@ def bare(row):
 # version filtered audience only for the hash loop and then opened fit/groups unconditionally.
 PURPOSE = dict(fit=('fit.private.jsonl',), groups=('groups.private.jsonl',), reader=('reader_fit.private.jsonl',),
                concrete=('concrete_fit.private.jsonl',), edges=('plan_edges.private.jsonl',),
-               masks=('admissibility_masks.private.jsonl',), split=('family_split.private.jsonl', 'family_split.jsonl'))
+               masks=('admissibility_masks.private.jsonl',), split=('family_split.private.jsonl', 'family_split.jsonl'),
+               # B9-D1 (approved 12-11): A dev_interface inputs B may open for the diagnostic; gold / human review /
+               # plan_edges are A_only and have no purpose here
+               dev_x1=('x1_inputs.private.jsonl',), dev_x2_gold=('x2_gold_state_inputs.private.jsonl',),
+               dev_x2_pred=('x2_predicted_state_inputs.private.jsonl',))
 B_AUDIENCES = ('B_training',)
+B_EVAL_AUDIENCES = ('B_evaluation_input_only', 'B_evaluation_gold_state_only')
 
 
 class Refused(Exception):

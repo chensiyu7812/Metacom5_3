@@ -107,8 +107,10 @@ def load_status(paths):
 
 
 def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mock, adapter_identity,
-                        extra_kinds=(), scope='NAC v1 stage: pending calls of replayed turns', role_bindings=None):
-    """Pending calls -> requests.private.jsonl + MANIFEST.json (authorized=false) + budget fields in `stage`."""
+                        extra_kinds=(), scope='NAC v1 stage: pending calls of replayed turns', role_bindings=None,
+                        caps_update=None):
+    """Pending calls -> requests.private.jsonl + MANIFEST.json (authorized=false) + budget fields in `stage`.
+    caps_update: stricter caps for one package (e.g. B9-D1: one attempt per request, no retry headroom, no smoke)."""
     from metacom_pm.need_aware.runtime import models as M
     from metacom_pm.need_aware.runtime import requests as Q
     from metacom_pm.need_aware.runtime.authorization import MANIFEST_PROTOCOL, manifest_sha256
@@ -119,6 +121,8 @@ def write_request_stage(out, rows, stage, *, binding, spec, cfg, gpu_seconds, mo
              | ({'duplicate_of': r['duplicate_of']} if 'duplicate_of' in r else {}) for r in rows]
     caps = default_caps(dedupe['physical_unique'], gpu_seconds=gpu_seconds)
     caps.update(input_cap=M.COMMON_INPUT_CAP, backend_cap=M.BACKEND_CONTEXT_CAP)
+    if caps_update:
+        caps.update(caps_update)
     variants = {k: X.decode_for(binding)(k, n) for k, n in (('final', cfg.final_max_new_tokens),
                 ('plan', cfg.plan_max_new_tokens), ('review', cfg.review_max_new_tokens),
                 ('route', cfg.route_max_new_tokens), *extra_kinds)}
