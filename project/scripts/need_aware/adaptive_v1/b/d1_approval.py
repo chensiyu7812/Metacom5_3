@@ -61,17 +61,23 @@ def main(rec_path, quote, mdir, k, ex):
     if cap <= 60:
         raise SystemExit('remaining D1 budget %.1f s is exhausted' % cap)
     cap = min(cap, m['caps']['max_gpu_seconds'])
+    # no retry: one attempt per request and no retry budget. Exact duplicate requests (same messages / ids / decode)
+    # share ONE physical generation (runner reused_exact), so the approval caps physical calls at the unique count
+    # (the runner takes min(manifest, approval)); the logical count is never a licence for extra calls. (v2 fix)
     if m['caps']['max_attempts_per_request'] != 1 or m['caps']['max_retries_total'] != 0 \
-            or m['caps']['max_physical_calls'] != m['counts']['physical_unique']:
+            or m['caps']['max_physical_calls'] < m['counts']['physical_unique']:
         raise SystemExit('manifest allows retries: refused (no retry approved)')
+    physical = m['counts']['physical_unique']
     ap = dict(protocol='naa-wp2-approval-v1', authorized=True, manifest_sha256=manifest_sha256(m),
-              max_physical_calls=m['caps']['max_physical_calls'], max_gpu_seconds=cap, models=list(m['model_order']),
+              max_physical_calls=physical, max_gpu_seconds=cap, models=list(m['model_order']),
               executor_checkout_head=head, researcher='researcher (verbatim, B record)',
               decision_evidence=dict(record=str(rec_path), record_sha256=sha(rec_path),
                                      instruction_sha256=rec['instruction_sha256'], quote=quote, package='B9-D1', stage=k,
                                      manifest_dir=str(mdir), total_cap=TOTAL_S, used_by_earlier_d1_runs=round(used, 1),
                                      earlier_runs=[r.name for r in earlier], issued_before=st['issued_before'],
-                                     pending=st['pending'], max_generation_calls=TOTAL_CALLS),
+                                     pending=st['pending'], physical_unique=physical,
+                                     exact_duplicates=m['counts'].get('exact_duplicates', 0),
+                                     max_generation_calls=TOTAL_CALLS),
               scope=m['scope'], requests_sha256=m['requests_sha256'])
     p = B / 'authorization' / f'D1_S{k}_APPROVAL.json'
     if p.exists():

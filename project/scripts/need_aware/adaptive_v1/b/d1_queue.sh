@@ -40,7 +40,7 @@ while [ $k -le 7 ]; do
   if python3 -c "import json,sys;d=json.load(open('$M/STAGE.json'));sys.exit(0 if d.get('pending') else 1)"; then :; else
     E=$M.empty-$(date +%s); mv $M $E; st "s$k nothing pending -> queue end (task states kept in $E/STAGE.json)"; break; fi
   if [ ! -e $AP ]; then
-    ( cd $EX && $PY $CLI/d1_approval.py $REC "$Q" $M $k $EX ) >> $LOG 2>&1 || { st "s$k approval refused"; break; }
+    ( cd $EX && $PY $G/D1_APPROVAL.py $REC "$Q" $M $k $EX ) >> $LOG 2>&1 || { st "s$k approval refused"; break; }
   fi
   wait_gpu || { st "s$k: A6000 not free within the 12 h cumulative wait -> stop (approval kept, not run)"; break; }
   ( mkdir -p $R && cd $EX/project && source $G/env.sh $O mk && cd $CLI && taskset -c 0-7 $PY run.py --manifest $M --out $O --approval $AP ) > $R.console.log 2>&1
