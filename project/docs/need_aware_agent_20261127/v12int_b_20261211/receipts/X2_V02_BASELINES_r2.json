@@ -1,0 +1,255 @@
+{
+ "version": "nac-x2-v02-baselines-v1",
+ "dependency_version": "nac-dependency-d2",
+ "package": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2",
+ "concrete_fit_sha256": "80a2ced71d7528f2de8416830449c2e0cf0e4135de9282edaaef32a9b9f483c5",
+ "cases": 66,
+ "families": 60,
+ "labels": {
+  "y1": 107,
+  "y0": 69,
+  "masked": 55
+ },
+ "relations": {
+  "context": 131,
+  "constrains": 70,
+  "uncertain": 56,
+  "supports": 52,
+  "irrelevant": 2
+ },
+ "relation_by_y": {
+  "constrains|0": 70,
+  "context|-1": 30,
+  "context|1": 101,
+  "irrelevant|0": 2,
+  "supports|-1": 22,
+  "supports|1": 30,
+  "uncertain|-1": 55,
+  "uncertain|0": 1
+ },
+ "prerequisite_labels": 0,
+ "cv": "grouped 10-fold by family (hash order)",
+ "seeds": [
+  17,
+  23,
+  42
+ ],
+ "features": "TF-IDF word 1-2 grams fitted per training fold",
+ "arms": {
+  "plan_only": {
+   "n": 176,
+   "auc": 0.9387,
+   "acc": 0.8636,
+   "brier": 0.1362,
+   "auc_per_seed": [
+    0.9387,
+    0.9387,
+    0.9387
+   ]
+  },
+  "direct": {
+   "n": 176,
+   "auc": 0.9353,
+   "acc": 0.8636,
+   "brier": 0.1359,
+   "auc_per_seed": [
+    0.9353,
+    0.9353,
+    0.9353
+   ]
+  },
+  "interaction": {
+   "n": 176,
+   "auc": 0.9353,
+   "acc": 0.8636,
+   "brier": 0.1359,
+   "auc_per_seed": [
+    0.9353,
+    0.9353,
+    0.9353
+   ]
+  },
+  "joint": {
+   "n": 176,
+   "auc": 0.9369,
+   "acc": 0.8409,
+   "brier": 0.1356,
+   "auc_per_seed": [
+    0.9369,
+    0.9369,
+    0.9369
+   ]
+  },
+  "flat_aux": {
+   "n": 176,
+   "auc": 0.9369,
+   "acc": 0.8409,
+   "brier": 0.1356,
+   "auc_per_seed": [
+    0.9369,
+    0.9369,
+    0.9369
+   ],
+   "d_acc_heldout": 0.6645,
+   "d_edges": 311
+  },
+  "d1": {
+   "n": 176,
+   "auc": 0.9423,
+   "acc": 0.8693,
+   "brier": 0.1055,
+   "auc_per_seed": [
+    0.9423,
+    0.9423,
+    0.9423
+   ],
+   "d_acc_heldout": 0.6559,
+   "d_edges": 311
+  },
+  "d1_noD": {
+   "n": 176,
+   "auc": 0.9447,
+   "acc": 0.8864,
+   "brier": 0.0915,
+   "auc_per_seed": [
+    0.9437,
+    0.9442,
+    0.943
+   ]
+  },
+  "d2": {
+   "n": 176,
+   "auc": 0.9255,
+   "acc": 0.875,
+   "brier": 0.1134,
+   "auc_per_seed": [
+    0.9256,
+    0.9255,
+    0.9256
+   ],
+   "d_acc_heldout": 0.6174,
+   "d_edges": 311,
+   "c_acc_heldout": 1.0,
+   "c_labels": 61
+  },
+  "d2_noDC": {
+   "n": 176,
+   "auc": 0.9327,
+   "acc": 0.892,
+   "brier": 0.0907,
+   "auc_per_seed": [
+    0.9254,
+    0.9296,
+    0.9216
+   ],
+   "d_acc_heldout": 0.2251,
+   "d_edges": 311,
+   "c_acc_heldout": 0.0,
+   "c_labels": 61
+  },
+  "position": {
+   "n": 176,
+   "auc": 0.4259,
+   "acc": 0.5625,
+   "brier": 0.2468
+  },
+  "relation_oracle": {
+   "n": 176,
+   "auc": 1.0,
+   "acc": 1.0,
+   "brier": 0.0036
+  }
+ },
+ "auc_differences": {
+  "d2-joint": {
+   "auc_diff": -0.0114,
+   "ci95": [
+    -0.0234,
+    -0.0019
+   ]
+  },
+  "d2-interaction": {
+   "auc_diff": -0.0098,
+   "ci95": [
+    -0.022,
+    0.001
+   ]
+  },
+  "d2-d1": {
+   "auc_diff": -0.0168,
+   "ci95": [
+    -0.0385,
+    0.0024
+   ]
+  },
+  "d2-d2_noDC": {
+   "auc_diff": -0.0072,
+   "ci95": [
+    -0.0285,
+    0.0119
+   ]
+  },
+  "flat_aux-joint": {
+   "auc_diff": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "joint-interaction": {
+   "auc_diff": 0.0016,
+   "ci95": [
+    -0.0027,
+    0.0062
+   ]
+  },
+  "interaction-direct": {
+   "auc_diff": 0.0,
+   "ci95": [
+    -0.0007,
+    0.0007
+   ]
+  },
+  "direct-plan_only": {
+   "auc_diff": -0.0034,
+   "ci95": [
+    -0.011,
+    0.0051
+   ]
+  },
+  "d1-joint": {
+   "auc_diff": 0.0054,
+   "ci95": [
+    -0.0158,
+    0.0273
+   ]
+  },
+  "relation_oracle-joint": {
+   "auc_diff": 0.0631,
+   "ci95": [
+    0.0247,
+    0.1093
+   ]
+  }
+ },
+ "strong_llm_prompt": "NOT_RUN (needs model calls; separate approval)",
+ "read_files": [
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/manifest.json",
+   "sha256": "5c000027a1916721c261e9d7ccf6a19a571bdcd528fecdcfd8c60b5d915486ce",
+   "audience": "index",
+   "purpose": "manifest"
+  },
+  {
+   "path": "/opt/tokkio-data0/naa/20261211/nac_v12_a/for_b_v02_r2/concrete_fit.private.jsonl",
+   "sha256": "80a2ced71d7528f2de8416830449c2e0cf0e4135de9282edaaef32a9b9f483c5",
+   "audience": "B_training",
+   "purpose": "concrete",
+   "rows": 66
+  }
+ ],
+ "model_calls": 0,
+ "gpu_seconds": 0,
+ "cpu_seconds": 2387.8,
+ "utc": "2026-12-11T08:46:24Z"
+}
