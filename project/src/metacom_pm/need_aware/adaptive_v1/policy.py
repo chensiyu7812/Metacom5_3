@@ -1,7 +1,9 @@
 """Behavior Policy (NAC v1.2 integration B2 / B6): propose and judge CONCRETE plans against the current state.
 
 Objects (B6): z = the bound user state (claims, shown with local labels S<n>); a concrete plan a_j (actor + content);
-C_jk = status of a condition plan j needs: satisfied | violated | unknown, tied to a state note S<n> or NOW or nothing;
+D_jk = how note S<k> bears on plan j: needs (prerequisite) | limits (constraint) | supports | shapes (how to do it) |
+       irrelevant | unknown -- a relation, NOT a truth value;
+C_jk = for needs / limits only: is that condition satisfied | violated | unknown NOW (n/a for the other relations);
 Y_j = fits (yes | no | conditional) in this situation; the mode of the reply (direct | conditional | ask | none).
 H (help quality) is NOT judged here; it is measured on the reply.
 
@@ -24,7 +26,9 @@ from . import state as S
 
 POLICY_VERSION = 'nac-policy-v1'
 ACTORS = ('assistant', 'user', 'third_party')
-COND = ('satisfied', 'violated', 'unknown')
+COND = ('satisfied', 'violated', 'unknown', 'n/a')
+DEPS = ('needs', 'limits', 'supports', 'shapes', 'irrelevant', 'unknown')
+CONDITIONAL_DEPS = ('needs', 'limits')        # only these carry a condition status that can block a plan
 FITS = ('yes', 'no', 'conditional')
 MODES = ('direct', 'conditional', 'ask', 'none')
 MAX_PLANS = 3
@@ -35,10 +39,13 @@ SYSTEM = ('You plan the next reply of an AI companion. You do not write the repl
 FORMAT = (
     'Lines (at most 3 plans; P<n> numbers your plans):\n'
     'PLAN P<n>: <assistant|user|third_party> | <one concrete thing the reply would do or suggest>\n'
-    'NEEDS P<n>: <S<m> or NOW or none> | <satisfied|violated|unknown> | <what must hold for this plan to fit>\n'
+    'DEP P<n>: <S<m> or NOW> | <needs|limits|supports|shapes|irrelevant|unknown> | <satisfied|violated|unknown|n/a>\n'
     'FITS P<n>: <yes|no|conditional> | <short reason>\n'
     'CHOOSE: P<n> | <direct|conditional>      or      CHOOSE: ask | <one short question>      or      '
     'CHOOSE: none | <why no concrete plan is needed>\n'
+    'DEP says how a note bears on the plan (needs = must hold first; limits = must not be broken; supports = makes it '
+    'more suitable; shapes = changes how to do it); the last field says whether a needs/limits condition is satisfied, '
+    'violated or unknown now (n/a otherwise). '
     'Rules: judge the concrete plan, not its general type. A plan that breaks a stated limit does not fit, however '
     'helpful it would otherwise be. If something it needs is unknown, it is at most conditional: offer it with its '
     'condition, choose another plan, or ask -- asking is not required just because something is unknown. A '
@@ -96,45 +103,64 @@ def _clip(x, n=160):
     return x if len(x) <= n else x[:n - 1].rstrip() + '…'
 
 
-def messages(situation_note, recent_text, notes_text, skill_text, query):
+JUDGE_NOTE = ('The candidate plans are given above as P<n>: do not write PLAN lines for them; write their DEP and FITS '
+              'lines, then CHOOSE.')
+
+
+def messages(situation_note, recent_text, notes_text, skill_text, query, candidates=None):
+    """candidates: host-given plans [(actor, content)] to judge (fixed-candidate mode: same candidates for every
+    compared method); None = the model proposes its own."""
     parts = [recent_text or 'No recent turns.', notes_text]
     if skill_text:
         parts.append('A method that may apply (use it only if it fits):\n' + skill_text)
-    parts += ['Current request:\n' + query, FORMAT]
+    if candidates:
+        parts.append('Candidate plans:\n' + '\n'.join(f'P{i}: {a} | {_ws(c)}' for i, (a, c) in enumerate(candidates, 1)))
+    parts += ['Current request:\n' + query, FORMAT + ('\n' + JUDGE_NOTE if candidates else '')]
     sysm = SYSTEM + (' ' + situation_note if situation_note else '')
     return [dict(role='system', content=sysm), dict(role='user', content='\n\n'.join(parts))]
 
 
 _PLAN = re.compile(r'^\s*PLAN\s+P(\d+)\s*:\s*(.*)$', re.I)
-_NEEDS = re.compile(r'^\s*NEEDS\s+P(\d+)\s*:\s*(.*)$', re.I)
+_DEP = re.compile(r'^\s*DEP\s+P(\d+)\s*:\s*(.*)$', re.I)
 _FITS = re.compile(r'^\s*FITS\s+P(\d+)\s*:\s*(.*)$', re.I)
 _CHOOSE = re.compile(r'^\s*CHOOSE\s*:\s*(.*)$', re.I)
 
 
-def parse(text, labels):
-    """-> (plans, choice, receipt). plans: P<n> -> dict(actor, content, needs=[...], fits, reason)."""
+def parse(text, labels, candidates=None):
+    """-> (plans, choice, receipt). plans: P<n> -> dict(actor, content, needs=[...], fits, reason); needs holds the
+    DEP lines (relation + condition status). candidates: the host-given plans of judge mode."""
     plans, choice, issues = {}, None, []
+    for i, (a, c) in enumerate(candidates or [], 1):
+        plans[f'P{i}'] = dict(actor=a, content=_ws(c)[:300], needs=[], fits=None, reason='', given=True)
     for raw in (text or '').splitlines():
         if not raw.strip():
             continue
         m = _PLAN.match(raw)
         if m:
             p = [x.strip() for x in m.group(2).split('|')]
+            if f'P{m.group(1)}' in plans and plans[f'P{m.group(1)}'].get('given'):
+                issues.append('plan_rewrites_given_candidate'); continue
             if len(p) != 2 or p[0].lower() not in ACTORS or not p[1]:
                 issues.append('plan_format'); continue
             if len(plans) >= MAX_PLANS:
                 issues.append('plans_over_cap'); continue
             plans[f'P{m.group(1)}'] = dict(actor=p[0].lower(), content=_ws(p[1])[:300], needs=[], fits=None, reason='')
             continue
-        m = _NEEDS.match(raw)
+        m = _DEP.match(raw)
         if m:
             p = [x.strip() for x in m.group(2).split('|')]
             pid = f'P{m.group(1)}'
-            if pid not in plans or len(p) != 3 or p[1].lower() not in COND:
-                issues.append('needs_format'); continue
+            if pid not in plans or len(p) < 3 or p[1].lower() not in DEPS or p[2].lower() not in COND:
+                issues.append('dep_format'); continue
             ref = p[0].upper().strip()
-            bound = ref in labels or ref in ('NOW', 'NONE')
-            plans[pid]['needs'].append(dict(ref=ref if bound else None, status=p[1].lower(), what=_ws(p[2])[:200],
+            bound = ref in labels or ref == 'NOW'
+            rel, status = p[1].lower(), p[2].lower()
+            if rel not in CONDITIONAL_DEPS:
+                status = 'n/a'
+            elif status == 'n/a':
+                status = 'unknown'                       # a needs/limits condition without a status is unknown
+            plans[pid]['needs'].append(dict(ref=ref if bound else None, relation=rel, status=status,
+                                            what=_ws(p[3])[:200] if len(p) > 3 else '',
                                             ref_status='bound' if bound else 'unknown_label'))
             continue
         m = _FITS.match(raw)
@@ -170,7 +196,8 @@ def gate(plans, choice, hard, *, scorer=None, scorer_mode='record'):
     """Host consequences H1-H4 -> decision dict(mode, plan, plan_id, question, refused, downgraded, fallback)."""
     refused, downgraded, admissible = {}, {}, {}
     for pid, p in plans.items():
-        viol = [n['ref'] for n in p['needs'] if n['status'] == 'violated' and n['ref'] in hard]
+        viol = [n['ref'] for n in p['needs'] if n['status'] == 'violated' and n['ref'] in hard
+                and n.get('relation', 'limits') in CONDITIONAL_DEPS]
         if viol:
             refused[pid] = 'H1 violates hard constraint ' + ','.join(viol)
             continue
@@ -215,7 +242,8 @@ def render_decision(dec, plans, notes_by_label=None):
         p = dec['plan']
         lines.append('Plan for this reply: ' + p['content'])
         if dec['mode'] == 'conditional':
-            unk = [n['what'] for n in p['needs'] if n['status'] == 'unknown']
+            unk = [n['what'] or notes_by_label.get(n['ref'], 'a needed detail') for n in p['needs']
+                   if n['status'] == 'unknown']
             lines.append('Offer it conditionally: it fits only if ' + ('; '.join(unk) if unk else 'its condition holds')
                          + ' -- say so, without asserting it.')
     elif dec['mode'] == 'ask':

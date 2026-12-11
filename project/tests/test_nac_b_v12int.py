@@ -238,17 +238,17 @@ def test_f06_statelog_replays_revisions_and_undo(tmp_path):
 # ------------------------------------------------------------------ policy gate (B6 consequences the host can verify)
 def test_policy_gate_violation_unknown_and_no_automatic_question():
     hard = {'S1'}
-    plans, choice, rec = PO.parse('PLAN P1: user | go for a run\nNEEDS P1: S1 | violated | can run\nFITS P1: yes | fun\n'
-                                  'PLAN P2: user | walk\nNEEDS P2: S2 | unknown | has time\nFITS P2: yes | gentle\n'
+    plans, choice, rec = PO.parse('PLAN P1: user | go for a run\nDEP P1: S1 | limits | violated | can run\nFITS P1: yes | fun\n'
+                                  'PLAN P2: user | walk\nDEP P2: S2 | needs | unknown | has time\nFITS P2: yes | gentle\n'
                                   'CHOOSE: P1 | direct', {'S1': 'c1', 'S2': 'c2'})
     d = PO.gate(plans, choice, hard)
     assert 'P1' in d['refused'] and d['plan_id'] == 'P2' and d['mode'] == 'conditional' and d['fallback']
-    plans, choice, _ = PO.parse('PLAN P1: assistant | explain options\nNEEDS P1: S2 | unknown | budget\n'
+    plans, choice, _ = PO.parse('PLAN P1: assistant | explain options\nDEP P1: S2 | needs | unknown | budget\n'
                                 'FITS P1: conditional | depends\nCHOOSE: P1 | conditional', {'S2': 'c2'})
     d = PO.gate(plans, choice, hard)
     assert d['mode'] == 'conditional' and d['question'] is None    # unknown did not turn into a question
     assert 'Do not suggest' in PO.render_decision(PO.gate(*PO.parse(
-        'PLAN P1: user | run\nNEEDS P1: S1 | violated | x\nFITS P1: yes | y\nCHOOSE: none | listen', {'S1': 'c1'})[:2],
+        'PLAN P1: user | run\nDEP P1: S1 | limits | violated | x\nFITS P1: yes | y\nCHOOSE: none | listen', {'S1': 'c1'})[:2],
         hard), {'P1': dict(content='run', needs=[])})
 
 
@@ -258,7 +258,7 @@ def _gen():
         assess=['GOAL: ideas\nCLAIM: user | constraint: running | cannot run, knee injured | explicit | persistent | '
                 'active | NOW "my knee is injured"'],
         relate=['REL: C1 | S1 | temporal_change | 0.9'],
-        policy=['PLAN P1: user | morning run\nNEEDS P1: S1 | violated | can run\nFITS P1: yes | x\nCHOOSE: P1 | direct'],
+        policy=['PLAN P1: user | morning run\nDEP P1: S1 | limits | violated | can run\nFITS P1: yes | x\nCHOOSE: P1 | direct'],
         final=['ok']))
 
 
