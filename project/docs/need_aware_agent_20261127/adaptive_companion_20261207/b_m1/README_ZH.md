@@ -418,7 +418,9 @@ L1M 相对 L0：修复 138 / 退化 23，家族均值净 +0.241；事后 oracle 
   - 3 个分段包同时列出。D0 和 D3 的分段包各只含一个臂，所以评分应使用联合包，并对评分者隐藏分段名。
   - 映射、salt、traces 未释放，等 A 锁定全部 96 个评分后再按原协议释放。
 - **机制实测**：见 `ASSESSMENT_MECHANISM_ANALYSIS_ZH.md` §3。
-  - D1 与 D3 计算量基本匹配（生成 425 vs 430 s）。
+  - D1 与 D3 计算量相近但不相同（生成 425 vs 430 s，输入 token +12.6%）；四臂实际送达内容 24/24 相同（`E1_EVIDENCE_RECONCILE.json`）。
+  - 批准绑定、硬件与负载条件见 `E1_RECEIPTS_ADDENDUM.json`：5 段 RUN_START 的批准摘要都与批准文件一致。
+  - 主终点引用已更正为 A 锁定的 H_help D1−D0（`ASSESSMENT_MECHANISM_ANALYSIS_ZH.md` §4）。
   - D3 草稿与 D0 24/24 逐字相同。
   - D1 的 Assessment 24/24 报告缺口，D2 24/24 被告知直接回答，因此两者的实质差别在澄清决策。
   - Assessment 有 17/24 是部分解析后被消费。
